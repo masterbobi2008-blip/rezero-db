@@ -46,7 +46,7 @@
 <body>
 <main>
   <h1>Golden checks</h1>
-  <p class="meta">The rules engine against the numbers in the golden files · version {{.Info.Version}} · commit {{.Info.Commit}} · region {{.Info.Region}}</p>
+  <p class="meta">The rules engine against the golden files and the spec’s worked examples · version {{.Info.Version}} · commit {{.Info.Commit}} · region {{.Info.Region}}</p>
   <p class="today">Today in Sofia: <strong>{{.Today}}</strong> <small>(live, from the time-zone data built into the program)</small></p>
   <p class="summary {{if .AllGreen}}green{{else}}red{{end}}">{{if .AllGreen}}✓{{else}}✗{{end}} {{.Passed}} of {{.Total}} green</p>
   {{range .Sections}}

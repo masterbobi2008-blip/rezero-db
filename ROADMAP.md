@@ -172,7 +172,7 @@ Left over for phase 1.1: Vercel's function region (Frankfurt, next to Neon).
 - You check: the report's counts match (106 side stories, 128 sessions, 204 ratings, 714 values…).
 
 **Phase 22 · Move tool 2: files and the app-data checks** (laptop) · Critical · 9/10
-- Builds: the private Blob store; covers and the attached file uploaded, with their media rows; the golden app-data checks from `10` through the API.
+- Builds: the private Blob store; covers and the attached file uploaded, with their media rows; the golden app-data checks from `10` through the API. *Added in phase 4:* the Reading Queue's projected dates and the volumes' chapter rows compared with gen 1's on the same day (phase 4's checks had no golden file, only the spec's worked examples).
 - You check: the app-data section of the golden-check page is green with your real (filtered) data: 106 entries (Arc 1 9, Arc 2 60, Arc 3 37), 102 rated, six at 10.00, 46 queue items, covers for Volumes 1–7.
 
 **Phase 23 · The reference loader** (laptop) · Major · 8/10

@@ -46,7 +46,7 @@ A normal computer number (a "float") can't hold 5.075 exactly: it stores 5.07499
 ## How the Go code is organised
 - `api/index.go`: the one file Vercel runs. It hands every request to `server/app`.
 - `server/app/`: the routes: `/api/v1/health` and the golden-check page `/golden`.
-- `server/internal/rules/`: the **rules engine**: pure maths, no database. the shared helpers `rounding` and `calendar` (dates and Sofia's date), `scoring` (phase 2) and `journey` (phase 3) so far; the queue, chapters and the reveal rules follow in phases 4–5.
+- `server/internal/rules/`: the **rules engine**: pure maths, no database. the shared helpers `rounding` and `calendar` (dates and Sofia's date), `scoring` (phase 2), `journey` (phase 3), `queue` and `chapters` (phase 4) so far; the reveal rules follow in phase 5.
 - `server/internal/golden/`: the golden checks. The tests and the `/golden` page run the same code.
 - `internal` is a Go rule: packages inside it can be used only by this module.
 

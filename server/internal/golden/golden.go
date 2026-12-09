@@ -66,7 +66,14 @@ func Run() (Report, error) {
 	if err != nil {
 		return Report{}, err
 	}
-	return Report{Sections: append(scoring, journey...)}, nil
+	sections := append(scoring, journey...)
+	sessions, err := goldenSessions()
+	if err != nil {
+		return Report{}, err
+	}
+	sections = append(sections, queueSections(sessions, volumes())...)
+	sections = append(sections, chapterSection())
+	return Report{Sections: sections}, nil
 }
 
 // table is a parsed golden file: its rows as column name → text.

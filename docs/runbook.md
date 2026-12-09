@@ -72,7 +72,7 @@ Go's introduction, with every command: `docs/go-intro.md`.
 ```powershell
 go test ./server/...
 ```
-`ok` on every line means every golden check is green. `go test -v ./server/internal/golden` also prints "396 of 396 golden checks green" (phase 3's count: 222 for scoring, 174 for the journey).
+`ok` on every line means every golden check is green. `go test -v ./server/internal/golden` also prints "446 of 446 golden checks green" (phase 4's count: 222 for scoring, 174 for the journey, 29 for the queue, 21 for the chapters). The queue and chapter checks have no golden file: they are the spec's rules worked out by hand on made-up books, plus the real log's pace (phase 4).
 
 ### If a golden file in `docs/spec/golden/` ever changes
 The server holds its own copies in `server/internal/golden/files/` (built into the program). Ask Claude Code to copy the file again: the copy needs LF line endings and no byte-order mark, which Windows PowerShell's own copy commands don't guarantee. Then check:

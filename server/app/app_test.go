@@ -34,8 +34,8 @@ func TestGoldenPageIsAllGreen(t *testing.T) {
 		t.Fatalf("content type %q", ct)
 	}
 	body := html.UnescapeString(rec.Body.String()) // as the browser shows it
-	if !strings.Contains(body, "396 of 396 green") {
-		t.Fatal("the page doesn't say 396 of 396 green")
+	if !strings.Contains(body, "446 of 446 green") {
+		t.Fatal("the page doesn't say 446 of 446 green")
 	}
 	if strings.Contains(body, `class="bad"`) {
 		t.Fatal("the page shows a red row")

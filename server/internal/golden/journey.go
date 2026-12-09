@@ -117,6 +117,19 @@ func dash(s string) string {
 	return s
 }
 
+// goldenSessions is daily-log.tsv as sessions, in log order.
+func goldenSessions() ([]journey.Session, error) {
+	rows, err := loadLog()
+	if err != nil {
+		return nil, err
+	}
+	sessions := make([]journey.Session, len(rows))
+	for i, r := range rows {
+		sessions[i] = r.session
+	}
+	return sessions, nil
+}
+
 func journeySections() ([]Section, error) {
 	rows, err := loadLog()
 	if err != nil {

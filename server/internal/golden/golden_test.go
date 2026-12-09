@@ -26,7 +26,8 @@ func TestEveryGoldenCheckIsGreen(t *testing.T) {
 }
 
 // Each file is read in full and the named checks all ran: 102 rows in each
-// scoring file, 12 timeline blocks (plus the empty ones), 128 log rows.
+// scoring file, 12 timeline blocks (plus the empty ones), 128 log rows, and
+// the queue and chapter checks (phase 4, no golden file).
 func TestEveryRowIsChecked(t *testing.T) {
 	r, err := Run()
 	if err != nil {
@@ -40,6 +41,10 @@ func TestEveryRowIsChecked(t *testing.T) {
 		"Journey: the named checks":                     33,
 		"Journey timeline: every block (12) on day 150": 13,
 		"Daily log: every row's journey day (128)":      128,
+
+		"Queue: your real log":                       10,
+		"Queue: worked examples (made-up books)":     19,
+		"Chapters: worked examples (a made-up book)": 21,
 	}
 	if len(r.Sections) != len(want) {
 		t.Fatalf("%d sections, want %d", len(r.Sections), len(want))

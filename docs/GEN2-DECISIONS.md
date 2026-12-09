@@ -2,7 +2,7 @@
 
 Everything decided for gen 2 so far. **This file wins over every other project file.** Nothing in `00`–`12` is a decision unless it is repeated here.
 
-Last updated: 9 Dec 2026 (phase 3: the shared `calendar` helper, D7). Earlier: 9 Dec 2026 (phase 2: the golden-check page also on production, D12 S3). Earlier: 9 Dec 2026 (pillar 13 settled: the phase list approved as `ROADMAP.md`, D17). Earlier on 9 Dec 2026: phase 0 finished (see "Phase 0 record" below). Before that, 8 Dec 2026 (planning chat 1: pillars 1–12 settled; pillar 13's draft phase list written, awaiting Bobi's approval).
+Last updated: 9 Dec 2026 (phase 4: the queue's running total of days is one division, D7 R1). Earlier: 9 Dec 2026 (phase 3: the shared `calendar` helper, D7). Earlier: 9 Dec 2026 (phase 2: the golden-check page also on production, D12 S3). Earlier: 9 Dec 2026 (pillar 13 settled: the phase list approved as `ROADMAP.md`, D17). Earlier on 9 Dec 2026: phase 0 finished (see "Phase 0 record" below). Before that, 8 Dec 2026 (planning chat 1: pillars 1–12 settled; pillar 13's draft phase list written, awaiting Bobi's approval).
 
 ## Checklist
 
@@ -185,7 +185,7 @@ Tables:
 - **Time-zone data is built into the program** (a serverless machine may not have it; a wrong zone gives the wrong journey day around midnight).
 - **`float64` is banned in the package** by a linter rule.
 - **Everything is calculated on each request** from the rows loaded. No derived number is stored; nothing is rounded in SQL.
-- **R1. Decimals: `shopspring/decimal`** (immutable values; `Round` rounds half away from zero, as `03` requires). **Division precision set to 28 digits** to match gen 1's C# `decimal`, because the queue rounds the running total of days up to a whole day; a golden test pins it.
+- **R1. Decimals: `shopspring/decimal`** (immutable values; `Round` rounds half away from zero, as `03` requires). **Division precision set to 28 digits** to match gen 1's C# `decimal`, because the queue rounds the running total of days up to a whole day; a golden test pins it. *Phase 4 (9 Dec 2026, Bobi chose option 1): the running total is **one division** (pages so far ÷ pace, and a measured pace is kept as pages over days), never a sum of each item's 28-digit days, so a total that is exactly whole stays whole. Example: three 10-page items at 15 a day are 2 days; adding 0.666…7 three times gives 2.000…1 and a third day, as gen 1 most likely did. Each item's own days are still its own division.*
 - **R2. Go does all the maths, including the rounding for display.** For a score the API sends the exact value as a string ("5.075"), the displayed value ("5.08") and the score band. React's single formatting module only turns values into text ("28 Nov 2026", "2,032", "1 page"); it never rounds.
 - **R3. Tests:** the golden files (copied into the package's test data) and table tests for every named check in `10`, **plus Go's built-in fuzzing** for rules that must always hold: rounding is symmetric (−0.275 → −0.28, 0.275 → 0.28); a score always lands between 0 and 10; a streak is never negative; reordering the queue never changes its overall finish date.
 

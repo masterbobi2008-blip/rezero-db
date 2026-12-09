@@ -6,7 +6,7 @@ The Go API (D5): one service with walled-off modules, the rules engine inside it
 - `app/`: routing and HTTP handlers. Vercel's entry file (`api/index.go`) only hands each request to `app.Handler`; nothing else goes in `api/` (D12, phase 1.1).
 - `internal/rules/`: **the rules engine** (D7): two shared helpers, `rounding` (phase 2) and `calendar` (phase 3: plain dates and Sofia's date), then `scoring` (2), `journey` (3), `queue` and `chapters` (4), `reveal` (5). One package per part.
 - `internal/golden/`: the golden checks, shared by the tests and the golden-check page (`/golden`). `files/` holds LF copies of `docs/spec/golden/`; a test keeps them identical. Each rules phase adds its file copies and its section there.
-- `internal/buildinfo/`: version, commit, region. **The version is bumped every phase** (the last finished phase: `0.3` after phase 3).
+- `internal/buildinfo/`: version, commit, region. **The version is bumped every phase** (the last finished phase: `0.4` after phase 4).
 - Later phases add their own `internal/` packages (database, API views, auth…). `internal/` keeps them private to this module.
 
 ## The rules engine (`internal/rules/`)
