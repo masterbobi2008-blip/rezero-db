@@ -88,7 +88,7 @@ Left over for phase 1.1: Vercel's function region (Frankfurt, next to Neon).
 - You check: the preview address opens on the laptop and the S26; the health address answers "ok"; Vercel shows Frankfurt as the function region.
 
 **Phase 2 · Rules engine 1: scoring** · Foundational · 10/10
-- Builds: a short introduction to Go; the `api/` folder with its `CLAUDE.md` and Go code rules; the `scoring` package (v3, v2, the sum formula, Yield, Worth it, uncapped, Shift, the seven bands from the displayed score, ties by uncapped); the rounding helper (half away from zero, 28-digit division); the `float64` ban; golden tests over `sidecontent-v3` and `v2-archive` and every named scoring check in `10`; fuzz tests; the **golden-check page**, served by Go on the preview.
+- Builds: a short introduction to Go; the `server/` folder with its `CLAUDE.md` and Go code rules (the Go code lives in `server/`; `api/` holds only Vercel's entry file, decided in phase 1.1); the `scoring` package (v3, v2, the sum formula, Yield, Worth it, uncapped, Shift, the seven bands from the displayed score, ties by uncapped); the rounding helper (half away from zero, 28-digit division); the `float64` ban; golden tests over `sidecontent-v3` and `v2-archive` and every named scoring check in `10`; fuzz tests; the **golden-check page**, served by Go on the preview.
 - You check: every scoring row on the golden-check page is green (the Awkward Duo shows 5.08, both ±0.28 Shifts, v2's −1.5 shows 0.0).
 
 **Phase 3 · Rules engine 2: the journey** · Foundational · 10/10

@@ -2,7 +2,7 @@
 
 Bobi's personal app for his Re:Zero light-novel reading journey and his side-story ratings, rebuilt from scratch as generation 2: a learning project (TypeScript with React, Go, Python) that stays his everyday reading app. Gen 1 (Blazor Server, .NET 10, MySQL) is finished and lives in its own repository; gen 2 doesn't copy its code.
 
-Each language's code rules live in its folder's own `CLAUDE.md`, added when the language joins: `api/` (Go, phase 2), `web/` (TypeScript and React, phase 11), the Python parts (phase 21).
+Each language's code rules live in its folder's own `CLAUDE.md`, added when the language joins: `server/` (Go, phase 2), `web/` (TypeScript and React, phase 11), the Python parts (phase 21).
 
 ## Where things are
 - `docs/GEN2-DECISIONS.md`: every decision. **It wins over every other file.**
@@ -12,6 +12,7 @@ Each language's code rules live in its folder's own `CLAUDE.md`, added when the 
 - `docs/research/`: the research reports and their prompts.
 - `docs/phase-notes/`: one file per finished phase (what it built, what changed during it, what to check); they feed "What's new" from phase 13.
 - `docs/runbook.md`: how to do things by hand (rebuild the spoiler list, later restore, replace keys, a new laptop).
+- `server/`: the Go API. `api/`: only Vercel's thin entry files (Vercel turns every file there into a function); the code lives elsewhere. `vercel.json`: region (fra1), routing, no automatic production deploys.
 - `tools/spoiler-guard/`: the spoiler guard (Go). `.githooks/`: the hooks that run it.
 - `data/` (never committed): `sealed/` (later-volume names, see below), `assets/` (photos, fonts), `guard/` (the guard's salted hash list).
 
@@ -25,7 +26,7 @@ Each language's code rules live in its folder's own `CLAUDE.md`, added when the 
 
 ## How a phase works
 - **One phase = one Claude Code session = one branch = one squashed commit**, built exactly as its `ROADMAP.md` entry says. Phase numbers never shift; a split or insert gets a decimal (1.1, 12.1…), and the app's version follows the last finished phase (0.1.1 after phase 1.1; the switch from gen 1 makes it 1.0).
-- Branch names: `phase-N` (for example `phase-2`, `phase-1-1`). CI must be green; Vercel builds a preview (from phase 1.1); Bobi checks it on the laptop and the phone; then it is squash-merged into `main`.
+- Branch names: `phase-N` (for example `phase-2`, `phase-1-1`). CI must be green; Vercel builds a preview of every branch; Bobi checks it on the laptop and the phone; then it is squash-merged into `main`, and CI publishes `main` to production.
 - Mid-phase choices are recorded under "Changed during phase N" in that phase's notes. Bugs found while building go to their own chat.
 - A phase ends with a short plain-words report: what was built, what to check (exact steps or commands), and anything left over.
 - Commit messages: `Phase N: <what it built>`, plus the phase's notes in short. Ask before any push, merge, or change to GitHub, Vercel or Neon settings.

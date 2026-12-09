@@ -18,7 +18,7 @@ jobs:
       - uses: actions/setup-go@v7
         with:
           go-version-file: go.work
-          cache-dependency-path: tools/spoiler-guard/go.sum
+          cache-dependency-path: "**/go.sum"
       - name: Check every file, file name and commit message
         env:
           # Salted hashes of the names still hidden, never the names. Missing
@@ -37,15 +37,37 @@ jobs:
       - uses: actions/setup-go@v7
         with:
           go-version-file: go.work
-          cache-dependency-path: tools/spoiler-guard/go.sum
+          cache-dependency-path: "**/go.sum"
       - name: Format
         run: |
-          unformatted="$(gofmt -l tools)"
+          unformatted="$(gofmt -l api server tools)"
           if [ -n "$unformatted" ]; then echo "Not formatted with gofmt:"; echo "$unformatted"; exit 1; fi
       - name: Vet
-        run: go vet ./tools/spoiler-guard/...
+        run: go vet ./api/... ./server/... ./tools/spoiler-guard/...
       - name: Tests
-        run: go test -race ./tools/spoiler-guard/...
+        run: go test -race ./api/... ./server/... ./tools/spoiler-guard/...
       - name: Known vulnerabilities
-        working-directory: tools/spoiler-guard # govulncheck needs a module folder, not the workspace root
-        run: go run golang.org/x/vuln/cmd/govulncheck@latest ./...
+        # govulncheck needs a module folder, not the workspace root
+        run: |
+          for m in api server tools/spoiler-guard; do
+            (cd "$m" && go run golang.org/x/vuln/cmd/govulncheck@latest ./...)
+          done
+
+  deploy:
+    name: Publish to production
+    # Only main, only after every check is green (vercel.json turns off
+    # Vercel's own automatic deploys of main).
+    if: github.ref == 'refs/heads/main' && github.event_name == 'push'
+    needs: [spoiler-guard, go]
+    runs-on: ubuntu-latest
+    concurrency:
+      group: production
+      cancel-in-progress: false
+    env:
+      VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+      VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
+      VERCEL_PROJECT_ID: ${{ secrets.VERCEL_PROJECT_ID }}
+    steps:
+      - uses: actions/checkout@v7
+      - name: Deploy with the Vercel CLI
+        run: npx --yes vercel@68 deploy --prod --yes

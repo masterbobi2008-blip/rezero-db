@@ -29,3 +29,23 @@ Get-Content data/guard/salt -Raw | gh secret set GUARD_SALT
 Get-Content data/guard/salt -Raw | gh secret set GUARD_SALT --app dependabot
 ```
 It, and it's inside every backup of `data/`. If it's lost: see `tools/spoiler-guard/README.md`.
+
+## Vercel
+
+### How deploys work
+- **Every pushed branch** gets a preview, built by Vercel from GitHub. The address is in the Vercel dashboard (project `rezero-db` → Deployments) and on the branch's commit in GitHub.
+- **`main` goes to production only through CI**: the "Publish to production" job runs after the spoiler guard and the Go checks are green. `vercel.json` turns off Vercel's own automatic deploys of `main`.
+- **Region:** functions run in `fra1` (Frankfurt), set in `vercel.json`. `/api/v1/health` reports the region it answered from.
+
+### Preview sign-in wall
+Vercel protects preview addresses with a Vercel sign-in by default; the production address is not protected. To open previews on the phone, either sign in to Vercel once in the phone's browser, or switch the wall off: Vercel → project `rezero-db` → Settings → Deployment Protection → Vercel Authentication → off. That's safe only while the app holds no real data (until phase 21); from phase 12 the app has its own sign-in.
+
+### Renew the production token (once a year; next due December 2027)
+1. Vercel → Account Settings → Tokens (https://vercel.com/account/settings/tokens) → Create: name `rezero-db GitHub Actions`, expiration 1 year.
+2. In PowerShell: `gh secret set VERCEL_TOKEN`, then paste the token at the hidden prompt.
+3. Delete the old token in Vercel.
+
+### Publish by hand (if CI can't)
+```powershell
+vercel deploy --prod
+```

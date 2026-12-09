@@ -1,0 +1,8 @@
+# Never uploaded to Vercel: private files, secrets, and what a deploy doesn't need.
+data/
+.env
+.env.*
+.claude/
+docs/
+.githooks/
+*.md

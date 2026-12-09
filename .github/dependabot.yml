@@ -6,6 +6,8 @@ updates:
       interval: weekly
   - package-ecosystem: gomod
     directories:
+      - /api
+      - /server
       - /tools/spoiler-guard
     schedule:
       interval: weekly
