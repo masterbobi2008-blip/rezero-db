@@ -58,6 +58,10 @@ jobs:
           go test ./server/internal/rules/rounding -run '^$' -fuzz '^FuzzRoundSymmetric$' -fuzztime 20s
           go test ./server/internal/rules/scoring -run '^$' -fuzz '^FuzzV3$' -fuzztime 20s
           go test ./server/internal/rules/scoring -run '^$' -fuzz '^FuzzSum$' -fuzztime 20s
+          go test ./server/internal/rules/calendar -run '^$' -fuzz '^FuzzDays$' -fuzztime 20s
+          go test ./server/internal/rules/journey -run '^$' -fuzz '^FuzzDailyStats$' -fuzztime 20s
+          go test ./server/internal/rules/journey -run '^$' -fuzz '^FuzzTimeline$' -fuzztime 20s
+          go test ./server/internal/rules/journey -run '^$' -fuzz '^FuzzRanges$' -fuzztime 20s
       - name: Known vulnerabilities
         # govulncheck needs a module folder, not the workspace root
         run: |

@@ -5,8 +5,8 @@
 //
 // files/ holds copies of the golden files from docs/spec/golden/, with LF
 // line endings; a test keeps the copies identical to the originals. Each
-// rules phase adds its files and its section: scoring now, the journey in
-// phase 3, the queue and chapters in phase 4.
+// rules phase adds its files and its sections: scoring (phase 2), the
+// journey (phase 3), then the queue and chapters (phase 4).
 package golden
 
 import (
@@ -58,11 +58,15 @@ func (r Report) Counts() (passed, total int) {
 // Run runs every golden check. An error means a golden file couldn't be
 // read, which is a bug in the build, not a red check.
 func Run() (Report, error) {
-	sections, err := scoringSections()
+	scoring, err := scoringSections()
 	if err != nil {
 		return Report{}, err
 	}
-	return Report{Sections: sections}, nil
+	journey, err := journeySections()
+	if err != nil {
+		return Report{}, err
+	}
+	return Report{Sections: append(scoring, journey...)}, nil
 }
 
 // table is a parsed golden file: its rows as column name → text.

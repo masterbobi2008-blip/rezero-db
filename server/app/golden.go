@@ -6,6 +6,7 @@ import (
 	"log"
 	"net/http"
 	"sync"
+	"time"
 
 	"github.com/masterbobi2008-blip/rezero-db/server/internal/buildinfo"
 	"github.com/masterbobi2008-blip/rezero-db/server/internal/golden"
@@ -24,6 +25,7 @@ type goldenView struct {
 	Info          buildinfo.Info
 	Passed, Total int
 	AllGreen      bool
+	Today         string // "9 Dec 2026 · journey day 162", worked out per request
 	Sections      []golden.Section
 }
 
@@ -50,6 +52,7 @@ func goldenChecks(w http.ResponseWriter, _ *http.Request) {
 		Passed:   passed,
 		Total:    total,
 		AllGreen: passed == total,
+		Today:    golden.TodayLine(time.Now()),
 		Sections: report.Sections,
 	}); err != nil {
 		log.Printf("golden page: %v", err)

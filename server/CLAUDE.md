@@ -4,13 +4,15 @@ The Go API (D5): one service with walled-off modules, the rules engine inside it
 
 ## Layout
 - `app/`: routing and HTTP handlers. Vercel's entry file (`api/index.go`) only hands each request to `app.Handler`; nothing else goes in `api/` (D12, phase 1.1).
-- `internal/rules/`: **the rules engine** (D7): `rounding` (the shared helper), `scoring` (phase 2), then `journey` (3), `queue` and `chapters` (4), `reveal` (5). One package per part.
+- `internal/rules/`: **the rules engine** (D7): two shared helpers, `rounding` (phase 2) and `calendar` (phase 3: plain dates and Sofia's date), then `scoring` (2), `journey` (3), `queue` and `chapters` (4), `reveal` (5). One package per part.
 - `internal/golden/`: the golden checks, shared by the tests and the golden-check page (`/golden`). `files/` holds LF copies of `docs/spec/golden/`; a test keeps them identical. Each rules phase adds its file copies and its section there.
-- `internal/buildinfo/`: version, commit, region. **The version is bumped every phase** (the last finished phase: `0.2` after phase 2).
+- `internal/buildinfo/`: version, commit, region. **The version is bumped every phase** (the last finished phase: `0.3` after phase 3).
 - Later phases add their own `internal/` packages (database, API views, auth…). `internal/` keeps them private to this module.
 
 ## The rules engine (`internal/rules/`)
 - **Pure functions:** no database, network, files, clock, environment or logging. "Today in Sofia" and every row come in as arguments, so a test gives the same answer on any day.
+- **Dates are `calendar.Date`** (a day with no time or zone). "Today" is `calendar.InSofia(now)`, worked out by the caller (a handler), never inside the rules. Count days on dates (`DaysSince`, `AddDays`), never by dividing times. The time-zone data is built into the program (`time/tzdata`, imported by `calendar`).
+- **Sessions come in log order** (by date, then the order they were logged): read-around uses that order to break ties within a day.
 - **Exact decimals only** (`github.com/shopspring/decimal`). No `float32`/`float64`, no `math`, no `NewFromFloat`, no `.Float64()`: `golangci-lint`'s forbidigo rule fails CI (`.golangci.yml`). Build constants from text (`rounding.MustParse("0.275")`) or integers.
 - **Divide and round only through `rounding`:** `rounding.Div` (28 digits, like gen 1's C# decimal) and `rounding.Round`/`Fixed` (half away from zero). Never `DivisionPrecision`, `RoundBank` or decimal's plain `Div`.
 - **Calculate unrounded; round only to show a value or to compare a shown value** (03). Results keep the exact value; `scoring.Show` gives exact text, displayed text and band (D7, R2). The API sends decimals as strings, never JSON numbers.

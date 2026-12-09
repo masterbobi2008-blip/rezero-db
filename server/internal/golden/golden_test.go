@@ -5,6 +5,7 @@ import (
 	"os"
 	"path/filepath"
 	"testing"
+	"time"
 )
 
 // Every golden check is green. The golden-check page shows the same report.
@@ -24,7 +25,8 @@ func TestEveryGoldenCheckIsGreen(t *testing.T) {
 	t.Logf("%d of %d golden checks green", passed, total)
 }
 
-// Each file is read in full: 102 rows each, and the named checks all ran.
+// Each file is read in full and the named checks all ran: 102 rows in each
+// scoring file, 12 timeline blocks (plus the empty ones), 128 log rows.
 func TestEveryRowIsChecked(t *testing.T) {
 	r, err := Run()
 	if err != nil {
@@ -34,6 +36,10 @@ func TestEveryRowIsChecked(t *testing.T) {
 		"Scoring: the named checks":  18,
 		"v3 scores: every row (102)": 102,
 		"v2 scores: every row (102)": 102,
+
+		"Journey: the named checks":                     33,
+		"Journey timeline: every block (12) on day 150": 13,
+		"Daily log: every row's journey day (128)":      128,
 	}
 	if len(r.Sections) != len(want) {
 		t.Fatalf("%d sections, want %d", len(r.Sections), len(want))
@@ -67,6 +73,25 @@ func TestCopiesMatchTheSpec(t *testing.T) {
 		}
 		if bytes.Contains(copied, []byte("\r")) {
 			t.Errorf("files/%s has CRLF line endings", e.Name())
+		}
+	}
+}
+
+// The page's live line follows Sofia's midnight, not UTC's.
+func TestTodayLine(t *testing.T) {
+	tests := []struct{ utc, want string }{
+		{"2026-12-09T10:00:00Z", "9 Dec 2026 · journey day 162"},
+		{"2026-12-09T21:59:00Z", "9 Dec 2026 · journey day 162"},
+		{"2026-12-09T22:00:00Z", "10 Dec 2026 · journey day 163"},
+		{"2026-06-30T21:00:00Z", "1 Jul 2026 · journey day 1"},
+	}
+	for _, tt := range tests {
+		now, err := time.Parse(time.RFC3339, tt.utc)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if got := TodayLine(now); got != tt.want {
+			t.Errorf("TodayLine(%s) = %q, want %q", tt.utc, got, tt.want)
 		}
 	}
 }

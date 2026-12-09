@@ -66,12 +66,13 @@ Go's introduction, with every command: `docs/go-intro.md`.
 ### The golden-check page
 - Production: https://rezero-db.vercel.app/golden. A preview: its address + `/golden`.
 - The top line says "N of N green". Any red row shows expected and actual side by side.
+- Above it, "Today in Sofia: 9 Dec 2026 · journey day 162" is live: worked out on each visit from the server's clock and the time-zone data built into the program (phase 3). If it ever shows the wrong day around midnight, the time zone is wrong.
 
 ### Run the checks on the laptop
 ```powershell
 go test ./server/...
 ```
-`ok` on every line means every golden check is green. `go test -v ./server/internal/golden` also prints "222 of 222 golden checks green" (phase 2's count).
+`ok` on every line means every golden check is green. `go test -v ./server/internal/golden` also prints "396 of 396 golden checks green" (phase 3's count: 222 for scoring, 174 for the journey).
 
 ### If a golden file in `docs/spec/golden/` ever changes
 The server holds its own copies in `server/internal/golden/files/` (built into the program). Ask Claude Code to copy the file again: the copy needs LF line endings and no byte-order mark, which Windows PowerShell's own copy commands don't guarantee. Then check:

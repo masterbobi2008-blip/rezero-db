@@ -14,6 +14,8 @@
     main { max-width: 60rem; margin: 0 auto; }
     h1 { font-size: 1.5rem; margin: 0 0 .25rem; }
     .meta { color: var(--dim); margin: 0 0 1rem; font-size: .9rem; }
+    .today { margin: 0 0 1rem; }
+    .today small { color: var(--dim); }
     .summary { font-size: 1.15rem; font-weight: 600; padding: .8rem 1rem; border-radius: .6rem;
                border: 1px solid var(--line); background: var(--card); margin-bottom: 1.25rem; }
     .summary.green { border-color: var(--ok); color: var(--ok); }
@@ -45,6 +47,7 @@
 <main>
   <h1>Golden checks</h1>
   <p class="meta">The rules engine against the numbers in the golden files · version {{.Info.Version}} · commit {{.Info.Commit}} · region {{.Info.Region}}</p>
+  <p class="today">Today in Sofia: <strong>{{.Today}}</strong> <small>(live, from the time-zone data built into the program)</small></p>
   <p class="summary {{if .AllGreen}}green{{else}}red{{end}}">{{if .AllGreen}}✓{{else}}✗{{end}} {{.Passed}} of {{.Total}} green</p>
   {{range .Sections}}
   <details open>

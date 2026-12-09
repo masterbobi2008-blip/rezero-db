@@ -2,7 +2,7 @@
 
 Everything decided for gen 2 so far. **This file wins over every other project file.** Nothing in `00`–`12` is a decision unless it is repeated here.
 
-Last updated: 9 Dec 2026 (phase 2: the golden-check page also on production, D12 S3). Earlier: 9 Dec 2026 (pillar 13 settled: the phase list approved as `ROADMAP.md`, D17). Earlier on 9 Dec 2026: phase 0 finished (see "Phase 0 record" below). Before that, 8 Dec 2026 (planning chat 1: pillars 1–12 settled; pillar 13's draft phase list written, awaiting Bobi's approval).
+Last updated: 9 Dec 2026 (phase 3: the shared `calendar` helper, D7). Earlier: 9 Dec 2026 (phase 2: the golden-check page also on production, D12 S3). Earlier: 9 Dec 2026 (pillar 13 settled: the phase list approved as `ROADMAP.md`, D17). Earlier on 9 Dec 2026: phase 0 finished (see "Phase 0 record" below). Before that, 8 Dec 2026 (planning chat 1: pillars 1–12 settled; pillar 13's draft phase list written, awaiting Bobi's approval).
 
 ## Checklist
 
@@ -181,7 +181,7 @@ Tables:
 
 ### D7. Rules engine (pillar 3, settled 7 Dec 2026)
 - **A pure Go package inside the API:** no database, network or clock. "Today in Sofia" is passed in, so every test gives the same result on any day.
-- **Parts:** `scoring`, `journey`, `queue`, `chapters`, `reveal`, and one shared rounding helper.
+- **Parts:** `scoring`, `journey`, `queue`, `chapters`, `reveal`, and one shared rounding helper. *Phase 3 (9 Dec 2026): a second shared helper, `calendar` (plain dates and Sofia's date, with the built-in time-zone data), because the journey, the queue and the chapters all count days.*
 - **Time-zone data is built into the program** (a serverless machine may not have it; a wrong zone gives the wrong journey day around midnight).
 - **`float64` is banned in the package** by a linter rule.
 - **Everything is calculated on each request** from the rows loaded. No derived number is stored; nothing is rounded in SQL.

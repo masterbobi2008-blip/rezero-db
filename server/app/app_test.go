@@ -34,13 +34,19 @@ func TestGoldenPageIsAllGreen(t *testing.T) {
 		t.Fatalf("content type %q", ct)
 	}
 	body := html.UnescapeString(rec.Body.String()) // as the browser shows it
-	if !strings.Contains(body, "222 of 222 green") {
-		t.Fatal("the page doesn't say 222 of 222 green")
+	if !strings.Contains(body, "396 of 396 green") {
+		t.Fatal("the page doesn't say 396 of 396 green")
 	}
 	if strings.Contains(body, `class="bad"`) {
 		t.Fatal("the page shows a red row")
 	}
-	for _, want := range []string{"5.075 → 5.08", "+0.28", "−0.28", "−1.5 → 0.0"} {
+	for _, want := range []string{
+		// scoring (phase 2)
+		"5.075 → 5.08", "+0.28", "−0.28", "−1.5 → 0.0",
+		// the journey (phase 3)
+		"Today in Sofia: ", " · journey day ", "65 pages on 10 Aug 2026", "272 of 272 text pages",
+		"64, 67, 74, 79–80, 82, 86, 91, 95–96, 109, 116, 119–121, 125, 130–131, 135–136, 142–150",
+	} {
 		if !strings.Contains(body, want) {
 			t.Errorf("the page doesn't show %q", want)
 		}
