@@ -1,5 +1,6 @@
-// Package app is the Go API: it routes every /api/v1/... request. Vercel's
-// single function (api/index.go) hands each request to Handler.
+// Package app is the Go API: it routes every /api/v1/... request, and the
+// golden-check page at /golden. Vercel's single function (api/index.go) hands
+// each request to Handler.
 package app
 
 import (
@@ -14,6 +15,7 @@ var mux = newMux()
 func newMux() *http.ServeMux {
 	m := http.NewServeMux()
 	m.HandleFunc("GET /api/v1/health", health)
+	m.HandleFunc("GET /golden", goldenChecks)
 	m.HandleFunc("/", notFound)
 	return m
 }

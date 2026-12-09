@@ -1,0 +1,34 @@
+# golangci-lint (D12): Go's standard linters, plus the float ban (D7).
+# CI runs it in every Go module; on the laptop: see docs/go-intro.md.
+version: "2"
+
+linters:
+  # The standard set (errcheck, govet, ineffassign, staticcheck, unused),
+  # plus forbidigo for the float ban.
+  enable:
+    - forbidigo
+  settings:
+    forbidigo:
+      # The rules engine uses exact decimals only (D7): a binary float holds
+      # 5.075 as 5.07499… and shows 5.07.
+      forbid:
+        - pattern: ^float(32|64)$
+          msg: no floats in the rules engine (D7); use shopspring/decimal
+        - pattern: ^decimal\.NewFromFloat
+          msg: build decimals from text or integers, never from a float (D7)
+        - pattern: \.(Inexact)?Float(32|64)$
+          msg: never turn a decimal into a float in the rules engine (D7)
+        - pattern: ^strconv\.(Parse|Format|Append)Float$
+          msg: no floats in the rules engine (D7)
+        - pattern: ^math\.
+          msg: the math package works on floats; use shopspring/decimal (D7)
+  exclusions:
+    rules:
+      # The float ban applies to the rules engine only.
+      - path-except: ^server/internal/rules/
+        linters:
+          - forbidigo
+
+issues:
+  # Report every problem, not only the first on each line.
+  uniq-by-line: false

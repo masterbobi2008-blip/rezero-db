@@ -1,0 +1,33 @@
+# server/: Go code rules
+
+The Go API (D5): one service with walled-off modules, the rules engine inside it. The root `CLAUDE.md` and `docs/GEN2-DECISIONS.md` still apply, above all the spoiler rules. Go's introduction for Bobi: `docs/go-intro.md`.
+
+## Layout
+- `app/`: routing and HTTP handlers. Vercel's entry file (`api/index.go`) only hands each request to `app.Handler`; nothing else goes in `api/` (D12, phase 1.1).
+- `internal/rules/`: **the rules engine** (D7): `rounding` (the shared helper), `scoring` (phase 2), then `journey` (3), `queue` and `chapters` (4), `reveal` (5). One package per part.
+- `internal/golden/`: the golden checks, shared by the tests and the golden-check page (`/golden`). `files/` holds LF copies of `docs/spec/golden/`; a test keeps them identical. Each rules phase adds its file copies and its section there.
+- `internal/buildinfo/`: version, commit, region. **The version is bumped every phase** (the last finished phase: `0.2` after phase 2).
+- Later phases add their own `internal/` packages (database, API views, auth…). `internal/` keeps them private to this module.
+
+## The rules engine (`internal/rules/`)
+- **Pure functions:** no database, network, files, clock, environment or logging. "Today in Sofia" and every row come in as arguments, so a test gives the same answer on any day.
+- **Exact decimals only** (`github.com/shopspring/decimal`). No `float32`/`float64`, no `math`, no `NewFromFloat`, no `.Float64()`: `golangci-lint`'s forbidigo rule fails CI (`.golangci.yml`). Build constants from text (`rounding.MustParse("0.275")`) or integers.
+- **Divide and round only through `rounding`:** `rounding.Div` (28 digits, like gen 1's C# decimal) and `rounding.Round`/`Fixed` (half away from zero). Never `DivisionPrecision`, `RoundBank` or decimal's plain `Div`.
+- **Calculate unrounded; round only to show a value or to compare a shown value** (03). Results keep the exact value; `scoring.Show` gives exact text, displayed text and band (D7, R2). The API sends decimals as strings, never JSON numbers.
+- **Every rule in `docs/spec/03-rules-and-maths.md` keeps its meaning.** When the spec and gen 1's behaviour disagree, stop and ask.
+- Nothing is cached or stored: everything is calculated per request (D7).
+
+## Tests
+- **Table tests** for every rule, in the package's `_test.go` files. Test names say the rule (`TestWorthIt`), cases say the situation.
+- **Golden checks:** every number in `docs/spec/10-golden-checks.md` is a check in `internal/golden`, and `TestEveryGoldenCheckIsGreen` fails on any red one. A new rules phase adds its checks there and to the page, and updates the check counts in the tests.
+- **Fuzz tests** (`FuzzXxx`) for rules that must always hold (D7, R3). CI runs each for 20 seconds; add new targets to the "Fuzz" step in `.github/workflows/ci.yml`. A failing input Go saves under `testdata/fuzz/` is committed as a regression case.
+- **Made-up names only** in test data, except titles already in the golden files. Never a name from a later volume.
+- `go test -race` runs in CI (the laptop has no C compiler for `-race`; run plain `go test` there).
+
+## Style
+- `gofmt` formatting, `go vet` and `golangci-lint` clean (CI checks all three).
+- Errors: return them, wrapped with context (`fmt.Errorf("…: %w", err)`); `panic` only for programmer mistakes caught at start-up (`MustParse` on a constant, `template.Must`).
+- Comments in plain English, saying *why*; doc comments on everything exported, citing the decision or spec section (`(D7)`, `(03, "Shift")`).
+- **Logs record IDs, never names or titles** (D8). Answers that may carry hidden data go through `reveal` (from phase 5).
+- Dependencies: only well-known, free, open-source modules. Ask before adding one. `govulncheck` and Dependabot watch them.
+- Minus signs in text shown to Bobi are true minus signs ("−0.28"); code and data use "-".

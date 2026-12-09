@@ -2,7 +2,7 @@
 
 Everything decided for gen 2 so far. **This file wins over every other project file.** Nothing in `00`–`12` is a decision unless it is repeated here.
 
-Last updated: 9 Dec 2026 (pillar 13 settled: the phase list approved as `ROADMAP.md`, D17). Earlier on 9 Dec 2026: phase 0 finished (see "Phase 0 record" below). Before that, 8 Dec 2026 (planning chat 1: pillars 1–12 settled; pillar 13's draft phase list written, awaiting Bobi's approval).
+Last updated: 9 Dec 2026 (phase 2: the golden-check page also on production, D12 S3). Earlier: 9 Dec 2026 (pillar 13 settled: the phase list approved as `ROADMAP.md`, D17). Earlier on 9 Dec 2026: phase 0 finished (see "Phase 0 record" below). Before that, 8 Dec 2026 (planning chat 1: pillars 1–12 settled; pillar 13's draft phase list written, awaiting Bobi's approval).
 
 ## Checklist
 
@@ -259,7 +259,7 @@ Tables:
   - Web: Vitest for the formatting module and components.
   - End to end: Playwright through the main flows (sign in, log pages, rate a story, reorder the queue) at laptop and phone sizes, accessibility scans (TEST-2, TEST-3), and an on-screen spoiler check.
   - **Later phase (C):** screenshot comparison of every page in all four themes (TEST-4), once the design has settled.
-- **S3. A preview of every phase:** Vercel builds each phase's branch at its own preview address with its own Neon branch; CI must be green; the phase report lists what to try; Bobi checks on the laptop and the phone; then it merges. Phases with nothing to click have a **golden-check page** in the preview (each golden number, expected vs actual, green or red).
+- **S3. A preview of every phase:** Vercel builds each phase's branch at its own preview address with its own Neon branch; CI must be green; the phase report lists what to try; Bobi checks on the laptop and the phone; then it merges. Phases with nothing to click have a **golden-check page** in the preview (each golden number, expected vs actual, green or red). *Phase 2 (9 Dec 2026, option A): the page lives at `/golden` and shows on production too; it holds only the golden files' numbers and titles, already public in the repository.*
 - **S4. Phase numbering and versions:**
   - **Phase 0** is Bobi's own preparation (folders, installing the languages, accounts), split into 0.1, 0.2… as needed.
   - Then **phases 1, 2, 3…**; a phase split or inserted later gets a decimal: **1.1, 1.2…** This replaces gen 1's letter rule (12a). Once approved, numbers never shift.

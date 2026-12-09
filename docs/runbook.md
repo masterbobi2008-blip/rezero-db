@@ -41,11 +41,41 @@ It, and it's inside every backup of `data/`. If it's lost: see `tools/spoiler-gu
 Vercel protects preview addresses with a Vercel sign-in by default; the production address is not protected. To open previews on the phone, either sign in to Vercel once in the phone's browser, or switch the wall off: Vercel → project `rezero-db` → Settings → Deployment Protection → Vercel Authentication → off. That's safe only while the app holds no real data (until phase 21); from phase 12 the app has its own sign-in.
 
 ### Renew the production token (once a year; next due December 2027)
-1. Vercel → Account Settings → Tokens (https://vercel.com/account/settings/tokens) → Create: name `rezero-db GitHub Actions`, expiration 1 year.
-2. In PowerShell: `gh secret set VERCEL_TOKEN`, then paste the token at the hidden prompt.
-3. Delete the old token in Vercel.
+Order matters: **paste the command first, copy the token last.** Copying a command replaces the token in the clipboard (that's what went wrong on 9 Dec 2026).
+1. Vercel → Account Settings → Tokens (https://vercel.com/account/settings/tokens) → Create: name `rezero-db GitHub Actions`, scope your own Hobby account, expiration 1 year. Keep the dialog open.
+2. Paste this into PowerShell and press Enter. It waits:
+   ```powershell
+   Read-Host "Now copy the token with Vercel's copy icon, then press Enter here"; $t = (Get-Clipboard -Raw).Trim(); $t.Length; $t -match '^\w+$'
+   ```
+3. Click the token's copy icon in Vercel, come back, press Enter. You should see a length (about 60 in Dec 2026) and `True`. `False` means the clipboard holds something else: copy again and repeat step 2.
+4. Then:
+   ```powershell
+   gh secret set VERCEL_TOKEN --body $t; Remove-Variable t; Set-Clipboard -Value ' '
+   ```
+5. Delete the old token in Vercel (leave the Vercel CLI's own sign-in token alone).
+6. Check: Actions → the latest run on `main` → "Re-run failed jobs" if "Publish to production" had failed.
 
 ### Publish by hand (if CI can't)
 ```powershell
 vercel deploy --prod
 ```
+
+## Go and the golden checks (from phase 2)
+Go's introduction, with every command: `docs/go-intro.md`.
+
+### The golden-check page
+- Production: https://rezero-db.vercel.app/golden. A preview: its address + `/golden`.
+- The top line says "N of N green". Any red row shows expected and actual side by side.
+
+### Run the checks on the laptop
+```powershell
+go test ./server/...
+```
+`ok` on every line means every golden check is green. `go test -v ./server/internal/golden` also prints "222 of 222 golden checks green" (phase 2's count).
+
+### If a golden file in `docs/spec/golden/` ever changes
+The server holds its own copies in `server/internal/golden/files/` (built into the program). Ask Claude Code to copy the file again: the copy needs LF line endings and no byte-order mark, which Windows PowerShell's own copy commands don't guarantee. Then check:
+```powershell
+go test ./server/internal/golden
+```
+`TestCopiesMatchTheSpec` fails until the copies match.

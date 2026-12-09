@@ -3,6 +3,9 @@
   "buildCommand": "",
   "outputDirectory": "public",
   "regions": ["fra1"],
-  "rewrites": [{ "source": "/api/v1/(.*)", "destination": "/api" }],
+  "rewrites": [
+    { "source": "/api/v1/(.*)", "destination": "/api" },
+    { "source": "/golden", "destination": "/api" }
+  ],
   "git": { "deploymentEnabled": { "main": false } }
 }

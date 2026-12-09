@@ -12,6 +12,7 @@
     main { max-width: 28rem; text-align: center; }
     h1 { font-size: 1.6rem; margin: 0 0 .25rem; }
     p { margin: .25rem 0; color: #b5b2ad; }
+    a { color: #9cc3ff; display: inline-block; padding: .6rem .25rem; }
     #health { margin-top: 1.25rem; padding: .75rem 1rem; border: 1px solid #2c3038; border-radius: .6rem; }
   </style>
 </head>
@@ -20,6 +21,7 @@
     <h1>Re:Zero DB</h1>
     <p>Generation 2 is being built. Nothing to see yet.</p>
     <p id="health">Checking the API…</p>
+    <p><a href="/golden">Golden checks</a></p>
   </main>
   <script>
     fetch("/api/v1/health", { cache: "no-store" })

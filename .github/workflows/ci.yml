@@ -30,7 +30,7 @@ jobs:
           go run ./tools/spoiler-guard scan --all --messages
 
   go:
-    name: Go (format, vet, tests, vulnerabilities)
+    name: Go (format, vet, lint, tests, fuzz, vulnerabilities)
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
@@ -44,8 +44,20 @@ jobs:
           if [ -n "$unformatted" ]; then echo "Not formatted with gofmt:"; echo "$unformatted"; exit 1; fi
       - name: Vet
         run: go vet ./api/... ./server/... ./tools/spoiler-guard/...
-      - name: Tests
+      - name: Lint (golangci-lint, with the float ban in the rules engine)
+        # Settings in .golangci.yml. Built with this Go version, so it
+        # understands this Go version.
+        run: |
+          for m in api server tools/spoiler-guard; do
+            (cd "$m" && go run github.com/golangci/golangci-lint/v2/cmd/golangci-lint@v2.16.0 run ./...)
+          done
+      - name: Tests (the golden checks included)
         run: go test -race ./api/... ./server/... ./tools/spoiler-guard/...
+      - name: Fuzz the rules engine (20 seconds per target)
+        run: |
+          go test ./server/internal/rules/rounding -run '^$' -fuzz '^FuzzRoundSymmetric$' -fuzztime 20s
+          go test ./server/internal/rules/scoring -run '^$' -fuzz '^FuzzV3$' -fuzztime 20s
+          go test ./server/internal/rules/scoring -run '^$' -fuzz '^FuzzSum$' -fuzztime 20s
       - name: Known vulnerabilities
         # govulncheck needs a module folder, not the workspace root
         run: |

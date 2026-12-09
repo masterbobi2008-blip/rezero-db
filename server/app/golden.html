@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="robots" content="noindex">
+  <title>Golden checks · Re:Zero DB</title>
+  <style>
+    :root { color-scheme: dark; --bg: #111318; --card: #181b22; --line: #2c3038; --text: #e8e6e3; --dim: #a9a6a1;
+            --ok: #5fd08a; --bad: #ff7a85; --badbg: #3a1d22; }
+    * { box-sizing: border-box; }
+    body { margin: 0; background: var(--bg); color: var(--text); font: 15px/1.45 system-ui, sans-serif;
+           padding: max(1rem, env(safe-area-inset-top)) 1rem max(1.5rem, env(safe-area-inset-bottom)); }
+    main { max-width: 60rem; margin: 0 auto; }
+    h1 { font-size: 1.5rem; margin: 0 0 .25rem; }
+    .meta { color: var(--dim); margin: 0 0 1rem; font-size: .9rem; }
+    .summary { font-size: 1.15rem; font-weight: 600; padding: .8rem 1rem; border-radius: .6rem;
+               border: 1px solid var(--line); background: var(--card); margin-bottom: 1.25rem; }
+    .summary.green { border-color: var(--ok); color: var(--ok); }
+    .summary.red { border-color: var(--bad); color: var(--bad); background: var(--badbg); }
+    details { border: 1px solid var(--line); border-radius: .6rem; background: var(--card); margin-bottom: 1rem; }
+    summary { cursor: pointer; padding: .75rem 1rem; font-weight: 600; min-height: 44px; }
+    summary small { font-weight: 400; color: var(--dim); }
+    .source { color: var(--dim); font-size: .85rem; margin: 0 1rem .5rem; }
+    .table-wrap { overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+    th, td { text-align: left; padding: .45rem .75rem; border-top: 1px solid var(--line); vertical-align: top; }
+    th { color: var(--dim); font-weight: 500; font-size: .85rem; }
+    td.mark { width: 2.2rem; text-align: center; font-weight: 700; }
+    tr.ok td.mark { color: var(--ok); }
+    tr.bad { background: var(--badbg); }
+    tr.bad td.mark { color: var(--bad); }
+    .note { display: block; color: var(--dim); font-size: .82rem; }
+    @media (max-width: 40rem) {
+      thead { display: none; }
+      tr { display: grid; grid-template-columns: 2rem 1fr; border-top: 1px solid var(--line); padding: .35rem 0; }
+      td { border: 0; padding: .15rem .5rem; }
+      td.mark { grid-row: span 3; }
+      td.exp::before { content: "Expected: "; color: var(--dim); }
+      td.act::before { content: "Actual: "; color: var(--dim); }
+    }
+  </style>
+</head>
+<body>
+<main>
+  <h1>Golden checks</h1>
+  <p class="meta">The rules engine against the numbers in the golden files · version {{.Info.Version}} · commit {{.Info.Commit}} · region {{.Info.Region}}</p>
+  <p class="summary {{if .AllGreen}}green{{else}}red{{end}}">{{if .AllGreen}}✓{{else}}✗{{end}} {{.Passed}} of {{.Total}} green</p>
+  {{range .Sections}}
+  <details open>
+    <summary>{{.Title}}</summary>
+    <p class="source">{{.Source}}</p>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th></th><th>Check</th><th>Expected</th><th>Actual</th></tr></thead>
+        <tbody>
+        {{range .Checks}}
+          <tr class="{{if .OK}}ok{{else}}bad{{end}}">
+            <td class="mark" aria-label="{{if .OK}}green{{else}}red{{end}}">{{if .OK}}✓{{else}}✗{{end}}</td>
+            <td>{{.Name}}{{if .Note}}<span class="note">{{.Note}}</span>{{end}}</td>
+            <td class="exp">{{.Expected}}</td>
+            <td class="act">{{.Actual}}</td>
+          </tr>
+        {{end}}
+        </tbody>
+      </table>
+    </div>
+  </details>
+  {{end}}
+</main>
+</body>
+</html>
