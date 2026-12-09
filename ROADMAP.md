@@ -1,0 +1,642 @@
+# Re:Zero DB gen 2: roadmap
+
+**Approved by Bobi on 9 Dec 2026** (pillar 13, D17 in `GEN2-DECISIONS.md`). Built from the draft of 8 Dec 2026. 137 phases plus phase 0. **Phase numbers never shift:** a phase split or inserted, before or after approval, gets a decimal (1.1, 12.1, 12.2…), and the app's version follows it (0.1.1 after phase 1.1).
+
+### Changed during approval (9 Dec 2026)
+- Block 0 became a done record.
+- Block A: new **phase 1.1** (the first deploy) split off phase 2; phase 1 scans the whole first commit and handles hidden names that are ordinary words; folders and per-folder `CLAUDE.md` files arrive with their language; seeds hold no name past Bobi's position (phases 5 and 7); phase 6 only adds branches to the existing Neon project and cleans old ones up (Neon Free's branch limit).
+- Block B: phase 12 locks every API route and adds sign-in tests to CI; phase 13's check counts phase 1.1.
+- Blocks C–T: approved as drafted, without a walkthrough (Bobi's choice).
+- Deadlines checked: at Bobi's pace (often 10 or more phases a day in gen 1) both deadlines have room; the limits more likely to slow things are Claude Code's usage limits and the time design picks need.
+
+## How a phase works
+- **One phase = one Claude Code session = one branch = one squashed commit.** CI must be green. Vercel builds a preview with its own Neon branch; Bobi checks it on the laptop and the phone; then it merges.
+- **The app's version is the last finished phase** (0.25 after phase 25). The switch from gen 1 (phase 78) makes it 1.0.
+- Every phase adds its notes to "What's new" (from phase 13) and the runbook, and records mid-phase choices in "Changed during phase N".
+- **(laptop)** marks a phase that must run on the laptop because it needs Bobi's private local files.
+- **Design phases** build **three versions** of a page as clickable mockups on the preview. Bobi tries them on both devices and picks one (or asks for changes); the pick is recorded in `docs/design/`, and the next build phase implements it.
+- **Every page build includes its "with its page" items** (D14): filters in the address, page titles, return to where you were, skeleton loaders, error summaries, screen-reader announcements, charts viewable as tables, info icons linking to "How it's calculated", 320 px and 200 % zoom checks, and browser tests for its main flow (from phase 30).
+- **Languages join one at a time:** Go (phase 2), React and TypeScript (phase 11), Python (phase 21). Each gets a short introduction in `docs/` when it joins.
+
+## Importance tiers
+
+| Tier | Name | Score | Meaning |
+| --- | --- | --- | --- |
+| 6 | **Foundational** | 10/10 | Everything after stands on it, or it changes the whole app at once |
+| 5 | **Critical** | 9/10 | Core daily use, the safety of your data, or the parts every page relies on |
+| 4 | **Major** | 7–8/10 | A full page or feature you'll use often |
+| 3 | **Notable** | 5–6/10 | A clear improvement or a secondary page |
+| 2 | **Modest** | 3–4/10 | A small feature or a convenience |
+| 1 | **Minor** | 1–2/10 | A small touch with little impact |
+
+## Blocks
+
+| Block | Phases | What |
+| --- | --- | --- |
+| 0 | 0.1–0.4 | Your preparation |
+| A | 1–10 (with 1.1) | Foundations: the repo, the first deploy, the Go rules engine, the database, the API (Go joins) |
+| B | 11–13 | The web app's skeleton, sign-in, versions (React joins) |
+| C | 14–20 | Design exploration, the design system, the app shell, the installable app |
+| D | 21–23 | Gen 1's data moves in (Python joins) |
+| E | 24–30 | Logging pages, the offline outbox, the Daily Log, Home, browser tests |
+| F | 31–41 | Side stories, ratings, files and covers, Rankings |
+| G | 42–52 | The queue, volumes, chapter maps, Journey, Stats |
+| H | 53–66 | Characters, Locations, Camps, the Rubric pages, How it's calculated |
+| I | 67–74 | Settings, the Google Sheet, backups |
+| J | 75–78 | Parity and the switch (version 1.0) |
+| K | 79–91 | Streaks, forecasts and recaps (deadline: 30 Jun 2027) |
+| L | 92–95 | The spoiler system upgrade and the next master lists |
+| M | 96–100 | Undo, Trash, history and other safety |
+| N | 101–103 | The other three themes and screenshot tests |
+| O | 104–106 | Command palette and search |
+| P | 107–114 | Character and location pages |
+| Q | 115–120 | Tags, quotes, reviews, analysis |
+| R | 121–132 | Releases, library, re-reads, comparison, the world timeline |
+| S | 133–134 | Exports and the calendar feed |
+| T | 135–136 | Later, optional: sync and the Android app |
+
+## Deadlines
+- **Phase 89 (the day-365 recap) must ship before Wednesday 30 Jun 2027.** That's why block K comes straight after the switch.
+- **Phase 92 (the next master lists) must happen before Bobi finishes Volume 9.** If that comes first, the research run is done earlier and gen 1 gets the lists through its own loader; phase 92 then only loads them into gen 2. (On 9 Dec 2026 Bobi had finished Volume 6 and not started Volume 7.)
+- The free Android "limited distribution" account (0.1, optional) before Google's developer verification reaches Bulgaria in 2027. *Deferred by Bobi on 9 Dec 2026; revisit in early 2027.*
+
+---
+
+## Phase 0: your preparation
+
+**Done 9 Dec 2026.** Full results: `GEN2-DECISIONS.md`, "Phase 0 record".
+
+| Step | Result |
+| --- | --- |
+| 0.1 Accounts | GitHub repository (public), Vercel Hobby, Neon Free in Frankfurt, the Drive API on; no card asked. The optional Android account is **deferred** to early 2027 (see Deadlines). |
+| 0.2 Tools | Git, Go, Node.js with pnpm, Python with uv, the GitHub and Vercel CLIs, VS Code with its extensions, Claude Code. |
+| 0.3 Folder | `C:\dev\rezero-db` with `docs/` and `data/` filled; 0 commits; `data/sealed` blocked for Claude Code. |
+| 0.4 Sheet and backups | The sheet's test copy shared with the service account; the Drive backup folder created. |
+
+Left over for phase 1.1: Vercel's function region (Frankfurt, next to Neon).
+
+---
+
+## Block A: foundations (Go joins)
+
+**Phase 1 · Repository, CI and the spoiler guard** · Critical · 9/10
+- Builds: the full root `CLAUDE.md` (project, spoiler and phase rules; each language's folder, code rules and `CLAUDE.md` arrive when that language joins: 2, 11, 21); LF line endings; `.gitignore` for `data/` and `.env`; GitHub Actions CI (lint, secret scan, dependency checks) and Dependabot; the spoiler guard as a local pre-commit hook against your master lists and as a CI check against a salted, hashed list kept as a GitHub secret, matching whole words, with an allowlist (kept as hashes) for hidden names that are also ordinary English words. The guard scans **the whole first commit** (`docs/spec`, the golden files, the research reports already in `docs/research/`), not only new files; the screenshots are images it can't read (accepted: taken with covers blank and only met names). Scripts that read `data/sealed/` print only counts.
+- You check: the public repo on GitHub; CI green; a test commit with a planted made-up name is blocked, showing only the file and line.
+
+**Phase 1.1 · The first deploy** · Critical · 9/10
+- Builds: the Vercel project linked to the repository; the function region set to Frankfurt, next to Neon; a preview for every branch, production only from `main` after CI; a placeholder page and a minimal Go function at `/api/v1/health` answering "ok" (Go's introduction still comes in phase 2); preview addresses opened on the phone (Vercel's own sign-in wall on previews switched off if it blocks the S26: no real data exists before phase 21, and the app's sign-in arrives in phase 12).
+- You check: the preview address opens on the laptop and the S26; the health address answers "ok"; Vercel shows Frankfurt as the function region.
+
+**Phase 2 · Rules engine 1: scoring** · Foundational · 10/10
+- Builds: a short introduction to Go; the `api/` folder with its `CLAUDE.md` and Go code rules; the `scoring` package (v3, v2, the sum formula, Yield, Worth it, uncapped, Shift, the seven bands from the displayed score, ties by uncapped); the rounding helper (half away from zero, 28-digit division); the `float64` ban; golden tests over `sidecontent-v3` and `v2-archive` and every named scoring check in `10`; fuzz tests; the **golden-check page**, served by Go on the preview.
+- You check: every scoring row on the golden-check page is green (the Awkward Duo shows 5.08, both ±0.28 Shifts, v2's −1.5 shows 0.0).
+
+**Phase 3 · Rules engine 2: the journey** · Foundational · 10/10
+- Builds: journey days by Sofia date (time-zone data built in); item progress from the first text page; daily stats and streaks; Monday–Sunday weeks; the timeline (arcs, blocks, day ranges); read-around; reading position and reach. Golden tests over `daily-log` and `journey-timeline` and the journey checks in `10`.
+- You check: the journey section is green (110 reading days, longest streak 21, best day 65 on 10 Aug 2026, Volume 2's 272 text pages, Arc 3's not-read days).
+
+**Phase 4 · Rules engine 3: the queue and chapters** · Critical · 9/10
+- Builds: queue projections (counted items, pages left, pace, cumulative days, plan totals, groups); chapter maths (ends from starts, names, problems, states, day splits by pages, current part, ribbon marks). A fuzz test that reordering never changes the finish date.
+- You check: the queue and chapter sections of the golden-check page are green.
+
+**Phase 5 · Rules engine 4: the reveal package** · Foundational · 10/10
+- Builds: met names, "first seen", aliases matched only against listed names, the cover rule, the chapter-title rule, "show all covers", and arc and story-period names past your position: the one package every API answer goes through. Canary tests with made-up hidden names.
+- You check: the reveal section is green, and no canary name shows anywhere.
+
+**Phase 6 · Database 1: schema and migrations** · Foundational · 10/10
+- Builds: branches in the existing Neon project (Frankfurt) for development, tests and every preview, with automatic clean-up (a preview's branch deleted when its phase merges; only the last few restore points kept), because Neon Free limits the number of branches (check the current limit); every table of D6 in its area (`core`, `media`, `ops`, `sheet`, `auth`) with UUIDv4 keys, version numbers, `deleted_at`, the change counter and `processed_ops`; the database's own checks; goose migrations with up and down; CI makes a restore-point branch before migrating.
+- You check: the golden-check page lists every table; Neon shows the branches; CI runs a migration up and down.
+
+**Phase 7 · Database 2: seeds, queries and logins** · Critical · 9/10
+- Builds: the seeds (arcs, story periods, source types, Volumes 1–46 as works with their publications, rubric v2 and v3 with components and texts, the five camps, settings); **the seeds are committed to a public repo, so they hold no name past your position**: arcs, periods and volumes past it are numbers and structure only, and their names come later through the reference loader (phase 23); sqlc queries; one database login per area; a generator of made-up data (with canaries) for tests and design mockups.
+- You check: the seed counts on the golden-check page (10 arcs, 46 volumes, 13 source types, 2 rubric versions, 7 components, 5 camps).
+
+**Phase 8 · API 1: the contract and the core** · Foundational · 10/10
+- Builds: the OpenAPI contract file; the Go server generated from it under `/api/v1`; problem-details errors with `E-` IDs; the log table (IDs, never names); `/api/v1/health`; security headers; decimals as strings; CI's health check after each deploy.
+- You check: `/api/v1/health` on the preview shows the database and the version; a deliberately bad request returns an error ID that is in the log.
+
+**Phase 9 · API 2: the first views** · Critical · 9/10
+- Builds: the first read views (home, side content, a story) through `reveal` and the rules engine; the preview requests (score line, "pages after this"); the change log on every save; version numbers for edit conflicts.
+- You check: a dev page renders each view with its computed numbers; made-up hidden names are absent.
+
+**Phase 10 · API 3: leak and contract tests** · Critical · 9/10
+- Builds: canary scanning of every route, header, error and log; the differential test (answers identical with and without rows past your position); identical "not found" answers; no-store caching on gated routes; Schemathesis contract tests and the breaking-change check.
+- You check: CI shows the leak and contract suites green; a deliberately leaking test route makes CI fail.
+
+## Block B: the web app's skeleton (React joins)
+
+**Phase 11 · Web app skeleton** · Critical · 9/10
+- Builds: a short introduction to TypeScript and React; the `web/` folder with its `CLAUDE.md` and code rules; Vite, React, TypeScript (strict), TanStack Router and Query, Tailwind; the client generated from the contract; the one formatting module (Sofia dates, "28 Nov 2026", numbers, "1 page"); the crash panel with its error ID, reported to the API; `/dev/crash`; Vitest; a plain page showing today's journey day.
+- You check: the preview opens on both devices and shows "Day N"; `/dev/crash` shows the panel with an ID that's in the log.
+
+**Phase 12 · Sign-in** · Critical · 9/10
+- Builds: the admin account created by a command; the password hashed with argon2id; sessions in `auth`, revocable; a locked-down cookie; slowed repeated failures; sign out and sign out everywhere; an accessible sign-in page (password managers and paste work); **every API route locked** except `/api/v1/health` and the golden-check page; **sign-in tests in CI** (wrong password refused, revoked session refused, no route reachable without a session).
+- You check: sign in on the laptop and the phone; wrong passwords slow down; "sign out everywhere" logs the other device out; signed out, the API refuses everything but health.
+
+**Phase 13 · Versions and "What's new"** · Modest · 4/10
+- Builds: the version from the last finished phase; a changelog from each phase's notes; the "What's new" page.
+- You check: the app shows 0.13, and "What's new" lists phases 1, 1.1, 2…13.
+
+## Block C: design
+
+**Phase 14 · Design concept 1** · Major · 7/10
+- Builds: a first visual direction as a clickable Home page with sample data, on laptop and phone, with its motion. Claude proposes three directions for phases 14–16 (starting from the seeds: the atlas, the observatory, the codex) unless you name others.
+- You check: try it on both devices and note what you like.
+
+**Phase 15 · Design concept 2** · Major · 7/10
+- Builds and you check: as in phase 14, a second direction.
+
+**Phase 16 · Design concept 3** · Major · 7/10
+- Builds and you check: as in phase 14, a third direction. Then you pick one; it's recorded in `docs/design/`.
+
+**Phase 17 · Design system 1: foundations** · Foundational · 10/10
+- Builds: tokens from the chosen concept (colour, type, spacing, corners, motion); the Dark theme; the plan for Light, High contrast and Black and white; the score-band colours per theme (contrast and colour-blindness checked); self-hosted fonts; Tailwind configured from the tokens.
+- You check: a token page with colours, type and bands, and its contrast report all passing.
+
+**Phase 18 · Design system 2: components** · Critical · 9/10
+- Builds: buttons, fields, chips (the score chip names its band for tooltips and screen readers), status icons, ribbons, list rows and phone cards, panels, empty, error and loading states, the snackbar rules; the headless accessible library (chosen against its 2026 status); a components showcase page.
+- You check: the showcase on both devices, with the keyboard, and with the device's reduce-motion on.
+
+**Phase 19 · Design system 3: app shell and motion** · Critical · 9/10
+- Builds: the menu in a browser tab and the bottom bar in the installed app; the floating Log button; the Settings gear; skip link and landmarks; page titles; the 404 page; focus never hidden; page transitions; Motion with reduced motion; the motion switch (Full, Reduced, Off); the voice and tone sheet.
+- You check: move around on both devices; the transitions; the motion switch changes what moves.
+
+**Phase 20 · The installable app** · Notable · 5/10
+- Builds: the manifest, the full icon set, a service worker caching only the app's own files, long-press shortcuts (Log reading, Daily Log), safe areas.
+- You check: install it on the S26 and the laptop; long-press the icon; nothing hides under the camera cut-out or gesture bar.
+
+## Block D: gen 1's data moves in (Python joins)
+
+**Phase 21 · Move tool 1** (laptop) · Critical · 9/10
+- Builds: a short introduction to Python; the Python code rules and `CLAUDE.md`; `tools/move`, which reads gen 1's Excel download (you first put a fresh backup and its Excel download in `data/sealed/gen1/`), translates everything into the new model (D6's outline) and writes to a Neon branch, emptying and reloading on every run; the fact-count report against the backup's own `backup.json`.
+- You check: the report's counts match (106 side stories, 128 sessions, 204 ratings, 714 values…).
+
+**Phase 22 · Move tool 2: files and the app-data checks** (laptop) · Critical · 9/10
+- Builds: the private Blob store; covers and the attached file uploaded, with their media rows; the golden app-data checks from `10` through the API.
+- You check: the app-data section of the golden-check page is green with your real (filtered) data: 106 entries (Arc 1 9, Arc 2 60, Arc 3 37), 102 rated, six at 10.00, 46 queue items, covers for Volumes 1–7.
+
+**Phase 23 · The reference loader** (laptop) · Major · 8/10
+- Builds: the loader for the master lists and research files (adds only missing names, as gen 1 did); it regenerates the spoiler guard's hashed list.
+- You check: the met-name counts match gen 1; the leak suite also passes on your real data.
+
+## Block E: logging pages and Home
+
+**Phase 24 · Design: Log reading** · Major · 7/10
+- Builds: three versions of Log reading. You pick one.
+
+**Phase 25 · Build: Log reading** · Critical · 9/10
+- Builds: the page as picked. It opens on the item logged most recently (or `?story=`, `?volume=`) with the next page filled in; ribbon and current chapter; +5, +10, +20, To the end; the live "N pages read · pages a–b · X / Y after this"; More options (re-read, estimated, notes); the item list order; the status automation and "Set Completed?"; back to where you came from; the duplicate and overlap warning.
+- You check: log a session on the phone; a story goes to Reading; "Set Completed?" appears on its last page.
+
+**Phase 26 · The offline outbox** · Major · 8/10
+- Builds: saves queued on the device with their own IDs, sent on open, on reconnecting and through background sync; "pending" marks; the Sofia date fixed at logging; persistent storage; the app opening offline on its last data, "as of…"; the offline banner.
+- You check: flight mode on the phone, log pages, flight mode off: the session arrives once, with the right date.
+
+**Phase 27 · Design: Daily Log** · Major · 7/10
+- Builds: three versions. You pick one.
+
+**Phase 28 · Build: Daily Log** · Major · 8/10
+- Builds: the strip (today, streaks, days, pages), the heatmap from 1 Jul, sessions as a diary with the chapters each covered and finished, 20 days at a time, editing and deleting sessions.
+- You check: every number matches gen 1's Daily Log on the same day.
+
+**Phase 29 · Build: Home** · Critical · 9/10
+- Builds: the chosen concept's Home with live data: greeting by Sofia time, Day N, currently reading (cover, detail line, ribbon, chapter line, Log pages), up next with the queue's finish date, your shelf, this week, section links; a speed-budget check in CI.
+- You check: side by side with gen 1's Home on the same day: day number, current item, chapter line, shelf.
+
+**Phase 30 · Browser tests** · Major · 8/10
+- Builds: Playwright flows (sign in, log pages, offline logging) at laptop and phone sizes, accessibility scans, the on-screen spoiler check, 320 px and 200 % zoom checks. From here on, every page phase adds its own flow.
+- You check: the browser suites green in CI, and a recorded run of the log-pages flow.
+
+## Block F: side stories, ratings, files
+
+**Phase 31 · Design: Side content list** · Major · 7/10
+- Builds: three versions. You pick one.
+
+**Phase 32 · Build: Side content list** · Major · 8/10
+- Builds: search (names, Focus text, characters and aliases, places, camp); status and arc chips with counts; More filters; filter chips with "Showing N of M" and Clear all; arc banners with count and average; rows, phone cards and tablet lines; density; sorting; filters in the address; the covers grid view.
+- You check: filter combinations give gen 1's counts; coming back from a story keeps the list where it was.
+
+**Phase 33 · Design: Story page** · Major · 7/10
+- Builds: three versions. You pick one.
+
+**Phase 34 · Build: Story page** · Critical · 9/10
+- Builds: the title area; the rating panel (chip, version, Worth it, component bars, Yield, rated on, other versions with Shift); the reading panel (ribbon, sessions, queue); the chapters panel; About (people and places as links, notes); "+ N names not met yet"; the draft notice with Confirm entry; Delete with gen 1's rules.
+- You check: several stories against gen 1's screenshots; confirm a draft.
+
+**Phase 35 · Design: Add / edit entry** · Notable · 6/10
+- Builds: three versions. You pick one.
+
+**Phase 36 · Build: Add / edit entry 1** · Major · 8/10
+- Builds: the Story section; People and places (type, Enter or +, met names as buttons, role, camp); notes; the Confirm tick; Delete; the unsaved-changes warning; unmet links kept on save.
+- You check: add and delete a test entry; edit a story with unmet names and see the "+ N" count stay.
+
+**Phase 37 · Build: Add / edit entry 2** · Major · 7/10
+- Builds: the v3 rating with its live "Yield + Craft = Score · Worth it" line; blocks for Draft versions; Fill from Focus on drafts.
+- You check: the Awkward Duo's values in a scratch entry show 5.08.
+
+**Phase 38 · The media service** · Major · 8/10
+- Builds: the Python media service: upload tokens (browser straight to Blob), byte checks, thumbnails and WebP, streaming delivery only after the API allows it; the Python parts' scoped keys; on the story page, set a cover (shared with its book) and attach, open and remove files, with "File missing".
+- You check: attach a PDF from the phone; set a cover; an unreached volume shows its placeholder.
+
+**Phase 39 · Cover import** · Notable · 5/10
+- Builds: importing covers from links with gen 1's byte checks; the "Show all covers" setting.
+- You check: import a cover from a link; a GIF or a web page is refused.
+
+**Phase 40 · Design: Rankings** · Notable · 5/10
+- Builds: three versions. You pick one.
+
+**Phase 41 · Build: Rankings** · Notable · 6/10
+- Builds: ranks with shared ties, arc, status and camp filters, the chip and uncapped value on one line, the footnote.
+- You check: the six 10.00 entries ordered by uncapped; counts match gen 1.
+
+## Block G: the queue, volumes, chapters, Journey, Stats
+
+**Phase 42 · Design: Reading Queue** · Major · 7/10
+- Builds: three versions. You pick one.
+
+**Phase 43 · Build: Reading Queue** · Major · 8/10
+- Builds: the title as the forecast; folding groups and bridge labels; projected days and dates; the current item with its ribbon and "about N reading days"; reordering by drag and by buttons; adding items; the pace field; finished items kept faint.
+- You check: the same finish date as gen 1 on the same day; reorder on the phone with the buttons.
+
+**Phase 44 · Design: Volumes** · Notable · 6/10
+- Builds: three versions. You pick one.
+
+**Phase 45 · Build: Volumes** · Major · 7/10
+- Builds: "N of 30 volumes read"; the shelf by arc; rows; a volume's view (facts, ribbon, chapters with day pills, side stories read after it with Move and Add, scheduled after it, more details, edit); `#volume-N` links; the past-reach rule.
+- You check: Volume 6's "read after it" shows 8 stories in queue order; Volume 8 shows only its number, pages and plan.
+
+**Phase 46 · Design: Chapter map editor** · Modest · 4/10
+- Builds: three versions. You pick one.
+
+**Phase 47 · Build: Chapter map editor** · Notable · 6/10
+- Builds: rows per part with start pages and worked-out ends; "Start pages in order"; the problems box; "Track chapters"; attaching a parked map.
+- You check: type the start pages of a volume; a problem blocks saving with a plain sentence.
+
+**Phase 48 · Design: Journey** · Notable · 6/10
+- Builds: three versions (both tabs). You pick one.
+
+**Phase 49 · Build: Journey, Volumes tab** · Major · 7/10
+- Builds: arc chips; the arc chart (bars, reading-day ticks, chapter-finish triangles, the side-stories lane, month marks, table view); the volume table with the arc total; editing pages, first text page, edition, cover.
+- You check: Arc 3's chart and table against gen 1.
+
+**Phase 50 · Build: Journey, Timeline tab** · Major · 7/10
+- Builds: a card per started arc; the day bar; the blocks table in own-arc and overall numbering; arc totals.
+- You check: the blocks match `journey-timeline` and gen 1's page.
+
+**Phase 51 · Design: Stats** · Notable · 6/10
+- Builds: three versions. You pick one.
+
+**Phase 52 · Build: Stats** · Major · 7/10
+- Builds: the headline sentence, four figures, pages per week, total pages over time marked at volume finishes, the score distribution, "More stats"; every chart also as a table.
+- You check: the numbers match gen 1's Stats on the same day.
+
+## Block H: Explore, the Rubric, How it's calculated
+
+**Phase 53 · Design: Characters** · Notable · 6/10
+- Builds: three versions. You pick one.
+
+**Phase 54 · Build: Characters** · Major · 7/10
+- Builds: rows (monogram, name and aliases, first seen, Main and Supporting counts, pages bar, average and top); stories as chips; add, rename, merge, aliases, hide; the not-met footer.
+- You check: Subaru in 45 entries; merge two test names.
+
+**Phase 55 · Design: Locations** · Notable · 5/10
+- Builds: three versions. You pick one.
+
+**Phase 56 · Build: Locations** · Notable · 6/10
+- Builds: the Characters row style plus the volume ladder marking only finished volumes.
+- You check: the counts and ladders against gen 1.
+
+**Phase 57 · Design: Camps** · Modest · 4/10
+- Builds: three versions. You pick one.
+
+**Phase 58 · Build: Camps** · Notable · 5/10
+- Builds: the split strip; the five camps, other camps, "No camp yet"; done-versus-to-read bars.
+- You check: the camps against gen 1.
+
+**Phase 59 · Design: Rubric** · Notable · 6/10
+- Builds: three versions. You pick one.
+
+**Phase 60 · Build: Rubric 1** · Major · 7/10
+- Builds: the typeset formula; the figures (entries, rated, unscored, held at 10.00, Worth it); range charts per component; the distribution; "How a score is built"; the unscored list with reasons.
+- You check: 102 rated, 4 unscored, 6 at 10.00.
+
+**Phase 61 · Build: Rubric 2: versions** · Major · 7/10
+- Builds: adding a Draft (pick a formula), editing definitions, Make Current (and back), deleting a Draft, with every version rule from `03`.
+- You check: make a test Draft current and switch back; the official numbers follow.
+
+**Phase 62 · Design: Rubric version pages** · Modest · 4/10
+- Builds: three versions. You pick one.
+
+**Phase 63 · Build: Rubric version pages** · Notable · 5/10
+- Builds: the slim formula strip, the dot chart (older score hollow, current filled, Shift on the right), every rating next to the current one.
+- You check: the v2 archive's Shifts match the golden file.
+
+**Phase 64 · Design: How it's calculated** · Modest · 4/10
+- Builds: three versions. You pick one.
+
+**Phase 65 · Build: How it's calculated 1** · Notable · 6/10
+- Builds: the topic index and folding topics; worked examples from today's real data for the journey day, pages, pace, Home and Stats, arcs and the timeline, streaks.
+- You check: every example's numbers match the pages they explain.
+
+**Phase 66 · Build: How it's calculated 2** · Notable · 6/10
+- Builds: scores and rounding, Shift and Drafts, queue projections, names, covers, the sheet, volumes and side stories; "Open all / Fold all".
+- You check: examples use only Completed stories and finished volumes.
+
+## Block I: Settings, the sheet, backups
+
+**Phase 67 · Design: Settings** · Notable · 5/10
+- Builds: three versions. You pick one.
+
+**Phase 68 · Build: Settings** · Notable · 6/10
+- Builds: the index and rows; Display (density, volumes out in English, text size, start page, the motion switch); Rubric ("v3 current since"); Files and covers; the status section (version, last backup, last push and pull, recent jobs); the log page; About; Credits.
+- You check: change text size and start page; the status section shows real values.
+
+**Phase 69 · Sheet push 1: the `app_` tabs** · Critical · 9/10
+- Builds: the Python push builder, from the API's filtered views, for every `app_` tab (Stories with banner rows, Ratings, Sessions, Volumes, Queue, Index, Meta, Chapters), bg_BG dates; tested against a fake sheet; it writes **only to the test copy**.
+- You check: in the test copy, the Dashboard and Clean Data show the same numbers as the real sheet.
+
+**Phase 70 · Sheet push 2: your own tabs** · Major · 8/10
+- Builds: the Daily Log columns, Mainline Volumes, Journey Timeline, the Sidecontent columns and App Id; rows found by content; missing rows reported.
+- You check: those tabs update in the test copy, and no other cell changed.
+
+**Phase 71 · Sheet push 3: when it pushes** · Major · 8/10
+- Builds: the push within a minute of saves (one push per burst), the daily push, Push now, the sheet dot, the error banner with Retry, the sheet status panel; the once-a-day fallback if needed.
+- You check: log pages and see the test copy update once, within a minute.
+
+**Phase 72 · Pull from the sheet** · Major · 8/10
+- Builds: Pull from Sidecontent (ratings and new rows) with the tick-box preview, Pull's memory, the "Not pulled" list, new rows as drafts, App Ids written back.
+- You check: change a rating in the test copy, Pull, accept it; decline another and it isn't offered again.
+
+**Phase 73 · Backups 1** · Critical · 9/10
+- Builds: the daily backup job to your Drive (tables as plain files plus new Blob files), the keep rule, the backup list, the health warning, "Download everything" (JSON and Excel), progress for long jobs.
+- You check: next morning, a backup is in Drive; the Excel download opens.
+
+**Phase 74 · Backups 2: restore and verify** · Critical · 9/10
+- Builds: the restore tool into a Neon branch; Verify (counts); the runbook pages (restore, replace keys, a new laptop).
+- You check: verify a backup from Settings; restore one into a branch by following the runbook.
+
+## Block J: parity and the switch
+
+**Phase 75 · Parity walkthrough** · Critical · 9/10
+- Builds: a checklist of every gen-1 page and feature against gen 2, with screenshots side by side on the laptop and the real S26; a list of fixes.
+- You check: you walk the whole list on both devices.
+
+**Phase 76 · Parity fixes** · Major · 7/10
+- Builds: the fixes from phase 75 (split into 76.1, 76.2… as needed).
+- You check: every item on the list is ticked.
+
+**Phase 77 · Restore drill** (laptop) · Critical · 9/10
+- Builds: a real backup restored into a fresh branch; the app opened on it.
+- You check: all your data is there, and the golden checks pass on it.
+
+**Phase 78 · The switch** (laptop) · Foundational · 10/10
+- Builds: a fresh gen-1 backup → the move → every check → gen 2's IDs into Sidecontent column X → gen 2 pushes to the real sheet → gen 1 frozen (look-up only) → version 1.0.
+- You check: the real sheet updates from gen 2; gen 1 no longer pushes; Home matches gen 1's last day.
+
+## Block K: streaks, forecasts, recaps (before 30 Jun 2027)
+
+**Phase 79 · Design: streak and forecast pieces** · Notable · 6/10
+- Builds: three versions of the new pieces (forgiving streak with its breakdown, habit strength, range bar, dot chart, queue fan). You pick one.
+
+**Phase 80 · Day types and the forgiving streak** · Major · 7/10
+- Builds: planned rest days (2 a week, up to 48 hours afterwards) and paused days; the forgiving streak with grace 1 and its breakdown; the calm heatmap styles; neutral wording; a gentle line on Home.
+- You check: mark a rest day; the forgiving streak survives one gap and shows its breakdown; gen 1's streak is unchanged.
+
+**Phase 81 · Habit strength and the weekly goal** · Notable · 6/10
+- Builds: the habit-strength score (exact decimals), "reading days" as the headline, the optional weekly goal, the 28-day consistency rate.
+- You check: one missed day costs about 5 points.
+
+**Phase 82 · The forecast engine** · Major · 7/10
+- Builds: the simulation in the Go rules engine (56 days, 7-day blocks, 10,000 trials, seeded, whole numbers), the minimum history and "early estimate", the simpler fallback; golden tests with fixed seeds.
+- You check: the golden-check page's forecast section green; the same range on every refresh.
+
+**Phase 83 · The forecast on screen** · Major · 7/10
+- Builds: range bars with their wording, the 20-dot chart, the queue's fan chart, the "if I read X pages a day" slider, "current chapter done by…", the calibration log.
+- You check: the ranges on Home, Stats and the queue; move the slider.
+
+**Phase 84 · The stats engine and records** · Notable · 6/10
+- Builds: personal records (best day, best week, busiest month, typical reading day, longest forgiving streak, comebacks), the year / all-time switch, the pages-per-session distribution.
+- You check: the records against your own memory of the log.
+
+**Phase 85 · Design: recaps** · Notable · 5/10
+- Builds: three versions of the card viewer and a book's recap. You pick one.
+
+**Phase 86 · Book recaps and the card viewer** · Notable · 6/10
+- Builds: a recap for every finished book (4–5 cards); the accessible viewer (never auto-advancing; tap zones, buttons, arrow keys; "Card 3 of 10").
+- You check: Volume 6's recap; move through it with the keyboard and the screen reader.
+
+**Phase 87 · Share images** · Modest · 4/10
+- Builds: share images drawn in the browser, with "hide titles and covers"; the phone's share sheet with a download fallback.
+- You check: share a recap card from the phone.
+
+**Phase 88 · Design: the day-365 recap** · Notable · 6/10
+- Builds: three versions of the anniversary recap. You pick one.
+
+**Phase 89 · The day-365 recap** · Major · 8/10
+- Builds: the 10-card anniversary recap, unlocking on Wednesday 30 Jun 2027 (testable before with a date override).
+- You check: the whole recap with the override; nothing shows a chapter title or an unread title.
+
+**Phase 90 · Milestone recaps** · Modest · 3/10
+- Builds: small recaps at days 100, 200, 300 and page milestones.
+- You check: the day-100 recap with the override.
+
+**Phase 91 · On this day** · Minor · 2/10
+- Builds: "A year ago today" cards on Home; meaningful from 1 Jul 2027.
+- You check: with the date override.
+
+## Block L: the spoiler system upgrade
+
+**Phase 92 · The next master lists** (laptop) · Critical · 9/10
+- Builds: loads the master lists for the next volumes, with first-appearance chapters, from a research run you do outside the project whose output goes straight into `data/` (never into a chat); regenerates the spoiler guard's list.
+- You check: the counts of new names (never the names); the leak suite passes.
+
+**Phase 93 · Chapter-level unlocking** · Major · 7/10
+- Builds: names unlock at the chapter where they first appear, through the chapter maps; the volume level stays the fallback.
+- You check: a name appears when you log past its chapter, not before.
+
+**Phase 94 · Identity links and placeholders** · Notable · 6/10
+- Builds: two names that are one person stay separate until the reveal, then merge; placeholders such as "the stranger in Volume 2".
+- You check: with made-up test names only.
+
+**Phase 95 · "Report spoiler"** · Modest · 4/10
+- Builds: a button on any item that pushes its reveal later, with a note for you.
+- You check: report a test item; it disappears until its new position.
+
+## Block M: safety and comfort
+
+**Phase 96 · Undo and Trash** · Notable · 6/10
+- Builds: "Deleted · Undo" for about 10 seconds; a 30-day Trash with Restore; confirmations only for what can't be undone; the sheet treats trashed items as deleted.
+- You check: delete a session, undo it; restore something from the Trash.
+
+**Phase 97 · History and the activity journal** · Notable · 6/10
+- Builds: a History tab on stories and volumes (revert a single field), and each story's or volume's timeline (added, started, sessions, finished, rated).
+- You check: change a story, see it in History, revert it.
+
+**Phase 98 · Bulk select and edit** · Notable · 5/10
+- Builds: select many rows, then confirm, set a status, add to the queue or export, with Undo.
+- You check: confirm a batch of drafts at once.
+
+**Phase 99 · Draft autosave** · Modest · 4/10
+- Builds: forms keep a draft on the device and offer "Restore draft?".
+- You check: close a half-filled form and reopen it.
+
+**Phase 100 · The integrity check page** · Modest · 4/10
+- Builds: checks for orphans, missing files, overlapping sessions and sheet-versus-app differences, with links to fix them.
+- You check: run it; it comes back clean.
+
+## Block N: themes and screenshot tests
+
+**Phase 101 · The Light theme** · Notable · 6/10
+- Builds: the Light token set, its photo or background treatment, band colours checked.
+- You check: every page in Light on both devices.
+
+**Phase 102 · High contrast, Black and white, Automatic** · Notable · 6/10
+- Builds: both themes (bands as shade steps or patterns in Black and white) and "Automatic" following the device.
+- You check: all four themes and Automatic on both devices.
+
+**Phase 103 · Screenshot comparison** · Notable · 5/10
+- Builds: every page in all four themes compared against approved screenshots in CI.
+- You check: the approved set; a deliberate style change gets flagged.
+
+## Block O: command palette and search
+
+**Phase 104 · Command palette** · Notable · 6/10
+- Builds: Ctrl+K and a search icon, with recent items first and actions (Log reading, Push now, Back up now); the keyboard shortcuts and their cheat sheet.
+- You check: jump anywhere from the keyboard; nothing past your position appears.
+
+**Phase 105 · Global search** · Notable · 6/10
+- Builds: the results page with counts per group, typo-tolerant and alias-aware matching (met names only), match highlighting.
+- You check: misspell a name and still find it.
+
+**Phase 106 · Previous / next and Group by** · Modest · 3/10
+- Builds: previous and next on detail pages in the list's order; Group by (camp, status, source…) on the lists.
+- You check: step through stories; group the list by camp.
+
+## Block P: character and location pages
+
+**Phase 107 · The crest generator** · Notable · 5/10
+- Builds: monogram letterforms in frames with one to three ornaments from a set drawn for this app.
+- You check: a sheet of sample crests.
+
+**Phase 108 · The kit lab** · Major · 7/10
+- Builds: the kit lab (colours from target contrast with Leonardo, all four themes, phone width, reduced motion, greyscale, contrast report); stored kits served filtered.
+- You check: build a test kit and see it pass or fail the checks.
+
+**Phase 109 · Design: character page** · Major · 7/10
+- Builds: three versions of a character page with sample kits. You pick one.
+
+**Phase 110 · Build: character pages** · Major · 7/10
+- Builds: the fixed grammar with the kit's frame; every met character's page; nothing for unmet ones.
+- You check: several pages on both devices in all four themes.
+
+**Phase 111 · Design: location page** · Notable · 6/10
+- Builds: three versions. You pick one.
+
+**Phase 112 · Build: location pages** · Notable · 6/10
+- Builds: every seen place's page with its kit.
+- You check: several pages in all four themes.
+
+**Phase 113 · Tiers** · Notable · 5/10
+- Builds: sorting characters (side-story ones included) and places into tiers A, B and C, with promotion later.
+- You check: the tier list; change one.
+
+**Phase 114 · The first kit proposals** · Notable · 5/10
+- Builds: Claude's first batch of kit proposals under D16's five safeguards, for your approval in the kit lab.
+- You check: approve or reject each; every choice has a reason based only on what you've read.
+
+## Block Q: tags, notes, analysis
+
+**Phase 115 · Tags and themes** · Notable · 6/10
+- Builds: several tags per story, grouped (themes are one group); filter and rank by tag; suggestions from tags already used.
+- You check: tag a few stories and filter by them.
+
+**Phase 116 · Design: quotes** · Modest · 4/10
+- Builds: three versions of the quotes page. You pick one.
+
+**Phase 117 · Quotes and highlights** · Notable · 5/10
+- Builds: quotes with their book, page, note and tags; the quotes list; a quote card on Home.
+- You check: save a quote from the phone; it appears on Home.
+
+**Phase 118 · Written reviews** · Modest · 4/10
+- Builds: a review per side story in Markdown, with a preview, on the story page.
+- You check: write a review and see it on the story page.
+
+**Phase 119 · Score analytics** · Modest · 4/10
+- Builds: spread across bands, averages by arc and tag, which component pulls scores down.
+- You check: the numbers against the Rubric page.
+
+**Phase 120 · The "Paused" status** · Modest · 3/10
+- Builds: first a check of how the sheet's formulas treat a new status, then "Paused" (left out of projections).
+- You check: pause a story; the queue's projection skips it; the sheet still works.
+
+## Block R: releases, library, re-reads, comparison, the world timeline
+
+**Phase 121 · Release tracker 1: collecting** · Major · 7/10
+- Builds: the weekly Python job (RanobeDB, LNRelease, the National Diet Library) dropping titles, subtitles, blurbs and covers before storing or logging; append-only observations; ISBN matching; recorded test data with fake titles for development.
+- You check: the job's report (volume numbers and dates only).
+
+**Phase 122 · Design: releases and library** · Notable · 5/10
+- Builds: three versions of the releases view and the library page. You pick one.
+
+**Phase 123 · Release tracker 2: on screen** · Notable · 6/10
+- Builds: dates shown like "Volume N (EN, print): 10 Mar 2027 (was Feb 2027)"; dates in the queue and publications; "volumes out in English" updating itself; the data sources page with its credits.
+- You check: upcoming volumes show with dates and delays, never titles.
+
+**Phase 124 · Library and wishlist** · Notable · 5/10
+- Builds: the editions you own (physical, digital, PDF) and what to buy next.
+- You check: mark your owned volumes.
+
+**Phase 125 · Re-read tracking** · Notable · 5/10
+- Builds: re-reads as their own journeys, with progress and stats.
+- You check: start a re-read of a finished volume.
+
+**Phase 126 · The rubric what-if lab** · Modest · 4/10
+- Builds: try other values or formulas on a story without saving.
+- You check: change a value and see the score move, then leave without saving.
+
+**Phase 127 · Design: side-by-side comparison** · Modest · 3/10
+- Builds: three versions. You pick one.
+
+**Phase 128 · Side-by-side comparison** · Modest · 3/10
+- Builds: two stories compared on every component, score and reading figure.
+- You check: compare two stories.
+
+**Phase 129 · Design: the world timeline** · Notable · 5/10
+- Builds: three versions. You pick one.
+
+**Phase 130 · World timeline 1: the main story** · Notable · 6/10
+- Builds: the main story's track up to your position.
+- You check: nothing past your position.
+
+**Phase 131 · World timeline 2: side stories** · Notable · 5/10
+- Builds: side stories placed by when they happen.
+- You check: the placements; fix a few by hand.
+
+**Phase 132 · World timeline 3: IF routes** · Modest · 4/10
+- Builds: IF routes on their own lane; placement fixing.
+- You check: the lanes.
+
+## Block S: exports and the calendar
+
+**Phase 133 · Exports** · Modest · 3/10
+- Builds: CSV and Markdown exports, and "Export this view" on lists.
+- You check: export a filtered list.
+
+**Phase 134 · Calendar feed** · Modest · 3/10
+- Builds: projected finish dates as a calendar feed behind a secret link.
+- You check: subscribe on the phone's calendar.
+
+## Block T: later, optional
+
+**Phase 135 · Sync for other apps** · Major · 7/10
+- Builds: the "what changed since" request, full resync, the conflict screens of D15.
+- You check: two devices, one change each, a clean result.
+
+**Phase 136 · The Android app** · Major · 7/10
+- Builds: the Capacitor wrapper, your signing key (backed up twice), a sideloaded APK, the outbox sending on resume.
+- You check: install it on the S26 and log pages offline.
+
+---
+
+## Not planned (backlog; any of it can be reopened)
+The full companion system (P1 A); anime and manga mapping; and every catalogue item marked Out in D14.

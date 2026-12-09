@@ -1,0 +1,3 @@
+#!/bin/sh
+# Spoiler guard: checks the commit message. See tools/spoiler-guard/README.md.
+exec go run ./tools/spoiler-guard scan --message "$1"

@@ -1,0 +1,4 @@
+#!/bin/sh
+# Spoiler guard: checks every staged file and its path before each commit.
+# Never skip it. See tools/spoiler-guard/README.md.
+exec go run ./tools/spoiler-guard scan --staged

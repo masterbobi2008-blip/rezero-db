@@ -1,0 +1,489 @@
+# Re:Zero DB gen 2: decisions
+
+Everything decided for gen 2 so far. **This file wins over every other project file.** Nothing in `00`–`12` is a decision unless it is repeated here.
+
+Last updated: 9 Dec 2026 (pillar 13 settled: the phase list approved as `ROADMAP.md`, D17). Earlier on 9 Dec 2026: phase 0 finished (see "Phase 0 record" below). Before that, 8 Dec 2026 (planning chat 1: pillars 1–12 settled; pillar 13's draft phase list written, awaiting Bobi's approval).
+
+## Checklist
+
+| # | Pillar | Status |
+| --- | --- | --- |
+| 1 | **Structure:** the parts, their jobs, how they connect, where they run; which apps, where the maths runs, the spoiler boundary | **Settled** (D5) |
+| 2 | **Database layer:** data model, file storage, master lists and research files, moving gen-1 data, the point where gen 2 replaces gen 1 | **Settled** (D6) |
+| 3 | **Rules engine:** Go package, exact decimals, golden tests | **Settled** (D7) |
+| 4 | **API layer:** style, contract, generated types, spoiler filtering, sign-in (admin, services), error IDs, live updates | **Settled** (D8) |
+| 5 | **Workers:** scheduled jobs, backups (frequency and destination), covers, the Google Sheet (keep, change or drop) and how its push is triggered | **Settled** (D9) |
+| 6 | **Sync layer** (only for later offline apps): conflicts, pairing devices, what each device holds | **Settled** (D15) |
+| 7 | **Design direction** | **Settled** (D10 general, D16 character and location pages) |
+| 8 | **Web front end** | **Settled** (D11) |
+| 9 | **Native apps** (later, optional) | **Settled** (D15) |
+| 10 | **Safety net and workflow:** tests per service, contract tests, CI, repo layout, how Claude Code works across languages, how each phase is checked | **Settled** (D12) |
+| 11 | **Operations:** dev setup, logs, crashes, hosting details, regions, phone access | **Settled** (D13) |
+| 12 | **Product and features:** what carries over, Bobi's new ideas, the catalogue walk (in / later / out, with phase) | **Settled** (D14) |
+| 13 | **Phase list** | **Settled** 9 Dec 2026 (D17, `ROADMAP.md`) |
+
+### Research runs
+Bobi runs them with Claude's Research feature, in separate chats. Claude writes each prompt when it is due; every prompt carries the free, no-spoiler and no-official-art rules. Prompts are kept in the repo under `docs/research/`.
+
+| Run | Topics in `12-research-ideas.md` | Needed before | Status |
+| --- | --- | --- | --- |
+| R1 | 1 + 2: language combinations, career value, running for free | — | Not needed: languages chosen (D5) |
+| R2 | 3 + 4: native apps, sync | Pillars 6 and 9 | **Done** 8 Dec 2026: "Native Apps and Offline Sync for a Single-User Reading Journal" (used in D15) |
+| R3 | 9: one-of-a-kind character and location pages | Pillar 7 (that part) | **Done** 8 Dec 2026: "One-of-a-Kind Character and Location Pages" |
+| R4 | 5 + 6: habits and forecasts, recaps | Pillar 12 | **Done** 8 Dec 2026: "Reading Journal Improvements: Guilt-Free Streaks, Range Forecasts and Wrapped Recaps" |
+| R5 | 7 + 8: spoiler-gated info, publication tracker | Pillar 12 | **Done** 8 Dec 2026: "Spoiler-Gated Companion Data and a Light-Novel Release Tracker" (used in the 8 Dec revisions) |
+
+The four reports are spoiler-free and go in the repo's `docs/research/` with their prompts. Order note (8 Dec 2026): pillar 7's second part (character and location pages) comes next, then pillar 12 (batch 5 with the research, and batches 2–4), then pillar 13.
+
+### Phase 0 record (done 9 Dec 2026)
+| Step | Result |
+| --- | --- |
+| 0.1 Accounts | GitHub repository `masterbobi2008-blip/rezero-db` (public, personal account, empty); Vercel Hobby signed in with GitHub; Neon Free, project `rezero-db`, **AWS Europe Central 1 (Frankfurt), PostgreSQL 18.7**; Drive API enabled in gen 1's Google Cloud project. No card asked anywhere. Android "limited distribution" account **deferred** (see Deadlines). |
+| 0.2 Tools | Git 2.56.1, Go 1.27.4, Node.js 26.14.0 LTS, pnpm 12.26.0, Python 3.15.2, uv 0.13.13, GitHub CLI 2.106.1 (signed in), Vercel CLI 68.9.0 (signed in), VS Code 1.149.0 with the Go, Python, ESLint, Prettier and Tailwind CSS IntelliSense extensions, Claude Code (VS Code extension). PowerShell execution policy set to RemoteSigned for the current user (npm's script was blocked). |
+| 0.3 Folder | `C:\dev\rezero-db`: `git init` on `main`, remote `origin` added, **0 commits**; the repository's own git email is GitHub's private noreply address. `docs/spec` 15 files, `docs/spec/golden` 4, `docs/gen1-screens` 39, `data/assets` 37, `data/sealed/reference` 15, `data/sealed/data` 9. `git status` lists neither `data/` nor `.env`; Claude Code's Read tool and shell are both blocked from `data/sealed`. |
+| 0.4 Sheet and backups | Test copy "Re:Zero master database (gen 2 test)" shared with gen 1's service account as Editor; Drive folder "Re:Zero DB gen 2 backups" created, not shared (backups sign in as Bobi, W3). |
+
+## Decided
+
+### D1. How the planning goes (7 Dec 2026)
+- Structure first (the parts and how they connect), then each layer's purpose and contents, in the checklist's order. Product and the feature walk come near the end; the goals in D2 are the inputs to pillar 1.
+- Each decision: 2 or 3 real options with trade-offs (cost, what Bobi learns, how hard, fit with the rules in `03`) and a recommendation; Bobi chooses.
+- After each pillar, or when several decisions pile up, Claude gives the full updated `GEN2-DECISIONS.md`; Bobi uploads it in place of the old copy. A new planning chat starts from this file.
+
+### D2. Goals (7 Dec 2026)
+- Gen 2 is a learning project on purpose: a project big enough to experience modern full-stack development and modern infrastructure, well beyond what Bobi has built before. Not only for fun: also for career and uni.
+- It stays Bobi's everyday reading app: gen 1's domain, rules and data carry over.
+- Bobi expects to be out of his depth at times and keeps going. Claude does much of the heavy lifting and explains each new language and tool briefly when it joins.
+
+### D3. Languages (7 Dec 2026, made concrete in D5)
+- Bobi's stack so far: C#, HTML, CSS. Gen 2 moves away from C#.
+- Gen 2 uses **TypeScript with React, Go and Python** (D5). Java was on the first list and was dropped in pillar 1: it doesn't fit free hosting without a card, and Go takes its role as the typed, compiled back-end language.
+
+### D4. Devices (7 Dec 2026)
+- Bobi uses the app on two devices: his **laptop** and his **phone** (Samsung Galaxy S26, Android).
+- There is no desktop PC and no always-on computer. Where the gen-1 files say "the PC", they mean the laptop.
+- The laptop is **not** a server: Bobi rejected it (it gets slow as more is added). Gen 1's hosting plan (phases 40–41) doesn't carry over.
+
+### D5. Structure (pillar 1, settled 7 Dec 2026)
+
+#### Where it runs (S1)
+- **Vercel, Hobby plan** (free, no card, never converts to paid; non-commercial personal use) runs the web app and all back-end code as serverless functions, deployed from GitHub.
+- **Neon, Free plan** (free, no card, permanent) runs **PostgreSQL**. Going over a free limit blocks writes instead of billing.
+- **Files** (covers, attached PDFs): **Vercel Blob** is the working choice, to confirm in pillar 2. Hobby includes 1 GB of storage, 10 GB of data transfer, 10,000 simple and 2,000 advanced operations a month; over a limit, Blob is locked for 30 days instead of billing. Dashboard browsing counts as operations.
+- Nothing in this setup can charge money. Functions and the database go in the same European region (pillar 11).
+- The app is on the public internet. One admin account (Bobi), no sign-up page; how sign-in works is pillar 4.
+- Rejected: the laptop as server; InfinityFree (PHP only, and its browser check blocks API calls); Oracle Always Free (needs a card check; it stays the **fallback** if the free plans change); Northflank, Koyeb, Fly.io (card required); Render (sleeps when idle, free database expires after 30 days); Google's free VM (US only, too small).
+
+#### Apps (S2)
+- **One React web app**, installable on the laptop and the phone (a PWA).
+- The API is the only way in, so **Android and desktop apps can be added later** through the same API (pillar 9, after R2).
+
+#### Parts and languages (S3): the middle shape
+| Part | Language | Job |
+| --- | --- | --- |
+| Web app | TypeScript + React | Everything Bobi sees. Talks only to the API |
+| API | **Go** | The core back end. Owns the database, applies the spoiler rules, contains the rules engine. One service with walled-off modules (journey, ratings, catalogue, and so on) |
+| Rules engine | Go (a package inside the API) | Pure functions, no I/O, proven against the golden files. Exact decimals with `shopspring/decimal`; `float64` banned in it by a linter rule |
+| Media service | **Python** | Covers and attached files: issues upload tokens, checks files (type, size, pixel size), makes thumbnails, delivers files. Files go from the browser straight to storage (functions refuse bodies over 4.5 MB) |
+| Scheduled jobs | **Python** | Backups, the sheet push (if kept), cover import; later stats, recaps, a publication tracker |
+| Database | PostgreSQL on Neon | Every row, hidden ones included |
+| File store | Vercel Blob (to confirm, pillar 2) | Covers and attachments |
+
+- Not microservices: the core data stays in one API. The media service is the one part split off, at a natural seam.
+- **Languages join one at a time:** Go first (the rules engine against the golden files), then React, then Python.
+
+#### Where the maths runs (S4)
+- **Only on the server**, in the Go rules engine. The web app shows what the API sends. Live previews (the "Yield + Craft = Score" line while typing, "24 / 197 after this") come from a small preview request.
+- The golden files are plain TSV, so a second implementation stays possible later if an offline app needs one.
+
+#### The spoiler boundary (S5): strict (revised 8 Dec 2026)
+- Hidden data (unmet names, hidden chapter titles, covers not reached) lives only in the database and inside the API, the media service and the jobs.
+- **Everything the API sends is filtered**, to the web app and to any later app. The Python parts get their data from the API's filtered views, so the met rule exists once, in Go. Backups are full copies that are never opened (as in gen 1).
+- **No device ever holds hidden data.** Later offline apps get a filtered copy through our own sync; newly revealed rows arrive on the next sync after the page that unlocks them is logged (D15). *Changed 8 Dec 2026 (V2): the "later exception" for offline apps is dropped, because R2 and R5 showed filtered sync is simple with our own sync.*
+
+#### Downsides accepted with this structure (7 Dec 2026)
+1. **Three languages at once** (plus SQL, CI and cloud setup). Answer: one language at a time; tests as the safety net.
+2. **Nothing is always on.** Hobby scheduled jobs run at most once a day (timing within the hour). The sheet push after each save needs another trigger (pillar 5). Live page reloads when something is logged elsewhere become a refresh when Bobi returns to a page. Backups go to outside storage. Bobi: backups as rare as every two weeks would be acceptable (daily costs nothing; decided in pillar 5).
+3. **Big files can't pass through functions** (4.5 MB request and response limit). Uploads go from the browser straight to storage with a token the media service issues. Bobi's files: most side-story PDFs are a few KB to 1 MB; the largest seen is about 16 MB (text and a few images). Gen 1's limit was 100 MB per file.
+4. **The API is public:** the admin sign-in is the lock (no sign-up, passkey or two-step code, slowed-down repeated logins, security headers, sign-in tests in CI).
+5. **Wake-up delays** after idle time (cold functions; Neon sleeps after 5 quiet minutes).
+6. **More moving parts:** three deployable pieces plus the web app; the jobs and the media service need their own credentials for the API; a contract change can touch three languages. Answer: contract-first API, generated types, contract tests.
+7. **Free plans can change.** Answer: standard tools, backups kept outside Neon, Vercel-only features behind small interfaces, Oracle as the fallback.
+8. **Smaller:** Go's `float64` trap; more code per endpoint in Go; fewer Go-on-Vercel examples; the repo stays under Bobi's personal GitHub account (Hobby can't link repos owned by an organization).
+9. **The laptop is slow:** develop against a Neon branch (a free copy of the database) instead of a local Postgres; Docker runs in CI, not on the laptop.
+
+### D6. Database layer (pillar 2, settled 7 Dec 2026)
+
+#### DB1. The data model is rebuilt from the ground up (a redesigned relational model)
+- Bobi: gen 2 starts from zero here too, so it feels like its own app. What stays: **every fact gen 1 stores** (`02`), **every rule in `03`** (the golden files check rules, not tables), and the principle **"store decisions and observations, calculate everything else"**.
+- **IDs: UUIDv4** (fully random) for every stored row; a device can still create rows offline without clashes. UUIDv7 only for things that are never hidden: outbox operation IDs, log entries, job runs. *Changed 8 Dec 2026 (V1): was UUIDv7 everywhere. R5 lists time-ordered IDs as a leak: a v7 ID carries its creation time, and the master lists are loaded in volume order.*
+- **Every editable row** has created at, updated at (UTC) and a version number (edit-conflict protection, change history, later sync).
+- **Postgres types:** exact `numeric` for every decimal (`numeric(5,2)` for rating values); `date` for day-only dates; `timestamptz` (UTC) for times; statuses as readable text with a check on the allowed values; `snake_case` names.
+- **Areas (schemas):** `core` (the Go API), `media` (the media service), `ops` (job log); later `sheet` (pillar 5, if the sheet stays) and `auth` (pillar 4). Each part's database login can touch only its own area. The Python jobs have none: they go through the API.
+- **Each entry is its own work** (Bobi: an absolute must; the library will grow to about 363 entries). Short-story collections, compendiums and other books are **publications** only: they hold the cover, edition and release date for the works inside them, and are never logged, rated or queued. An entry with no book (web novel, shop special) simply has no publication.
+
+Tables:
+
+| Group | Table | Holds |
+| --- | --- | --- |
+| Story world (seeded) | `arc` | Number 1–10, name |
+| | `story_period` | Name, sort key, kind (prequel, arc, interlude, IF route) |
+| | `source_type` | The 13 source kinds, one list for works and publications (replaces gen 1's "source type" and "source book kind") |
+| What you read | `work` | Anything read: kind (main volume, side story, other), title, pages, first text page, publication, notes. Gen 1's typed titles ("Something else" sessions, custom queue items) become works of kind *other* |
+| | `main_volume` | Volume-only facts: number 1–46, arc. Its state (finished or not) comes from the log, as in gen 1 |
+| | `side_story` | Entry-only facts: status, banner arc and sort key, story period, placement ("after Volume N"), safe-after, manual read-after override, camp, focus note, rating note, confirmed at, own cover (used only when its book has none) |
+| | `publication` | A book or product: name (spoiler-free), source type, number, "came with Volume N", release date, edition, cover. Each main volume has one for its cover and edition |
+| People, places, camps | `entity` | Kind (character, location, camp), name (unique ignoring case), first volume, visibility (auto, met, hidden), from master list. The five camps are seeded; gen 1's typed "Other" camps become camp entities |
+| | `entity_alias` | One row per alias (gen 1: comma-separated text) |
+| | `work_entity` | Who and what appears in a work: role (main or supporting), order |
+| Ratings | `rubric_version` | Code, name, status (exactly one Current, enforced by the database), decimals, formula, definition text, introduced on |
+| | `rubric_component` | Version, code, name, min, max, role, definition, order |
+| | `rating` | One per work and version: rated on, note |
+| | `rating_value` | One per rating and component: exact value |
+| Reading | `reading_session` | Date, work, page from and to, re-read yes/no, estimated, note. Mainline vs side content comes from the work (gen 1 stored a "kind") |
+| | `queue_entry` | Work, sort key with gaps (moving an item changes one row; gen 1's two-pass renumbering goes away), heading (gen 1's "bridge label"), pages override, note |
+| Chapters | `chapter_map` | One per work: "track chapters", research key; "parked" maps have no work yet |
+| | `chapter_part` | Position, kind, number, label, title, start page (ends are calculated) |
+| Files | `media.file` | Owned by the media service: storage key, purpose (cover or attachment), original name, type, size, checksum, pixel size |
+| | `work_attachment` | Which files belong to which work (any work, not only side stories) |
+| Bookkeeping | `settings` | One row: journey start date, planning pace, stats from day, list density, date format, show all covers, English volumes released. Dropped: the duplicate "current rubric version" and the Windows folders |
+| | `change_log` | Every change: table, row, field, old and new value, when, which device, who (Bobi, a job, the move tool), an ID grouping one save |
+| | `ops.job_run` | Every job run (backup, import, sheet push…). Replaces gen 1's sync history, which moves over |
+
+- **The reveal mechanism:** the reveal rules live in **one Go package**. It reads entities' first volumes and visibility, side stories' statuses and placements, the queue and the "show all covers" setting, and decides every name, cover and chapter title the API may send. A publication's cover follows its works; a chapter title follows its work; anything gated added later (a character page's design) gets its own "reveals at volume" field. The rules in `03` are expressed through it, unchanged.
+- **Enforced by the database:** pages to ≥ pages from; exactly one Current rubric version; names unique ignoring case; exact decimals; statuses limited to their allowed values. **Enforced by the Go API:** rules that need other rows (a rating value inside its component's range, no session after today in Sofia).
+
+#### DB2. How code talks to Postgres, and schema changes
+- Go: **sqlc + pgx** (plain SQL, generated typed Go functions). Python media service: **psycopg** with plain SQL.
+- Schema changes: **goose**, numbered plain-SQL files with up and down, **one set for the whole database** (`db/migrations`), run by CI before each deploy.
+- **A Neon branch before every schema change** as a restore point (this is the catalogue's DATA-6). Separate Neon branches for laptop development and for tests.
+
+#### DB3. Files
+- **One private Vercel Blob store** for covers and attachments. Private because the PDFs are copies of the books and the covers are official art: neither may sit at a public address.
+- Uploads go from the browser straight to Blob with a token the media service issues (functions refuse bodies over 4.5 MB). Downloads are streamed by the media service, only after the API says the item may be shown (the cover rule).
+- Free Hobby allowance: 1 GB storage, 10 GB transfer, 10,000 simple and 2,000 advanced operations a month; over a limit Blob is locked for 30 days, never billed.
+
+#### DB4. Master lists and research files (later-volume names)
+- Kept **out of git**, as in gen 1: on the laptop and inside backups.
+- A **loader command** reads them and adds only missing names to the database (like gen 1's startup loader). Run on purpose, never at deploy. Tests use made-up names.
+- New lists (Volume 10 onward, needed before Bobi reaches them) come from future research runs whose output goes straight into such files, never into a chat.
+
+#### DB5. Moving gen-1 data
+- A **Python move tool**: reads gen 1's Excel download plus the covers and files from a gen-1 backup zip, **translates** everything into the new model, uploads files to Blob, writes to Neon directly. It's an admin tool like a restore, so S5's "Python goes through the API" doesn't apply to it.
+- **Re-runnable:** empties gen 2's data and reloads from a fresh backup.
+- **Check report:** fact counts against that backup's own `backup.json` (this settles the 22-vs-23 tables question), file counts, then the golden checks through the API.
+- If the sheet stays: gen 2's new IDs are written into Sidecontent column X once, at the switch, matched by name (as gen 1's cutover did).
+- The full gen-1 → gen-2 translation list is written when the move phase is planned. Its outline: Volume → work + main volume + publication; SideStory → work + side story; SourceBook → publication; Character, Location, camps → entities (aliases split into rows); story links → work entities; ratings as they are; sessions (typed titles → works of kind *other*, ReRead → the re-read flag); queue items (custom titles → *other* works); chapter maps and parts; StoryFile and cover files → media files + attachments; AppSettings → settings; SyncRun → job runs.
+
+#### DB6. When gen 2 replaces gen 1: full parity
+- **Every gen-1 page is rebuilt** in gen 2 before it takes over. Until then gen 1 stays Bobi's daily app (and keeps pushing to the sheet).
+- At the switch: a fresh gen-1 backup → the move → the checks → gen 1 frozen (kept only to look things up) → gen 2 takes over the sheet push (if the sheet stays).
+
+### D7. Rules engine (pillar 3, settled 7 Dec 2026)
+- **A pure Go package inside the API:** no database, network or clock. "Today in Sofia" is passed in, so every test gives the same result on any day.
+- **Parts:** `scoring`, `journey`, `queue`, `chapters`, `reveal`, and one shared rounding helper.
+- **Time-zone data is built into the program** (a serverless machine may not have it; a wrong zone gives the wrong journey day around midnight).
+- **`float64` is banned in the package** by a linter rule.
+- **Everything is calculated on each request** from the rows loaded. No derived number is stored; nothing is rounded in SQL.
+- **R1. Decimals: `shopspring/decimal`** (immutable values; `Round` rounds half away from zero, as `03` requires). **Division precision set to 28 digits** to match gen 1's C# `decimal`, because the queue rounds the running total of days up to a whole day; a golden test pins it.
+- **R2. Go does all the maths, including the rounding for display.** For a score the API sends the exact value as a string ("5.075"), the displayed value ("5.08") and the score band. React's single formatting module only turns values into text ("28 Nov 2026", "2,032", "1 page"); it never rounds.
+- **R3. Tests:** the golden files (copied into the package's test data) and table tests for every named check in `10`, **plus Go's built-in fuzzing** for rules that must always hold: rounding is symmetric (−0.275 → −0.28, 0.275 → 0.28); a score always lands between 0 and 10; a streak is never negative; reordering the queue never changes its overall finish date.
+
+### D8. API layer (pillar 4, settled 7 Dec 2026)
+- **A1. REST with an OpenAPI contract, written first.** One contract file in the repo is the source of truth: Go's server interfaces and types are generated from it with `oapi-codegen`; the TypeScript client (tool chosen in pillar 8) and the Python client are generated from the same file.
+- **A2. Views for reading, resources for writing.** Each page gets one ready-made view (`/views/home`, `/views/journey`, `/views/side-content`…) with every number already worked out and filtered. Saves go to resources (`POST /sessions`, `PATCH /works/{id}`…). One request per page also means fewer wake-ups on serverless.
+- **A3. Sign-in: a password** (Bobi: a simple personal app, no need for more). No two-step code for now; it can be added later in one phase. With it: the password stored only as a slow, salted hash (argon2id); a long passphrase; repeated failed tries slowed down (counted in Postgres); sessions kept in the database (`auth` area) so they can be revoked; a locked-down cookie (HttpOnly, Secure, SameSite=Strict); no sign-up page; the one admin account created by a command, not a web form.
+- **A4. One secret key per Python part,** stored in Vercel's settings and hashed in the database, each with a narrow scope: the jobs may read the filtered views and record job runs; the media service may only ask "may this file be shown?".
+- **A5. Pages refresh when Bobi returns to a page or tab, and after his own saves.** No polling, no live push.
+- **Fixed rules:**
+  - The web app and the API share the free `*.vercel.app` address; the API lives under `/api/v1/...` (the version lets a later Android app keep working while the API changes). A custom domain would cost money, so none for now.
+  - Decimals travel as strings ("5.075"), never as JSON numbers.
+  - One error format: the standard "problem details" shape with gen 1's error ID (`E-` + 6 characters), the same ID in the log, plus a list of field errors for forms.
+  - Edit conflicts (FRM-5): every save sends the version it started from; if the row changed elsewhere, the API answers "changed elsewhere" and the page offers reload or overwrite.
+  - Every response is built through the `reveal` package. A **leak test** plants made-up hidden names in test data and fails if any response contains one.
+  - Saves never drop what the page couldn't see: updates send only changed fields, and hidden links (unmet names on a story) stay untouched on the server.
+  - **Stronger leak testing (added 8 Dec 2026, V3, from R5):**
+    - **Canaries:** test data in which every hidden value carries a unique marker; every API route, header, error, captured log and the built web app are searched for those markers in CI.
+    - **A differential test:** responses at a reading position must be byte-identical whether or not rows past that position exist in the database (catches counts, ordering, timestamps, ETags).
+    - Hidden and nonexistent items return **identical "not found" answers**.
+    - Hidden-sensitive routes are sent with `Cache-Control: private, no-store`; the web app's data cache is keyed by reading position; ETags are computed from the visible answer only.
+    - **No content in the web app's bundle** (no built-in lists of names, colours or enums of names); gated vocabularies (camps, places) are data, never contract enums.
+    - **Logs record IDs, never names or titles.**
+
+### D9. Workers (pillar 5, settled 7 Dec 2026)
+- **Fixed rules:** every job is a Python function on Vercel; each run is recorded in `ops.job_run` with its report; a failed job shows in the app (like gen 1's sheet dot and error banner), and "last backup N days ago" counts as a warning (DATA-5). Cover import from a link (gen 1's 29a) lives in the media service, runs when asked, and keeps gen 1's byte checks (JPEG, PNG or WebP; at least 200 × 200 px; at most 10 MB). Night jobs run in a quiet hour by Sofia time.
+- **W1. The Google Sheet stays, with the mirror and Pull** (full parity with gen 1, `06`). Bobi will keep using the sheet for years and **rates side stories in the sheet**; Pull brings the ratings (and new rows) into the app after a reviewed preview with tick boxes, as in gen 1.
+  - Gen 2 writes the same `app_` tabs and columns, so the sheet's formulas keep working. The write rule in `06` is unchanged: every other cell is Bobi's.
+  - The push builds its tabs from the API's filtered views (S5): unmet names and hidden chapter titles are left out, as in gen 1. Pull applies its changes through the API.
+  - Google's Python libraries; the service account of a free Google Cloud project; its key stored as a Vercel secret, never in a file. The spreadsheet ID stays in the database (set in Settings).
+  - Database: a `sheet` area with the sheet link (spreadsheet ID, mode, auto push, last push and pull) and Pull's memory of what it last saw. Sync history is part of `ops.job_run`.
+  - At the switch, gen 2's IDs are written into Sidecontent column X, matched by name (DB5).
+- **W2. When the sheet updates: within about a minute of each save.** A save marks the sheet "behind" and asks the push job to run; the job waits a few seconds and quits if a newer request has arrived, so a burst of saves causes one push (Google limits write speed). Plus a daily push for the new journey day and a "Push now" button. Proven in its own phase; **fallback: once a day plus "Push now"**.
+- **W3. Backups: daily, to Bobi's Google Drive** (signed in as him; his Google plan has 400 GB now, maybe 100 GB later; gen 1's database dump was 27 KB).
+  - Contents: every table exported as plain files, readable from any language, plus the Blob files added since the last backup.
+  - Gen 1's keep rule: the 14 most recent daily backups and 6 monthly ones.
+  - A restore tool loads a backup into a Neon branch. A real restore drill comes before the switch (as gen 1's DATA-1).
+
+### D10. Design direction, general part (pillar 7, 7 Dec 2026; character and location pages follow after R3)
+- **G1. A new visual direction from scratch.** The concept, palette, fonts, components and page photos are all open again (gen 1's Literata, IBM Plex Sans and 16 nature photos stay available if the new concept wants them). Fixed:
+  - the seven score bands and their thresholds (`03`); their colours are re-chosen per theme, with contrast and colour-blindness checks;
+  - no official art;
+  - a design must not spoil (no colour, symbol or motif tied to something not met yet);
+  - WCAG 2.2 AA contrast and 44 px touch targets, as in gen 1.
+- **G2. Four themes, chosen in Settings:** Dark, Light, High contrast, and Black and white (monochrome); plus **Automatic** (follows the device between Dark and Light). Bobi: the idea is to have options in the app. In Black and white, score chips mark bands with shade steps or patterns instead of colour; the number always shows and the band name stays in the tooltip and screen-reader label; photos turn greyscale.
+- **G3. Much livelier motion than gen 1** as the general direction, with page-to-page transitions (the browser's View Transitions). **A motion switch in Settings: Full, Reduced, Off** (catalogue LOOK-4). The device's own "reduce motion" setting always wins.
+- **G4. Phone navigation:** a **bottom tab bar** (Home, Reading, Side content, Explore, with Log in the middle) when installed as an app; the menu in a browser tab.
+- **G5. Design first for every page:** three versions, Bobi picks one, then the build (D17).
+- **G6. The direction is found by exploration:** three concepts built as **clickable Home pages**, tried on the laptop and the phone; Bobi picks the best. Then the design system, then every page's mockup. Seeds to start from (not decided): the atlas (the journey as a map), the observatory (volumes as stars, arcs as constellations), the codex (bold, kinetic, game-menu energy).
+
+### D11. Web front end (pillar 8, settled 7 Dec 2026)
+- **F1. Vite + React, a single-page app**, built to static files on Vercel. The Go API does all the server work (no Next.js: it would add a second back end needing the rules and the spoiler filter).
+- **F2. TanStack Router:** type-checked routes and address parameters, so filters in the address (gen 1's `?status=…&arc=…`, catalogue NAV-4) fail the build when mistyped.
+- **F3. TanStack Query** with a thin client generated from the contract (`openapi-typescript` + `openapi-fetch`). Its refetch-on-focus is A5.
+- **F4. Tailwind CSS**, with the design tokens as CSS variables: themes (D10) and, later, a character page's theme kit switch by swapping variables. Menus, dialogs, tabs and pickers come from a **headless accessible component library** (keyboard and screen-reader behaviour, no styling); which one is checked against its 2026 status in the first front-end phase.
+- **F5. Motion:** the **Motion** library (formerly Framer Motion; its core is free) for component animation, plus the browser's **View Transitions** between pages. **Charts:** our own SVG components with small D3 helpers (scales, shapes), so they fit the new look and animate.
+  - *Guidance from R3 (8 Dec 2026):* CSS and React's own view-transition support first; Motion only for gesture-driven or layout-measuring effects, with reduced motion switched on for it at the root (it doesn't follow the device setting by itself); under reduced motion, view transitions are turned off in CSS; animate only `transform` and `opacity`. Check versions at install time: React, Motion and TanStack Router moved fast in late 2026.
+- **Fixed rules:** no maths in React (it shows what the API sends); one formatting module that only turns values into text (D7); TypeScript in strict mode; installable as a PWA (manifest, icons, a service worker caching the app's own files; the offline outbox may join later, R2); fonts served with the app, no third-party requests (SEC-8); a crash panel with the error ID (as gen 1).
+
+### D12. Safety net and workflow (pillar 10, settled 7 Dec 2026)
+- **One repository** with a folder per part: `web/` (React), `api/` (Go), `media/` and `jobs/` (Python), `contract/openapi.yaml`, `db/migrations/`, `tools/move/` (the move tool), `docs/` (research, design, language intros), `data/` (never committed).
+- **S1. Public on GitHub** (standard CI runners are free and unlimited on public repositories; it doubles as a portfolio piece). Owned by a personal account: Bobi's main one or a second personal one, not an organization (Vercel Hobby can't link organization-owned repos). Secrets live in Vercel; the reference files and the gen-1 snapshot are never committed. Bobi's reading log in the golden test files becomes public (accepted).
+- **Lint and format per language:** `gofmt` and `golangci-lint` (with the `float64` ban), `ruff`, ESLint and Prettier, TypeScript strict (TEST-6).
+- **Dependency and secret checks in CI:** `govulncheck`, `pip-audit`, `npm audit`, Dependabot alerts, a secret scan (SEC-6).
+- **Spoiler guard:** a pre-commit hook on the laptop compares staged files against the local master lists, and the same check runs in CI against a salted, hashed copy of the still-hidden names stored as a GitHub secret (this also covers cloud sessions, where Claude itself could write a later-volume name it knows). It blocks the change and reports only the file and line, never the name. The hashed list is regenerated when the reading position moves.
+- **Instructions for Claude Code:** a root `CLAUDE.md` (project, spoiler and phase rules) plus one per folder with that language's code rules; each language gets a short intro in `docs/` when it joins.
+- **S2. Tests: B now, C later.**
+  - Go: the rules (D7), the API handlers, tests against a real Postgres running inside CI, the spoiler leak test.
+  - Python: media checks, jobs, the sheet-push builder against a fake sheet, the move tool against a made-up gen-1 backup.
+  - Contract: Schemathesis (generated requests checked against the contract), a breaking-change check on the contract file, generated TypeScript types that fail the web build when the contract changes underneath.
+  - Web: Vitest for the formatting module and components.
+  - End to end: Playwright through the main flows (sign in, log pages, rate a story, reorder the queue) at laptop and phone sizes, accessibility scans (TEST-2, TEST-3), and an on-screen spoiler check.
+  - **Later phase (C):** screenshot comparison of every page in all four themes (TEST-4), once the design has settled.
+- **S3. A preview of every phase:** Vercel builds each phase's branch at its own preview address with its own Neon branch; CI must be green; the phase report lists what to try; Bobi checks on the laptop and the phone; then it merges. Phases with nothing to click have a **golden-check page** in the preview (each golden number, expected vs actual, green or red).
+- **S4. Phase numbering and versions:**
+  - **Phase 0** is Bobi's own preparation (folders, installing the languages, accounts), split into 0.1, 0.2… as needed.
+  - Then **phases 1, 2, 3…**; a phase split or inserted later gets a decimal: **1.1, 1.2…** This replaces gen 1's letter rule (12a). Once approved, numbers never shift.
+  - **App version = the last finished phase** (after phase 14.2 the app is 0.14.2); the switch from gen 1 makes it 1.0. A **"What's new"** page lists each phase's notes (REL-2, HELP-2).
+- **One phase = one branch = one squashed commit**, with gen 1's "Changed during phase N" notes. Bugs found while building go to their own chat.
+
+### D13. Operations (pillar 11, settled 7 Dec 2026)
+- **Bobi's laptop:** AMD Ryzen 5 5625U (6 cores, 12 threads, 2.3 GHz), 16 GB RAM (13.8 GB usable, shared with the graphics), Windows 11 64-bit, 474 GB SSD (285 GB free), integrated AMD Radeon graphics. Enough for this stack; memory is the limit. Gen 1's slowness came from the laptop also being the always-on server; in gen 2 it runs no server and no database.
+- **O1. Building happens mostly on the laptop:** Claude Code in the terminal, the toolchains installed natively on Windows, the app run locally against a Neon development branch. **Sometimes a cloud session** (Claude Code cloud sessions, included in Pro, same usage limits): to start or steer a phase from the phone, or let it run while the laptop is closed. Phases that need Bobi's private local files (the master lists, the real gen-1 move, the restore drill) always run on the laptop.
+- **Laptop rules:** no Docker Desktop and no local Postgres (Docker runs only in CI); no WSL2 needed; the heavy browser test suites run in CI (locally only to debug); LF line endings enforced by `.gitattributes` (gen 1's CRLF lesson).
+- **O2. Logs: our own log table in Postgres** (`ops` area): warnings, errors with their IDs, key events (sign-ins, job runs, pushes); kept 30 days; a log page in Settings (LOG-2). A crash in the browser is reported to the API under the same ID its crash panel shows. Vercel's own logs (kept one hour on Hobby) only for the moment.
+- **Fixed rules:**
+  - Region: Vercel functions and Neon in Frankfurt (or the nearest European region), confirmed in phase 0. *Neon confirmed 9 Dec 2026: AWS Europe Central 1 (Frankfurt). Vercel's function region is still to be set, when the Vercel project is created (phase 1.1).*
+  - The phone uses the installed app at the `vercel.app` address, signed in once per device. No Tailscale.
+  - Deploys: production only from `main` after CI; a schema change first gets its Neon restore-point branch (DB2); after each deploy CI calls `/api/v1/health` (database reachable, version); if it fails, Vercel switches back to the previous deployment (REL-3).
+  - A status section in Settings: version, last backup, last sheet push and pull, recent job runs, a "What's new" link (LOG-4, HELP-3).
+  - Secrets: Vercel's settings (production and previews kept separate) plus a local `.env` that is never committed.
+- Gen 1's hosting phases 40–42 (Windows service, Tailscale, deploy script, reconnect screen) are replaced by this.
+
+### D14. Product and features (pillar 12, settled 8 Dec 2026)
+- **Full parity (DB6):** every page and feature gen 1 has is rebuilt; this walk decides what comes on top.
+- **Verdicts:** *with its page* (built as part of the page it belongs to); *own phase* (its own phase; before or after the switch is decided in pillar 13); *out* (not doing; can be reopened); *settled* (decided in an earlier pillar).
+- **Already decided by earlier pillars (32):** in: LOOK-1, LOOK-4, PHONE-1, PHONE-5 (D10, D11); FRM-5, SEC-2, SEC-5, SEC-9, A11Y-6 (D8); NAV-4, SEC-8 (D11); REL-1, REL-2, TEST-1 to TEST-6 with TEST-4 later, SEC-6, HELP-2 (D12); REL-3, LOG-1 to LOG-4, HELP-3 (D13); DATA-1, DATA-5 (D9); DATA-6 (D6). Obsolete in gen 2: SEC-1 (.NET upgrade), SEC-4 (localhost only).
+- **Batches:** 1 navigation, search, lists (done); 2 forms, feedback, look, accessibility, phone; 3 data safety, performance, the rest of security, import/export, help, notifications; 4 reading, notes and stats that need no research; 5 after R3, R4, R5: goals and streaks, forecasts and recaps, the release tracker, spoiler-gated info, character and location pages, gen 1's "later" list, and Bobi's own new ideas.
+
+#### Batch 1: navigation, search and lists (7 Dec 2026)
+| ID | Feature | Verdict |
+| --- | --- | --- |
+| NAV-1 | Command palette (Ctrl+K) | Own phase |
+| SRC-1 | Global search results page | Own phase, with NAV-1 |
+| SRC-2 | Typo-tolerant, alias-aware search (aliases of met names only) | With SRC-1 |
+| SRC-3 | Match highlighting | With SRC-1 |
+| NAV-2 | Recent items | With NAV-1 |
+| NAV-5 | Return to where you were (scroll and filters) | With its page |
+| NAV-8 | Descriptive page titles (never an unmet name in a tab title) | With its page |
+| NAV-9 | Real 404 and error pages | With its page |
+| NAV-10 | Skip link and landmarks | With its page |
+| SRC-5 | Filter chips, result count, "Clear all" | With its page |
+| NAV-7 | Previous / next on detail pages | Own phase |
+| SRC-7 | Group by (camp, status, source…) | Own phase |
+| SRC-8 | Bulk select and bulk edit | Own phase, after Undo (FBK-1) |
+| SRC-11 | Export this view | With the exports (batch 3) |
+| NAV-3, NAV-6, SRC-4, SRC-6, SRC-9, SRC-10, SRC-12 | Pins, breadcrumbs, saved views, multi-level sort, column chooser, inline edit, virtualised lists | Out |
+
+#### Batch 5a: streaks, forecasts and recaps (8 Dec 2026, from R4)
+- **Rule: gen 1's numbers stay exactly as they are** (the strict streak, the single-pace queue dates): the golden checks prove them and the sheet's Dashboard reads them. The new numbers are added beside them, never instead.
+- **H1. A forgiving layer beside gen 1's streak:**
+  - **Day types:** reading day; **planned rest** (at most 2 per Monday–Sunday week, declared no later than 48 hours after the day); **paused** (illness or travel; unlimited; left out of all statistics and forecasts); unplanned gap. Today without pages is "pending", never a gap. New table `day_mark` (date, kind, note, declared at).
+  - **Forgiving streak:** walking back from yesterday (today too if read), one unplanned gap in a row is allowed (grace 1); paused days are skipped; the streak never starts with a gap; its length = reading + rest + grace days, always shown with that breakdown.
+  - **Habit strength** (Loop's method, exact decimals): S = 0 on 1 Jul 2026; reading day: S = S × 0.948078 + 0.051922; planned rest or paused: unchanged; unplanned gap: S = S × 0.948078; today pending: unchanged. Shown as S × 100, rounded half away from zero.
+  - **"Reading days" is the headline number** (it only grows).
+  - **Optional weekly goal** (default 4 reading days a week; a week with x paused days needs ⌈4 × (7 − x) ÷ 7⌉); the current week never breaks it ("2 more reading days this week").
+  - **28-day consistency rate** = reading days ÷ (28 − rest − paused).
+  - **Neutral wording**, no red zero states, no guilt notifications; the heatmap shows rest and paused days in their own calm style.
+  - Settles GOAL-2 (as planned rest days), GOAL-5 (a gentle line on Home, no notifications) and STAT-6 (the habit score).
+- **H2. Finish dates as a range** (in the Go rules engine, whole numbers only, golden-tested with fixed seeds):
+  - Daily pages over the **last 56 calendar days** (paused days removed; rest days and gaps count as zero), cut into **7-day blocks**; **10,000 trials** replaying random blocks until the remaining pages are reached (capped at 3,650 days); a 32-bit seeded generator (seed from today's Sofia date and the remaining pages, so it doesn't change on refresh) with unbiased index draws.
+  - **10th, 50th and 90th percentile** by nearest rank (sorted days at positions 999, 4,999 and 8,999). Finish date = start + days − 1, where start is today if nothing is logged today yet, otherwise tomorrow. Queue items use their cumulative remaining pages, so ranges widen down the queue.
+  - **Minimum history:** 28 days with at least 8 reading days; otherwise an "early estimate" label on the single pace.
+  - **Fallback:** the simpler method (percentiles of rolling 7-day totals).
+  - **Showing it:** a range bar with "Likely 17 Dec – 6 Jan · 50-50 by 22 Dec" ("could be as late as" for the 90th; "9 in 10 chance by"); never the middle date alone; a 20-dot chart behind a tap (dot i at sorted position 250 × (2i − 1) − 1); a fan chart on the queue (stacked range bars on the phone).
+  - **Calibration log** (new table `forecast_calibration`): the range when a book starts vs its actual finish; about 8 in 10 should land inside.
+  - From gen 1's planned phase 34: an "if I read X pages a day" slider and "current chapter done by…".
+  - **Gen 1's single projected dates stay** in the queue and the sheet.
+- **H3. Recaps, in this order:**
+  1. **A recap for every finished book** (4–5 cards): dates and day numbers, pages, reading days, best day, rating, forecast vs actual.
+  2. **A stats engine with personal records:** best day, best week (rolling 7 days), busiest month, typical reading day (the median), longest forgiving streak, rest taken, comebacks, first and last session. Includes STAT-7 and a year / all-time switch (STAT-2).
+  3. **The day-365 recap** (10 cards; unlocks Wednesday 30 Jun 2027). **Hard deadline: it must ship before that date.**
+  4. **Share images** drawn in the browser (Canvas, 1080 × 1920) with a "hide titles and covers" option; shared through the phone's share sheet, with a download fallback (LOOK-7).
+  5. **An accessible card viewer:** never auto-advancing; tap zones, Previous/Next buttons and arrow keys; focus moves to each card's heading ("Card 3 of 10"); reduced motion honoured; every card has a text equivalent.
+  6. **Later:** milestone recaps (days 100, 200, 300; page milestones), which covers GOAL-3.
+  - No recap, queue card or share image ever shows a chapter title or the title of an unread book.
+- **Small ones:** GOAL-1 (multiple goals): the weekly goal is enough, the rest out. GOAL-4 (weekly review): out. STAT-8 (on this day): own phase, useful only from Jul 2027.
+
+#### Batch 5b: the spoiler system, releases, gen 1's "later" list (8 Dec 2026, from R5)
+- **P1. Upgrade the name system only.** No AI-written descriptions; Bobi's own notes stay the only text. On top of gen 1's met rule:
+  - **Names unlock at the chapter where they first appear**, using the chapter maps, instead of when the whole volume is finished; volume level stays the fallback. The master lists need first-appearance chapters, from a future research run through DB4's file pipeline.
+  - **Identity links:** two names that turn out to be one person stay two entries until the reveal, then merge (fixes gen 1's "aliases can reveal identities" trap).
+  - **Placeholders** ("the stranger in Volume 2") for someone met but not yet named.
+  - A **"report spoiler" button** on any item, which pushes that item's reveal later.
+  - The full companion system (facts, versioned descriptions, an AI-prepared encrypted store, a review queue) stays an option for after the character pages exist.
+- **P2. A release tracker, as its own phase:** a weekly Python job. Sources: RanobeDB (its dumps, or its API behind a wrapper), LNRelease (official English dates; its licence checked first), Japan's National Diet Library (Japanese forthcoming books; credit required). **Titles, subtitles, blurbs and covers are dropped before anything is stored or logged:** only series, volume number, language, format, ISBN and date are kept. Observations are kept append-only with a date history (delays shown as "was …"); matching by ISBN; the queue and the publication records get the dates, and the "volumes out in English" setting can update itself. An "About / data sources" page carries the credits. Development uses recorded test data with fake titles, so a Claude Code session never prints a real one. Free; about a hundred requests a week; no scraping of stores.
+- **P3. Gen 1's "later" list:**
+
+| Idea | Verdict |
+| --- | --- |
+| Spoiler guard | Covered by P1 |
+| Rubric what-if lab (try other values or formulas on a story without saving) | Own phase |
+| Side-by-side comparison of two stories | Own phase |
+| Re-read tracking (re-reads as their own journeys with progress and stats) | Own phase |
+| Library and wishlist (editions owned: physical, digital, PDF; what to buy next) | Own phase, next to the release tracker |
+| Anime and manga mapping | Out for now (outside data, extra spoiler surface); can be reopened |
+| Extra photos per page, "change photo" | Decided by the design exploration |
+| Covers grid on Side content | With its page, as a view option (covers follow the cover rule) |
+| World timeline (gen 1's phase 39) | Own phase, late (placements need fixing by hand) |
+
+- **P4. Bobi's own ideas:** none yet; the list stays open.
+
+#### Batches 2–4: the rest of the catalogue (8 Dec 2026)
+Gen 1's rejections stay: READ-1 (reading timer), NOTE-5 (backlinks), NOTIF-1 (ntfy push), NOTIF-3 (browser push). Items gen 1 had already approved (✓) stay approved.
+
+| ID | Feature | Verdict |
+| --- | --- | --- |
+| FRM-1 ✓ | Warn before leaving unsaved changes | With its page |
+| FRM-3 | Error summary plus messages by each field | With its page |
+| FRM-4 | Smart defaults (today, current book, next page) | With its page |
+| FRM-7 | Phone-friendly page entry (+5, +10, +20, "To the end") | With its page |
+| FRM-6 | Duplicate warning (similar title, overlapping session) | With its page |
+| FRM-2 | Draft autosave ("Restore draft?"); also covers FBK-4 | Own phase |
+| FBK-1 ✓ + DATA-2 ✓ | Undo instead of "Are you sure?", plus a 30-day Trash | Own phase, together |
+| FBK-2 | One snackbar style and its rules | With the design system |
+| FBK-3 ✓ | Reconnect screen | Becomes the offline banner of N1 |
+| FBK-4 | Keep work across disconnects | Covered by FRM-2 and N1 |
+| FBK-5 | Skeleton loaders | With its page |
+| FBK-6 | Progress for long jobs (backup, Pull, the move) | With its page |
+| FBK-7 | Sheet status panel (last push, pending, last error, Retry) | With its page (Settings' status section) |
+| LOOK-2 | Text size (90–130%) | With its page (Settings) |
+| LOOK-3 | Choose the start page | With its page (Settings) |
+| LOOK-5 | Complete icon set | With the PWA |
+| LOOK-8 | Voice and tone sheet | With the design system |
+| LOOK-6 | Print stylesheet | Out |
+| A11Y-1 ✓ | Reorder without dragging | With its page |
+| A11Y-2 | Focus never hidden under the sticky top or bottom bar | With its page |
+| A11Y-4 | Screen-reader announcements ("Saved", live score) | With its page |
+| A11Y-5 | Checks at 320 px width and 200% zoom | With its page (part of the browser tests) |
+| PHONE-2 | Long-press shortcuts on the app icon (Log reading, Daily Log) | With the PWA |
+| PHONE-3 | Safe areas (notch, gesture bar) | With its page |
+| PHONE-4 | Offline page | Covered by N1 (the app opens offline on its last data) |
+| SEC-3 ✓ | Security headers | With the first deploy |
+| SEC-7 | Upload hardening (byte checks, private storage) | With the media service |
+| DATA-3 ✓ + READ-4 | Change history (History tab, revert a field) and a per-story activity journal | Own phase, together (`change_log` records from day one) |
+| DATA-4 | Integrity check page (orphans, missing files, overlapping sessions, sheet vs app) | Own phase |
+| DATA-7 | Resilient sheet sync | Settled (W2) |
+| PERF-1 | Thumbnails and WebP | With the media service |
+| PERF-2, PERF-3 | Compression and caching; index review | With its page |
+| PERF-5 | Speed budget (Home usable within 2 s on mobile data) | With its page (a check in CI) |
+| PERF-4 | Cache computed stats | Out (everything is calculated per request, D7) |
+| REL-4 | Feature flags | Out (the preview of every phase covers it) |
+| HELP-1 | Keyboard shortcuts and cheat sheet | With NAV-1 |
+| HELP-4 | Info icons linking to "How it's calculated" | With its page |
+| HELP-5 | Runbook and developer docs (restore, replace keys, new laptop) | With its page, updated every phase |
+| HELP-6 | First-run setup | Out (the restore tool covers it) |
+| NOTIF-2, NOTIF-4 | Email summary; notification centre | Out |
+| IO-1 | Download everything (JSON, plus gen 1's Excel download) | With the backups |
+| IO-2 + SRC-11 | CSV and Markdown exports, "Export this view" | Own phase, together |
+| IO-5 | Calendar feed of projected finish dates (a secret link) | Own phase |
+| IO-3, IO-4 | Import with preview; read-only key for scripts | Out |
+| READ-2 | A "Paused" status (left out of projections) | Own phase, after checking how the sheet's formulas treat a new status |
+| READ-3 | Stop-point note | Out (the chapter maps cover it) |
+| READ-5 | "What should I read next?" picker | Out |
+| READ-6 | Format and edition | Covered by library and wishlist |
+| NOTE-1 + NOTE-4 | Quotes and highlights, plus a quote card on Home | Own phase, together |
+| NOTE-2 | Session note | With its page (gen 1's note) |
+| NOTE-3 | Written review per side story (Markdown) | Own phase |
+| NOTE-6 | Personal glossary | Out for now |
+| STAT-1 | Every chart viewable as a table | With its page |
+| STAT-3 | Pages-per-session distribution | With the stats engine (H3) |
+| STAT-9 | Chart markers (volume finishes, milestones) | With its page |
+| STAT-5 | Score analytics (band spread, averages by arc and tag, which component pulls scores down) | Own phase |
+| STAT-4 | When I read (time of day) | Out (needs the rejected timer) |
+| — | Tags and themes (gen 1's planned phase 36) | Own phase |
+
+**The catalogue walk is complete:** all 132 features now have a verdict.
+
+### D15. Sync and native apps (pillars 6 and 9, settled 8 Dec 2026, from R2)
+- **N1. An offline outbox in the web app, as its own phase right after Log reading works.** Saves made without signal (logging pages first; then edits, ratings, queue moves) wait on the device and send themselves when back online: on app open, when the connection returns, and through Chrome's background sync where available. Each save carries its own operation ID so a retry never counts twice (a `processed_ops` table in the API), shows as "pending" until confirmed, and **fixes its Sofia date on the device at the moment it is logged** (a session logged at 23:50 and sent at 00:10 keeps the earlier date). The phone asks the browser for persistent storage, and the app opens offline on the last data it had, labelled "as of…".
+- **From the start, the schema carries what sync needs:** a version number (already in D6), a `deleted_at` marker (soft delete) and a change counter from one global sequence on every synced table, plus `processed_ops`. When a logged page reveals something, the API bumps the change counter of the newly visible rows in the same transaction, so the next sync picks them up.
+- **Conflicts (policies):** two sessions for the same day from two devices are both kept (flagged if their pages overlap: keep both, merge, or delete one); the same entry edited on two devices returns "changed elsewhere" with field-by-field choices (never silent last-write-wins); an edit to something deleted elsewhere offers "restore with my changes" or "discard"; a queue reorder from another device shows the server's order with a short notice. Deleted rows are kept as markers long enough for slow devices (at this size, indefinitely).
+- **N2. Later apps sync through our own Go API:** one "what changed since" request, filtered by the same reveal rules as every other answer, plus a full resync as a safety valve. **No sync engine** (PowerSync, Electric, Zero): they keep Neon awake permanently and would use up the free compute in about 16 days.
+- **N3. The Android app (later, optional): Capacitor**, the same React app wrapped as an Android app. Sideloaded, signed with Bobi's own key (backed up in at least two places; a lost key means reinstalling and losing local data). Before Google's developer verification reaches Bulgaria (planned for 2027), register the **free "limited distribution" account** (email only, up to 20 devices). No Play Store ($25 and a government ID, not needed). In the wrapper there's no background sync: the outbox sends on resume and when the connection returns.
+- **N4. The desktop app: the installed web app** on Windows (free, no signing, updates itself). A native shell (Tauri 2) only if ever needed; Windows code signing costs money and Microsoft's service isn't offered to individuals in Bulgaria.
+- **N5. Numbers while offline:** show the last numbers the server sent, labelled "as of…", and mark anything touched by pending saves as provisional. Only if a native app ever needs live offline numbers: a TypeScript copy of the rules, checked against the same golden files as Go (S4 allows this).
+- **Dates in TypeScript:** "today" is always computed explicitly for Europe/Sofia (the Temporal API, with a polyfill where missing), never from the device's own time zone; day counts on plain dates, never by dividing milliseconds (summer-time changes).
+
+### D16. Character and location pages (pillar 7 part 2, settled 8 Dec 2026, from R3)
+- **Fixed grammar, variable vocabulary.** The grid, body font, navigation and data sections (appearances, side stories, ratings, notes) never change. A **theme kit** changes only the frame: one hue (main cast at least about 25–30° apart); one display font from 3–5 free OFL fonts (names and headings only); a crest or monogram; a texture from about 8 families; a motion personality from 4–6 (still, drift, snap, bloom…); a hero layout from 4–6; an optional signature line and epithet.
+- A kit is **fetched with its page**, never built into the app; its font loads only when the page uses it; its colours are CSS variables on the page.
+- Every kit is **contrast-checked in all four themes** (WCAG 2.2 AA), and a failing kit is refused. Text never sits directly on a texture. In Black and white a kit keeps crest, texture and font but loses its hue; in High contrast its colours give way to the theme's own.
+- **Locked things are not rendered at all:** no silhouettes, "?" slots or counts.
+- **Seeds never come from hidden facts** (never an ID, ability, allegiance or lineage).
+- A **kit lab** page previews a kit in all four themes, at phone width, under reduced motion and in greyscale, with its contrast report.
+- **K1. Tiers:** A (main cast and major places, hand-tuned), B (recurring: generated plus a few choices), C (minor: generated from the name only). Entities can be promoted as they grow in the story. **Sorting characters (side-story ones included) and places into tiers is its own phase, further back:** character and location pages are core to the app but not top priority (Bobi); the same for location pages. Until then, the Characters and Locations lists keep monograms, which are also the C tier's default.
+- **K2. Claude proposes kits** (Bobi: 30–60 minutes per character is too much, with well over 30 unique characters). **Risk accepted:** Claude knows the whole series. Safeguards:
+  1. Proposals only for names Bobi has met, from the API's filtered view of each (name as known, first seen, stories read, Bobi's notes) and the curated vocabularies; in batches, for example after finishing a volume.
+  2. Hue, crest, texture, motion and layout come only from what is visible at first appearance (looks, role so far, kind of place). Each choice carries a one-line reason citing only visible facts; a proposal without one is rejected.
+  3. **No signature lines from Claude** (a remembered line could come from a later volume or be misquoted); Bobi types them if he wants.
+  4. Bobi approves each batch in the kit lab (about 1–2 minutes per entity). A kit changes only when he approves a new proposal after reading further: **no hidden stages are stored.**
+  5. Kit text fields pass the spoiler guard (D12).
+- **K3. Kits are generated in the kit lab when saved:** TypeScript with Adobe's Leonardo (colours generated from target contrast ratios, per theme). The finished tokens for every theme and the crest drawing are stored; the API serves them, filtered like everything else. This is design, not the scoring maths, so S4 doesn't apply.
+- **K4. Our own crest generator:** a monogram letterform in a frame (ring, shield, lozenge…) with one to three ornaments from a set drawn for this app.
+
+### D17. The phase list (pillar 13, drafted 8 Dec 2026, settled 9 Dec 2026)
+- **Catalogue items approved in gen 1 (✓) are approved for gen 2** (Bobi, 8 Dec 2026).
+- **Three versions of every page.** Each page gets a design phase that builds three versions as clickable mockups (sample data, on the preview); Bobi tries them on the laptop and the phone and picks one, or asks for changes. The pick is recorded in `docs/design/`, and the next phase builds it. The same goes for new pieces that aren't whole pages (streak and forecast pieces, recaps).
+- **As many phases as needed.** Each says what it builds and what Bobi checks. Gen 1 planned 43 and built 29; gen 2's draft has 136 plus phase 0.
+- **Six importance tiers**, so the most important phases stand out:
+
+| Tier | Name | Score | Meaning |
+| --- | --- | --- | --- |
+| 6 | **Foundational** | 10/10 | Everything after stands on it, or it changes the whole app at once |
+| 5 | **Critical** | 9/10 | Core daily use, the safety of your data, or the parts every page relies on |
+| 4 | **Major** | 7–8/10 | A full page or feature used often |
+| 3 | **Notable** | 5–6/10 | A clear improvement or a secondary page |
+| 2 | **Modest** | 3–4/10 | A small feature or a convenience |
+| 1 | **Minor** | 1–2/10 | A small touch with little impact |
+
+- **Numbering** as in D12 (S4): phase 0 is Bobi's preparation (0.1–0.4 in the draft); then 1, 2, 3…; a split or a later insert gets a decimal (12.1, 12.2…).
+- **Order in the draft:** the Go rules engine and its golden checks first, then the database, the API and its leak tests, then the web app; languages join one at a time (Go in phase 2, React and TypeScript in 11, Python in 21); three design concepts, then the design system, then each page's design and build; gen 1's data moves in early so pages are checked against real numbers; full parity and the switch (phase 78, version 1.0) before new features; the streak, forecast and recap block straight after the switch for the 30 Jun 2027 deadline.
+- **Phases marked (laptop)** need Bobi's private local files and always run on the laptop (O1).
+- **Approved 9 Dec 2026 as `ROADMAP.md`:** 137 phases in blocks A–T (Foundational 7, Critical 21, Major 39, Notable 48, Modest 21, Minor 1); its numbers are frozen. The draft (`ROADMAP-draft.md`) was not kept.
+  - Blocks 0, A and B were walked through and changed: block 0 became a done record; **phase 1.1 (the first deploy: Vercel project, Frankfurt function region, previews) split off phase 2**; the spoiler guard scans the whole first commit and handles hidden names that are ordinary words; each language's folder and `CLAUDE.md` arrive when it joins; seeds hold no name past Bobi's position (arc and period names go through `reveal` and the reference loader); phase 6 cleans up old Neon branches (Neon Free's branch limit); phase 12 locks every API route and adds sign-in tests to CI.
+  - Blocks C–T were approved as drafted, without a walkthrough (Bobi's choice).
+  - **Numbering (option B):** inserts and splits get decimals even before approval, as small patch releases (phase 1.1 → version 0.1.1). Chosen over renumbering cleanly.
+  - **Deadlines checked:** Bobi's pace (30 gen-1 phases in 2–3 days, up to 10 a day) leaves room for both. Likelier limits: Claude Code's usage limits (a bigger plan would cost money; not needed) and the time design picks take.
+
+## Carried over from gen 1 (until a pillar says otherwise)
+- The rules in the project instructions: discussion first; free (flag anything that could cost money); no secrets in files; no spoilers (reading position Volume 6 on 7 Dec 2026); exact decimal maths with half-away-from-zero rounding; English UI, decimal point, "28 Nov 2026" dates; real numbers only; the sheet write rule if the sheet stays.
+- Every rule and calculation in `03-rules-and-maths.md`, checked by the golden files in `10-golden-checks.md`.
+- Phases: one Claude Code session each; once approved, numbers never shift. Each phase ends with something Bobi can run and check, and one commit. Numbering: see D12 (phase 0 for Bobi's preparation, decimals such as 12.1 for splits and later inserts).
+
+## Deadlines for the phase list
+- **The day-365 recap must ship before Wednesday 30 Jun 2027** (D14, batch 5a).
+- Register the free Android "limited distribution" account before Google's developer verification reaches Bulgaria (planned for 2027), if the Android app is going ahead (D15). (Phase 0.1, optional.) *9 Dec 2026: Bobi deferred it; he isn't sure a native Android app is needed. Revisit in early 2027, checking Google's current sign-up steps then.*
+- In `ROADMAP.md` (D17): the day-365 recap is phase 89; the next master lists (phase 92) must be loaded before Bobi finishes Volume 9. *9 Dec 2026: Bobi has finished Volume 6 and not started Volume 7.*
+
+## Open questions (settle in the pillar named)
+- **Per-file upload limit** (gen 1: 100 MB; Bobi's largest file so far about 16 MB). (the media phase, 38 in the draft)

@@ -1,0 +1,14 @@
+# Spoiler guard allowlist: false alarms only (a hidden name that is also an
+# ordinary word, used in its ordinary sense).
+# One per line: <match id> <path or pattern>, for example:
+#   1a2b3c4d docs/spec/*.md
+# Use "*" for every path only when the word is common everywhere.
+# Rewording the line is always the better fix. See README.md, "False alarms".
+
+# Ordinary English word, used in its ordinary sense.
+6d2550cd *
+# A real-world name in a photo credit.
+1e416287 docs/spec/05-look.md
+# Met: words from the title of a side story Bobi has read and rated (golden files).
+10ac7d24 *
+ccea77fc *

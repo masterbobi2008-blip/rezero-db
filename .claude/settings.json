@@ -1,0 +1,10 @@
+{
+  "permissions": {
+    "deny": [
+      "Read(/data/sealed/**)",
+      "Read(//**/data/sealed/**)",
+      "Read(.env)",
+      "Read(.env.*)"
+    ]
+  }
+}

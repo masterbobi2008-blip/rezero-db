@@ -1,0 +1,19 @@
+# Private files: never committed (the repository is public)
+data/
+.env
+.env.*
+!.env.example
+.claude/settings.local.json
+
+# Tools and builds (phase 1 adds more as each language joins)
+node_modules/
+dist/
+.vercel/
+.venv/
+__pycache__/
+*.log
+
+# Windows and editors
+Thumbs.db
+desktop.ini
+.DS_Store

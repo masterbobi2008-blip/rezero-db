@@ -1,0 +1,12 @@
+{
+  "version": 1,
+  "entries": [{ "name": "A Lantern At Dusk", "id": 1 }],
+  "characters": [
+    { "Name": "Tessaly Brune", "Aliases": "The Lantern Girl, Tess", "FirstVolume": 2 },
+    { "Name": "Orvin Kettlecorn", "Aliases": "", "FirstVolume": 9 },
+    { "Name": "Pellam Voss", "Aliases": "The Grey Ferryman; Tess", "FirstVolume": "Volume 12" },
+    { "Name": "Ix", "FirstVolume": 11 },
+    { "Name": "Wendrel Amaranthine Oakhollow Sevry Tamsin Delacourt Hurst Marrow Quince", "FirstVolume": 20 },
+    { "Name": "Doravelle Nimm" }
+  ]
+}

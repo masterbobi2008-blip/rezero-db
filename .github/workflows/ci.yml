@@ -1,0 +1,50 @@
+name: CI
+
+on:
+  push:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  spoiler-guard:
+    name: Spoiler guard
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0 # every commit message is checked too
+      - uses: actions/setup-go@v7
+        with:
+          go-version-file: go.work
+          cache-dependency-path: tools/spoiler-guard/go.sum
+      - name: Check every file, file name and commit message
+        env:
+          # Salted hashes of the names still hidden, never the names. Missing
+          # secrets make this step fail (the guard fails closed).
+          GUARD_SALT: ${{ secrets.GUARD_SALT }}
+          GUARD_HASHES: ${{ secrets.GUARD_HASHES }}
+        run: |
+          go run ./tools/spoiler-guard selftest
+          go run ./tools/spoiler-guard scan --all --messages
+
+  go:
+    name: Go (format, vet, tests, vulnerabilities)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-go@v7
+        with:
+          go-version-file: go.work
+          cache-dependency-path: tools/spoiler-guard/go.sum
+      - name: Format
+        run: |
+          unformatted="$(gofmt -l tools)"
+          if [ -n "$unformatted" ]; then echo "Not formatted with gofmt:"; echo "$unformatted"; exit 1; fi
+      - name: Vet
+        run: go vet ./tools/spoiler-guard/...
+      - name: Tests
+        run: go test -race ./tools/spoiler-guard/...
+      - name: Known vulnerabilities
+        run: go run golang.org/x/vuln/cmd/govulncheck@latest ./tools/spoiler-guard/...

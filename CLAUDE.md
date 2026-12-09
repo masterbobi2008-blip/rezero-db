@@ -1,0 +1,42 @@
+# Re:Zero DB gen 2: instructions for Claude Code
+
+Bobi's personal app for his Re:Zero light-novel reading journey and his side-story ratings, rebuilt from scratch as generation 2: a learning project (TypeScript with React, Go, Python) that stays his everyday reading app. Gen 1 (Blazor Server, .NET 10, MySQL) is finished and lives in its own repository; gen 2 doesn't copy its code.
+
+Each language's code rules live in its folder's own `CLAUDE.md`, added when the language joins: `api/` (Go, phase 2), `web/` (TypeScript and React, phase 11), the Python parts (phase 21).
+
+## Where things are
+- `docs/GEN2-DECISIONS.md`: every decision. **It wins over every other file.**
+- `ROADMAP.md`: the phase list, approved 9 Dec 2026.
+- `docs/spec/`: what gen 1 does, stack-neutral (start with `00-START-HERE.md`); the rules and maths (`03`); the golden checks (`10`) and golden files (`golden/`); the feature catalogue (`FEATURES.md`, `CATALOGUE.md`).
+- `docs/gen1-screens/`: screenshots of every gen-1 page (7 Dec 2026; covers blank on purpose).
+- `docs/research/`: the research reports and their prompts.
+- `docs/phase-notes/`: one file per finished phase (what it built, what changed during it, what to check); they feed "What's new" from phase 13.
+- `docs/runbook.md`: how to do things by hand (rebuild the spoiler list, later restore, replace keys, a new laptop).
+- `tools/spoiler-guard/`: the spoiler guard (Go). `.githooks/`: the hooks that run it.
+- `data/` (never committed): `sealed/` (later-volume names, see below), `assets/` (photos, fonts), `guard/` (the guard's salted hash list).
+
+## Spoilers: the most important rule
+- Bobi has finished **Volume 6** and not started Volume 7 (as of 9 Dec 2026). If unsure where he is now, ask.
+- You know the whole series; he doesn't. **Never write names, events, places, abilities, relationships or summaries from later volumes**: not in chat, code, comments, tests, sample data, file names, branch names or commit messages. Test and sample data use made-up names.
+- **Never open, print, search or summarise anything in `data/sealed/`** (gen 1's master lists, research files, data snapshot and backups). Scripts that read them print only counts and IDs, never names or titles, and Bobi runs them himself: your file tools and shell are blocked there.
+- **The spoiler guard** checks every commit (files, file names, the message) on the laptop and in CI. Never skip it (`--no-verify` is forbidden), never weaken it, never dodge a match by misspelling or splitting a name. If it blocks, rewrite the line; an allowlist entry is only for an ordinary English word used in its ordinary sense (see `tools/spoiler-guard/README.md`). Don't try to work out which name a match ID is.
+- Designs can spoil (a colour or symbol tied to something not met yet). No official artwork is ever copied.
+- If you're unsure whether something is a spoiler, leave it out and ask.
+
+## How a phase works
+- **One phase = one Claude Code session = one branch = one squashed commit**, built exactly as its `ROADMAP.md` entry says. Phase numbers never shift; a split or insert gets a decimal (1.1, 12.1…), and the app's version follows the last finished phase (0.1.1 after phase 1.1; the switch from gen 1 makes it 1.0).
+- Branch names: `phase-N` (for example `phase-2`, `phase-1-1`). CI must be green; Vercel builds a preview (from phase 1.1); Bobi checks it on the laptop and the phone; then it is squash-merged into `main`.
+- Mid-phase choices are recorded under "Changed during phase N" in that phase's notes. Bugs found while building go to their own chat.
+- A phase ends with a short plain-words report: what was built, what to check (exact steps or commands), and anything left over.
+- Commit messages: `Phase N: <what it built>`, plus the phase's notes in short. Ask before any push, merge, or change to GitHub, Vercel or Neon settings.
+- Each language gets a short introduction in `docs/` when it joins (D2: Bobi learns as it goes).
+
+## Other rules
+- **No secrets in any file.** Keys, passwords and connection strings go in `.env` (never committed), Vercel's settings or GitHub secrets. Never print a secret's value.
+- **Free only.** Flag anything that could cost money before using it.
+- **Public repository.** Nothing in `data/` or `.env` is ever committed.
+- **Discussion first.** For anything not settled in `GEN2-DECISIONS.md`, give 2 or 3 options with a recommendation and wait for Bobi's choice.
+- Bobi often dictates by voice: work out garbled words from context, or ask. He prefers short discussions once a plan is decided.
+- He checks by using the app, not by reading code: explain in plain words and give exact commands to copy (PowerShell).
+- The laptop: Windows 11, PowerShell, 16 GB RAM. No Docker Desktop, no WSL2, no local Postgres. Start Claude Code from the repository's root folder. LF line endings everywhere (`.gitattributes`).
+- English UI, a decimal point (5.08), dates as "28 Nov 2026".
