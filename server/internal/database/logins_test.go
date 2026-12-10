@@ -1,0 +1,144 @@
+package database
+
+import (
+	"context"
+	"errors"
+	"testing"
+
+	"github.com/jackc/pgx/v5"
+	"github.com/jackc/pgx/v5/pgconn"
+)
+
+// insufficientPrivilege is Postgres's "permission denied".
+const insufficientPrivilege = "42501"
+
+// asLogin makes the rest of the transaction run with a login's rights
+// (migration 00008). The owner that ran the migrations may hand itself the
+// role for this transaction only; the rollback takes it back.
+func asLogin(t *testing.T, tx pgx.Tx, login string) {
+	t.Helper()
+	exec(t, tx, `GRANT `+login+` TO current_user`)
+	exec(t, tx, `SET LOCAL ROLE `+login)
+}
+
+// denied runs one statement inside a savepoint and expects "permission
+// denied".
+func denied(t *testing.T, tx pgx.Tx, stmt string) {
+	t.Helper()
+	ctx := context.Background()
+	sp, err := tx.Begin(ctx)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer func() { _ = sp.Rollback(ctx) }()
+	_, err = sp.Exec(ctx, stmt)
+	var pgErr *pgconn.PgError
+	if !errors.As(err, &pgErr) || pgErr.Code != insufficientPrivilege {
+		t.Errorf("%s: want permission denied, got %v", stmt, err)
+	}
+}
+
+// allowed runs one statement inside a savepoint and expects it to work.
+func allowed(t *testing.T, tx pgx.Tx, stmt string) {
+	t.Helper()
+	ctx := context.Background()
+	sp, err := tx.Begin(ctx)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer func() { _ = sp.Rollback(ctx) }()
+	if _, err := sp.Exec(ctx, stmt); err != nil {
+		t.Errorf("%s: %v", stmt, err)
+	}
+}
+
+// aFile adds a made-up file row (as the owner) and returns its ID.
+func aFile(t *testing.T, tx pgx.Tx) string {
+	t.Helper()
+	return id(t, tx, `INSERT INTO media.file (storage_key, purpose, original_name, content_type, size_bytes, sha256)
+		VALUES ('made-up/key', 'attachment', 'made-up.pdf', 'application/pdf', 10, repeat('a', 64)) RETURNING id::text`)
+}
+
+// TestTheAPILoginStaysInItsAreas: rezero_api reads and writes core, ops,
+// sheet and auth, reads a file's details, and nothing more (phase 7,
+// option A).
+func TestTheAPILoginStaysInItsAreas(t *testing.T) {
+	pool := testPool(t)
+	inTx(t, pool, func(tx pgx.Tx) {
+		file := aFile(t, tx)
+		asLogin(t, tx, APILogin)
+
+		// Its own areas. An insert runs track_change, which takes the next
+		// change counter as the caller.
+		allowed(t, tx, `INSERT INTO core.work (kind, title) VALUES ('other', 'Made-up notebook')`)
+		allowed(t, tx, `UPDATE core.settings SET show_all_covers = true`)
+		allowed(t, tx, `INSERT INTO ops.job_run (job) VALUES ('made-up job')`)
+		allowed(t, tx, `INSERT INTO core.change_log (save_id, table_name, row_id, action, actor)
+			VALUES (uuidv7(), 'work', uuidv4(), 'insert', 'bobi')`)
+		allowed(t, tx, `SELECT max(version_id) FROM public.goose_db_version`)
+
+		// A file's details, and its ID in a foreign key (checked with the
+		// owner's rights), but never its storage key or a change to it.
+		allowed(t, tx, `SELECT id, original_name, size_bytes FROM media.file`)
+		allowed(t, tx, `INSERT INTO core.work_attachment (work_id, file_id)
+			VALUES ((SELECT work_id FROM core.main_volume WHERE number = 1), '`+file+`')`)
+		denied(t, tx, `SELECT storage_key FROM media.file`)
+		denied(t, tx, `INSERT INTO media.file (storage_key, purpose, original_name, content_type, size_bytes, sha256)
+			VALUES ('other/key', 'cover', 'x.png', 'image/png', 1, repeat('b', 64))`)
+		denied(t, tx, `UPDATE media.file SET original_name = 'renamed.pdf'`)
+		denied(t, tx, `DELETE FROM media.file`)
+
+		// The change log is a record.
+		denied(t, tx, `UPDATE core.change_log SET actor = 'job'`)
+		denied(t, tx, `DELETE FROM core.change_log`)
+
+		// No changes to the database's shape.
+		denied(t, tx, `CREATE TABLE core.made_up (id int)`)
+		denied(t, tx, `ALTER TABLE core.arc ADD COLUMN made_up int`)
+		denied(t, tx, `DROP TABLE core.queue_entry`)
+		denied(t, tx, `TRUNCATE core.reading_session`)
+		denied(t, tx, `CREATE SCHEMA made_up`)
+	})
+}
+
+// TestTheMediaLoginStaysInItsArea: rezero_media touches media only.
+func TestTheMediaLoginStaysInItsArea(t *testing.T) {
+	pool := testPool(t)
+	inTx(t, pool, func(tx pgx.Tx) {
+		asLogin(t, tx, "rezero_media")
+		allowed(t, tx, `INSERT INTO media.file (storage_key, purpose, original_name, content_type, size_bytes, sha256)
+			VALUES ('made-up/key', 'cover', 'x.png', 'image/png', 1, repeat('c', 64))`)
+		denied(t, tx, `SELECT id FROM core.work`)
+		denied(t, tx, `SELECT id FROM ops.job_run`)
+		denied(t, tx, `CREATE TABLE media.made_up (id int)`)
+	})
+}
+
+// TestTheGoldenPageSeesTheWalls: the golden page's login rows are all green
+// when it signs in as rezero_api, and say so when it doesn't.
+func TestTheGoldenPageSeesTheWalls(t *testing.T) {
+	pool := testPool(t)
+	inTx(t, pool, func(tx pgx.Tx) {
+		ctx := context.Background()
+		owner, ownerWalls, err := walls(ctx, tx)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if owner == APILogin || ownerWalls[0].OK {
+			t.Errorf("the owner (%s) passes as the API's login", owner)
+		}
+		asLogin(t, tx, APILogin)
+		login, ws, err := walls(ctx, tx)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if login != APILogin {
+			t.Errorf("signed in as %s, want %s", login, APILogin)
+		}
+		for _, w := range ws {
+			if !w.OK {
+				t.Errorf("as %s: %q is red", login, w.Name)
+			}
+		}
+	})
+}

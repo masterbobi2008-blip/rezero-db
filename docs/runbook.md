@@ -94,7 +94,14 @@ go test ./server/internal/golden
   | `preview/phase-N` | that phase's preview: a fresh copy of production on every push, then the phase's migrations | CI, deleted once the phase is merged |
   | `restore/<date>-<commit>` | production just before a deploy that migrated it (no compute) | CI; the newest 3 are kept |
 - **Every compute is 0.25 CU fixed**, so the 100 free CU-hours a month last 400 awake hours. A branch sleeps after 5 quiet minutes.
-- **Secrets and settings:** GitHub secret `NEON_API_KEY` and variable `NEON_PROJECT_ID` (CI); Vercel `DATABASE_URL`, Production only, stored as a Secret; the laptop's `.env` holds `DATABASE_URL` (dev) and `TEST_DATABASE_URL` (test). Previews get their `DATABASE_URL` from CI, per deployment.
+- **Logins** (phase 7, migration `00008_logins.sql`): each part signs in as its own login, which may touch only its own areas:
+  | Login | Who | May |
+  | --- | --- | --- |
+  | `neondb_owner` | the migrations only (CI, or you on the laptop) | everything: owns every table |
+  | `rezero_api` | the Go API | read and write `core`, `ops`, `sheet`, `auth`; read a file's details (not its storage key); never change a table's shape |
+  | `rezero_media` | the media service (from its phase) | read and write `media` only |
+  The logins start with a random password nobody knows. Neon gives each branch's `rezero_api` its own password: CI does it for every preview, so a preview's connection string never opens production.
+- **Secrets and settings:** GitHub secret `NEON_API_KEY` and variable `NEON_PROJECT_ID` (CI); Vercel `DATABASE_URL`, Production only, stored as a Secret (`rezero_api` on production, from phase 7); the laptop's `.env` holds `DATABASE_URL` (`rezero_api` on dev), `MIGRATE_DATABASE_URL` (the owner on dev) and `TEST_DATABASE_URL` (the owner on test: the tests sign in as each login inside their own transactions). Previews get their `DATABASE_URL` (`rezero_api`) from CI, per deployment.
 
 ### Neon's command-line tool on the laptop
 - Sign in once: `npx --yes neonctl@9.15.3 auth` (opens the browser).
@@ -107,11 +114,39 @@ Get-Content .env | Where-Object { $_ -match '^\s*([A-Z_]+)=(.*)$' } | ForEach-Ob
 ```
 
 ### Migrations
-- Status of the dev database: `go run ./server/cmd/migrate status` (after loading `.env`).
-- Apply new ones: `go run ./server/cmd/migrate up`. The test database: add `-env TEST_DATABASE_URL`.
+- Migrations run as the owner. Status of the dev database: `go run ./server/cmd/migrate -env MIGRATE_DATABASE_URL status` (after loading `.env`).
+- Apply new ones: `go run ./server/cmd/migrate -env MIGRATE_DATABASE_URL up`. The test database: `-env TEST_DATABASE_URL` instead.
 - The database tests on the laptop: `go test ./server/internal/database` (needs `TEST_DATABASE_URL`; without it they're skipped).
 - **CI does production itself:** on `main`, if a migration is new, it makes a `restore/…` branch, migrates production, publishes, then deletes merged previews' branches and older restore points.
-- A new migration: the next number (`00008_what_it_does.sql`), an Up and a Down part, and the table added to `server/internal/database/database.go`. Never edit one that's on `main`.
+- A new migration: the next number (`00011_what_it_does.sql`), an Up and a Down part, and a new table added to `server/internal/database/database.go`. Never edit one that's on `main`. A new table in an area gets that area's rights by itself (default privileges, migration 00008). Then regenerate the query code (sqlc, `docs/go-intro.md`).
+
+### The seeds (phase 7)
+- Migrations `00009` and `00010` add the rows every database starts with: 10 arcs, 15 story periods, 13 source types, Volumes 1–46 each with its own book ("Re:Zero Volume N"), rubric v2 and v3 with their 7 components, the 5 camps and the settings row. The golden page's Database section counts them.
+- They hold no name past your position: arcs have no names, story periods past Arc 3 have none (shown as "Arc 4", "Arc 4.5"…), volumes have no pages yet. v2's texts are empty until the move (phase 21) copies gen 1's.
+- Once seeded they're your data: a fix to one is a new migration, never an edit.
+
+### The made-up data (phase 7)
+For trying things on the dev database (never production: the command refuses any database with a row it didn't make). Load `.env` first.
+```powershell
+go run ./server/cmd/fakedata check
+go run ./server/cmd/fakedata fill
+go run ./server/cmd/fakedata reset
+```
+`fill` adds 16 made-up stories, 26 people and places, 106 sessions and so on; every value that must stay hidden carries a `CANARY#` marker. `reset` takes it all out again, leaving the seeds.
+
+### Give a branch's API login a new password
+Needed once for a new laptop branch, after a password leak, or when production is set up. Nothing is printed: the new password goes straight into the connection string.
+- The reset (Git Bash, or PowerShell): `npx neonctl@9.15.3 roles reset-password rezero_api --branch <branch> --project-id cold-truth-38825327 -o json > $null`
+- Its connection string goes where it's needed: for dev, into `.env` (see "Set up `.env` for the logins" below); for production, into Vercel's `DATABASE_URL` (Claude Code does this with your OK, then a new deploy).
+
+### Set up `.env` for the logins (once, phase 7)
+Renames the owner's `DATABASE_URL` to `MIGRATE_DATABASE_URL` and adds `rezero_api`'s dev connection string as the new `DATABASE_URL`. Nothing is printed. Run it from `C:\dev\rezero-db`:
+```powershell
+$lines = @(Get-Content .env | ForEach-Object { $_ -replace '^DATABASE_URL=', 'MIGRATE_DATABASE_URL=' })
+$api = npx --yes neonctl@9.15.3 connection-string dev --role-name rezero_api --pooled --project-id cold-truth-38825327
+[IO.File]::WriteAllLines("$PWD\.env", [string[]]($lines + "DATABASE_URL=$api"), (New-Object Text.UTF8Encoding $false)); Remove-Variable api, lines
+```
+Then load `.env` again (above) and check: `go run ./server/cmd/fakedata check` prints counts, and `go run ./server/cmd/migrate -env MIGRATE_DATABASE_URL status` lists 10 migrations.
 
 ### Roll production back to a restore point
 1. Neon console → project `rezero-db` → **Branches** → `production` → **Restore** → choose the `restore/…` branch (or a moment in the last **6 hours**: Free keeps 6 hours of history).

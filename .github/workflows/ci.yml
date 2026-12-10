@@ -51,6 +51,10 @@ jobs:
           for m in api server tools/spoiler-guard; do
             (cd "$m" && go run github.com/golangci/golangci-lint/v2/cmd/golangci-lint@v2.16.0 run ./...)
           done
+      - name: Generated query code is up to date (sqlc)
+        # server/sqlc.yaml; fails when a query or a migration changed and
+        # the code in server/internal/store wasn't regenerated.
+        run: cd server && go run github.com/sqlc-dev/sqlc/cmd/sqlc@v1.31.1 diff
       - name: Tests (the golden checks included)
         run: go test -race ./api/... ./server/... ./tools/spoiler-guard/...
       - name: Fuzz the rules engine (20 seconds per target)
@@ -101,8 +105,14 @@ jobs:
           go run ./server/cmd/migrate -env TEST_DATABASE_URL reset
           go run ./server/cmd/migrate -env TEST_DATABASE_URL up
           go run ./server/cmd/migrate -env TEST_DATABASE_URL status
-      - name: The database's own checks
-        run: go test -race -v ./server/internal/database/...
+      - name: The made-up data goes in and out again
+        run: |
+          go run ./server/cmd/fakedata -env TEST_DATABASE_URL fill
+          go run ./server/cmd/fakedata -env TEST_DATABASE_URL reset
+          go run ./server/cmd/fakedata -env TEST_DATABASE_URL check
+      - name: The database's own checks, the logins' walls and the generator
+        # One package at a time: they share this database.
+        run: go test -race -v -p 1 ./server/internal/database/... ./server/internal/fakedata/...
 
   preview:
     name: Preview (with its own database branch)
@@ -134,10 +144,11 @@ jobs:
           echo "::add-mask::$url"
           DATABASE_URL="$url" go run ./server/cmd/migrate up
       - name: Deploy the preview with its database
-        # The connection string is given to this deployment only; it is
-        # masked in the log.
+        # The preview signs in as the API's own login (rezero_api) with a
+        # password of its own branch. The connection string is given to this
+        # deployment only; it is masked in the log.
         run: |
-          url="$(bash .github/scripts/neon.sh url "preview/$GITHUB_REF_NAME" --pooled)"
+          url="$(bash .github/scripts/neon.sh api-url "preview/$GITHUB_REF_NAME")"
           echo "::add-mask::$url"
           npx --yes vercel@68 deploy --yes --env DATABASE_URL="$url"
 

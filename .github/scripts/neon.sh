@@ -4,18 +4,24 @@
 #
 #   neon.sh preview <git-branch>      make preview/<git-branch> a fresh copy of
 #                                     production (create it, or reset it to its parent)
-#   neon.sh url [branch] [--pooled]   print a connection string (the caller
-#                                     captures and masks it; default: production)
+#   neon.sh url [branch] [--pooled]   print the owner's connection string, for
+#                                     migrations (the caller captures and masks
+#                                     it; default branch: production)
+#   neon.sh api-url <branch>          give the API's login (rezero_api) a new
+#                                     password on that branch only, then print
+#                                     its pooled connection string
 #   neon.sh restore-point <label>     a restore point of production, no compute
 #   neon.sh cleanup                   delete merged previews' branches and all
 #                                     but the newest restore points
 #
-# Only "url" ever prints a connection string. Neon Free allows 10 branches per
+# Only "url" and "api-url" ever print a connection string. Neon Free allows 10 branches per
 # project, the main one included: production, dev, test, one or two
 # previews and the restore points have to fit.
 set -euo pipefail
 
 KEEP_RESTORE_POINTS=3
+OWNER_ROLE=neondb_owner # runs the migrations; the apps never sign in as it
+API_ROLE=rezero_api     # the Go API's own login (migration 00008)
 PREVIEW_CU=0.25 # a fixed small compute: keeps the 100 free CU-hours a month far away
 
 neon() { npx --yes neonctl@9.15.3 --no-analytics --no-color "$@"; }
@@ -46,10 +52,20 @@ case "${1:-}" in
     branch="${2:-}"
     shift $(( $# >= 2 ? 2 : 1 ))
     if [ -n "$branch" ]; then
-      neon connection-string "$branch" "$@"
+      neon connection-string "$branch" --role-name "$OWNER_ROLE" "$@"
     else
-      neon connection-string "$@"
+      neon connection-string --role-name "$OWNER_ROLE" "$@"
     fi
+    ;;
+
+  api-url)
+    # A preview is a copy of production, roles and passwords included: a new
+    # password on the preview's branch means its connection string never
+    # opens production. The reset prints the password, so its output is
+    # thrown away.
+    branch="${2:?a branch}"
+    neon roles reset-password "$API_ROLE" --branch "$branch" -o json >/dev/null
+    neon connection-string "$branch" --role-name "$API_ROLE" --pooled
     ;;
 
   restore-point)
@@ -78,7 +94,7 @@ case "${1:-}" in
     ;;
 
   *)
-    echo "usage: neon.sh preview <git-branch> | url [branch] [--pooled] | restore-point <label> | cleanup" >&2
+    echo "usage: neon.sh preview <git-branch> | url [branch] [--pooled] | api-url <branch> | restore-point <label> | cleanup" >&2
     exit 2
     ;;
 esac

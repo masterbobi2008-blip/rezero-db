@@ -1,0 +1,399 @@
+package fakedata
+
+import (
+	"context"
+	"errors"
+	"fmt"
+	"time"
+
+	"github.com/shopspring/decimal"
+
+	"github.com/jackc/pgx/v5/pgtype"
+	"github.com/masterbobi2008-blip/rezero-db/server/internal/rules/calendar"
+	"github.com/masterbobi2008-blip/rezero-db/server/internal/store"
+)
+
+// ErrRealData means the database holds rows the generator didn't make
+// (Bobi's real data): Fill and Reset then do nothing.
+var ErrRealData = errors.New("this database holds data the generator didn't make: refusing to touch it")
+
+// ErrAlreadyFilled means the made-up data is already there: reset first.
+var ErrAlreadyFilled = errors.New("the made-up data is already in this database (reset it first)")
+
+// Summary counts what Fill wrote.
+type Summary struct {
+	Stories, People, Books, Sessions, Queue, Maps, Ratings, Canaries int
+}
+
+func (s Summary) String() string {
+	return fmt.Sprintf("%d stories, %d people and places, %d books, %d sessions, %d queue items, %d chapter maps, %d ratings; %d hidden values carry %s markers",
+		s.Stories, s.People, s.Books, s.Sessions, s.Queue, s.Maps, s.Ratings, s.Canaries, Canary)
+}
+
+// guard refuses a database with real data in it.
+func guard(ctx context.Context, q *store.Queries) error {
+	real, err := q.CountRealRows(ctx, Marker)
+	if err != nil {
+		return fmt.Errorf("look for real data: %w", err)
+	}
+	if real > 0 {
+		return ErrRealData
+	}
+	return nil
+}
+
+// Fill writes the made-up journey into a seeded database. Run it inside a
+// transaction (db is a pgx.Tx), so a failure leaves nothing behind.
+func Fill(ctx context.Context, db store.DBTX, d Data) (Summary, error) {
+	q := store.New(db)
+	var sum Summary
+	if err := guard(ctx, q); err != nil {
+		return sum, err
+	}
+	made, err := q.CountMadeUpRows(ctx, Marker)
+	if err != nil {
+		return sum, fmt.Errorf("look for made-up data: %w", err)
+	}
+	if made > 0 {
+		return sum, ErrAlreadyFilled
+	}
+	w, err := loadSeeds(ctx, q)
+	if err != nil {
+		return sum, err
+	}
+	marker := ptr(Marker)
+
+	// Volumes' pages and arc names (only arcs with no name yet).
+	for n, pages := range d.VolumePages {
+		if err := q.SetVolumePages(ctx, store.SetVolumePagesParams{Number: int16(n), Pages: ptr(int32(pages))}); err != nil {
+			return sum, fmt.Errorf("set a volume's pages: %w", err)
+		}
+	}
+	for n, name := range d.ArcNames {
+		if w.arcNamed[n] {
+			continue
+		}
+		if err := q.SetArcName(ctx, store.SetArcNameParams{Number: int16(n), Name: ptr(name)}); err != nil {
+			return sum, fmt.Errorf("name an arc: %w", err)
+		}
+	}
+
+	books := make([]string, len(d.Books))
+	for i, b := range d.Books {
+		st, err := w.sourceType(b.Source)
+		if err != nil {
+			return sum, err
+		}
+		books[i], err = q.InsertPublication(ctx, store.InsertPublicationParams{
+			Name: b.Name, SourceTypeID: st, Number: optional(int32(b.Number)), CameWithVolume: optional(int16(b.CameWith)), Edition: marker,
+		})
+		if err != nil {
+			return sum, fmt.Errorf("add a book: %w", err)
+		}
+	}
+	sum.Books = len(books)
+
+	people := make([]string, len(d.People))
+	for i, p := range d.People {
+		people[i], err = q.InsertEntity(ctx, store.InsertEntityParams{
+			Kind: p.Kind, Name: p.Name, FirstVolume: optional(int16(p.FirstVolume)), Visibility: p.Visibility,
+		})
+		if err != nil {
+			return sum, fmt.Errorf("add a person or place: %w", err)
+		}
+		for j, a := range p.Aliases {
+			if err := q.InsertEntityAlias(ctx, store.InsertEntityAliasParams{EntityID: people[i], Alias: a, Position: int32(j)}); err != nil {
+				return sum, fmt.Errorf("add an alias: %w", err)
+			}
+		}
+	}
+	sum.People = len(people)
+
+	works := make([]string, len(d.Stories))
+	for i, s := range d.Stories {
+		var book *string
+		if s.Book >= 0 {
+			book = &books[s.Book]
+		}
+		works[i], err = q.InsertWork(ctx, store.InsertWorkParams{
+			Kind: "side_story", Title: ptr(s.Title), Pages: ptr(int32(s.Pages)), PublicationID: book, Notes: marker,
+		})
+		if err != nil {
+			return sum, fmt.Errorf("add a story's work: %w", err)
+		}
+		st, err := w.sourceType(s.Source)
+		if err != nil {
+			return sum, err
+		}
+		period, ok := w.periods[s.Period]
+		if !ok {
+			return sum, fmt.Errorf("no seeded story period with sort key %s", s.Period)
+		}
+		var camp *string
+		if s.Camp >= 0 {
+			if s.Camp >= len(w.camps) {
+				return sum, errors.New("not enough seeded camps")
+			}
+			camp = &w.camps[s.Camp]
+		}
+		err = q.InsertSideStory(ctx, store.InsertSideStoryParams{
+			WorkID: works[i], Status: s.Status, BannerArc: int16(s.BannerArc), BannerSortKey: store.Numeric(decimal.NewFromInt(int64(s.SortKey))),
+			StoryPeriodID: &period, PlacementVolume: optional(int16(s.Placement)), SourceTypeID: &st, CampID: camp,
+			FocusNote: ptr("Made-up focus note"), ConfirmedAt: pgtype.Timestamptz{Time: time.Date(2026, 7, 1, 12, 0, 0, 0, time.UTC), Valid: true},
+		})
+		if err != nil {
+			return sum, fmt.Errorf("add a story: %w", err)
+		}
+		for j, l := range s.Cast {
+			p := d.People[l.Person]
+			var role *string
+			if p.Kind == "character" {
+				role = ptr("supporting")
+				if l.Main {
+					role = ptr("main")
+				}
+			}
+			err := q.InsertWorkEntity(ctx, store.InsertWorkEntityParams{
+				WorkID: works[i], EntityID: people[l.Person], EntityKind: p.Kind, Role: role, Position: int32(j),
+			})
+			if err != nil {
+				return sum, fmt.Errorf("link a person to a story: %w", err)
+			}
+		}
+	}
+	sum.Stories = len(works)
+
+	workOf := func(volume, story int) (string, error) {
+		if volume > 0 {
+			id, ok := w.volumes[volume]
+			if !ok {
+				return "", fmt.Errorf("no seeded Volume %d", volume)
+			}
+			return id, nil
+		}
+		return works[story], nil
+	}
+
+	lastDay := map[int]int{}
+	for i, s := range d.Sessions {
+		work, err := workOf(s.Volume, s.Story)
+		if err != nil {
+			return sum, err
+		}
+		date := JourneyStart.AddDays(s.Day)
+		err = q.InsertSession(ctx, store.InsertSessionParams{
+			SessionDate: store.PgDate(date), WorkID: work, PageFrom: int32(s.From), PageTo: int32(s.To), Note: marker,
+			LoggedAt: pgtype.Timestamptz{Time: loggedAt(date, i), Valid: true},
+		})
+		if err != nil {
+			return sum, fmt.Errorf("add a session: %w", err)
+		}
+		if s.Story >= 0 {
+			lastDay[s.Story] = s.Day
+		}
+	}
+	sum.Sessions = len(d.Sessions)
+
+	for i, s := range d.Stories {
+		if s.Rating == nil {
+			continue
+		}
+		rating, err := q.InsertRating(ctx, store.InsertRatingParams{
+			WorkID: works[i], RubricVersionID: w.v3, RatedOn: store.PgDate(JourneyStart.AddDays(lastDay[i])),
+		})
+		if err != nil {
+			return sum, fmt.Errorf("add a rating: %w", err)
+		}
+		for j, v := range s.Rating {
+			value, err := decimal.NewFromString(v)
+			if err != nil {
+				return sum, fmt.Errorf("a made-up rating value: %w", err)
+			}
+			err = q.InsertRatingValue(ctx, store.InsertRatingValueParams{
+				RatingID: rating, RubricVersionID: w.v3, ComponentID: w.v3Components[j], Value: store.Numeric(value),
+			})
+			if err != nil {
+				return sum, fmt.Errorf("add a rating value: %w", err)
+			}
+		}
+		sum.Ratings++
+	}
+
+	for i, it := range d.Queue {
+		work, err := workOf(it.Volume, it.Story)
+		if err != nil {
+			return sum, err
+		}
+		var heading *string
+		if it.Heading != "" {
+			heading = &it.Heading
+		}
+		err = q.InsertQueueEntry(ctx, store.InsertQueueEntryParams{
+			WorkID: work, SortKey: store.Numeric(decimal.NewFromInt(int64(1000 * (i + 1)))), Heading: heading, Note: marker,
+		})
+		if err != nil {
+			return sum, fmt.Errorf("add a queue item: %w", err)
+		}
+	}
+	sum.Queue = len(d.Queue)
+
+	for _, m := range d.Maps {
+		work, err := workOf(m.Volume, m.Story)
+		if err != nil {
+			return sum, err
+		}
+		id, err := q.InsertChapterMap(ctx, store.InsertChapterMapParams{
+			WorkID: &work, TrackChapters: m.Track, ResearchKey: m.Key, ResearchName: marker,
+		})
+		if err != nil {
+			return sum, fmt.Errorf("add a chapter map: %w", err)
+		}
+		for j, p := range m.Parts {
+			var number *int32
+			if p.Kind == "chapter" {
+				number = ptr(int32(p.Number))
+			}
+			err := q.InsertChapterPart(ctx, store.InsertChapterPartParams{
+				ChapterMapID: id, Position: int32(j), Kind: p.Kind, Number: number, Title: ptr(p.Title), StartPage: ptr(int32(p.Start)),
+			})
+			if err != nil {
+				return sum, fmt.Errorf("add a chapter part: %w", err)
+			}
+		}
+	}
+	sum.Maps = len(d.Maps)
+	sum.Canaries = len(d.Canaries())
+	return sum, nil
+}
+
+// Reset takes the made-up data out again, leaving the seeds as they were.
+// Run it inside a transaction.
+func Reset(ctx context.Context, db store.DBTX) error {
+	q := store.New(db)
+	if err := guard(ctx, q); err != nil {
+		return err
+	}
+	steps := []func(context.Context) error{
+		func(ctx context.Context) error { return q.DeleteMadeUpQueue(ctx, Marker) },
+		func(ctx context.Context) error { return q.DeleteMadeUpSessions(ctx, Marker) },
+		func(ctx context.Context) error { return q.DeleteMadeUpChapterMaps(ctx, Marker) },
+		func(ctx context.Context) error { return q.DeleteMadeUpWorks(ctx, Marker) },
+		q.DeleteUnlinkedEntities,
+		func(ctx context.Context) error { return q.DeleteMadeUpPublications(ctx, Marker) },
+		// The guard found no real data, so any volume pages are the
+		// generator's.
+		q.ClearVolumePages,
+		func(ctx context.Context) error { return q.ClearMadeUpArcNames(ctx, ArcSuffix) },
+	}
+	for _, step := range steps {
+		if err := step(ctx); err != nil {
+			return fmt.Errorf("reset the made-up data: %w", err)
+		}
+	}
+	return nil
+}
+
+// seeds is what Fill needs from the seeded rows.
+type seeds struct {
+	volumes      map[int]string    // volume number → work ID
+	sourceTypes  map[string]string // name → ID
+	periods      map[string]string // sort key → ID
+	camps        []string          // camp IDs, sorted by name
+	arcNamed     map[int]bool
+	v3           string
+	v3Components []string // Character, World, Reach, Craft
+}
+
+func (s seeds) sourceType(name string) (string, error) {
+	id, ok := s.sourceTypes[name]
+	if !ok {
+		return "", fmt.Errorf("no seeded source type %q", name)
+	}
+	return id, nil
+}
+
+func loadSeeds(ctx context.Context, q *store.Queries) (seeds, error) {
+	s := seeds{volumes: map[int]string{}, sourceTypes: map[string]string{}, periods: map[string]string{}, arcNamed: map[int]bool{}}
+	vols, err := q.ListVolumes(ctx)
+	if err != nil {
+		return s, fmt.Errorf("read the volumes: %w", err)
+	}
+	for _, v := range vols {
+		s.volumes[int(v.Number)] = v.WorkID
+	}
+	types, err := q.ListSourceTypes(ctx)
+	if err != nil {
+		return s, fmt.Errorf("read the source types: %w", err)
+	}
+	for _, t := range types {
+		s.sourceTypes[t.Name] = t.ID
+	}
+	periods, err := q.ListStoryPeriods(ctx)
+	if err != nil {
+		return s, fmt.Errorf("read the story periods: %w", err)
+	}
+	for _, p := range periods {
+		key, _, err := store.Decimal(p.SortKey)
+		if err != nil {
+			return s, err
+		}
+		s.periods[key.String()] = p.ID
+	}
+	entities, err := q.ListEntities(ctx) // sorted by kind, then name
+	if err != nil {
+		return s, fmt.Errorf("read the camps: %w", err)
+	}
+	for _, e := range entities {
+		if e.Kind == "camp" {
+			s.camps = append(s.camps, e.ID)
+		}
+	}
+	arcs, err := q.ListArcs(ctx)
+	if err != nil {
+		return s, fmt.Errorf("read the arcs: %w", err)
+	}
+	for _, a := range arcs {
+		s.arcNamed[int(a.Number)] = a.Name != nil
+	}
+	versions, err := q.ListRubricVersions(ctx)
+	if err != nil {
+		return s, fmt.Errorf("read the rubric versions: %w", err)
+	}
+	for _, v := range versions {
+		if v.Code == "v3" {
+			s.v3 = v.ID
+		}
+	}
+	if s.v3 == "" {
+		return s, errors.New("rubric v3 isn't seeded")
+	}
+	components, err := q.ListRubricComponents(ctx) // in their order
+	if err != nil {
+		return s, fmt.Errorf("read the rubric components: %w", err)
+	}
+	for _, c := range components {
+		if c.RubricVersionID == s.v3 {
+			s.v3Components = append(s.v3Components, c.ID)
+		}
+	}
+	if len(s.v3Components) != 4 {
+		return s, errors.New("rubric v3 doesn't have its four components")
+	}
+	return s, nil
+}
+
+// loggedAt is when a made-up session was logged: that evening in Sofia, in
+// the order the sessions were made.
+func loggedAt(date calendar.Date, i int) time.Time {
+	return time.Date(date.Year(), date.Month(), date.Day(), 17, 0, 0, 0, time.UTC).Add(time.Duration(i) * time.Second)
+}
+
+func ptr[T any](v T) *T { return &v }
+
+// optional is nil for zero (no value).
+func optional[T int16 | int32](v T) *T {
+	if v == 0 {
+		return nil
+	}
+	return &v
+}

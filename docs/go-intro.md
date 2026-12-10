@@ -63,7 +63,9 @@ A normal computer number (a "float") can't hold 5.075 exactly: it stores 5.07499
 - **Go talks to Postgres with pgx.** A *pool* keeps a few connections open and lends them out; `pool.Query(ctx, sql, args…)` runs a query, `rows.Scan(&a, &b)` copies a row's columns into Go variables. `$1`, `$2` in the SQL are filled from the arguments, so a value can never be mistaken for SQL.
 - **`ctx` (a context)** carries a deadline: a query gives up when it runs out ("Neon is asleep and didn't wake in 15 seconds").
 - **The database checks itself too:** pages to ≥ pages from, names unique ignoring case, one Current rubric version… The tests in `server/internal/database` insert made-up bad rows and expect Postgres to refuse them. They need a test database (CI starts one; on the laptop, the Neon `test` branch).
-- From phase 7, **sqlc** writes the Go functions for each query from plain SQL.
+- **sqlc writes the Go functions for each query** (phase 7). A query is plain SQL in `server/internal/store/queries/`, with a name line above it (`-- name: ListArcs :many`). sqlc reads the tables straight from the migrations and writes a typed Go function for it (`q.ListArcs(ctx)` returns a list of rows with the right Go types). The generated files sit in `server/internal/store/`; never edit them by hand: change the SQL and regenerate. CI fails when they're out of date.
+- **Numbers from the database stay exact:** a Postgres `numeric` arrives as pgx's own type and `store.Decimal` turns it into a shopspring decimal digit for digit, never through a float.
+- **Each part signs in as its own login** (phase 7): the API as `rezero_api`, which may read and write its areas' rows but can't change the tables themselves. Only the migrations run as the owner.
 
 ## Commands (PowerShell, from `C:\dev\rezero-db`)
 
@@ -78,7 +80,9 @@ A normal computer number (a "float") can't hold 5.075 exactly: it stores 5.07499
 | Lint, with the float ban (slow the first time) | `cd server; go run github.com/golangci/golangci-lint/v2/cmd/golangci-lint@v2.16.0 run ./...; cd ..` |
 | Read a package's documentation | `go doc ./server/internal/rules/scoring` |
 | See which migrations a database has (load `.env` first, see the runbook) | `go run ./server/cmd/migrate status` |
-| Apply new migrations | `go run ./server/cmd/migrate up` |
+| Apply new migrations (as the owner) | `go run ./server/cmd/migrate -env MIGRATE_DATABASE_URL up` |
+| Regenerate the query code after changing a query or a migration | `cd server; go run github.com/sqlc-dev/sqlc/cmd/sqlc@v1.31.1 generate; cd ..` |
+| Put the made-up data into the dev database, or take it out | `go run ./server/cmd/fakedata fill` / `reset` / `check` |
 
 `./server/...` means "this folder and everything under it". CI runs all of these on every push.
 

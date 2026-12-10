@@ -71,7 +71,7 @@
   </details>
   {{end}}
   <details open>
-    <summary>Database <small>· this deploy’s own database: structure only, not part of the count above</small></summary>
+    <summary>Database <small>· this deploy’s own database: structure, seed counts and its login, not part of the count above</small></summary>
     {{with .Database}}
     {{if not .Configured}}
     <p class="source">No database connected on this deploy.</p>
@@ -101,6 +101,40 @@
         </tbody>
       </table>
     </div>
+    {{if .Report.Seeds}}
+    <p class="source">Seeds: {{range $i, $c := .Report.Seeds}}{{if $i}} · {{end}}{{$c.Got}} {{$c.Name}}{{end}}</p>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th></th><th>Seeded rows</th><th class="exp">Expected</th><th class="act">Actual</th></tr></thead>
+        <tbody>
+        {{range .Report.Seeds}}
+          <tr class="{{if .OK}}ok{{else}}bad{{end}}">
+            <td class="mark" aria-label="{{if .OK}}green{{else}}red{{end}}">{{if .OK}}✓{{else}}✗{{end}}</td>
+            <td>{{.Name}}</td>
+            <td class="exp">{{.Want}}</td>
+            <td class="act">{{.Got}}</td>
+          </tr>
+        {{end}}
+        </tbody>
+      </table>
+    </div>
+    {{end}}
+    {{if .Report.Walls}}
+    <p class="source">Login: this deploy signs in as <strong>{{.Report.Login}}</strong></p>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th></th><th>The login</th></tr></thead>
+        <tbody>
+        {{range .Report.Walls}}
+          <tr class="{{if .OK}}ok{{else}}bad{{end}}">
+            <td class="mark" aria-label="{{if .OK}}green{{else}}red{{end}}">{{if .OK}}✓{{else}}✗{{end}}</td>
+            <td>{{.Name}}</td>
+          </tr>
+        {{end}}
+        </tbody>
+      </table>
+    </div>
+    {{end}}
     {{end}}
     {{end}}
   </details>

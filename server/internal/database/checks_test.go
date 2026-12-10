@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"os"
+	"path/filepath"
 	"testing"
 	"time"
 
@@ -35,6 +36,25 @@ func testPool(t *testing.T) *pgxpool.Pool {
 	}
 	t.Cleanup(pool.Close)
 	return pool
+}
+
+// withoutSeeds removes the seeded rows (migrations 00009 and 00010) inside
+// the test's transaction, for tests that build a small world of their own.
+// The rollback brings them back.
+func withoutSeeds(t *testing.T, tx pgx.Tx) {
+	t.Helper()
+	for _, stmt := range []string{
+		`DELETE FROM core.settings`,
+		`DELETE FROM core.rubric_version`,
+		`DELETE FROM core.entity WHERE kind = 'camp'`,
+		`DELETE FROM core.work WHERE kind = 'main_volume'`,
+		`DELETE FROM core.publication`,
+		`DELETE FROM core.source_type`,
+		`DELETE FROM core.story_period`,
+		`DELETE FROM core.arc`,
+	} {
+		exec(t, tx, stmt)
+	}
 }
 
 // inTx runs fn in a transaction that is always rolled back.
@@ -128,8 +148,10 @@ func TestEveryAreaAndTableExists(t *testing.T) {
 			t.Errorf("%s is missing", p.Name)
 		}
 	}
-	if report.Migration != 7 {
-		t.Errorf("migration %d, want 7", report.Migration)
+	// The last migration in db/migrations/ is applied.
+	files, _ := filepath.Glob(filepath.Join(migrationsDir, "*.sql"))
+	if want := int64(len(files)); report.Migration != want {
+		t.Errorf("migration %d, want %d", report.Migration, want)
 	}
 }
 
@@ -139,6 +161,7 @@ func TestTrackChange(t *testing.T) {
 	pool := testPool(t)
 	inTx(t, pool, func(tx pgx.Tx) {
 		ctx := context.Background()
+		withoutSeeds(t, tx)
 		read := func() (version int, seq int64) {
 			t.Helper()
 			if err := tx.QueryRow(ctx, `SELECT version, change_seq FROM core.arc WHERE number = 9`).Scan(&version, &seq); err != nil {
@@ -221,6 +244,7 @@ func TestEverySyncedTableHasItsBookkeeping(t *testing.T) {
 func TestTheDatabaseRefusesBadRows(t *testing.T) {
 	pool := testPool(t)
 	inTx(t, pool, func(tx pgx.Tx) {
+		withoutSeeds(t, tx)
 		// A small made-up world.
 		exec(t, tx, `INSERT INTO core.arc (number) VALUES (1)`)
 		vol := id(t, tx, `INSERT INTO core.work (kind) VALUES ('main_volume') RETURNING id::text`)
@@ -321,6 +345,7 @@ func TestTheDatabaseRefusesBadRows(t *testing.T) {
 func TestRatings(t *testing.T) {
 	pool := testPool(t)
 	inTx(t, pool, func(tx pgx.Tx) {
+		withoutSeeds(t, tx)
 		v1 := id(t, tx, `INSERT INTO core.rubric_version (code, name, status, score_decimals, formula)
 			VALUES ('t1', 'Test one', 'archived', 1, 'sum') RETURNING id::text`)
 		v2 := id(t, tx, `INSERT INTO core.rubric_version (code, name, status, score_decimals, formula)

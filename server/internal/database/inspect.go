@@ -6,6 +6,8 @@ import (
 	"fmt"
 
 	"github.com/jackc/pgx/v5/pgxpool"
+
+	"github.com/masterbobi2008-blip/rezero-db/server/internal/store"
 )
 
 // Report says which of the expected areas and tables a database has, for
@@ -16,7 +18,23 @@ type Report struct {
 	Tables []Present
 	// Migration is the last migration applied (goose's version), 0 if none.
 	Migration int64
+	// Seeds are the seeded rows' counts (phase 7), empty before the seed
+	// migrations have run.
+	Seeds []Count
+	// Login is the database login this deploy signs in as, and Walls what
+	// that login may and may not do (phase 7).
+	Login string
+	Walls []Present
 }
+
+// Count is one seeded table's row count, against the count the seeds make.
+type Count struct {
+	Name      string
+	Want, Got int64
+}
+
+// OK is true when the count is the seeds' count.
+func (c Count) OK() bool { return c.Want == c.Got }
 
 // Present is one expected area or table, and whether the database has it.
 type Present struct {
@@ -39,14 +57,29 @@ func (r Report) Counts() (areas, areasTotal, tables, tablesTotal int) {
 	return areas, len(r.Areas), tables, len(r.Tables)
 }
 
-// AllPresent is true when every area and table is there.
+// AllPresent is true when every area and table is there, every seed count
+// is right and every wall holds.
 func (r Report) AllPresent() bool {
 	a, at, t, tt := r.Counts()
-	return a == at && t == tt
+	if a != at || t != tt || len(r.Seeds) == 0 {
+		return false
+	}
+	for _, c := range r.Seeds {
+		if !c.OK() {
+			return false
+		}
+	}
+	for _, w := range r.Walls {
+		if !w.OK {
+			return false
+		}
+	}
+	return true
 }
 
 // Inspect reads the database's catalogue and compares it with Areas and
-// Tables.
+// Tables; from migration 8 it also checks the login's rights, and from
+// migration 10 it counts the seeds.
 func Inspect(ctx context.Context, pool *pgxpool.Pool) (Report, error) {
 	var report Report
 
@@ -103,7 +136,74 @@ func Inspect(ctx context.Context, pool *pgxpool.Pool) (Report, error) {
 			return report, fmt.Errorf("read the migration version: %w", err)
 		}
 	}
+	if report.Migration >= 10 {
+		if report.Seeds, err = seedCounts(ctx, pool); err != nil {
+			return report, err
+		}
+	}
+	if report.Migration >= 8 {
+		if report.Login, report.Walls, err = walls(ctx, pool); err != nil {
+			return report, err
+		}
+	}
 	return report, nil
+}
+
+// APILogin is the database login the Go API signs in as (migration 00008).
+const APILogin = "rezero_api"
+
+// seedCounts counts the seeded rows (counts only, never a name).
+func seedCounts(ctx context.Context, db store.DBTX) ([]Count, error) {
+	c, err := store.New(db).SeedCounts(ctx)
+	if err != nil {
+		return nil, fmt.Errorf("count the seeds: %w", err)
+	}
+	return []Count{
+		{"arcs", 10, c.Arcs},
+		{"story periods", 15, c.StoryPeriods},
+		{"source types", 13, c.SourceTypes},
+		{"volumes", 46, c.Volumes},
+		{"volume books", 46, c.VolumeBooks},
+		{"rubric versions", 2, c.RubricVersions},
+		{"rubric components", 7, c.RubricComponents},
+		{"camps", 5, c.Camps},
+		{"settings rows", 1, c.SettingsRows},
+	}, nil
+}
+
+// walls asks Postgres what this deploy's login may do: it should be the
+// API's own login, able to read and write its areas and nothing more
+// (phase 7, option A).
+func walls(ctx context.Context, db store.DBTX) (string, []Present, error) {
+	var (
+		login                                   string
+		core, ops, fileDetails                  bool
+		media, storageKey, createCore, createDB bool
+		owner                                   bool
+	)
+	err := db.QueryRow(ctx, `
+		SELECT current_user,
+		       has_table_privilege('core.work', 'INSERT') AND has_table_privilege('core.work', 'UPDATE'),
+		       has_table_privilege('ops.job_run', 'INSERT'),
+		       has_column_privilege('media.file', 'original_name', 'SELECT'),
+		       has_table_privilege('media.file', 'INSERT') OR has_table_privilege('media.file', 'UPDATE')
+		           OR has_table_privilege('media.file', 'DELETE'),
+		       has_column_privilege('media.file', 'storage_key', 'SELECT'),
+		       has_schema_privilege('core', 'CREATE'),
+		       has_database_privilege(current_database(), 'CREATE'),
+		       EXISTS (SELECT FROM pg_class c WHERE c.oid = 'core.work'::regclass
+		                  AND pg_has_role(current_user, c.relowner, 'USAGE'))`).
+		Scan(&login, &core, &ops, &fileDetails, &media, &storageKey, &createCore, &createDB, &owner)
+	if err != nil {
+		return "", nil, fmt.Errorf("check the login's rights: %w", err)
+	}
+	return login, []Present{
+		{"signs in as the API's own login (" + APILogin + ")", login == APILogin},
+		{"reads and writes core and ops", core && ops},
+		{"reads a file's details, not its storage key", fileDetails && !storageKey},
+		{"can't change media files (the media service's)", !media},
+		{"can't change the database's structure", !createCore && !createDB && !owner},
+	}, nil
 }
 
 // Status is what the golden-check page shows about the database.
