@@ -6,7 +6,7 @@ The Go API (D5): one service with walled-off modules, the rules engine inside it
 - `app/`: routing and HTTP handlers. Vercel's entry file (`api/index.go`) only hands each request to `app.Handler`; nothing else goes in `api/` (D12, phase 1.1).
 - `internal/rules/`: **the rules engine** (D7): two shared helpers, `rounding` (phase 2) and `calendar` (phase 3: plain dates and Sofia's date), then `scoring` (2), `journey` (3), `queue` and `chapters` (4), `reveal` (5). One package per part.
 - `internal/golden/`: the golden checks, shared by the tests and the golden-check page (`/golden`). `files/` holds LF copies of `docs/spec/golden/`; a test keeps them identical. Each rules phase adds its file copies and its section there.
-- `internal/buildinfo/`: version, commit, region. **The version is bumped every phase** (the last finished phase: `0.4` after phase 4).
+- `internal/buildinfo/`: version, commit, region. **The version is bumped every phase** (the last finished phase: `0.5` after phase 5).
 - Later phases add their own `internal/` packages (database, API views, auth…). `internal/` keeps them private to this module.
 
 ## The rules engine (`internal/rules/`)
@@ -24,6 +24,7 @@ The Go API (D5): one service with walled-off modules, the rules engine inside it
 - **Golden checks:** every number in `docs/spec/10-golden-checks.md` is a check in `internal/golden`, and `TestEveryGoldenCheckIsGreen` fails on any red one. A new rules phase adds its checks there and to the page, and updates the check counts in the tests.
 - **Fuzz tests** (`FuzzXxx`) for rules that must always hold (D7, R3). CI runs each for 20 seconds; add new targets to the "Fuzz" step in `.github/workflows/ci.yml`. A failing input Go saves under `testdata/fuzz/` is committed as a regression case.
 - **Made-up names only** in test data, except titles already in the golden files. Never a name from a later volume.
+- **Canaries** (phase 5): in reveal tests, every value that must stay hidden carries the marker `CANARY#` and a number. A test searches every answer for it; no page may ever show one.
 - `go test -race` runs in CI (the laptop has no C compiler for `-race`; run plain `go test` there).
 
 ## Style

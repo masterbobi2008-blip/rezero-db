@@ -2,7 +2,7 @@
 
 Everything decided for gen 2 so far. **This file wins over every other project file.** Nothing in `00`–`12` is a decision unless it is repeated here.
 
-Last updated: 9 Dec 2026 (phase 4: the queue's running total of days is one division, D7 R1). Earlier: 9 Dec 2026 (phase 3: the shared `calendar` helper, D7). Earlier: 9 Dec 2026 (phase 2: the golden-check page also on production, D12 S3). Earlier: 9 Dec 2026 (pillar 13 settled: the phase list approved as `ROADMAP.md`, D17). Earlier on 9 Dec 2026: phase 0 finished (see "Phase 0 record" below). Before that, 8 Dec 2026 (planning chat 1: pillars 1–12 settled; pillar 13's draft phase list written, awaiting Bobi's approval).
+Last updated: 10 Dec 2026 (phase 5: the reveal rules' gaps settled, D6, and no counts of unmet names, D8). Earlier: 9 Dec 2026 (phase 4: the queue's running total of days is one division, D7 R1). Earlier: 9 Dec 2026 (phase 3: the shared `calendar` helper, D7). Earlier: 9 Dec 2026 (phase 2: the golden-check page also on production, D12 S3). Earlier: 9 Dec 2026 (pillar 13 settled: the phase list approved as `ROADMAP.md`, D17). Earlier on 9 Dec 2026: phase 0 finished (see "Phase 0 record" below). Before that, 8 Dec 2026 (planning chat 1: pillars 1–12 settled; pillar 13's draft phase list written, awaiting Bobi's approval).
 
 ## Checklist
 
@@ -151,6 +151,7 @@ Tables:
 | | `ops.job_run` | Every job run (backup, import, sheet push…). Replaces gen 1's sync history, which moves over |
 
 - **The reveal mechanism:** the reveal rules live in **one Go package**. It reads entities' first volumes and visibility, side stories' statuses and placements, the queue and the "show all covers" setting, and decides every name, cover and chapter title the API may send. A publication's cover follows its works; a chapter title follows its work; anything gated added later (a character page's design) gets its own "reveals at volume" field. The rules in `03` are expressed through it, unchanged.
+  - *Phase 5 (10 Dec 2026, Bobi's picks where `03` left a gap):* **2a** a story that borrows the cover of the volume its book came with also needs that volume reached; **3a** a book with no stories shows no cover, and a main volume's book follows the volume; **4a** "the next item to read in the queue" (which unlocks a story's chapter titles) is the queue's current item, the first item still counted; **5a** an arc's name shows once its first volume is reached ("Arc 4" before that), a story period's with the arc its number falls in ("Arc 4.5" before that), Prequel and IF route always. Smaller: "started" is Reading, Completed or Dropped everywhere; a name hidden by Bobi is never listed and its aliases never match; a parked chapter map shows no titles until it is attached.
 - **Enforced by the database:** pages to ≥ pages from; exactly one Current rubric version; names unique ignoring case; exact decimals; statuses limited to their allowed values. **Enforced by the Go API:** rules that need other rows (a rating value inside its component's range, no session after today in Sofia).
 
 #### DB2. How code talks to Postgres, and schema changes
@@ -209,6 +210,7 @@ Tables:
     - Hidden-sensitive routes are sent with `Cache-Control: private, no-store`; the web app's data cache is keyed by reading position; ETags are computed from the visible answer only.
     - **No content in the web app's bundle** (no built-in lists of names, colours or enums of names); gated vocabularies (camps, places) are data, never contract enums.
     - **Logs record IDs, never names or titles.**
+    - **No count of unmet names, anywhere** (added 10 Dec 2026, phase 5, Bobi's pick 1a): gen 1's "+ 3 names not met yet" on a story and "12 locations are not seen yet" under Locations are dropped, because a count changes when rows past the reading position exist (the differential test) and D16 renders nothing locked. A story's editor still keeps its hidden links when saving; "Hidden by you" stays, since Bobi chose those names.
 
 ### D9. Workers (pillar 5, settled 7 Dec 2026)
 - **Fixed rules:** every job is a Python function on Vercel; each run is recorded in `ops.job_run` with its report; a failed job shows in the app (like gen 1's sheet dot and error banner), and "last backup N days ago" counts as a warning (DATA-5). Cover import from a link (gen 1's 29a) lives in the media service, runs when asked, and keeps gen 1's byte checks (JPEG, PNG or WebP; at least 200 × 200 px; at most 10 MB). Night jobs run in a quiet hour by Sofia time.

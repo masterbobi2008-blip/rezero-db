@@ -6,7 +6,8 @@
 // files/ holds copies of the golden files from docs/spec/golden/, with LF
 // line endings; a test keeps the copies identical to the originals. Each
 // rules phase adds its files and its sections: scoring (phase 2), the
-// journey (phase 3), then the queue and chapters (phase 4).
+// journey (phase 3), the queue and chapters (phase 4), then reveal (phase
+// 5).
 package golden
 
 import (
@@ -73,6 +74,7 @@ func Run() (Report, error) {
 	}
 	sections = append(sections, queueSections(sessions, volumes())...)
 	sections = append(sections, chapterSection())
+	sections = append(sections, revealSections(sessions, volumes())...)
 	return Report{Sections: sections}, nil
 }
 
