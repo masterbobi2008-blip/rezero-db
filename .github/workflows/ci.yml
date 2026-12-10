@@ -55,6 +55,14 @@ jobs:
         # server/sqlc.yaml; fails when a query or a migration changed and
         # the code in server/internal/store wasn't regenerated.
         run: cd server && go run github.com/sqlc-dev/sqlc/cmd/sqlc@v1.31.1 diff
+      - name: Generated API code is up to date (oapi-codegen)
+        # contract/openapi.yaml is the source of truth (D8 A1); fails when it
+        # changed and server/internal/api wasn't regenerated.
+        run: |
+          (cd server && go generate ./internal/api)
+          if [ -n "$(git status --porcelain -- server/internal/api)" ]; then
+            echo "Regenerate with: cd server; go generate ./internal/api"; git status --short -- server/internal/api; exit 1
+          fi
       - name: Tests (the golden checks included)
         run: go test -race ./api/... ./server/... ./tools/spoiler-guard/...
       - name: Fuzz the rules engine (20 seconds per target)
@@ -110,9 +118,9 @@ jobs:
           go run ./server/cmd/fakedata -env TEST_DATABASE_URL fill
           go run ./server/cmd/fakedata -env TEST_DATABASE_URL reset
           go run ./server/cmd/fakedata -env TEST_DATABASE_URL check
-      - name: The database's own checks, the logins' walls and the generator
+      - name: The database's own checks, the logins' walls, the generator and the log
         # One package at a time: they share this database.
-        run: go test -race -v -p 1 ./server/internal/database/... ./server/internal/fakedata/...
+        run: go test -race -v -p 1 ./server/internal/database/... ./server/internal/fakedata/... ./server/internal/oplog/...
 
   preview:
     name: Preview (with its own database branch)
@@ -144,13 +152,22 @@ jobs:
           echo "::add-mask::$url"
           DATABASE_URL="$url" go run ./server/cmd/migrate up
       - name: Deploy the preview with its database
+        id: deploy
         # The preview signs in as the API's own login (rezero_api) with a
         # password of its own branch. The connection string is given to this
         # deployment only; it is masked in the log.
         run: |
-          url="$(bash .github/scripts/neon.sh api-url "preview/$GITHUB_REF_NAME")"
-          echo "::add-mask::$url"
-          npx --yes vercel@68 deploy --yes --env DATABASE_URL="$url"
+          db="$(bash .github/scripts/neon.sh api-url "preview/$GITHUB_REF_NAME")"
+          echo "::add-mask::$db"
+          address="$(npx --yes vercel@68 deploy --yes --env DATABASE_URL="$db")"
+          echo "Preview: $address"
+          echo "address=$address" >> "$GITHUB_OUTPUT"
+      - name: Health check of the preview
+        # REL-3 (phase 8): the version, this commit, the database and the
+        # security headers. Previews sit behind Vercel's sign-in.
+        env:
+          ADDRESS: ${{ steps.deploy.outputs.address }}
+        run: bash .github/scripts/health.sh "$ADDRESS" --protected
 
   deploy:
     name: Publish to production
@@ -168,6 +185,7 @@ jobs:
       VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
       VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
       VERCEL_PROJECT_ID: ${{ secrets.VERCEL_PROJECT_ID }}
+      PRODUCTION_URL: https://rezero-db.vercel.app
     steps:
       - uses: actions/checkout@v7
         with:
@@ -188,8 +206,38 @@ jobs:
             bash .github/scripts/neon.sh restore-point "${GITHUB_SHA::7}"
             DATABASE_URL="$url" go run ./server/cmd/migrate up
           fi
-      - name: Deploy with the Vercel CLI
+      # REL-3 (phase 8, pick 2a): build the new version as a production
+      # deployment without moving the public address to it, check it, and
+      # only then promote it. A failed check after the promote rolls back to
+      # the deployment that was live (Hobby can roll back one step).
+      # Migrations only add (server/CLAUDE.md), so the previous version
+      # still runs on the migrated database.
+      - name: Deploy without taking traffic yet
+        id: deploy
         # Production's DATABASE_URL is in Vercel's settings (Production only).
-        run: npx --yes vercel@68 deploy --prod --yes
+        run: |
+          live="$(npx --yes vercel@68 inspect "$PRODUCTION_URL" --json | jq -r .id)"
+          echo "Live now: $live"
+          echo "live=$live" >> "$GITHUB_OUTPUT"
+          address="$(npx --yes vercel@68 deploy --prod --skip-domain --yes)"
+          echo "New: $address"
+          echo "address=$address" >> "$GITHUB_OUTPUT"
+      - name: Health check before it takes traffic
+        env:
+          ADDRESS: ${{ steps.deploy.outputs.address }}
+        run: bash .github/scripts/health.sh "$ADDRESS" --protected
+      - name: Promote it to production
+        env:
+          ADDRESS: ${{ steps.deploy.outputs.address }}
+        run: npx --yes vercel@68 promote "$ADDRESS" --yes
+      - name: Health check on the public address (rolls back if it fails)
+        env:
+          LIVE_BEFORE: ${{ steps.deploy.outputs.live }}
+        run: |
+          if ! bash .github/scripts/health.sh "$PRODUCTION_URL"; then
+            echo "::error::Production failed its health check: switching back to the deployment that was live."
+            npx --yes vercel@68 rollback "$LIVE_BEFORE" --yes || npx --yes vercel@68 promote "$LIVE_BEFORE" --yes
+            exit 1
+          fi
       - name: Clean up old Neon branches
         run: bash .github/scripts/neon.sh cleanup

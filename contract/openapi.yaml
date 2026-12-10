@@ -1,0 +1,202 @@
+# The API's contract (D8 A1, D12): the one source of truth for every route,
+# written first. Go's server types are generated from it (oapi-codegen, see
+# server/internal/api/), and later the web app's client (phase 11) and the
+# Python clients (phase 21).
+#
+# Fixed rules (D8):
+# - Decimals travel as text ("5.075"), never as JSON numbers: use the Decimal
+#   schema. A test fails if "type: number" appears anywhere in this file.
+# - Every error answer is a Problem (RFC 9457 problem details) with gen 1's
+#   error ID, the same ID as in the log; forms add field errors.
+# - Gated vocabularies (camps, places) are data, never enums here.
+# - Until sign-in (phase 12) every route is public.
+openapi: 3.1.0
+info:
+  title: Re:Zero DB API
+  version: "0.8"
+  description: >-
+    Bobi's reading journey and side-story ratings. Every answer is filtered
+    to his reading position.
+servers:
+  - url: /api/v1
+
+paths:
+  /health:
+    get:
+      operationId: getHealth
+      summary: Is the API up and its database ready?
+      description: >-
+        Public for good (phase 12 keeps it open). CI calls it after every
+        deploy (REL-3). Sends no data: version, commit, region, and whether
+        the database answers at the migration this code expects.
+      responses:
+        "200":
+          description: Up, and the database is ready.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Health" }
+        "503":
+          description: Up, but the database isn't ready.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Health" }
+        default: { $ref: "#/components/responses/Problem" }
+
+  /dev/form-check:
+    post:
+      operationId: checkForm
+      summary: Check a made-up form (phase 8)
+      description: >-
+        A demonstration of field errors and decimals as text. It reads and
+        writes no data; only an invalid form writes a log line. Locked with
+        every other route in phase 12.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/FormCheck" }
+      responses:
+        "200":
+          description: Every field is fine; the values come back as read.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/FormCheckResult" }
+        "422": { $ref: "#/components/responses/Problem" }
+        default: { $ref: "#/components/responses/Problem" }
+
+components:
+  responses:
+    Problem:
+      description: Something went wrong; see the problem's title and fields.
+      content:
+        application/problem+json:
+          schema: { $ref: "#/components/schemas/Problem" }
+
+  schemas:
+    Decimal:
+      description: An exact decimal as text, such as "5.075" (D8). Never a JSON number.
+      type: string
+      pattern: '^-?[0-9]+(\.[0-9]+)?$'
+      examples: ["5.075"]
+      x-go-type: wire.Decimal
+      x-go-type-import:
+        path: github.com/masterbobi2008-blip/rezero-db/server/internal/wire
+
+    Date:
+      description: A plain date, such as "2026-11-28".
+      type: string
+      format: date
+      examples: ["2026-11-28"]
+      x-go-type: wire.Date
+      x-go-type-import:
+        path: github.com/masterbobi2008-blip/rezero-db/server/internal/wire
+
+    Problem:
+      description: >-
+        One error format for every route: RFC 9457 problem details, plus
+        gen 1's error ID and, for forms, the fields to fix (D8). Not-found and
+        wrong-method answers carry no error ID and write no log line (phase 8,
+        pick 3a), so a hidden item's answer is byte-identical to a missing
+        one's (phase 10).
+      type: object
+      required: [type, title, status]
+      properties:
+        type:
+          description: What kind of problem, as a URN ("urn:rezero-db:problem:invalid-fields").
+          type: string
+        title:
+          description: A short sentence for people.
+          type: string
+        status:
+          description: The HTTP status code.
+          type: integer
+        detail:
+          type: string
+        errorId:
+          description: Gen 1's error ID (E- and six characters), the same as in the log.
+          type: string
+          pattern: '^E-[2-9A-HJKMNP-Z]{6}$'
+          examples: ["E-7K2QXM"]
+        errors:
+          description: The fields to fix, for forms.
+          type: array
+          items: { $ref: "#/components/schemas/FieldError" }
+
+    FieldError:
+      type: object
+      required: [field, code, message]
+      properties:
+        field:
+          description: The field's name in this contract.
+          type: string
+        code:
+          description: >-
+            A fixed code: missing, not_text, not_decimal, not_date,
+            wrong_type, out_of_range, too_precise, after_today.
+          type: string
+        message:
+          description: What to fix, in plain words.
+          type: string
+
+    Health:
+      type: object
+      required: [status, version, commit, region, database]
+      properties:
+        status:
+          type: string
+          enum: [ok, unhealthy]
+        version:
+          description: The last finished phase ("0.8").
+          type: string
+        commit:
+          description: The deployed git commit, seven characters ("local" on the laptop).
+          type: string
+        region:
+          description: Where the function ran ("fra1").
+          type: string
+        database:
+          $ref: "#/components/schemas/DatabaseHealth"
+
+    DatabaseHealth:
+      type: object
+      required: [status, migration]
+      properties:
+        status:
+          description: >-
+            ok; not_configured (no DATABASE_URL); unreachable; behind (its
+            migration is older than this code's).
+          type: string
+          enum: [ok, not_configured, unreachable, behind]
+        migration:
+          description: The last migration applied to the database (0 if unknown).
+          type: integer
+          format: int64
+
+    FormCheck:
+      description: A made-up form (phase 8). Nothing is stored.
+      type: object
+      required: [date, pages, score]
+      properties:
+        date:
+          $ref: "#/components/schemas/Date"
+        pages:
+          description: 1 to 9999.
+          type: integer
+        score:
+          description: 0 to 10, at most three decimals.
+          $ref: "#/components/schemas/Decimal"
+
+    FormCheckResult:
+      type: object
+      required: [date, pages, score, scoreShown]
+      properties:
+        date:
+          $ref: "#/components/schemas/Date"
+        pages:
+          type: integer
+        score:
+          description: The exact score, as sent.
+          $ref: "#/components/schemas/Decimal"
+        scoreShown:
+          description: Rounded to two decimals, half away from zero ("5.075" shows "5.08").
+          type: string

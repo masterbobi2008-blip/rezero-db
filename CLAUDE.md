@@ -12,9 +12,10 @@ Each language's code rules live in its folder's own `CLAUDE.md`, added when the 
 - `docs/research/`: the research reports and their prompts.
 - `docs/phase-notes/`: one file per finished phase (what it built, what changed during it, what to check); they feed "What's new" from phase 13.
 - `docs/runbook.md`: how to do things by hand (rebuild the spoiler list, later restore, replace keys, a new laptop).
+- `contract/openapi.yaml`: the API's contract, written first (D8 A1, phase 8); Go's API types are generated from it.
 - `server/`: the Go API, with its code rules in `server/CLAUDE.md` (the rules engine in `server/internal/rules/`, the golden checks and their `/golden` page in `server/internal/golden/`). `api/`: only Vercel's thin entry files (Vercel turns every file there into a function); the code lives elsewhere. `vercel.json`: region (fra1), routing, no automatic deploys (CI publishes previews and production). `.golangci.yml`: Go's lint settings and the float ban.
 - `docs/go-intro.md`: Go's introduction (phase 2).
-- `db/migrations/`: the database's tables, its logins and its seeds, as numbered goose migrations (phases 6 and 7); `server/cmd/migrate` runs them. `server/internal/store/`: the queries (sqlc, `server/sqlc.yaml`). `server/cmd/fakedata`: the made-up data generator. `.github/scripts/neon.sh`: CI's Neon branches (previews, restore points, clean-up).
+- `db/migrations/`: the database's tables, its logins and its seeds, as numbered goose migrations (phases 6 and 7); `server/cmd/migrate` runs them. `server/internal/store/`: the queries (sqlc, `server/sqlc.yaml`). `server/cmd/fakedata`: the made-up data generator. `.github/scripts/neon.sh`: CI's Neon branches (previews, restore points, clean-up); `.github/scripts/health.sh`: CI's health check after each deploy (phase 8).
 - `tools/spoiler-guard/`: the spoiler guard (Go). `.githooks/`: the hooks that run it.
 - `data/` (never committed): `sealed/` (later-volume names, see below), `assets/` (photos, fonts), `guard/` (the guard's salted hash list).
 

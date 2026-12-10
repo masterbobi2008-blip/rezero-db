@@ -35,6 +35,7 @@ It, and it's inside every backup of `data/`. If it's lost: see `tools/spoiler-gu
 ### How deploys work
 - **Every pushed `phase-…` branch** gets a preview, published by CI (from phase 6) once the spoiler guard and the database job are green, with its own Neon branch. Find its address with `vercel ls` (or Vercel → project `rezero-db` → Deployments). Other branches (Dependabot's) get no preview.
 - **`main` goes to production only through CI**: the "Publish to production" job runs after the spoiler guard, the Go checks and the database job are green. `vercel.json` turns off all of Vercel's own automatic deploys.
+- **The health check (from phase 8, REL-3):** CI builds the new version as a production deployment *without* moving `rezero-db.vercel.app` to it, checks its `/api/v1/health` (version, commit, database, security headers), and only then promotes it. Then it checks the public address again; if that fails, it switches back to the deployment that was live before (`vercel rollback`) and the run goes red. Every preview gets the same check (no rollback: the run just goes red). The script: `.github/scripts/health.sh`.
 - **Region:** functions run in `fra1` (Frankfurt), set in `vercel.json`. `/api/v1/health` reports the region it answered from.
 
 ### Preview sign-in wall
@@ -54,6 +55,13 @@ Order matters: **paste the command first, copy the token last.** Copying a comma
    ```
 5. Delete the old token in Vercel (leave the Vercel CLI's own sign-in token alone).
 6. Check: Actions → the latest run on `main` → "Re-run failed jobs" if "Publish to production" had failed.
+
+### Roll back by hand
+Hobby can roll back **one step**: to the production deployment just before the live one.
+```powershell
+vercel rollback
+```
+After a rollback Vercel stops moving production to new deploys by itself. CI always promotes explicitly, so the next merge to `main` goes live as usual; by hand, `vercel promote <deployment address>` does the same. A rollback doesn't touch the database: the previous version still runs on it because migrations only add (`server/CLAUDE.md`). To undo a migration too, see "Roll production back to a restore point" below.
 
 ### Publish by hand (if CI can't)
 ```powershell
@@ -81,10 +89,45 @@ go test ./server/internal/golden
 ```
 `TestCopiesMatchTheSpec` fails until the copies match.
 
+## The API (from phase 8)
+
+### The contract
+`contract/openapi.yaml` describes every route under `/api/v1`. Go's types are generated from it (`docs/go-intro.md`, "The API's contract"). CI fails if the generated code is out of date.
+
+### The health check
+```powershell
+curl.exe -s https://rezero-db.vercel.app/api/v1/health
+```
+`{"status":"ok", "version":"0.8", "commit":…, "region":"fra1", "database":{"status":"ok","migration":11}}`. It answers **503** with `"status":"unhealthy"` when the database is unreachable (`unreachable`), has no connection string (`not_configured`) or is behind this code's migrations (`behind`). A preview: `vercel curl <preview address>/api/v1/health --yes`.
+
+### Error answers and their IDs
+Every error the API answers is a "problem": a JSON object with a title, the status and, except for "not found" and "wrong method", an **error ID** such as `E-7K2QXM` (gen 1's format). The same ID is in the log table, `ops.log`, kept for 30 days. A form's problem also lists each field to fix.
+
+### Find an error ID in the log (until the log page exists)
+1. Neon console → project `rezero-db` → **SQL Editor**.
+2. Pick the branch at the top: `production`, or `preview/phase-N` for a preview.
+3. Run (with the ID you got):
+   ```sql
+   SELECT logged_at, level, event, error_id, route, status, fields, cause, version, git_commit
+     FROM ops.log WHERE error_id = 'E-7K2QXM';
+   ```
+   The latest lines: `SELECT * FROM ops.log ORDER BY logged_at DESC LIMIT 20;`
+
+A line holds only codes and IDs: the route's pattern, the status, which fields failed, and a cause such as `db 23505 some_constraint`. Never a name, a title or a value that was typed. If the database couldn't take the line, it went to Vercel's own log instead (kept one hour): Vercel → project → **Logs**, search for the ID.
+
+### Try the demonstration form (phase 8; locked with everything else in phase 12)
+`POST /api/v1/dev/form-check` checks a made-up form and stores nothing. A bad request, from PowerShell (a file avoids PowerShell garbling the quotes):
+```powershell
+'{"date":"2099-01-01","pages":0,"score":"11.5"}' | Set-Content -Encoding ascii "$env:TEMPad-form.json"
+vercel curl <address>/api/v1/dev/form-check --yes -- --request POST --header "Content-Type: application/json" --data "@$env:TEMPad-form.json"
+```
+It answers 422 with three field errors and an `errorId`. A good one, `{"date":"2026-11-28","pages":24,"score":"5.075"}`, comes back with `"score":"5.075","scoreShown":"5.08"`: decimals travel as text.
+
 ## The database (from phase 6)
 
 ### What exists
 - **Neon project `rezero-db`** (ID `cold-truth-38825327`, Frankfurt, PostgreSQL 18), in your organisation `org-twilight-frog-18392227`. The other project, `my-first-project`, isn't used.
+- **Tables:** 25 in five areas after phase 8 (`ops.log` is the newest).
 - **Branches** (Neon Free allows **10**, the main one included):
   | Branch | What it's for | Made by |
   | --- | --- | --- |

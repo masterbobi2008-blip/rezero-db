@@ -72,10 +72,9 @@ func goldenChecks(w http.ResponseWriter, r *http.Request) {
 	passed, total := report.Counts()
 	h := w.Header()
 	h.Set("Content-Type", "text/html; charset=utf-8")
-	h.Set("Cache-Control", "no-store")
-	h.Set("X-Robots-Tag", "noindex")
-	h.Set("X-Content-Type-Options", "nosniff")
-	h.Set("Content-Security-Policy", "default-src 'none'; style-src 'unsafe-inline'; frame-ancestors 'none'")
+	// Handler has set the security headers (SEC-3); the page only needs its
+	// own inline styles on top.
+	h.Set("Content-Security-Policy", "default-src 'none'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'")
 	if err := goldenPage.Execute(w, goldenView{
 		Info:     buildinfo.Current(),
 		Passed:   passed,

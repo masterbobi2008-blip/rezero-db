@@ -342,3 +342,20 @@ type OpsJobRun struct {
 	RowsWritten *int32
 	Report      string
 }
+
+type OpsLog struct {
+	ID        string
+	LoggedAt  pgtype.Timestamptz
+	Level     string
+	Event     string
+	ErrorID   *string
+	Method    *string
+	Route     *string
+	Status    *int16
+	SubjectID *string
+	Cause     *string
+	Fields    []string
+	Version   string
+	GitCommit string
+	Region    string
+}

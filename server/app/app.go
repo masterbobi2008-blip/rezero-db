@@ -1,48 +1,92 @@
 // Package app is the Go API: it routes every /api/v1/... request, and the
 // golden-check page at /golden. Vercel's single function (api/index.go) hands
 // each request to Handler.
+//
+// The /api/v1 routes are generated from the contract (contract/openapi.yaml,
+// D8 A1) into internal/api; this package implements them (server.go) and
+// wraps every answer: security headers (SEC-3), a cap on body size, and
+// problem-details errors with error IDs for anything that goes wrong
+// (problems.go).
 package app
 
 import (
-	"encoding/json"
+	"context"
 	"net/http"
 
-	"github.com/masterbobi2008-blip/rezero-db/server/internal/buildinfo"
+	"github.com/masterbobi2008-blip/rezero-db/server/internal/api"
 )
+
+// BaseURL is where the contract's routes live (D8: /api/v1/...).
+const BaseURL = "/api/v1"
+
+// maxBody caps a request's body. No route takes more than a small form yet;
+// files never pass through the API (D5, S3).
+const maxBody = 64 << 10
 
 var mux = newMux()
 
 func newMux() *http.ServeMux {
 	m := http.NewServeMux()
-	m.HandleFunc("GET /api/v1/health", health)
+	api.HandlerWithOptions(
+		api.NewStrictHandlerWithOptions(server{}, nil, api.StrictHTTPServerOptions{
+			RequestErrorHandlerFunc:  unreadable,
+			ResponseErrorHandlerFunc: failedRequest,
+		}),
+		api.StdHTTPServerOptions{
+			BaseURL:          BaseURL,
+			BaseRouter:       m,
+			Middlewares:      []api.MiddlewareFunc{rememberRoute},
+			ErrorHandlerFunc: badParameter,
+		})
 	m.HandleFunc("GET /golden", goldenChecks)
-	m.HandleFunc("/", notFound)
+	// Everything else: not found, or "wrong method" when the address exists
+	// with another one. "/" matches every method, so Go's own 405 never runs.
+	m.HandleFunc("/", func(w http.ResponseWriter, r *http.Request) { notFound(m, w, r) })
 	return m
 }
 
 // Handler serves one request.
 func Handler(w http.ResponseWriter, r *http.Request) {
+	securityHeaders(w.Header())
+	info := &requestInfo{method: r.Method}
+	r = r.WithContext(context.WithValue(r.Context(), requestInfoKey{}, info))
+	if r.Body != nil {
+		r.Body = http.MaxBytesReader(w, r.Body, maxBody)
+	}
+	defer func() {
+		if v := recover(); v != nil {
+			if v == http.ErrAbortHandler { // net/http's own "stop quietly" signal: let it through
+				panic(v)
+			}
+			writeProblem(w, serverError(r.Context(), "panic"))
+		}
+	}()
 	mux.ServeHTTP(w, r)
 }
 
-type healthAnswer struct {
-	Status string `json:"status"`
-	buildinfo.Info
+// requestInfo is what the log needs to know about a request: its method
+// and the pattern of the route it matched (never the address as typed,
+// which could carry text).
+type requestInfo struct {
+	method, route string
 }
 
-// health answers "ok" with the version, commit and region. Phase 8 adds the
-// database check.
-func health(w http.ResponseWriter, _ *http.Request) {
-	writeJSON(w, http.StatusOK, healthAnswer{"ok", buildinfo.Current()})
+type requestInfoKey struct{}
+
+func infoFrom(ctx context.Context) requestInfo {
+	if info, ok := ctx.Value(requestInfoKey{}).(*requestInfo); ok {
+		return *info
+	}
+	return requestInfo{}
 }
 
-func notFound(w http.ResponseWriter, _ *http.Request) {
-	writeJSON(w, http.StatusNotFound, map[string]string{"status": "not found"})
-}
-
-func writeJSON(w http.ResponseWriter, code int, v any) {
-	w.Header().Set("Content-Type", "application/json")
-	w.Header().Set("Cache-Control", "no-store")
-	w.WriteHeader(code)
-	_ = json.NewEncoder(w).Encode(v)
+// rememberRoute runs inside each contract route, where Go's router has set
+// the matched pattern ("POST /api/v1/dev/form-check").
+func rememberRoute(next http.Handler) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if info, ok := r.Context().Value(requestInfoKey{}).(*requestInfo); ok {
+			info.route = r.Pattern
+		}
+		next.ServeHTTP(w, r)
+	})
 }

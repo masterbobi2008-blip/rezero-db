@@ -45,7 +45,8 @@ A normal computer number (a "float") can't hold 5.075 exactly: it stores 5.07499
 
 ## How the Go code is organised
 - `api/index.go`: the one file Vercel runs. It hands every request to `server/app`.
-- `server/app/`: the routes: `/api/v1/health` and the golden-check page `/golden`.
+- `server/app/`: the routes: `/api/v1/health`, the demonstration form `/api/v1/dev/form-check` and the golden-check page `/golden`; the wrapper that adds security headers and turns errors into problems (phase 8).
+- `server/internal/api/`: generated from the contract (phase 8). `server/internal/wire/`: decimals and dates as they travel in JSON. `server/internal/oplog/`: the log.
 - `server/internal/rules/`: the **rules engine**: pure maths, no database. the shared helpers `rounding` and `calendar` (dates and Sofia's date), `scoring` (phase 2), `journey` (phase 3), `queue` and `chapters` (phase 4) so far; the reveal rules follow in phase 5.
 - `server/internal/golden/`: the golden checks. The tests and the `/golden` page run the same code.
 - `server/internal/database/`: the connection to Postgres and the list of tables the migrations build (phase 6).
@@ -67,6 +68,14 @@ A normal computer number (a "float") can't hold 5.075 exactly: it stores 5.07499
 - **Numbers from the database stay exact:** a Postgres `numeric` arrives as pgx's own type and `store.Decimal` turns it into a shopspring decimal digit for digit, never through a float.
 - **Each part signs in as its own login** (phase 7): the API as `rezero_api`, which may read and write its areas' rows but can't change the tables themselves. Only the migrations run as the owner.
 
+## The API's contract (phase 8)
+- **OpenAPI** is a standard way to describe a web API in one file: each address, what it takes, what it answers, and the shape of every value. Ours is `contract/openapi.yaml` (OpenAPI 3.1, written in YAML). It's written *first*: a new route starts there (D8 A1).
+- **oapi-codegen** reads it and writes Go for us (`server/internal/api/api.gen.go`): a struct for each shape (`api.Health`, `api.Problem`) and an interface, `StrictServerInterface`, with one method per route. `server/app/server.go` implements that interface; the generated code registers the routes on Go's own router (`net/http`) and turns answers into JSON. Later the web app's TypeScript client and the Python clients are generated from the same file, so all three languages agree.
+- **"Strict" handlers** take a typed request and return a typed answer, one Go type per status code: `api.GetHealth200JSONResponse` or `api.GetHealth503JSONResponse`. Returning a type the contract doesn't list doesn't compile.
+- **Decimals as text:** the contract's `Decimal` is a string ("5.075"), mapped to our own `wire.Decimal`, so a decimal never becomes a float on the way. A JSON number for a decimal is refused: the browser may already have turned 5.075 into 5.07499….
+- **Errors** follow one standard shape, "problem details": `{"type":…, "title":…, "status":422, "errorId":"E-7K2QXM", "errors":[{"field":"score", "code":"out_of_range", "message":…}]}`. The `errorId` is also in the log table (`ops.log`).
+- **Middleware** is a function that wraps a handler: `app.Handler` adds the security headers to every answer, catches a crash (`recover`) and turns it into a 500 with an error ID.
+
 ## Commands (PowerShell, from `C:\dev\rezero-db`)
 
 | What | Command |
@@ -83,6 +92,7 @@ A normal computer number (a "float") can't hold 5.075 exactly: it stores 5.07499
 | Apply new migrations (as the owner) | `go run ./server/cmd/migrate -env MIGRATE_DATABASE_URL up` |
 | Regenerate the query code after changing a query or a migration | `cd server; go run github.com/sqlc-dev/sqlc/cmd/sqlc@v1.31.1 generate; cd ..` |
 | Put the made-up data into the dev database, or take it out | `go run ./server/cmd/fakedata fill` / `reset` / `check` |
+| Regenerate the API code after changing the contract | `cd server; go generate ./internal/api; cd ..` |
 
 `./server/...` means "this folder and everything under it". CI runs all of these on every push.
 

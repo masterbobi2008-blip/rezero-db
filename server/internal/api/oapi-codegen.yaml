@@ -1,0 +1,10 @@
+# oapi-codegen (D8 A1, phase 8): contract/openapi.yaml becomes this package's
+# Go types and route wiring, for Go's own net/http router (std-http) with
+# typed request and answer objects (strict). Run by generate.go; CI fails
+# when api.gen.go is out of date.
+package: api
+output: api.gen.go
+generate:
+  models: true
+  std-http-server: true
+  strict-server: true

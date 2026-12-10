@@ -93,3 +93,12 @@ func TestMigrationsAreNumberedInOrder(t *testing.T) {
 		}
 	}
 }
+
+// TestMigrationMatchesFiles keeps Migration (what the health check expects)
+// in step with the highest migration number.
+func TestMigrationMatchesFiles(t *testing.T) {
+	files, _ := filepath.Glob(filepath.Join(migrationsDir, "*.sql"))
+	if len(files) != Migration {
+		t.Errorf("db/migrations/ has %d migrations but Migration is %d", len(files), Migration)
+	}
+}

@@ -124,17 +124,8 @@ func Inspect(ctx context.Context, pool *pgxpool.Pool) (Report, error) {
 		report.Tables = append(report.Tables, Present{t.FullName(), tables[t.FullName()]})
 	}
 
-	// goose's own record (public.goose_db_version); missing on a database
-	// that was never migrated.
-	var migrated bool
-	if err := pool.QueryRow(ctx, `SELECT to_regclass('public.goose_db_version') IS NOT NULL`).Scan(&migrated); err != nil {
-		return report, fmt.Errorf("look for the migration record: %w", err)
-	}
-	if migrated {
-		err := pool.QueryRow(ctx, `SELECT coalesce(max(version_id), 0) FROM public.goose_db_version`).Scan(&report.Migration)
-		if err != nil {
-			return report, fmt.Errorf("read the migration version: %w", err)
-		}
+	if report.Migration, err = Migrated(ctx, pool); err != nil {
+		return report, err
 	}
 	if report.Migration >= 10 {
 		if report.Seeds, err = seedCounts(ctx, pool); err != nil {
@@ -147,6 +138,24 @@ func Inspect(ctx context.Context, pool *pgxpool.Pool) (Report, error) {
 		}
 	}
 	return report, nil
+}
+
+// Migrated returns the last migration applied to a database (goose's own
+// record, public.goose_db_version), or 0 if it was never migrated.
+// rezero_api may read that record (migration 00008).
+func Migrated(ctx context.Context, db store.DBTX) (int64, error) {
+	var migrated bool
+	if err := db.QueryRow(ctx, `SELECT to_regclass('public.goose_db_version') IS NOT NULL`).Scan(&migrated); err != nil {
+		return 0, fmt.Errorf("look for the migration record: %w", err)
+	}
+	if !migrated {
+		return 0, nil
+	}
+	var v int64
+	if err := db.QueryRow(ctx, `SELECT coalesce(max(version_id), 0) FROM public.goose_db_version`).Scan(&v); err != nil {
+		return 0, fmt.Errorf("read the migration version: %w", err)
+	}
+	return v, nil
 }
 
 // APILogin is the database login the Go API signs in as (migration 00008).

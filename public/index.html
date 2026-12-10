@@ -5,16 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="robots" content="noindex">
   <title>Re:Zero DB</title>
-  <style>
-    :root { color-scheme: dark; }
-    body { margin: 0; min-height: 100dvh; display: grid; place-items: center; background: #111318; color: #e8e6e3;
-           font: 16px/1.5 system-ui, sans-serif; padding: env(safe-area-inset-top) 1rem env(safe-area-inset-bottom); }
-    main { max-width: 28rem; text-align: center; }
-    h1 { font-size: 1.6rem; margin: 0 0 .25rem; }
-    p { margin: .25rem 0; color: #b5b2ad; }
-    a { color: #9cc3ff; display: inline-block; padding: .6rem .25rem; }
-    #health { margin-top: 1.25rem; padding: .75rem 1rem; border: 1px solid #2c3038; border-radius: .6rem; }
-  </style>
+  <link rel="stylesheet" href="/placeholder.css">
 </head>
 <body>
   <main>
@@ -23,12 +14,6 @@
     <p id="health">Checking the API…</p>
     <p><a href="/golden">Golden checks</a></p>
   </main>
-  <script>
-    fetch("/api/v1/health", { cache: "no-store" })
-      .then(r => r.ok ? r.json() : Promise.reject(r.status))
-      .then(h => { document.getElementById("health").textContent =
-        "API: " + h.status + " · version " + h.version + " · commit " + h.commit + " · region " + h.region; })
-      .catch(e => { document.getElementById("health").textContent = "API not reachable (" + e + ")"; });
-  </script>
+  <script src="/placeholder.js"></script>
 </body>
 </html>
