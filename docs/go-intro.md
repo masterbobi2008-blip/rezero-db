@@ -48,6 +48,8 @@ A normal computer number (a "float") can't hold 5.075 exactly: it stores 5.07499
 - `server/app/`: the routes: `/api/v1/health` and the golden-check page `/golden`.
 - `server/internal/rules/`: the **rules engine**: pure maths, no database. the shared helpers `rounding` and `calendar` (dates and Sofia's date), `scoring` (phase 2), `journey` (phase 3), `queue` and `chapters` (phase 4) so far; the reveal rules follow in phase 5.
 - `server/internal/golden/`: the golden checks. The tests and the `/golden` page run the same code.
+- `server/internal/database/`: the connection to Postgres and the list of tables the migrations build (phase 6).
+- `server/cmd/migrate/`: a small command that applies the migrations in `db/migrations/` (phase 6). A folder under `cmd/` is a program you run, not a package other code uses.
 - `internal` is a Go rule: packages inside it can be used only by this module.
 
 ## Tests
@@ -55,6 +57,13 @@ A normal computer number (a "float") can't hold 5.075 exactly: it stores 5.07499
 - Most tests here are **table tests**: a list of cases (input, expected) and one loop that checks them all. See `TestShift`.
 - **Fuzz tests** (`FuzzV3`) give a rule thousands of random inputs and check something that must always hold, for example "a score is always between 0 and 10". CI fuzzes each target for 20 seconds.
 - The **golden checks** compare every number from the frozen sheet files with what the code says.
+
+## Go and the database (phase 6)
+- **The tables are plain SQL files** in `db/migrations/`, numbered `00001_…`, `00002_…`. Each has an **Up** part (build) and a **Down** part (undo). The tool that runs them is **goose**; it records which ones a database already has in a table of its own (`goose_db_version`).
+- **Go talks to Postgres with pgx.** A *pool* keeps a few connections open and lends them out; `pool.Query(ctx, sql, args…)` runs a query, `rows.Scan(&a, &b)` copies a row's columns into Go variables. `$1`, `$2` in the SQL are filled from the arguments, so a value can never be mistaken for SQL.
+- **`ctx` (a context)** carries a deadline: a query gives up when it runs out ("Neon is asleep and didn't wake in 15 seconds").
+- **The database checks itself too:** pages to ≥ pages from, names unique ignoring case, one Current rubric version… The tests in `server/internal/database` insert made-up bad rows and expect Postgres to refuse them. They need a test database (CI starts one; on the laptop, the Neon `test` branch).
+- From phase 7, **sqlc** writes the Go functions for each query from plain SQL.
 
 ## Commands (PowerShell, from `C:\dev\rezero-db`)
 
@@ -68,6 +77,8 @@ A normal computer number (a "float") can't hold 5.075 exactly: it stores 5.07499
 | Find likely mistakes | `go vet ./api/... ./server/... ./tools/spoiler-guard/...` |
 | Lint, with the float ban (slow the first time) | `cd server; go run github.com/golangci/golangci-lint/v2/cmd/golangci-lint@v2.16.0 run ./...; cd ..` |
 | Read a package's documentation | `go doc ./server/internal/rules/scoring` |
+| See which migrations a database has (load `.env` first, see the runbook) | `go run ./server/cmd/migrate status` |
+| Apply new migrations | `go run ./server/cmd/migrate up` |
 
 `./server/...` means "this folder and everything under it". CI runs all of these on every push.
 

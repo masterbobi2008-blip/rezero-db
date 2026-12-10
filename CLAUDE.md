@@ -12,8 +12,9 @@ Each language's code rules live in its folder's own `CLAUDE.md`, added when the 
 - `docs/research/`: the research reports and their prompts.
 - `docs/phase-notes/`: one file per finished phase (what it built, what changed during it, what to check); they feed "What's new" from phase 13.
 - `docs/runbook.md`: how to do things by hand (rebuild the spoiler list, later restore, replace keys, a new laptop).
-- `server/`: the Go API, with its code rules in `server/CLAUDE.md` (the rules engine in `server/internal/rules/`, the golden checks and their `/golden` page in `server/internal/golden/`). `api/`: only Vercel's thin entry files (Vercel turns every file there into a function); the code lives elsewhere. `vercel.json`: region (fra1), routing, no automatic production deploys. `.golangci.yml`: Go's lint settings and the float ban.
+- `server/`: the Go API, with its code rules in `server/CLAUDE.md` (the rules engine in `server/internal/rules/`, the golden checks and their `/golden` page in `server/internal/golden/`). `api/`: only Vercel's thin entry files (Vercel turns every file there into a function); the code lives elsewhere. `vercel.json`: region (fra1), routing, no automatic deploys (CI publishes previews and production). `.golangci.yml`: Go's lint settings and the float ban.
 - `docs/go-intro.md`: Go's introduction (phase 2).
+- `db/migrations/`: the database's tables, as numbered goose migrations (phase 6); `server/cmd/migrate` runs them. `.github/scripts/neon.sh`: CI's Neon branches (previews, restore points, clean-up).
 - `tools/spoiler-guard/`: the spoiler guard (Go). `.githooks/`: the hooks that run it.
 - `data/` (never committed): `sealed/` (later-volume names, see below), `assets/` (photos, fonts), `guard/` (the guard's salted hash list).
 

@@ -72,21 +72,113 @@ jobs:
             (cd "$m" && go run golang.org/x/vuln/cmd/govulncheck@latest ./...)
           done
 
-  deploy:
-    name: Publish to production
-    # Only main, only after every check is green (vercel.json turns off
-    # Vercel's own automatic deploys of main).
-    if: github.ref == 'refs/heads/main' && github.event_name == 'push'
-    needs: [spoiler-guard, go]
+  database:
+    name: Database (migrations up, down and up again; the database's own checks)
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        # A throwaway PostgreSQL 18 (Neon's version) that lives only for this
+        # job: no password, nothing in it but made-up test rows.
+        image: postgres:18
+        env:
+          POSTGRES_HOST_AUTH_METHOD: trust
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 2s --health-timeout 5s --health-retries 30
+    env:
+      TEST_DATABASE_URL: postgres://postgres@localhost:5432/postgres?sslmode=disable
+      REQUIRE_DATABASE: "1" # the database tests must run here, never skip
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-go@v7
+        with:
+          go-version-file: go.work
+          cache-dependency-path: "**/go.sum"
+      - name: Migrate up, all the way down, and up again
+        run: |
+          go run ./server/cmd/migrate -env TEST_DATABASE_URL up
+          go run ./server/cmd/migrate -env TEST_DATABASE_URL reset
+          go run ./server/cmd/migrate -env TEST_DATABASE_URL up
+          go run ./server/cmd/migrate -env TEST_DATABASE_URL status
+      - name: The database's own checks
+        run: go test -race -v ./server/internal/database/...
+
+  preview:
+    name: Preview (with its own database branch)
+    # Only phase branches get a preview and a Neon branch (Neon Free allows
+    # 10 branches); Dependabot's branches don't.
+    if: github.event_name == 'push' && startsWith(github.ref_name, 'phase-')
+    needs: [spoiler-guard, database]
     runs-on: ubuntu-latest
     concurrency:
-      group: production
-      cancel-in-progress: false
+      group: preview-${{ github.ref_name }}
+      cancel-in-progress: true
     env:
+      NEON_API_KEY: ${{ secrets.NEON_API_KEY }}
+      NEON_PROJECT_ID: ${{ vars.NEON_PROJECT_ID }}
       VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
       VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
       VERCEL_PROJECT_ID: ${{ secrets.VERCEL_PROJECT_ID }}
     steps:
       - uses: actions/checkout@v7
+      - uses: actions/setup-go@v7
+        with:
+          go-version-file: go.work
+          cache-dependency-path: "**/go.sum"
+      - name: A fresh copy of production for this preview
+        run: bash .github/scripts/neon.sh preview "$GITHUB_REF_NAME"
+      - name: Migrate the preview's branch
+        run: |
+          url="$(bash .github/scripts/neon.sh url "preview/$GITHUB_REF_NAME")"
+          echo "::add-mask::$url"
+          DATABASE_URL="$url" go run ./server/cmd/migrate up
+      - name: Deploy the preview with its database
+        # The connection string is given to this deployment only; it is
+        # masked in the log.
+        run: |
+          url="$(bash .github/scripts/neon.sh url "preview/$GITHUB_REF_NAME" --pooled)"
+          echo "::add-mask::$url"
+          npx --yes vercel@68 deploy --yes --env DATABASE_URL="$url"
+
+  deploy:
+    name: Publish to production
+    # Only main, only after every check is green (vercel.json turns off
+    # Vercel's own automatic deploys of main).
+    if: github.ref == 'refs/heads/main' && github.event_name == 'push'
+    needs: [spoiler-guard, go, database]
+    runs-on: ubuntu-latest
+    concurrency:
+      group: production
+      cancel-in-progress: false
+    env:
+      NEON_API_KEY: ${{ secrets.NEON_API_KEY }}
+      NEON_PROJECT_ID: ${{ vars.NEON_PROJECT_ID }}
+      VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+      VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
+      VERCEL_PROJECT_ID: ${{ secrets.VERCEL_PROJECT_ID }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0 # the clean-up checks which phase branches are merged
+      - uses: actions/setup-go@v7
+        with:
+          go-version-file: go.work
+          cache-dependency-path: "**/go.sum"
+      - name: Restore point, then migrate production
+        # A Neon branch before every schema change (D6 DB2), only when there
+        # is something to migrate.
+        run: |
+          url="$(bash .github/scripts/neon.sh url "")"
+          echo "::add-mask::$url"
+          pending="$(DATABASE_URL="$url" go run ./server/cmd/migrate pending)"
+          echo "Migrations to apply: $pending"
+          if [ "$pending" != "0" ]; then
+            bash .github/scripts/neon.sh restore-point "${GITHUB_SHA::7}"
+            DATABASE_URL="$url" go run ./server/cmd/migrate up
+          fi
       - name: Deploy with the Vercel CLI
+        # Production's DATABASE_URL is in Vercel's settings (Production only).
         run: npx --yes vercel@68 deploy --prod --yes
+      - name: Clean up old Neon branches
+        run: bash .github/scripts/neon.sh cleanup

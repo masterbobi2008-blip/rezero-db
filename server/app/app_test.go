@@ -25,6 +25,9 @@ func TestHealthAnswersOK(t *testing.T) {
 }
 
 func TestGoldenPageIsAllGreen(t *testing.T) {
+	// No database here: the page must say so, not fail (phase 6). Database
+	// checks live in internal/database.
+	t.Setenv("DATABASE_URL", "")
 	rec := httptest.NewRecorder()
 	Handler(rec, httptest.NewRequest(http.MethodGet, "/golden", nil))
 	if rec.Code != http.StatusOK {
@@ -53,6 +56,8 @@ func TestGoldenPageIsAllGreen(t *testing.T) {
 		"64, 67, 74, 79–80, 82, 86, 91, 95–96, 109, 116, 119–121, 125, 130–131, 135–136, 142–150",
 		// reveal (phase 5)
 		"Vol. 8 · Vol. 46", "names: Arcs 1–3 · plain labels: Arcs 4–10", "0 of 11",
+		// the database (phase 6)
+		"No database connected on this deploy.",
 	} {
 		if !strings.Contains(body, want) {
 			t.Errorf("the page doesn't show %q", want)

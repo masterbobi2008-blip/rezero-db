@@ -2,7 +2,7 @@
 
 Everything decided for gen 2 so far. **This file wins over every other project file.** Nothing in `00`–`12` is a decision unless it is repeated here.
 
-Last updated: 10 Dec 2026 (phase 5: the reveal rules' gaps settled, D6, and no counts of unmet names, D8). Earlier: 9 Dec 2026 (phase 4: the queue's running total of days is one division, D7 R1). Earlier: 9 Dec 2026 (phase 3: the shared `calendar` helper, D7). Earlier: 9 Dec 2026 (phase 2: the golden-check page also on production, D12 S3). Earlier: 9 Dec 2026 (pillar 13 settled: the phase list approved as `ROADMAP.md`, D17). Earlier on 9 Dec 2026: phase 0 finished (see "Phase 0 record" below). Before that, 8 Dec 2026 (planning chat 1: pillars 1–12 settled; pillar 13's draft phase list written, awaiting Bobi's approval).
+Last updated: 10 Dec 2026 (phase 6: the schema's nine fits, D6; previews published by CI with their own Neon branch, D6 DB2, D12 S3). Earlier: 10 Dec 2026 (phase 5: the reveal rules' gaps settled, D6, and no counts of unmet names, D8). Earlier: 9 Dec 2026 (phase 4: the queue's running total of days is one division, D7 R1). Earlier: 9 Dec 2026 (phase 3: the shared `calendar` helper, D7). Earlier: 9 Dec 2026 (phase 2: the golden-check page also on production, D12 S3). Earlier: 9 Dec 2026 (pillar 13 settled: the phase list approved as `ROADMAP.md`, D17). Earlier on 9 Dec 2026: phase 0 finished (see "Phase 0 record" below). Before that, 8 Dec 2026 (planning chat 1: pillars 1–12 settled; pillar 13's draft phase list written, awaiting Bobi's approval).
 
 ## Checklist
 
@@ -153,11 +153,23 @@ Tables:
 - **The reveal mechanism:** the reveal rules live in **one Go package**. It reads entities' first volumes and visibility, side stories' statuses and placements, the queue and the "show all covers" setting, and decides every name, cover and chapter title the API may send. A publication's cover follows its works; a chapter title follows its work; anything gated added later (a character page's design) gets its own "reveals at volume" field. The rules in `03` are expressed through it, unchanged.
   - *Phase 5 (10 Dec 2026, Bobi's picks where `03` left a gap):* **2a** a story that borrows the cover of the volume its book came with also needs that volume reached; **3a** a book with no stories shows no cover, and a main volume's book follows the volume; **4a** "the next item to read in the queue" (which unlocks a story's chapter titles) is the queue's current item, the first item still counted; **5a** an arc's name shows once its first volume is reached ("Arc 4" before that), a story period's with the arc its number falls in ("Arc 4.5" before that), Prequel and IF route always. Smaller: "started" is Reading, Completed or Dropped everywhere; a name hidden by Bobi is never listed and its aliases never match; a parked chapter map shows no titles until it is attached.
 - **Enforced by the database:** pages to ≥ pages from; exactly one Current rubric version; names unique ignoring case; exact decimals; statuses limited to their allowed values. **Enforced by the Go API:** rules that need other rows (a rating value inside its component's range, no session after today in Sofia).
+- *Phase 6 (10 Dec 2026, Bobi's picks where D6 and `02` didn't fit):*
+  1. All five areas exist from phase 6; D6's tables are built now, the `sheet` and `auth` tables in their own phases (69, 12) and the log table in phase 8.
+  2. A side story's **source type** lives on `side_story` (a story with no book still has one).
+  3. **Story period names are optional** (unique when present), like arc names: seeds past Bobi's position are structure only.
+  4. A **work's title is optional only for main volumes** (shown as "Volume N").
+  5. **Exactly one Current rubric version:** a unique index (never two) plus a check when a save finishes (never none, once any version exists).
+  6. **Names are unique ignoring case, per kind, among rows not deleted** (a character and a place may share a name; a deleted name can be used again).
+  7. Sessions carry **`logged_at`** (when logged, on the device for the outbox): the rules' "order they were logged" within a day; ties by ID.
+  8. **The database keeps version numbers and change counters** (a trigger on every synced table): a real change raises the version; every write takes a new counter; a reveal bump moves only the counter, so it never causes a false "changed elsewhere".
+  9. **Soft delete first:** deleting a story marks its links deleted in the same save; real deletion (the cascades) only when the Trash is emptied.
+  - Also: volumes and arcs are referred to by number; a story's camp must be a camp entity; only characters have a role; only chapters have a number; settings is one row; IDs come from PostgreSQL 18's `uuidv4()` and `uuidv7()`.
 
 #### DB2. How code talks to Postgres, and schema changes
 - Go: **sqlc + pgx** (plain SQL, generated typed Go functions). Python media service: **psycopg** with plain SQL.
 - Schema changes: **goose**, numbered plain-SQL files with up and down, **one set for the whole database** (`db/migrations`), run by CI before each deploy.
 - **A Neon branch before every schema change** as a restore point (this is the catalogue's DATA-6). Separate Neon branches for laptop development and for tests.
+  - *Phase 6 (10 Dec 2026, Bobi chose option A):* **CI manages the branches.** Each push of a `phase-…` branch resets `preview/<branch>` to a copy of production, migrates it and publishes the preview with that branch's address; on `main`, a `restore/…` branch is made only when a migration is pending, then production is migrated and published, merged previews' branches are deleted and the newest 3 restore points kept. Branches: `production`, `dev`, `test`, previews, restore points (Neon Free: 10, the main one included). Every compute is fixed at 0.25 CU. goose's own table stays in `public` (an area's Down would otherwise drop it). Neon's own Vercel integration was turned down (migrations would run inside Vercel's build, its clean-up waits for the next preview, and it writes Vercel's production settings).
 
 #### DB3. Files
 - **One private Vercel Blob store** for covers and attachments. Private because the PDFs are copies of the books and the covers are official art: neither may sit at a public address.
@@ -261,7 +273,7 @@ Tables:
   - Web: Vitest for the formatting module and components.
   - End to end: Playwright through the main flows (sign in, log pages, rate a story, reorder the queue) at laptop and phone sizes, accessibility scans (TEST-2, TEST-3), and an on-screen spoiler check.
   - **Later phase (C):** screenshot comparison of every page in all four themes (TEST-4), once the design has settled.
-- **S3. A preview of every phase:** Vercel builds each phase's branch at its own preview address with its own Neon branch; CI must be green; the phase report lists what to try; Bobi checks on the laptop and the phone; then it merges. Phases with nothing to click have a **golden-check page** in the preview (each golden number, expected vs actual, green or red). *Phase 2 (9 Dec 2026, option A): the page lives at `/golden` and shows on production too; it holds only the golden files' numbers and titles, already public in the repository.*
+- **S3. A preview of every phase:** each phase's branch gets its own preview address with its own Neon branch (*from phase 6 CI publishes it, after the spoiler guard and the database checks; Vercel's own automatic builds are off*); CI must be green; the phase report lists what to try; Bobi checks on the laptop and the phone; then it merges. Phases with nothing to click have a **golden-check page** in the preview (each golden number, expected vs actual, green or red). *Phase 2 (9 Dec 2026, option A): the page lives at `/golden` and shows on production too; it holds only the golden files' numbers and titles, already public in the repository.*
 - **S4. Phase numbering and versions:**
   - **Phase 0** is Bobi's own preparation (folders, installing the languages, accounts), split into 0.1, 0.2… as needed.
   - Then **phases 1, 2, 3…**; a phase split or inserted later gets a decimal: **1.1, 1.2…** This replaces gen 1's letter rule (12a). Once approved, numbers never shift.
@@ -278,7 +290,7 @@ Tables:
   - The phone uses the installed app at the `vercel.app` address, signed in once per device. No Tailscale.
   - Deploys: production only from `main` after CI; a schema change first gets its Neon restore-point branch (DB2); after each deploy CI calls `/api/v1/health` (database reachable, version); if it fails, Vercel switches back to the previous deployment (REL-3).
   - A status section in Settings: version, last backup, last sheet push and pull, recent job runs, a "What's new" link (LOG-4, HELP-3).
-  - Secrets: Vercel's settings (production and previews kept separate) plus a local `.env` that is never committed.
+  - Secrets: Vercel's settings (production and previews kept separate) plus a local `.env` that is never committed. *Phase 6: production's `DATABASE_URL` is a Vercel Secret (Production only); each preview's is given to its deployment by CI; CI's Neon API key is the GitHub secret `NEON_API_KEY`.*
 - Gen 1's hosting phases 40–42 (Windows service, Tailscale, deploy script, reconnect screen) are replaced by this.
 
 ### D14. Product and features (pillar 12, settled 8 Dec 2026)

@@ -33,8 +33,8 @@ It, and it's inside every backup of `data/`. If it's lost: see `tools/spoiler-gu
 ## Vercel
 
 ### How deploys work
-- **Every pushed branch** gets a preview, built by Vercel from GitHub. The address is in the Vercel dashboard (project `rezero-db` → Deployments) and on the branch's commit in GitHub.
-- **`main` goes to production only through CI**: the "Publish to production" job runs after the spoiler guard and the Go checks are green. `vercel.json` turns off Vercel's own automatic deploys of `main`.
+- **Every pushed `phase-…` branch** gets a preview, published by CI (from phase 6) once the spoiler guard and the database job are green, with its own Neon branch. Find its address with `vercel ls` (or Vercel → project `rezero-db` → Deployments). Other branches (Dependabot's) get no preview.
+- **`main` goes to production only through CI**: the "Publish to production" job runs after the spoiler guard, the Go checks and the database job are green. `vercel.json` turns off all of Vercel's own automatic deploys.
 - **Region:** functions run in `fra1` (Frankfurt), set in `vercel.json`. `/api/v1/health` reports the region it answered from.
 
 ### Preview sign-in wall
@@ -80,3 +80,54 @@ The server holds its own copies in `server/internal/golden/files/` (built into t
 go test ./server/internal/golden
 ```
 `TestCopiesMatchTheSpec` fails until the copies match.
+
+## The database (from phase 6)
+
+### What exists
+- **Neon project `rezero-db`** (ID `cold-truth-38825327`, Frankfurt, PostgreSQL 18), in your organisation `org-twilight-frog-18392227`. The other project, `my-first-project`, isn't used.
+- **Branches** (Neon Free allows **10**, the main one included):
+  | Branch | What it's for | Made by |
+  | --- | --- | --- |
+  | `production` | the live app | Neon (the default branch) |
+  | `dev` | the app run on the laptop | phase 6 |
+  | `test` | the database tests on the laptop | phase 6 |
+  | `preview/phase-N` | that phase's preview: a fresh copy of production on every push, then the phase's migrations | CI, deleted once the phase is merged |
+  | `restore/<date>-<commit>` | production just before a deploy that migrated it (no compute) | CI; the newest 3 are kept |
+- **Every compute is 0.25 CU fixed**, so the 100 free CU-hours a month last 400 awake hours. A branch sleeps after 5 quiet minutes.
+- **Secrets and settings:** GitHub secret `NEON_API_KEY` and variable `NEON_PROJECT_ID` (CI); Vercel `DATABASE_URL`, Production only, stored as a Secret; the laptop's `.env` holds `DATABASE_URL` (dev) and `TEST_DATABASE_URL` (test). Previews get their `DATABASE_URL` from CI, per deployment.
+
+### Neon's command-line tool on the laptop
+- Sign in once: `npx --yes neonctl@9.15.3 auth` (opens the browser).
+- Every command needs the project: add `--project-id cold-truth-38825327`. For example, the branches: `npx neonctl@9.15.3 branches list --project-id cold-truth-38825327`.
+- It never needs to print a connection string for you: the commands below pipe them where they go.
+
+### Load `.env` into PowerShell (once per window)
+```powershell
+Get-Content .env | Where-Object { $_ -match '^\s*([A-Z_]+)=(.*)$' } | ForEach-Object { Set-Item "env:$($Matches[1])" $Matches[2] }
+```
+
+### Migrations
+- Status of the dev database: `go run ./server/cmd/migrate status` (after loading `.env`).
+- Apply new ones: `go run ./server/cmd/migrate up`. The test database: add `-env TEST_DATABASE_URL`.
+- The database tests on the laptop: `go test ./server/internal/database` (needs `TEST_DATABASE_URL`; without it they're skipped).
+- **CI does production itself:** on `main`, if a migration is new, it makes a `restore/…` branch, migrates production, publishes, then deletes merged previews' branches and older restore points.
+- A new migration: the next number (`00008_what_it_does.sql`), an Up and a Down part, and the table added to `server/internal/database/database.go`. Never edit one that's on `main`.
+
+### Roll production back to a restore point
+1. Neon console → project `rezero-db` → **Branches** → `production` → **Restore** → choose the `restore/…` branch (or a moment in the last **6 hours**: Free keeps 6 hours of history).
+2. Neon keeps production's old state as a backup branch: delete it afterwards, because it counts towards the 10.
+3. If the restore went to before a migration, publish the matching older commit, or add a new migration that fits.
+
+### Replace the Neon API key (if it leaks, or once a year)
+Neon console → **Settings → API keys** → create the new key (keep the dialog open), then:
+```powershell
+Read-Host "Now copy the Neon API key, then press Enter here"; $t = (Get-Clipboard -Raw).Trim(); $t.Length; $t -match '^[\w-]+$'
+```
+Click the key's copy icon, press Enter (a length and `True`), then:
+```powershell
+gh secret set NEON_API_KEY --body $t; Remove-Variable t; Set-Clipboard -Value ' '
+```
+Revoke the old key in Neon.
+
+### If the branch limit is reached
+CI's preview job fails with a branch-limit error. List the branches (above), then delete old `preview/…` or `restore/…` ones: `npx neonctl@9.15.3 branches delete <name> --project-id cold-truth-38825327`. Never delete `production`, `dev` or `test`.

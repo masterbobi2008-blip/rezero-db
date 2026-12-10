@@ -7,7 +7,19 @@ The Go API (D5): one service with walled-off modules, the rules engine inside it
 - `internal/rules/`: **the rules engine** (D7): two shared helpers, `rounding` (phase 2) and `calendar` (phase 3: plain dates and Sofia's date), then `scoring` (2), `journey` (3), `queue` and `chapters` (4), `reveal` (5). One package per part.
 - `internal/golden/`: the golden checks, shared by the tests and the golden-check page (`/golden`). `files/` holds LF copies of `docs/spec/golden/`; a test keeps them identical. Each rules phase adds its file copies and its section there.
 - `internal/buildinfo/`: version, commit, region. **The version is bumped every phase** (the last finished phase: `0.5` after phase 5).
-- Later phases add their own `internal/` packages (database, API views, auth…). `internal/` keeps them private to this module.
+- `internal/database/`: the connection pool (from `DATABASE_URL`), the list of areas and tables the migrations build, and the inspection the `/golden` page shows (phase 6).
+- `cmd/migrate/`: runs the goose migrations in `../db/migrations/` (phase 6).
+- Later phases add their own `internal/` packages (API views, auth…). `internal/` keeps them private to this module.
+
+## The database (from phase 6)
+- **Migrations** live in `db/migrations/` at the repository root, one set for the whole database (D6 DB2): `NNNNN_what_it_does.sql`, numbered without gaps, each with `-- +goose Up` and `-- +goose Down` (Down undoes Up exactly; CI runs up, down to zero, up). **Never edit a migration that is on `main`**: add a new one. A migration in the current phase may be edited (CI resets the preview's branch every push).
+- **Areas** (schemas): `core`, `media`, `ops`, `sheet`, `auth`; every table is named with its area (`core.work`). goose's own table stays in `public`.
+- **Every synced table** (every `core` table a device may hold) has `id uuid DEFAULT uuidv4()` (or its parent's key), `created_at`, `updated_at`, `version`, `deleted_at`, `change_seq`, and the `track_change` trigger, which owns the version and the change counter (fix 8 in `docs/phase-notes/6.md`). Never set those columns from Go except `deleted_at`; a "reveal bump" is `UPDATE … SET change_seq = 0`. Append-only records (`change_log`, `processed_ops`, `ops.job_run`) use `uuidv7()` and no bookkeeping.
+- **Soft delete:** rows are marked with `deleted_at`, never deleted, until the Trash is emptied. Uniqueness is partial (`WHERE deleted_at IS NULL`), names unique ignoring case (`lower(name)`). Deleting a parent marks its children in the same transaction.
+- **Gated vocabularies are data** (D8): camps and places are `core.entity` rows; a check may list kinds and statuses, never a name.
+- `TestTablesMatchMigrations` keeps `database.Tables` in step with the migrations: a new table goes in both. The database tests (`TEST_DATABASE_URL`) use made-up names and roll back.
+- **The connection string is a secret:** read it from the environment only; never log, print or wrap an error that may quote it.
+
 
 ## The rules engine (`internal/rules/`)
 - **Pure functions:** no database, network, files, clock, environment or logging. "Today in Sofia" and every row come in as arguments, so a test gives the same answer on any day.

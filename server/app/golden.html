@@ -70,6 +70,40 @@
     </div>
   </details>
   {{end}}
+  <details open>
+    <summary>Database <small>· this deploy’s own database: structure only, not part of the count above</small></summary>
+    {{with .Database}}
+    {{if not .Configured}}
+    <p class="source">No database connected on this deploy.</p>
+    {{else if .Problem}}
+    <p class="source">{{.Problem}}</p>
+    <div class="table-wrap"><table><tbody>
+      <tr class="bad"><td class="mark" aria-label="red">✗</td><td>Database reachable</td></tr>
+    </tbody></table></div>
+    {{else}}
+    <p class="source">{{.Areas}} of {{.AreasTotal}} areas · {{.Tables}} of {{.TablesTotal}} tables · migration {{.Report.Migration}}</p>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th></th><th>Area or table</th></tr></thead>
+        <tbody>
+        {{range .Report.Areas}}
+          <tr class="{{if .OK}}ok{{else}}bad{{end}}">
+            <td class="mark" aria-label="{{if .OK}}present{{else}}missing{{end}}">{{if .OK}}✓{{else}}✗{{end}}</td>
+            <td>area <strong>{{.Name}}</strong></td>
+          </tr>
+        {{end}}
+        {{range .Report.Tables}}
+          <tr class="{{if .OK}}ok{{else}}bad{{end}}">
+            <td class="mark" aria-label="{{if .OK}}present{{else}}missing{{end}}">{{if .OK}}✓{{else}}✗{{end}}</td>
+            <td>{{.Name}}</td>
+          </tr>
+        {{end}}
+        </tbody>
+      </table>
+    </div>
+    {{end}}
+    {{end}}
+  </details>
 </main>
 </body>
 </html>

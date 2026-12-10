@@ -1,6 +1,7 @@
 package app
 
 import (
+	"context"
 	_ "embed"
 	"html/template"
 	"log"
@@ -9,6 +10,7 @@ import (
 	"time"
 
 	"github.com/masterbobi2008-blip/rezero-db/server/internal/buildinfo"
+	"github.com/masterbobi2008-blip/rezero-db/server/internal/database"
 	"github.com/masterbobi2008-blip/rezero-db/server/internal/golden"
 )
 
@@ -27,13 +29,40 @@ type goldenView struct {
 	AllGreen      bool
 	Today         string // "9 Dec 2026 · journey day 162", worked out per request
 	Sections      []golden.Section
+	Database      databaseView
+}
+
+// databaseView is the page's "Database" section (phase 6): which areas and
+// tables this deploy's database has. Structure only, never a row. It isn't
+// part of the golden count.
+type databaseView struct {
+	database.Status
+	Areas, AreasTotal, Tables, TablesTotal int
+	AllPresent                             bool
+}
+
+// checkDatabase inspects this deploy's database. A sleeping Neon branch
+// takes a moment to wake, and the very first connection to a new branch's
+// pooled address took 15 seconds on the laptop (phase 6), hence the
+// generous timeout.
+func checkDatabase(ctx context.Context) databaseView {
+	ctx, cancel := context.WithTimeout(ctx, 25*time.Second)
+	defer cancel()
+	status, err := database.Check(ctx)
+	if err != nil {
+		log.Printf("golden page: database: %v", err)
+	}
+	v := databaseView{Status: status}
+	v.Areas, v.AreasTotal, v.Tables, v.TablesTotal = status.Report.Counts()
+	v.AllPresent = status.Configured && status.Problem == "" && status.Report.AllPresent()
+	return v
 }
 
 // goldenChecks serves the golden-check page (D12, S3): every golden number,
 // expected and actual, green or red. It shows only the golden files' numbers
 // and titles, which are public in the repository; Bobi chose to show it on
 // production as well as on previews (phase 2, option A).
-func goldenChecks(w http.ResponseWriter, _ *http.Request) {
+func goldenChecks(w http.ResponseWriter, r *http.Request) {
 	report, err := goldenReport()
 	if err != nil {
 		log.Printf("golden checks: %v", err)
@@ -54,6 +83,7 @@ func goldenChecks(w http.ResponseWriter, _ *http.Request) {
 		AllGreen: passed == total,
 		Today:    golden.TodayLine(time.Now()),
 		Sections: report.Sections,
+		Database: checkDatabase(r.Context()),
 	}); err != nil {
 		log.Printf("golden page: %v", err)
 	}
