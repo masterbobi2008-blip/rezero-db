@@ -131,6 +131,18 @@ func TestABadNotesSaveNamesEveryField(t *testing.T) {
 	}
 }
 
+// TestANoteWithAZeroByteIsRefused: Postgres can't store a zero byte in
+// text, so the save names the field instead of failing with a 500 (found by
+// Schemathesis, phase 10).
+func TestANoteWithAZeroByteIsRefused(t *testing.T) {
+	captureLog(t)
+	p := readProblem(t, serve(t, http.MethodPatch, "/api/v1/side-stories/0b6c1f43-6d8e-4a7c-9a51-3f2a1d0e9b7c",
+		`{"baseVersion":1,"focusNote":"before\u0000after"}`), http.StatusUnprocessableEntity)
+	if len(p.Errors) != 1 || p.Errors[0].Field != "focusNote" || p.Errors[0].Code != "not_text" {
+		t.Errorf("%+v", p)
+	}
+}
+
 // TestTheDevPageShowsTheMadeUpJourney fills the dev page from the made-up
 // journey (no database) and renders it: the template runs, every view is
 // there, and the canary banner is green.

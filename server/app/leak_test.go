@@ -1,0 +1,357 @@
+package app
+
+import (
+	"bytes"
+	"fmt"
+	"net/http"
+	"net/http/httptest"
+	"net/url"
+	"os"
+	"reflect"
+	"regexp"
+	"slices"
+	"strconv"
+	"strings"
+	"testing"
+
+	"github.com/masterbobi2008-blip/rezero-db/server/internal/api"
+	"github.com/masterbobi2008-blip/rezero-db/server/internal/fakedata"
+	"github.com/masterbobi2008-blip/rezero-db/server/internal/oplog"
+)
+
+// The leak tests (D8's stronger leak testing, phase 10). Every route in the
+// contract, every page Go serves, and the error answers (not found, wrong
+// method, unreadable, too large, field problems, changed elsewhere) are
+// sent through Handler, as Vercel sends them. Three checks run on what
+// comes back:
+//
+//   - canaries: no hidden value (CANARY#) in any body, header or log line
+//     (printed, and in ops.log);
+//   - the differential test: every answer byte for byte the same with and
+//     without the rows past the reading position, and with every hidden
+//     value rewritten (leak_db_test.go);
+//   - not found: a hidden, missing, deleted or malformed item gets exactly
+//     the answer an address that doesn't exist gets, and no log line.
+//
+// The database parts run where TEST_DATABASE_URL is set (CI's Database job);
+// the rest run everywhere. planted_test.go holds routes that leak on
+// purpose: the checks must catch each of them, and PLANT_LEAK=1 (GitHub's
+// "Run workflow" button, plant_leak) adds them to the real run so CI fails.
+
+// call is one request the leak tests send.
+type call struct {
+	op           string // the contract operation it reaches (a StrictServerInterface method); "" for anything else
+	method, path string
+	body         string
+	form         bool // the body is a form (the dev page), not JSON
+	notFound     bool // the answer must be the plain "not found"
+}
+
+func (c call) key() string { return c.method + " " + c.path + " " + c.body }
+
+// answer is what came back.
+type answer struct {
+	status int
+	header http.Header
+	body   string
+	log    string // the lines the request printed to the log
+	dbLog  string // the ops.log rows it wrote (database tests only)
+}
+
+// errorIDs are random by design: two answers that differ only in their
+// error ID are the same answer.
+var errorIDs = regexp.MustCompile(`E-[2-9A-HJKMNP-Z]{6}`)
+
+// canonical is the answer as the differential and not-found checks compare
+// it: status, every header, body; error IDs blanked.
+func (a answer) canonical() string {
+	var b strings.Builder
+	fmt.Fprintf(&b, "%d\n", a.status)
+	names := make([]string, 0, len(a.header))
+	for n := range a.header {
+		names = append(names, n)
+	}
+	slices.Sort(names)
+	for _, n := range names {
+		fmt.Fprintf(&b, "%s: %s\n", n, strings.Join(a.header[n], ", "))
+	}
+	b.WriteString("\n")
+	b.WriteString(errorIDs.ReplaceAllString(a.body, "E-XXXXXX"))
+	return b.String()
+}
+
+// send sends one call through Handler and keeps what it printed to the log.
+func send(c call) answer {
+	var logged bytes.Buffer
+	restore := oplog.SetOutput(&logged)
+	defer restore()
+	var r *http.Request
+	if c.body == "" {
+		r = httptest.NewRequest(c.method, c.path, nil)
+	} else {
+		r = httptest.NewRequest(c.method, c.path, strings.NewReader(c.body))
+		r.Header.Set("Content-Type", "application/json")
+		if c.form {
+			r.Header.Set("Content-Type", "application/x-www-form-urlencoded")
+		}
+	}
+	rec := httptest.NewRecorder()
+	Handler(rec, r)
+	return answer{status: rec.Code, header: rec.Header().Clone(), body: rec.Body.String(), log: logged.String()}
+}
+
+// --- The checks: each returns what it found, so the planted leaks can show
+// that each check catches its kind (planted_test.go). ---------------------
+
+// canaryLeaks lists the answers in which a hidden value shows.
+func canaryLeaks(calls []call, answers map[string]answer) []string {
+	var found []string
+	for _, c := range calls {
+		a := answers[c.key()]
+		var where []string
+		if strings.Contains(a.body, fakedata.Canary) {
+			where = append(where, "body")
+		}
+		for n, vs := range a.header {
+			if strings.Contains(n, fakedata.Canary) || strings.Contains(strings.Join(vs, " "), fakedata.Canary) {
+				where = append(where, "header "+n)
+			}
+		}
+		if strings.Contains(a.log, fakedata.Canary) {
+			where = append(where, "printed log")
+		}
+		if strings.Contains(a.dbLog, fakedata.Canary) {
+			where = append(where, "ops.log")
+		}
+		if len(where) > 0 {
+			found = append(found, fmt.Sprintf("%s: a hidden value in its %s", c.key(), strings.Join(where, ", ")))
+		}
+	}
+	return found
+}
+
+// differences lists the answers that aren't byte for byte the same.
+func differences(world string, calls []call, want, got map[string]answer) []string {
+	var found []string
+	for _, c := range calls {
+		if want[c.key()].canonical() != got[c.key()].canonical() {
+			found = append(found, fmt.Sprintf("%s: differs %s", c.key(), world))
+		}
+	}
+	return found
+}
+
+// notFoundLeaks lists the calls that must be "not found" and aren't
+// exactly the plain answer, or wrote a log line.
+func notFoundLeaks(calls []call, answers map[string]answer, plain answer) []string {
+	var found []string
+	for _, c := range calls {
+		if !c.notFound {
+			continue
+		}
+		a := answers[c.key()]
+		switch {
+		case a.canonical() != plain.canonical():
+			found = append(found, fmt.Sprintf("%s: not the plain \"not found\" (status %d)", c.key(), a.status))
+		case a.log != "" || a.dbLog != "":
+			found = append(found, fmt.Sprintf("%s: a \"not found\" wrote a log line", c.key()))
+		}
+	}
+	return found
+}
+
+// plainNotFound is the call every "not found" is compared with: an address
+// that has never existed.
+var plainNotFound = call{method: http.MethodGet, path: BaseURL + "/nothing-here"}
+
+// --- Every call ---------------------------------------------------------------
+
+// ids are the made-up journey's IDs the calls need.
+type ids struct {
+	stories         []string // the stories shown, in the list's order
+	works           []string // works with a pages preview: volumes and stories
+	hidden          []string // hidden people, places and camps: never an item
+	story           string   // the story whose notes are saved
+	storyVersion    int
+	settingsVersion int
+}
+
+// notThere are IDs no row has: a well-formed one and malformed ones.
+var notThere = []string{"0b6c1f43-6d8e-4a7c-9a51-3f2a1d0e9b7c", "not-an-id", "1", "%27%3B--"}
+
+// everyCall is every request the leak tests send: every contract route
+// (TestEveryRouteIsInTheLeakTests keeps it so), with good and bad input,
+// every page Go serves, and the error answers.
+func everyCall(x ids) []call {
+	api := func(op, method, path, body string) call {
+		return call{op: op, method: method, path: BaseURL + path, body: body}
+	}
+	missing := func(c call) call { c.notFound = true; return c }
+	var out []call
+	add := func(cs ...call) { out = append(out, cs...) }
+
+	add(api("GetHealth", http.MethodGet, "/health", ""))
+	add(
+		api("CheckForm", http.MethodPost, "/dev/form-check", `{"date":"2026-11-28","pages":24,"score":"5.075"}`),
+		api("CheckForm", http.MethodPost, "/dev/form-check", `{"date":"2099-01-01","pages":0,"score":"11.5"}`),
+		api("CheckForm", http.MethodPost, "/dev/form-check", `{"date":`),
+		api("CheckForm", http.MethodPost, "/dev/form-check", `{"pages":"many"}`),
+		api("CheckForm", http.MethodPost, "/dev/form-check", `{"note":"`+strings.Repeat("a", maxBody)+`"}`),
+	)
+	add(api("GetHomeView", http.MethodGet, "/views/home", ""))
+	add(api("GetSideContentView", http.MethodGet, "/views/side-content", ""))
+	for _, id := range x.stories {
+		add(api("GetStoryView", http.MethodGet, "/views/stories/"+id, ""))
+	}
+	for _, id := range append(slices.Clone(x.hidden), notThere...) {
+		add(missing(api("GetStoryView", http.MethodGet, "/views/stories/"+id, "")))
+	}
+	add(
+		api("PreviewScore", http.MethodPost, "/previews/score", `{"values":{"character":"2.5","world":"1.1","reach":"2.6","craft":"0.3"}}`),
+		api("PreviewScore", http.MethodPost, "/previews/score", `{"values":{"character":"2.","world":""}}`),
+		api("PreviewScore", http.MethodPost, "/previews/score", `{"rubric":"v2","values":{"psychology":"4.5","lore":"9","delivery":"x"}}`),
+		api("PreviewScore", http.MethodPost, "/previews/score", `{"rubric":"v9","values":{}}`),
+		api("PreviewScore", http.MethodPost, "/previews/score", `{"values":{"character":2.5}}`),
+	)
+	for _, id := range x.works {
+		add(api("PreviewPages", http.MethodPost, "/previews/pages", `{"work":"`+id+`","pagesFrom":1,"pagesTo":40}`))
+	}
+	if len(x.works) > 0 {
+		add(api("PreviewPages", http.MethodPost, "/previews/pages", `{"work":"`+x.works[0]+`","pagesFrom":30,"pagesTo":9999}`))
+		add(api("PreviewPages", http.MethodPost, "/previews/pages", `{"work":"`+x.works[0]+`","pagesFrom":"x"}`))
+	}
+	for _, id := range append(slices.Clone(x.hidden), notThere...) {
+		add(missing(api("PreviewPages", http.MethodPost, "/previews/pages", `{"work":"`+id+`","pagesFrom":1,"pagesTo":2}`)))
+	}
+	add(api("GetSettings", http.MethodGet, "/settings", ""))
+	v := strconv.Itoa(x.settingsVersion)
+	add(
+		api("ChangeSettings", http.MethodPatch, "/settings", `{"baseVersion":`+v+`,"planningPace":"20"}`),
+		api("ChangeSettings", http.MethodPatch, "/settings", `{"baseVersion":`+v+`,"planningPace":null,"listDensity":"compact"}`),
+		api("ChangeSettings", http.MethodPatch, "/settings", `{"baseVersion":-1,"planningPace":"20"}`),
+		api("ChangeSettings", http.MethodPatch, "/settings", `{"planningPace":"20.25","listDensity":"roomy"}`),
+	)
+	sv := strconv.Itoa(x.storyVersion)
+	if x.story != "" {
+		add(
+			api("ChangeSideStory", http.MethodPatch, "/side-stories/"+x.story, `{"baseVersion":`+sv+`,"focusNote":"A new made-up note"}`),
+			api("ChangeSideStory", http.MethodPatch, "/side-stories/"+x.story, `{"baseVersion":-1,"ratingNote":""}`),
+			api("ChangeSideStory", http.MethodPatch, "/side-stories/"+x.story, `{"focusNote":5}`),
+		)
+	}
+	for _, id := range append(slices.Clone(x.hidden), notThere...) {
+		add(missing(api("ChangeSideStory", http.MethodPatch, "/side-stories/"+id, `{"baseVersion":1,"focusNote":"x"}`)))
+	}
+
+	// Go's pages outside the contract: the golden page (public for good) and
+	// the dev page, with each story picked and each form sent.
+	page := func(method, path, body string) call {
+		return call{method: method, path: path, body: body, form: body != ""}
+	}
+	add(page(http.MethodGet, "/golden", ""), page(http.MethodGet, "/dev/views", ""))
+	for _, id := range x.stories {
+		add(page(http.MethodGet, "/dev/views?story="+url.QueryEscape(id), ""))
+	}
+	if len(x.works) > 0 {
+		add(
+			page(http.MethodPost, "/dev/views", "form=score&value.character=2.5&value.world=1.1&value.reach=2.6&value.craft=0.3"),
+			page(http.MethodPost, "/dev/views", "form=pages&work="+url.QueryEscape(x.works[0])+"&pagesFrom=1&pagesTo=30"),
+			page(http.MethodPost, "/dev/views", "form=settings&baseVersion=-1&listDensity=compact&planningPace=12"),
+		)
+	}
+	// The error answers.
+	add(
+		call{method: plainNotFound.method, path: plainNotFound.path, notFound: true},
+		call{method: http.MethodGet, path: BaseURL + "/views/stories/", notFound: true},
+		call{method: http.MethodGet, path: "/no/such/page", notFound: true},
+		call{method: http.MethodDelete, path: BaseURL + "/settings"},
+		call{method: http.MethodPut, path: BaseURL + "/views/home", body: "{}"},
+	)
+	return out
+}
+
+// someIDs stand in for the made-up journey's IDs where there is no database.
+var someIDs = ids{
+	stories: []string{"6f1d2c3b-4a59-4e8f-9d7c-1b2a3c4d5e6f"}, works: []string{"7a1d2c3b-4a59-4e8f-9d7c-1b2a3c4d5e6f"},
+	hidden: []string{"8b1d2c3b-4a59-4e8f-9d7c-1b2a3c4d5e6f"}, story: "6f1d2c3b-4a59-4e8f-9d7c-1b2a3c4d5e6f",
+	storyVersion: 1, settingsVersion: 1,
+}
+
+// plantLeaks is true when the planted leaks join the real checks (the
+// "Run workflow" button's plant_leak), so CI fails on purpose.
+var plantLeaks = os.Getenv("PLANT_LEAK") == "1"
+
+// TestEveryRouteIsInTheLeakTests: a route added to the contract without a
+// call here fails, so the leak tests can never miss one.
+func TestEveryRouteIsInTheLeakTests(t *testing.T) {
+	covered := map[string]bool{}
+	for _, c := range everyCall(someIDs) {
+		if c.op != "" {
+			covered[c.op] = true
+		}
+	}
+	routes := reflect.TypeFor[api.StrictServerInterface]()
+	for i := range routes.NumMethod() {
+		op := routes.Method(i).Name
+		if !covered[op] {
+			t.Errorf("the contract's route %s has no call in everyCall: add one (and its bad input)", op)
+		}
+		delete(covered, op)
+	}
+	for op := range covered {
+		t.Errorf("everyCall names %s, which isn't a route in the contract", op)
+	}
+}
+
+// TestNothingLeaksWithoutADatabase sends every call with no database: the
+// error answers (500s with their IDs, 404s, 405s, problems) carry no hidden
+// value, and every "not found" is the plain one.
+func TestNothingLeaksWithoutADatabase(t *testing.T) {
+	t.Setenv("DATABASE_URL", "")
+	calls := everyCall(someIDs)
+	if plantLeaks {
+		calls = append(calls, plantedWithoutDatabase()...)
+	}
+	answers := map[string]answer{}
+	for _, c := range calls {
+		answers[c.key()] = send(c)
+	}
+	for _, f := range canaryLeaks(calls, answers) {
+		t.Error(f)
+	}
+	plain := send(plainNotFound)
+	if plain.status != http.StatusNotFound || plain.log != "" {
+		t.Fatalf("the plain not found: %d, log %q", plain.status, plain.log)
+	}
+	// Without a database the routes that look an item up answer 500, so only
+	// the addresses that match no route are checked here.
+	var routeless []call
+	for _, c := range calls {
+		if c.notFound && c.op == "" {
+			routeless = append(routeless, c)
+		}
+	}
+	for _, f := range notFoundLeaks(routeless, answers, plain) {
+		t.Error(f)
+	}
+	t.Logf("%d calls, every answer checked", len(calls))
+}
+
+// TestNoAnswerCanBeCached (D8): every answer from Go, the error answers
+// included, is "private, no-store", and none carries an ETag or a
+// Last-Modified to compare.
+func TestNoAnswerCanBeCached(t *testing.T) {
+	t.Setenv("DATABASE_URL", "")
+	captureLog(t)
+	for _, c := range everyCall(someIDs) {
+		a := send(c)
+		if got := a.header.Get("Cache-Control"); got != "private, no-store" {
+			t.Errorf("%s: Cache-Control %q", c.key(), got)
+		}
+		for _, h := range []string{"ETag", "Last-Modified", "Expires"} {
+			if a.header.Get(h) != "" {
+				t.Errorf("%s: sends %s", c.key(), h)
+			}
+		}
+	}
+}

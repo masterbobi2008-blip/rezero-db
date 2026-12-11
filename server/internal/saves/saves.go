@@ -20,8 +20,8 @@ import (
 	"fmt"
 
 	"github.com/jackc/pgx/v5"
-	"github.com/jackc/pgx/v5/pgxpool"
 
+	"github.com/masterbobi2008-blip/rezero-db/server/internal/database"
 	"github.com/masterbobi2008-blip/rezero-db/server/internal/oplog"
 	"github.com/masterbobi2008-blip/rezero-db/server/internal/store"
 )
@@ -52,7 +52,7 @@ func (s *Save) Queries() *store.Queries { return s.q }
 
 // Run runs fn as one save, in one transaction: committed when fn returns
 // nil, rolled back otherwise.
-func Run(ctx context.Context, pool *pgxpool.Pool, fn func(context.Context, *Save) error) error {
+func Run(ctx context.Context, pool database.DB, fn func(context.Context, *Save) error) error {
 	tx, err := pool.Begin(ctx)
 	if err != nil {
 		return oplog.Coded("save.begin", err)

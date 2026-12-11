@@ -1,0 +1,183 @@
+package views
+
+import (
+	"encoding/json"
+	"errors"
+	"slices"
+	"strings"
+	"testing"
+
+	"github.com/masterbobi2008-blip/rezero-db/server/internal/api"
+	"github.com/masterbobi2008-blip/rezero-db/server/internal/fakedata"
+)
+
+// The differential test (D8's stronger leak testing, phase 10), in memory:
+// every answer at the made-up position must be byte for byte the same
+// whether or not the things past it exist, and whatever text they hold. A
+// count, an order, a position or a length that depends on a hidden row
+// shows up as a difference, even with no hidden name in the answer. The
+// same test runs on a real database through the HTTP handlers in
+// server/app (CI's Database job).
+
+// everyAnswer builds every view of a journey as JSON, by a stable key: Home,
+// the list, every story (asked for by the IDs given, so the same stories
+// are asked for in every world), every work's pages preview, and a few
+// addresses that must be "not found".
+func everyAnswer(t *testing.T, d *Data, stories, askAlso []string) map[string]string {
+	t.Helper()
+	w := Build(d, testNow)
+	out := map[string]string{}
+	put := func(key string, v any, err error) {
+		t.Helper()
+		if errors.Is(err, ErrNotFound) {
+			out[key] = "not found"
+			return
+		}
+		if err != nil {
+			t.Fatalf("%s: %v", key, err)
+		}
+		b, err := json.Marshal(v)
+		if err != nil {
+			t.Fatalf("%s: %v", key, err)
+		}
+		out[key] = string(b)
+	}
+	put("home", w.Home(), nil)
+	put("side content", w.SideContent(), nil)
+	for _, id := range append(slices.Clone(stories), askAlso...) {
+		v, err := w.Story(id)
+		put("story "+id, v, err)
+	}
+	works := []string{}
+	for _, v := range d.Volumes {
+		works = append(works, v.Work)
+	}
+	for _, id := range append(append(works, stories...), askAlso...) {
+		from, to := 1, 40
+		p, err := w.PagesPreview(api.PagesPreviewRequest{Work: id, PagesFrom: &from, PagesTo: &to})
+		put("pages preview "+id, p, err)
+	}
+	return out
+}
+
+// hidden says whether a value is one the made-up data hides.
+func hidden(s string) bool { return strings.Contains(s, fakedata.Canary) }
+
+// removeHidden takes away what the reveal rules hide, as
+// fakedata.RemoveHidden does in a database: hidden people, places and camps
+// with their aliases, links and any story's camp; hidden chapter titles;
+// arc and period names past the position.
+func removeHidden(d *Data) {
+	gone := map[string]bool{}
+	kept := d.Entities[:0]
+	for _, e := range d.Entities {
+		if hidden(e.Name) {
+			gone[e.ID] = true
+			continue
+		}
+		e.Aliases = slices.DeleteFunc(e.Aliases, hidden)
+		kept = append(kept, e)
+	}
+	d.Entities = kept
+	for work, links := range d.Links {
+		d.Links[work] = slices.DeleteFunc(links, func(l Link) bool { return gone[l.Entity] })
+	}
+	for i, s := range d.Stories {
+		if gone[s.Camp] {
+			d.Stories[i].Camp = ""
+		}
+	}
+	for work, m := range d.Maps {
+		for i, p := range m.Parts {
+			if hidden(p.Title) {
+				m.Parts[i].Title = ""
+			}
+		}
+		d.Maps[work] = m
+	}
+	for i, a := range d.Arcs {
+		if hidden(a.Name) {
+			d.Arcs[i].Name = ""
+		}
+	}
+	for id, p := range d.Periods {
+		if hidden(p.Name) {
+			p.Name = ""
+			d.Periods[id] = p
+		}
+	}
+}
+
+// rewriteHidden gives every hidden value another text: longer, sorting
+// before every shown name, still with its canary.
+func rewriteHidden(d *Data) {
+	re := func(s string) string {
+		if !hidden(s) {
+			return s
+		}
+		return "AAA " + strings.Repeat("x", len(s)) + " " + s + " rewritten at length"
+	}
+	for i, e := range d.Entities {
+		d.Entities[i].Name = re(e.Name)
+		for j, a := range e.Aliases {
+			d.Entities[i].Aliases[j] = re(a)
+		}
+	}
+	for _, m := range d.Maps {
+		for i, p := range m.Parts {
+			m.Parts[i].Title = re(p.Title)
+		}
+	}
+	for i, a := range d.Arcs {
+		d.Arcs[i].Name = re(a.Name)
+	}
+	for id, p := range d.Periods {
+		p.Name = re(p.Name)
+		d.Periods[id] = p
+	}
+}
+
+// TestTheSameAnswersWithoutWhatIsHidden is the differential test on the
+// in-memory journey.
+func TestTheSameAnswersWithoutWhatIsHidden(t *testing.T) {
+	full := MadeUp()
+	var stories, hiddenIDs []string
+	for _, row := range Build(full, testNow).SideContent().Stories {
+		stories = append(stories, row.Id)
+	}
+	for _, e := range full.Entities {
+		if hidden(e.Name) {
+			hiddenIDs = append(hiddenIDs, e.ID) // asked for as a story and a work: "not found" either way
+		}
+	}
+	if len(stories) != 16 || len(hiddenIDs) != 10 {
+		t.Fatalf("%d stories and %d hidden names in the made-up journey; want 16 and 10", len(stories), len(hiddenIDs))
+	}
+	with := everyAnswer(t, full, stories, hiddenIDs)
+
+	without := MadeUp()
+	removeHidden(without)
+	for _, e := range without.Entities {
+		if hidden(e.Name) || slices.ContainsFunc(e.Aliases, hidden) {
+			t.Fatal("removeHidden left a hidden name")
+		}
+	}
+
+	rewritten := MadeUp()
+	rewriteHidden(rewritten)
+
+	for name, other := range map[string]*Data{"without the hidden rows": without, "with every hidden value rewritten": rewritten} {
+		got := everyAnswer(t, other, stories, hiddenIDs)
+		if len(got) != len(with) {
+			t.Fatalf("%s: %d answers, want %d", name, len(got), len(with))
+		}
+		differ := 0
+		for key, a := range with {
+			if got[key] != a {
+				differ++
+				t.Errorf("%s: %q differs (a hidden row changes what's shown)", name, key)
+			}
+		}
+		t.Logf("%s: %d of %d answers byte for byte the same", name, len(with)-differ, len(with))
+	}
+}

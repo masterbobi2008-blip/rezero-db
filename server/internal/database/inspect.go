@@ -5,8 +5,6 @@ import (
 	"errors"
 	"fmt"
 
-	"github.com/jackc/pgx/v5/pgxpool"
-
 	"github.com/masterbobi2008-blip/rezero-db/server/internal/store"
 )
 
@@ -80,7 +78,7 @@ func (r Report) AllPresent() bool {
 // Inspect reads the database's catalogue and compares it with Areas and
 // Tables; from migration 8 it also checks the login's rights, and from
 // migration 10 it counts the seeds.
-func Inspect(ctx context.Context, pool *pgxpool.Pool) (Report, error) {
+func Inspect(ctx context.Context, pool store.DBTX) (Report, error) {
 	var report Report
 
 	schemas := map[string]bool{}

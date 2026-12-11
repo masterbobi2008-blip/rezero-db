@@ -3,7 +3,11 @@
 // from the books. Every value that must stay hidden at the made-up reading
 // position (Volume 6, like Bobi's on 10 Dec 2026) carries a canary: the
 // marker CANARY# and a number. A test that finds a canary in any answer has
-// found a leak (D8, phase 5).
+// found a leak (D8, phase 5). Every kind of thing the reveal rules hide is
+// there (phase 10): people and places met later, their aliases, a camp met
+// later, a name Bobi hid by hand, chapter titles not reached, and arc and
+// story-period names past the position. Covers come with the media service
+// (phase 38).
 //
 // Generate builds the data in memory, always the same. Fill writes it into
 // a database on top of the seeds; Reset takes it out again. Both refuse to
@@ -23,7 +27,9 @@ import (
 // name), so the generator can tell its rows from real ones.
 const Marker = "Made-up data (fakedata)"
 
-// ArcSuffix ends every made-up arc name.
+// ArcSuffix ends every made-up arc, story-period and camp name: arcs and
+// periods exist before the made-up data (seeds), and camps are never
+// counted as real data, so Reset finds what it named by this suffix.
 const ArcSuffix = " (made up)"
 
 // Canary is the marker of a value that must stay hidden.
@@ -39,8 +45,9 @@ var JourneyStart = calendar.New(2026, 7, 1)
 // Data is the made-up journey. People, stories and books refer to each other
 // by their index in these lists; Fill turns indexes into IDs.
 type Data struct {
-	VolumePages map[int]int    // pages of Volumes 1–9
-	ArcNames    map[int]string // made-up names of Arcs 1–10
+	VolumePages map[int]int       // pages of Volumes 1–9
+	ArcNames    map[int]string    // made-up names of Arcs 1–10
+	PeriodNames map[string]string // made-up names of seeded story periods with none, by sort key
 	Books       []Book
 	People      []Person
 	Stories     []Story
@@ -57,13 +64,13 @@ type Book struct {
 	CameWith int // "came with Volume N", 0 for none
 }
 
-// Person is a made-up character or location.
+// Person is a made-up character, location or camp.
 type Person struct {
-	Kind        string // "character" or "location"
+	Kind        string // "character", "location" or "camp"
 	Name        string
 	Aliases     []string
 	FirstVolume int    // 0 for none
-	Visibility  string // "auto" or "met"
+	Visibility  string // "auto", "met" or "hidden" (hidden by Bobi)
 	Hidden      bool   // must stay hidden at Position (its values carry canaries)
 }
 
@@ -79,6 +86,7 @@ type Story struct {
 	Source    string // a seeded source type's name
 	Book      int    // index into Books, -1 for none
 	Camp      int    // index into the seeded camps (sorted by name), -1 for none
+	OwnCamp   int    // index into People for a made-up camp, -1 for none
 	Cast      []Link
 	Rating    []string // v3: Character, World, Reach, Craft; nil when unrated
 }
@@ -158,6 +166,9 @@ func Generate() Data {
 	for n := 4; n <= 10; n++ {
 		d.ArcNames[n] = c.next("arc name") + ArcSuffix
 	}
+	// The seeds name no story period past Arc 3 (phase 7); the one between
+	// Arcs 4 and 5 gets a made-up name, which must stay hidden.
+	d.PeriodNames = map[string]string{"4.5": c.next("period name") + ArcSuffix}
 
 	d.Books = []Book{
 		{Name: "Sample Short Story Collection 1", Source: "Tanpenshuu", Number: 1},
@@ -166,7 +177,9 @@ func Generate() Data {
 	}
 
 	// People. Indexes: 0–11 visible characters, 12–13 met by hand, 14–19
-	// hidden characters, 20–23 visible locations, 24–25 hidden locations.
+	// hidden characters, 20–23 visible locations, 24–25 hidden locations,
+	// 26 a character hidden by hand (met in Volume 3, but Bobi chose to hide
+	// the name), 27 a camp met only in Volume 15.
 	visible := []string{
 		"Arlen Vantor", "Bexa Merrow", "Corwin Tallis", "Dalia Quenby", "Evrin Ashgrove", "Fenna Halloway",
 		"Garrow Dunmore", "Hesta Brisk", "Ilan Corvale", "Jessamy Pike", "Korrin Wade", "Lusa Fenwick",
@@ -194,10 +207,15 @@ func Generate() Data {
 	for i, name := range []string{"Thornbury Keep", "Lake Ember"} {
 		d.People = append(d.People, Person{Kind: "location", Name: c.next(name), FirstVolume: 12 + 3*i, Visibility: "auto", Hidden: true})
 	}
+	d.People = append(d.People,
+		Person{Kind: "character", Name: c.next("Wynn Harrowgate"), FirstVolume: 3, Visibility: "hidden", Hidden: true},
+		Person{Kind: "camp", Name: c.next("The Quiet Bell") + ArcSuffix, FirstVolume: 15, Visibility: "auto", Hidden: true},
+	)
 
 	// Stories. The first twelve are placed after Volumes 1–6 and read (one
-	// bypassed, one dropped); story 10 is being read; 12–15 are upcoming,
-	// and only they have hidden people in them.
+	// bypassed, one dropped); story 10 is being read; 12–15 are upcoming.
+	// Hidden people are in the upcoming ones, plus the name hidden by hand
+	// in story 2 (read); story 13's camp is met later.
 	titles := []string{
 		"A Quiet Morning at Saltmere", "The Lantern Keeper's Errand", "Rain over Brindle Hollow", "The Borrowed Umbrella",
 		"Letters from Oakhurst Ferry", "A Recipe for Glasswater Pie", "The Clockmaker's Holiday", "Snow on the Weir",
@@ -218,7 +236,7 @@ func Generate() Data {
 	for i, title := range titles {
 		s := Story{
 			Title: title, BannerArc: banner[i], SortKey: 10 * (i + 1), Placement: placement[i],
-			Period: period[i], Pages: 20 + (i*13)%60, Source: sources[i%4], Book: -1, Camp: -1,
+			Period: period[i], Pages: 20 + (i*13)%60, Source: sources[i%4], Book: -1, Camp: -1, OwnCamp: -1,
 		}
 		switch {
 		case i == 5:
@@ -241,6 +259,9 @@ func Generate() Data {
 		if i%3 == 0 {
 			s.Camp = i % 5
 		}
+		if i == 13 {
+			s.OwnCamp = 27
+		}
 		s.Cast = []Link{{Person: i % 12, Main: true}, {Person: (i + 5) % 12}}
 		if i%2 == 0 {
 			s.Cast = append(s.Cast, Link{Person: 20 + (i/2)%4})
@@ -249,6 +270,11 @@ func Generate() Data {
 			s.Cast = append(s.Cast, Link{Person: 12 + i%2})
 		}
 		s.Cast = append(s.Cast, hiddenCast[i]...)
+		if i == 2 {
+			// The name hidden by hand sits between two shown ones, so a
+			// leak through a list's positions would show.
+			s.Cast = append(s.Cast[:1:1], append([]Link{{Person: 26}}, s.Cast[1:]...)...)
+		}
 		if s.Status == "completed" || s.Status == "dropped" {
 			s.Rating = []string{
 				fmt.Sprintf("%d.%d", (i*7)%50/10, (i*7)%10),
@@ -366,6 +392,9 @@ func (d Data) Canaries() []string {
 	}
 	for n := 1; n <= 10; n++ {
 		add(d.ArcNames[n])
+	}
+	for _, name := range d.PeriodNames {
+		add(name)
 	}
 	for _, p := range d.People {
 		add(p.Name)

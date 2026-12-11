@@ -4,7 +4,6 @@ import (
 	"context"
 	"strings"
 
-	"github.com/jackc/pgx/v5/pgxpool"
 	"github.com/shopspring/decimal"
 
 	"github.com/masterbobi2008-blip/rezero-db/server/internal/api"
@@ -24,7 +23,7 @@ import (
 // score preview needs nothing else, and it runs on every keystroke.
 // (Phase 9's first version read the ratings too, into a list it never
 // made: the preview crashed on any database holding a rating.)
-func LoadRubrics(ctx context.Context, pool *pgxpool.Pool) ([]Rubric, error) {
+func LoadRubrics(ctx context.Context, pool store.DBTX) ([]Rubric, error) {
 	rubrics, err := RubricsFrom(ctx, store.New(pool))
 	if err != nil {
 		return nil, oplog.Coded("views.rubrics", err)
@@ -58,12 +57,16 @@ func ScorePreview(rubrics []Rubric, req api.ScorePreviewRequest) api.ScorePrevie
 	}
 	ref := rubricRef(rub)
 	out.Rubric = &ref
+	var typed map[string]wire.Decimal // nothing typed yet when left out
+	if req.Values != nil {
+		typed = *req.Values
+	}
 	values := map[string]decimal.Decimal{}
 	known := map[string]bool{}
 	for _, c := range rub.Components {
 		known[strings.ToLower(c.Code)] = true
 		field := "values." + c.Code
-		x, sent := lookup(req.Values, c.Code)
+		x, sent := lookup(typed, c.Code)
 		switch {
 		case !sent || x.Problem() == wire.Missing:
 			problem(field, "missing", "Fill this in.")
@@ -79,7 +82,7 @@ func ScorePreview(rubrics []Rubric, req api.ScorePreviewRequest) api.ScorePrevie
 			values[c.ID] = x.Value()
 		}
 	}
-	for code := range req.Values {
+	for code := range typed {
 		if !known[strings.ToLower(code)] {
 			problem("values", "unknown", "A value names a component this version doesn't have.")
 			break

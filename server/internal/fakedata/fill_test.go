@@ -124,7 +124,8 @@ func TestFillReadAndReset(t *testing.T) {
 			(SELECT count(*) FROM core.entity WHERE name LIKE 'CANARY#%')
 		  + (SELECT count(*) FROM core.entity_alias WHERE alias LIKE 'CANARY#%')
 		  + (SELECT count(*) FROM core.chapter_part WHERE title LIKE 'CANARY#%')
-		  + (SELECT count(*) FROM core.arc WHERE name LIKE 'CANARY#%')`).Scan(&stored)
+		  + (SELECT count(*) FROM core.arc WHERE name LIKE 'CANARY#%')
+		  + (SELECT count(*) FROM core.story_period WHERE name LIKE 'CANARY#%')`).Scan(&stored)
 		if err != nil || stored != sum.Canaries {
 			t.Errorf("%d canaries stored (%v), want %d", stored, err, sum.Canaries)
 		}
@@ -150,7 +151,9 @@ func TestFillReadAndReset(t *testing.T) {
 		err = tx.QueryRow(ctx, `SELECT
 			(SELECT count(*) FROM core.entity WHERE kind <> 'camp')
 		  + (SELECT count(*) FROM core.work WHERE pages IS NOT NULL)
-		  + (SELECT count(*) FROM core.arc WHERE name IS NOT NULL)`).Scan(&left)
+		  + (SELECT count(*) FROM core.arc WHERE name IS NOT NULL)
+		  + (SELECT count(*) FROM core.entity WHERE name LIKE '%(made up)')
+		  + (SELECT count(*) FROM core.story_period WHERE name LIKE '%(made up)')`).Scan(&left)
 		if err != nil || left != 0 {
 			t.Errorf("%d made-up values left after the reset (%v)", left, err)
 		}

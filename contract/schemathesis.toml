@@ -1,0 +1,53 @@
+# Schemathesis (D12 S2, phase 10): requests generated from openapi.yaml,
+# good and bad, sent to the Go API running in CI on a throwaway database with
+# the made-up data. Every answer is checked against the contract. CI runs:
+#
+#   uvx schemathesis@4.35.3 --config-file contract/schemathesis.toml run contract/openapi.yaml --url http://127.0.0.1:8080/api/v1
+#
+# The contract says what it can about every value (kinds, whole-number
+# ranges, lengths, required fields). What's left here are the rules JSON
+# Schema can't say; each one is a reason, never a check switched off to make
+# a run green.
+
+# Every check: no 500s, statuses and content types the contract lists,
+# answers that match their schemas, bad input refused, good input taken,
+# Allow headers on 405s.
+[checks]
+enabled = true
+
+# Good input that is still turned away, for reasons the contract can't
+# express in JSON Schema:
+# - 404: an ID that doesn't exist (any text is a well-formed ID to the
+#   contract, on purpose: a malformed ID is the same "not found");
+# - 409: a baseVersion that isn't the row's version (changed elsewhere);
+# - 413: a body over 64 KB (every route, phase 8);
+# - 5xx are not_a_server_error's to report, not this check's.
+[checks.positive_data_acceptance]
+expected-statuses = ["2xx", "404", "409", "413", "5xx"]
+
+# And 422 where a rule sits inside a value: the demonstration form's date
+# may not be after today and its score is 0 to 10 with three decimals at
+# most; the planning pace is 0.1 to 999.9 with one decimal at most. These are
+# decimals and dates as text, so no JSON Schema keyword can state the range.
+[[operations]]
+include-operation-id = ["checkForm", "changeSettings"]
+checks.positive_data_acceptance.expected-statuses = ["2xx", "404", "409", "413", "422", "5xx"]
+
+
+# Real IDs: the made-up stories, read from the side-content view. Half the
+# requests that take a story ID (a story's page, its notes, the pages
+# preview) use one, so they reach the code behind "not found"; the other
+# half stay random and get "not found".
+[dictionaries.stories]
+from-operation = "GET /views/side-content"
+pointer = "/stories/*/id"
+
+[parameters]
+"path.id" = { dictionary = "stories", probability = 0.5 }
+"body.work" = { dictionary = "stories", probability = 0.5 }
+
+[generation]
+# JSON Schema counts 1.0 as a whole number; Go's JSON reader takes whole
+# numbers only as written without a point (1), which is how every client
+# sends them. 1.0 for a version or a page answers 422, naming the field.
+allow-whole-floats = false

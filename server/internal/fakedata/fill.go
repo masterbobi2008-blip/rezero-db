@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"strings"
 	"time"
 
 	"github.com/shopspring/decimal"
@@ -77,6 +78,18 @@ func Fill(ctx context.Context, db store.DBTX, d Data) (Summary, error) {
 			return sum, fmt.Errorf("name an arc: %w", err)
 		}
 	}
+	for key, name := range d.PeriodNames {
+		id, ok := w.periods[key]
+		if !ok {
+			return sum, fmt.Errorf("no seeded story period with sort key %s", key)
+		}
+		if w.periodNamed[key] {
+			continue
+		}
+		if err := q.SetPeriodName(ctx, store.SetPeriodNameParams{ID: id, Name: ptr(name)}); err != nil {
+			return sum, fmt.Errorf("name a story period: %w", err)
+		}
+	}
 
 	books := make([]string, len(d.Books))
 	for i, b := range d.Books {
@@ -135,6 +148,9 @@ func Fill(ctx context.Context, db store.DBTX, d Data) (Summary, error) {
 				return sum, errors.New("not enough seeded camps")
 			}
 			camp = &w.camps[s.Camp]
+		}
+		if s.OwnCamp >= 0 {
+			camp = &people[s.OwnCamp]
 		}
 		err = q.InsertSideStory(ctx, store.InsertSideStoryParams{
 			WorkID: works[i], Status: s.Status, BannerArc: int16(s.BannerArc), BannerSortKey: store.Numeric(decimal.NewFromInt(int64(s.SortKey))),
@@ -279,11 +295,13 @@ func Reset(ctx context.Context, db store.DBTX) error {
 		func(ctx context.Context) error { return q.DeleteMadeUpChapterMaps(ctx, Marker) },
 		func(ctx context.Context) error { return q.DeleteMadeUpWorks(ctx, Marker) },
 		q.DeleteUnlinkedEntities,
+		func(ctx context.Context) error { return q.DeleteMadeUpCamps(ctx, ArcSuffix) },
 		func(ctx context.Context) error { return q.DeleteMadeUpPublications(ctx, Marker) },
 		// The guard found no real data, so any volume pages are the
 		// generator's.
 		q.ClearVolumePages,
 		func(ctx context.Context) error { return q.ClearMadeUpArcNames(ctx, ArcSuffix) },
+		func(ctx context.Context) error { return q.ClearMadeUpPeriodNames(ctx, ArcSuffix) },
 	}
 	for _, step := range steps {
 		if err := step(ctx); err != nil {
@@ -298,6 +316,7 @@ type seeds struct {
 	volumes      map[int]string    // volume number → work ID
 	sourceTypes  map[string]string // name → ID
 	periods      map[string]string // sort key → ID
+	periodNamed  map[string]bool   // sort key → has a name
 	camps        []string          // camp IDs, sorted by name
 	arcNamed     map[int]bool
 	v3           string
@@ -313,7 +332,10 @@ func (s seeds) sourceType(name string) (string, error) {
 }
 
 func loadSeeds(ctx context.Context, q *store.Queries) (seeds, error) {
-	s := seeds{volumes: map[int]string{}, sourceTypes: map[string]string{}, periods: map[string]string{}, arcNamed: map[int]bool{}}
+	s := seeds{
+		volumes: map[int]string{}, sourceTypes: map[string]string{}, periods: map[string]string{},
+		periodNamed: map[string]bool{}, arcNamed: map[int]bool{},
+	}
 	vols, err := q.ListVolumes(ctx)
 	if err != nil {
 		return s, fmt.Errorf("read the volumes: %w", err)
@@ -338,13 +360,14 @@ func loadSeeds(ctx context.Context, q *store.Queries) (seeds, error) {
 			return s, err
 		}
 		s.periods[key.String()] = p.ID
+		s.periodNamed[key.String()] = p.Name != nil
 	}
 	entities, err := q.ListEntities(ctx) // sorted by kind, then name
 	if err != nil {
 		return s, fmt.Errorf("read the camps: %w", err)
 	}
 	for _, e := range entities {
-		if e.Kind == "camp" {
+		if e.Kind == "camp" && !strings.HasSuffix(e.Name, ArcSuffix) { // the seeded camps only
 			s.camps = append(s.camps, e.ID)
 		}
 	}

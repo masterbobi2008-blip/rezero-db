@@ -11,12 +11,58 @@ import (
 	"github.com/jackc/pgx/v5/pgtype"
 )
 
+const clearHiddenArcNames = `-- name: ClearHiddenArcNames :exec
+UPDATE core.arc SET name = NULL WHERE name LIKE '%' || $1::text || '%'
+`
+
+func (q *Queries) ClearHiddenArcNames(ctx context.Context, canary string) error {
+	_, err := q.db.Exec(ctx, clearHiddenArcNames, canary)
+	return err
+}
+
+const clearHiddenCamps = `-- name: ClearHiddenCamps :exec
+UPDATE core.side_story SET camp_id = NULL
+ WHERE camp_id IN (SELECT id FROM core.entity WHERE name LIKE '%' || $1::text || '%')
+`
+
+func (q *Queries) ClearHiddenCamps(ctx context.Context, canary string) error {
+	_, err := q.db.Exec(ctx, clearHiddenCamps, canary)
+	return err
+}
+
+const clearHiddenPeriodNames = `-- name: ClearHiddenPeriodNames :exec
+UPDATE core.story_period SET name = NULL WHERE name LIKE '%' || $1::text || '%'
+`
+
+func (q *Queries) ClearHiddenPeriodNames(ctx context.Context, canary string) error {
+	_, err := q.db.Exec(ctx, clearHiddenPeriodNames, canary)
+	return err
+}
+
+const clearHiddenTitles = `-- name: ClearHiddenTitles :exec
+UPDATE core.chapter_part SET title = NULL WHERE title LIKE '%' || $1::text || '%'
+`
+
+func (q *Queries) ClearHiddenTitles(ctx context.Context, canary string) error {
+	_, err := q.db.Exec(ctx, clearHiddenTitles, canary)
+	return err
+}
+
 const clearMadeUpArcNames = `-- name: ClearMadeUpArcNames :exec
 UPDATE core.arc SET name = NULL WHERE name LIKE '%' || $1::text
 `
 
 func (q *Queries) ClearMadeUpArcNames(ctx context.Context, suffix string) error {
 	_, err := q.db.Exec(ctx, clearMadeUpArcNames, suffix)
+	return err
+}
+
+const clearMadeUpPeriodNames = `-- name: ClearMadeUpPeriodNames :exec
+UPDATE core.story_period SET name = NULL WHERE name LIKE '%' || $1::text
+`
+
+func (q *Queries) ClearMadeUpPeriodNames(ctx context.Context, suffix string) error {
+	_, err := q.db.Exec(ctx, clearMadeUpPeriodNames, suffix)
 	return err
 }
 
@@ -69,6 +115,50 @@ func (q *Queries) CountRealRows(ctx context.Context, marker string) (int64, erro
 	var real_rows int64
 	err := row.Scan(&real_rows)
 	return real_rows, err
+}
+
+const deleteHiddenAliases = `-- name: DeleteHiddenAliases :exec
+DELETE FROM core.entity_alias
+ WHERE alias LIKE '%' || $1::text || '%'
+    OR entity_id IN (SELECT id FROM core.entity WHERE name LIKE '%' || $1::text || '%')
+`
+
+func (q *Queries) DeleteHiddenAliases(ctx context.Context, canary string) error {
+	_, err := q.db.Exec(ctx, deleteHiddenAliases, canary)
+	return err
+}
+
+const deleteHiddenEntities = `-- name: DeleteHiddenEntities :exec
+DELETE FROM core.entity WHERE name LIKE '%' || $1::text || '%'
+`
+
+func (q *Queries) DeleteHiddenEntities(ctx context.Context, canary string) error {
+	_, err := q.db.Exec(ctx, deleteHiddenEntities, canary)
+	return err
+}
+
+const deleteHiddenLinks = `-- name: DeleteHiddenLinks :exec
+
+DELETE FROM core.work_entity
+ WHERE entity_id IN (SELECT id FROM core.entity WHERE name LIKE '%' || $1::text || '%')
+`
+
+// The differential test (phase 10) takes away everything the reveal rules
+// hide, as if those rows had never been stored: every value with a canary
+// (sqlc.arg(canary)), the rows that hold one, and what points at them.
+func (q *Queries) DeleteHiddenLinks(ctx context.Context, canary string) error {
+	_, err := q.db.Exec(ctx, deleteHiddenLinks, canary)
+	return err
+}
+
+const deleteMadeUpCamps = `-- name: DeleteMadeUpCamps :exec
+DELETE FROM core.entity WHERE kind = 'camp' AND name LIKE '%' || $1::text
+`
+
+// After the made-up works (a story's camp refers to it).
+func (q *Queries) DeleteMadeUpCamps(ctx context.Context, suffix string) error {
+	_, err := q.db.Exec(ctx, deleteMadeUpCamps, suffix)
+	return err
 }
 
 const deleteMadeUpChapterMaps = `-- name: DeleteMadeUpChapterMaps :exec
@@ -434,6 +524,61 @@ func (q *Queries) InsertWorkEntity(ctx context.Context, arg InsertWorkEntityPara
 	return err
 }
 
+const rewriteHiddenAliases = `-- name: RewriteHiddenAliases :exec
+UPDATE core.entity_alias SET alias = 'AAA ' || md5(alias) || ' ' || alias || ' rewritten at length'
+ WHERE alias LIKE '%' || $1::text || '%'
+`
+
+func (q *Queries) RewriteHiddenAliases(ctx context.Context, canary string) error {
+	_, err := q.db.Exec(ctx, rewriteHiddenAliases, canary)
+	return err
+}
+
+const rewriteHiddenArcNames = `-- name: RewriteHiddenArcNames :exec
+UPDATE core.arc SET name = 'AAA ' || md5(name) || ' ' || name || ' rewritten'
+ WHERE name LIKE '%' || $1::text || '%'
+`
+
+func (q *Queries) RewriteHiddenArcNames(ctx context.Context, canary string) error {
+	_, err := q.db.Exec(ctx, rewriteHiddenArcNames, canary)
+	return err
+}
+
+const rewriteHiddenNames = `-- name: RewriteHiddenNames :exec
+
+UPDATE core.entity SET name = 'AAA ' || md5(name) || ' ' || name || ' rewritten at length'
+ WHERE name LIKE '%' || $1::text || '%'
+`
+
+// Its third round gives every hidden value another text, of another length,
+// sorting elsewhere (before the shown names), still with its canary: a
+// length, a sort order or a hash that depends on a hidden value then
+// changes an answer.
+func (q *Queries) RewriteHiddenNames(ctx context.Context, canary string) error {
+	_, err := q.db.Exec(ctx, rewriteHiddenNames, canary)
+	return err
+}
+
+const rewriteHiddenPeriodNames = `-- name: RewriteHiddenPeriodNames :exec
+UPDATE core.story_period SET name = 'AAA ' || md5(name) || ' ' || name || ' rewritten'
+ WHERE name LIKE '%' || $1::text || '%'
+`
+
+func (q *Queries) RewriteHiddenPeriodNames(ctx context.Context, canary string) error {
+	_, err := q.db.Exec(ctx, rewriteHiddenPeriodNames, canary)
+	return err
+}
+
+const rewriteHiddenTitles = `-- name: RewriteHiddenTitles :exec
+UPDATE core.chapter_part SET title = 'AAA ' || md5(title) || ' ' || title || ' rewritten at length'
+ WHERE title LIKE '%' || $1::text || '%'
+`
+
+func (q *Queries) RewriteHiddenTitles(ctx context.Context, canary string) error {
+	_, err := q.db.Exec(ctx, rewriteHiddenTitles, canary)
+	return err
+}
+
 const setArcName = `-- name: SetArcName :exec
 UPDATE core.arc SET name = $1 WHERE number = $2
 `
@@ -445,6 +590,20 @@ type SetArcNameParams struct {
 
 func (q *Queries) SetArcName(ctx context.Context, arg SetArcNameParams) error {
 	_, err := q.db.Exec(ctx, setArcName, arg.Name, arg.Number)
+	return err
+}
+
+const setPeriodName = `-- name: SetPeriodName :exec
+UPDATE core.story_period SET name = $1 WHERE id = $2
+`
+
+type SetPeriodNameParams struct {
+	Name *string
+	ID   string
+}
+
+func (q *Queries) SetPeriodName(ctx context.Context, arg SetPeriodNameParams) error {
+	_, err := q.db.Exec(ctx, setPeriodName, arg.Name, arg.ID)
 	return err
 }
 

@@ -98,7 +98,7 @@ go test ./server/internal/golden
 ```powershell
 curl.exe -s https://rezero-db.vercel.app/api/v1/health
 ```
-`{"status":"ok", "version":"0.9", "commit":…, "region":"fra1", "database":{"status":"ok","migration":11}}`. It answers **503** with `"status":"unhealthy"` when the database is unreachable (`unreachable`), has no connection string (`not_configured`) or is behind this code's migrations (`behind`). A preview: `vercel curl <preview address>/api/v1/health --yes`.
+`{"status":"ok", "version":"0.10", "commit":…, "region":"fra1", "database":{"status":"ok","migration":11}}`. It answers **503** with `"status":"unhealthy"` when the database is unreachable (`unreachable`), has no connection string (`not_configured`) or is behind this code's migrations (`behind`). A preview: `vercel curl <preview address>/api/v1/health --yes`. Every answer carries `Cache-Control: private, no-store` and no `ETag` (phase 10): add `-- --include` to the `vercel curl` line (or `-i` to `curl.exe`) to see the headers.
 
 ### Error answers and their IDs
 Every error the API answers is a "problem": a JSON object with a title, the status and, except for "not found" and "wrong method", an **error ID** such as `E-7K2QXM` (gen 1's format). The same ID is in the log table, `ops.log`, kept for 30 days. A form's problem also lists each field to fix.
@@ -132,6 +132,26 @@ It answers 422 with three field errors and an `errorId`. A good one, `{"date":"2
   ```sql
   SELECT changed_at, table_name, row_id, field, old_value, new_value, actor, save_id
     FROM core.change_log ORDER BY changed_at DESC LIMIT 20;
+  ```
+
+### The leak and contract tests (phase 10)
+- **Where they run:** CI, on every push. The **Go** job runs the leak tests without a database and the in-memory differential test; the **Database** job runs them on the made-up journey; the **Contract** job runs the breaking-change check and Schemathesis. On the laptop, `go test ./server/...` runs the ones that need no database.
+- **Make CI go red on purpose** (the planted leaks, which live only in test files):
+  ```powershell
+  gh workflow run CI --ref phase-N -f plant_leak=true
+  gh run watch
+  ```
+  The next push, or the same command without `-f plant_leak=true`, is green again.
+- **A new route needs a call in the leak tests** (`everyCall` in `server/app/leak_test.go`); a test fails until it has one.
+- **The breaking-change check fails:** the run names the change. Either split it across two phases, or, if no client can be hurt (it only states a limit the API already enforced), add the line the run printed to `contract/breaking-allowed.txt` with the reason above it. Empty that file at the start of every phase, keeping its header.
+- **Schemathesis finds something:** the run prints the failing request as a `curl` line and the seed. Repeat it on the laptop against the local server (below) with `--seed <seed>`.
+- **The local server** (the dev database's made-up data; load `.env` first):
+  ```powershell
+  go run ./server/cmd/serve
+  ```
+  It serves the whole app on `http://127.0.0.1:8080` (`/golden`, `/dev/views`, `/api/v1/...`) until Ctrl+C. Schemathesis against it, from a second window (needs `uv`: `winget install astral-sh.uv`):
+  ```powershell
+  uvx schemathesis@4.35.3 --config-file contract/schemathesis.toml run contract/openapi.yaml --url http://127.0.0.1:8080/api/v1
   ```
 
 ## The database (from phase 6)
@@ -186,7 +206,7 @@ go run ./server/cmd/fakedata check
 go run ./server/cmd/fakedata fill
 go run ./server/cmd/fakedata reset
 ```
-`fill` adds 16 made-up stories, 26 people and places, 106 sessions and so on; every value that must stay hidden carries a `CANARY#` marker. `reset` takes it all out again, leaving the seeds.
+`fill` adds 16 made-up stories, 28 people and places, 106 sessions and so on; every value that must stay hidden carries a `CANARY#` marker. `reset` takes it all out again, leaving the seeds.
 
 **Previews get it by themselves** (phase 9): after migrating a preview's branch, CI runs `go run ./server/cmd/fakedata fill-if-safe`, which fills only a database holding nothing but the seeds and otherwise prints "Left as it is" and succeeds. Once your real data is on production (phase 21), previews copy it and the made-up data stops by itself.
 

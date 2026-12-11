@@ -3,6 +3,14 @@ name: CI
 on:
   push:
   workflow_dispatch:
+    inputs:
+      plant_leak:
+        # Phase 10: the leak tests' planted leaks (server/app/planted_test.go)
+        # join the real run, so the leak tests fail on purpose. From
+        # PowerShell: gh workflow run CI --ref phase-10 -f plant_leak=true
+        description: "Plant leaks on purpose: the leak tests must fail"
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -32,6 +40,8 @@ jobs:
   go:
     name: Go (format, vet, lint, tests, fuzz, vulnerabilities)
     runs-on: ubuntu-latest
+    env:
+      PLANT_LEAK: ${{ inputs.plant_leak && '1' || '' }}
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-go@v7
@@ -101,6 +111,7 @@ jobs:
     env:
       TEST_DATABASE_URL: postgres://postgres@localhost:5432/postgres?sslmode=disable
       REQUIRE_DATABASE: "1" # the database tests must run here, never skip
+      PLANT_LEAK: ${{ inputs.plant_leak && '1' || '' }}
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-go@v7
@@ -121,6 +132,62 @@ jobs:
       - name: The database's own checks, the logins' walls, the generator, the log, the views and the saves
         # One package at a time: they share this database.
         run: go test -race -v -p 1 ./server/internal/database/... ./server/internal/fakedata/... ./server/internal/oplog/... ./server/internal/views/... ./server/internal/saves/...
+      - name: The leak tests (canaries, the differential test, "not found")
+        # Phase 10 (D8): every route through the real handlers on the made-up
+        # journey; server/app/leak_test.go says what each check does.
+        run: go test -race -v -p 1 -run 'Leak|Planted|Hidden|Route|Cached' ./server/app/...
+
+  contract:
+    name: Contract (Schemathesis, breaking changes)
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:18 # throwaway, like the Database job's
+        env:
+          POSTGRES_HOST_AUTH_METHOD: trust
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 2s --health-timeout 5s --health-retries 30
+    env:
+      TEST_DATABASE_URL: postgres://postgres@localhost:5432/postgres?sslmode=disable
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0 # the breaking-change check compares with main
+      - uses: actions/setup-go@v7
+        with:
+          go-version-file: go.work
+          cache-dependency-path: "**/go.sum"
+      - uses: astral-sh/setup-uv@v10.4.2 # (no short v10 tag is published); runs Schemathesis (Python) without installing it into the repository
+      - name: Breaking changes (oasdiff, against main's contract)
+        run: bash .github/scripts/contract.sh breaking
+      - name: A database with the made-up data
+        run: |
+          go run ./server/cmd/migrate -env TEST_DATABASE_URL up
+          go run ./server/cmd/fakedata -env TEST_DATABASE_URL fill
+      - name: Start the API on this runner
+        # As the API's own login (rezero_api). The throwaway Postgres trusts
+        # every local connection, so no password exists anywhere.
+        run: |
+          go build -o "$RUNNER_TEMP/serve" ./server/cmd/serve
+          DATABASE_URL="postgres://rezero_api@localhost:5432/postgres?sslmode=disable" \
+            nohup "$RUNNER_TEMP/serve" >"$RUNNER_TEMP/serve.log" 2>&1 &
+          for try in $(seq 1 30); do
+            if curl -sf http://127.0.0.1:8080/api/v1/health >/dev/null; then break; fi
+            sleep 1
+          done
+          curl -sf http://127.0.0.1:8080/api/v1/health
+      - name: Schemathesis (generated requests, every answer checked against the contract)
+        # Settings and their reasons: contract/schemathesis.toml. The seed is
+        # printed at the end, so a red run can be replayed with --seed.
+        run: >-
+          uvx schemathesis@4.35.3 --config-file contract/schemathesis.toml
+          run contract/openapi.yaml --url http://127.0.0.1:8080/api/v1
+          --report har --report-har-path "$RUNNER_TEMP/schemathesis.har" --no-color
+      - name: No hidden value in any answer Schemathesis recorded, or in the API's log
+        if: ${{ !cancelled() }}
+        run: bash .github/scripts/contract.sh canaries "$RUNNER_TEMP/schemathesis.har" "$RUNNER_TEMP/serve.log"
 
   preview:
     name: Preview (with its own database branch)
@@ -182,7 +249,7 @@ jobs:
     # Only main, only after every check is green (vercel.json turns off
     # Vercel's own automatic deploys of main).
     if: github.ref == 'refs/heads/main' && github.event_name == 'push'
-    needs: [spoiler-guard, go, database]
+    needs: [spoiler-guard, go, database, contract]
     runs-on: ubuntu-latest
     concurrency:
       group: production

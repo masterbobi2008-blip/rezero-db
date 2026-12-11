@@ -10,7 +10,10 @@
 package app
 
 import (
+	"bytes"
 	"context"
+	"errors"
+	"io"
 	"net/http"
 	"os"
 
@@ -28,6 +31,8 @@ var mux = newMux()
 
 func newMux() *http.ServeMux {
 	m := http.NewServeMux()
+	// Middlewares: the last runs first. Closed on production, then the route
+	// noted for the log, then the body's shape (phase 10).
 	api.HandlerWithOptions(
 		api.NewStrictHandlerWithOptions(server{}, nil, api.StrictHTTPServerOptions{
 			RequestErrorHandlerFunc:  unreadable,
@@ -36,7 +41,7 @@ func newMux() *http.ServeMux {
 		api.StdHTTPServerOptions{
 			BaseURL:          BaseURL,
 			BaseRouter:       m,
-			Middlewares:      []api.MiddlewareFunc{rememberRoute, closedOnProduction},
+			Middlewares:      []api.MiddlewareFunc{objectBody, rememberRoute, closedOnProduction},
 			ErrorHandlerFunc: badParameter,
 		})
 	m.HandleFunc("GET /golden", goldenChecks)
@@ -90,6 +95,33 @@ func rememberRoute(next http.Handler) http.Handler {
 		if info, ok := r.Context().Value(requestInfoKey{}).(*requestInfo); ok {
 			info.route = r.Pattern
 		}
+		next.ServeHTTP(w, r)
+	})
+}
+
+// errNotAnObject is a body that is JSON but not an object.
+var errNotAnObject = errors.New("body.not_object")
+
+// objectBody refuses a body that is JSON but not an object (null, a list, a
+// number, a text) before the route reads it. Every body in the contract is
+// an object, and Go's reader takes `null` as an empty form without a word:
+// a preview answered it with 200 (phase 10, found by Schemathesis).
+func objectBody(next http.Handler) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.Body == nil || (r.Method != http.MethodPost && r.Method != http.MethodPatch && r.Method != http.MethodPut) {
+			next.ServeHTTP(w, r)
+			return
+		}
+		body, err := io.ReadAll(r.Body) // capped by Handler's MaxBytesReader
+		if err != nil {
+			unreadable(w, r, err)
+			return
+		}
+		if t := bytes.TrimLeft(body, " \t\r\n"); len(t) > 0 && t[0] != '{' {
+			unreadable(w, r, errNotAnObject)
+			return
+		}
+		r.Body = io.NopCloser(bytes.NewReader(body))
 		next.ServeHTTP(w, r)
 	})
 }

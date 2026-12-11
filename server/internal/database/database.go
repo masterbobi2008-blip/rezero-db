@@ -16,6 +16,7 @@ import (
 	"time"
 
 	"github.com/jackc/pgx/v5"
+	"github.com/jackc/pgx/v5/pgconn"
 	"github.com/jackc/pgx/v5/pgxpool"
 )
 
@@ -112,5 +113,49 @@ var pool = sync.OnceValues(func() (*pgxpool.Pool, error) {
 	return Open(context.Background(), url)
 })
 
+// DB is what the API reads and writes through: the shared pool, or in the
+// leak tests one test transaction (Override). Both run a query and begin a
+// transaction.
+type DB interface {
+	Exec(ctx context.Context, sql string, args ...any) (pgconn.CommandTag, error)
+	Query(ctx context.Context, sql string, args ...any) (pgx.Rows, error)
+	QueryRow(ctx context.Context, sql string, args ...any) pgx.Row
+	Begin(ctx context.Context) (pgx.Tx, error)
+	BeginTx(ctx context.Context, opts pgx.TxOptions) (pgx.Tx, error)
+}
+
+var _ DB = (*pgxpool.Pool)(nil)
+
+// override, when set, is used instead of the shared pool (tests only).
+var override DB
+
 // Pool returns the API's shared pool, or ErrNotConfigured.
-func Pool() (*pgxpool.Pool, error) { return pool() }
+func Pool() (DB, error) {
+	if override != nil {
+		return override, nil
+	}
+	p, err := pool()
+	if err != nil {
+		return nil, err
+	}
+	return p, nil
+}
+
+// Override makes Pool return db until restore is called. The leak tests
+// (phase 10) run the real handlers inside a test transaction this way, so
+// every request reads and writes made-up rows that are rolled back. Never
+// called outside tests.
+func Override(db DB) (restore func()) {
+	old := override
+	override = db
+	return func() { override = old }
+}
+
+// InTx is a test transaction used as a DB: a transaction begun inside it is
+// a savepoint (Postgres has no nested transactions), so a save's commit or
+// rollback stays inside the test's own transaction. Transaction options
+// (read-only, isolation) can't apply to a savepoint and are ignored.
+type InTx struct{ pgx.Tx }
+
+// BeginTx begins a savepoint.
+func (t InTx) BeginTx(ctx context.Context, _ pgx.TxOptions) (pgx.Tx, error) { return t.Begin(ctx) }

@@ -317,6 +317,9 @@ type ArcRef struct {
 	Number int    `json:"number"`
 }
 
+// BaseVersion The version the page started from (FRM-5). Versions start at 1; any whole number Go reads (64 bits) is taken, and one that isn't the row's version answers 409.
+type BaseVersion = int
+
 // ChangedElsewhere The row changed elsewhere since baseVersion (FRM-5): nothing was saved. The page offers to reload, or to overwrite by sending the same change again with baseVersion set to currentVersion.
 type ChangedElsewhere struct {
 	CurrentVersion int     `json:"currentVersion"`
@@ -387,6 +390,9 @@ type Date = wire.Date
 //
 // Examples: 5.075
 type Decimal = wire.Decimal
+
+// DecimalAsTyped A value as typed into a form: a decimal as text when complete ("2.5"), anything else while it isn't. Only the previews take it.
+type DecimalAsTyped = wire.Decimal
 
 // EntityRef A character, place or camp Bobi has met (listed). Unmet ones are never sent.
 type EntityRef struct {
@@ -569,10 +575,13 @@ type PagesPreview struct {
 	To        *int `json:"to,omitempty"`
 }
 
-// PagesPreviewRequest defines model for PagesPreviewRequest.
+// PagesPreviewRequest The session as typed so far. Missing or impossible pages come back as problems in a 200 answer (pick 4a); null is the same as leaving a page out. An unknown work is "not found".
 type PagesPreviewRequest struct {
-	PagesFrom *int `json:"pagesFrom,omitempty"`
-	PagesTo   *int `json:"pagesTo,omitempty"`
+	// PagesFrom Any whole number Go reads (64 bits); below 0 is a problem.
+	PagesFrom *int `json:"pagesFrom"`
+
+	// PagesTo Any whole number Go reads (64 bits); before pagesFrom or past the last page is a problem.
+	PagesTo *int `json:"pagesTo"`
 
 	// Work A volume's or story's work ID.
 	Work string `json:"work"`
@@ -755,13 +764,13 @@ type ScorePreview struct {
 // ScorePreviewWorthIt defines model for ScorePreview.WorthIt.
 type ScorePreviewWorthIt string
 
-// ScorePreviewRequest defines model for ScorePreviewRequest.
+// ScorePreviewRequest The form as typed so far. Nothing in it is refused: a value that's missing, half-typed or out of range comes back as a problem in a 200 answer (phase 9, pick 4a), so every field takes anything of its kind, and null is the same as leaving it out.
 type ScorePreviewRequest struct {
-	// Rubric A rubric version's code; the Current version when left out.
-	Rubric *string `json:"rubric,omitempty"`
+	// Rubric A rubric version's code; the Current version when left out or null.
+	Rubric *string `json:"rubric"`
 
-	// Values Component code → value as text, such as {"character":"2.5"}.
-	Values map[string]Decimal `json:"values"`
+	// Values Component code → value as typed, such as {"character":"2.5"}. A value that isn't a decimal as text yet ("2.", 2.5, "") comes back as a problem. Null is the same as leaving it out: nothing typed yet.
+	Values *map[string]DecimalAsTyped `json:"values"`
 }
 
 // SessionRow defines model for SessionRow.
@@ -795,9 +804,11 @@ type Settings struct {
 
 // SettingsChange defines model for SettingsChange.
 type SettingsChange struct {
-	// BaseVersion The version the page started from.
-	BaseVersion int          `json:"baseVersion"`
-	ListDensity *ListDensity `json:"listDensity,omitempty"`
+	// BaseVersion The version the page started from (FRM-5). Versions start at 1; any whole number Go reads (64 bits) is taken, and one that isn't the row's version answers 409.
+	BaseVersion BaseVersion `json:"baseVersion"`
+
+	// ListDensity Left out or null leaves it as it is.
+	ListDensity *ListDensity `json:"listDensity"`
 
 	// PlanningPace 0.1 to 999.9, one decimal at most; null to use the measured pace.
 	PlanningPace NullableDecimal `json:"planningPace"`
@@ -917,12 +928,13 @@ type StoryNotes struct {
 
 // StoryNotesChange defines model for StoryNotesChange.
 type StoryNotesChange struct {
-	BaseVersion int `json:"baseVersion"`
+	// BaseVersion The version the page started from (FRM-5). Versions start at 1; any whole number Go reads (64 bits) is taken, and one that isn't the row's version answers 409.
+	BaseVersion BaseVersion `json:"baseVersion"`
 
-	// FocusNote At most 2000 characters.
+	// FocusNote At most 2000 characters, and no zero byte (Postgres can't store one).
 	FocusNote NullableText `json:"focusNote"`
 
-	// RatingNote At most 2000 characters.
+	// RatingNote At most 2000 characters, and no zero byte (Postgres can't store one).
 	RatingNote NullableText `json:"ratingNote"`
 }
 

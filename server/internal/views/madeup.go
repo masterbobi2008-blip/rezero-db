@@ -57,7 +57,7 @@ func MadeUp() *Data {
 		case "99":
 			kind = "if_route"
 		}
-		name := ""
+		name := g.PeriodNames[key]
 		if k := rounding.MustParse(key); k.LessThan(decimal.NewFromInt(4)) {
 			name = "Made-up period " + key
 		}
@@ -108,6 +108,9 @@ func MadeUp() *Data {
 		camp := ""
 		if s.Camp >= 0 {
 			camp = camps[s.Camp]
+		}
+		if s.OwnCamp >= 0 {
+			camp = fmt.Sprintf("person-%d", s.OwnCamp)
 		}
 		d.Stories = append(d.Stories, Story{
 			Work: id, Version: 1, Status: s.Status, BannerArc: s.BannerArc, Period: "period-" + s.Period,

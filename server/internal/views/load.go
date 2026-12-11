@@ -19,9 +19,9 @@ import (
 	"fmt"
 
 	"github.com/jackc/pgx/v5"
-	"github.com/jackc/pgx/v5/pgxpool"
 	"github.com/shopspring/decimal"
 
+	"github.com/masterbobi2008-blip/rezero-db/server/internal/database"
 	"github.com/masterbobi2008-blip/rezero-db/server/internal/oplog"
 	"github.com/masterbobi2008-blip/rezero-db/server/internal/rules/calendar"
 	"github.com/masterbobi2008-blip/rezero-db/server/internal/store"
@@ -186,7 +186,7 @@ var ErrNoSettings = errors.New("views: no settings row")
 
 // Load reads every row the views need in one read-only snapshot, so the
 // answer is consistent even while a save runs.
-func Load(ctx context.Context, pool *pgxpool.Pool) (*Data, error) {
+func Load(ctx context.Context, pool database.DB) (*Data, error) {
 	tx, err := pool.BeginTx(ctx, pgx.TxOptions{IsoLevel: pgx.RepeatableRead, AccessMode: pgx.ReadOnly})
 	if err != nil {
 		return nil, oplog.Coded("views.begin", err)

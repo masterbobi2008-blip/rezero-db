@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"regexp"
+	"strings"
 	"time"
 	"unicode/utf8"
 
@@ -280,6 +281,12 @@ func (c *checker) note(field string, t wire.Text) *string {
 	}
 	if t.Problem() != wire.OK {
 		c.add(field, "not_text", "Send text, in quotes, or null to clear it.")
+		return nil
+	}
+	if strings.ContainsRune(t.Value(), 0) {
+		// Postgres can't store a zero byte inside text (phase 10: found by
+		// Schemathesis, which answered 500 before).
+		c.add(field, "not_text", "This text holds a character that can't be stored (a zero byte): remove it.")
 		return nil
 	}
 	if utf8.RuneCountInString(t.Value()) > noteLength {

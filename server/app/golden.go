@@ -80,7 +80,7 @@ func goldenChecks(w http.ResponseWriter, r *http.Request) {
 		Passed:   passed,
 		Total:    total,
 		AllGreen: passed == total,
-		Today:    golden.TodayLine(time.Now()),
+		Today:    golden.TodayLine(now()),
 		Sections: report.Sections,
 		Database: checkDatabase(r.Context()),
 	}); err != nil {

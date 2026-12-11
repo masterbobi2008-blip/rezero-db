@@ -110,7 +110,7 @@ func TestSecurityHeadersOnEveryAnswer(t *testing.T) {
 			"X-Frame-Options":              "DENY",
 			"Cross-Origin-Opener-Policy":   "same-origin",
 			"Cross-Origin-Resource-Policy": "same-origin",
-			"Cache-Control":                "no-store",
+			"Cache-Control":                "private, no-store",
 			"Permissions-Policy":           permissionsPolicy,
 		} {
 			if got := h.Get(name); got != want {
@@ -242,6 +242,10 @@ func TestUnreadableBodies(t *testing.T) {
 	}{
 		{"not JSON", `{"date":`, http.StatusBadRequest},
 		{"empty", ``, http.StatusBadRequest},
+		{"null", `null`, http.StatusBadRequest},
+		{"a list", ` [{"date":"2026-11-28"}]`, http.StatusBadRequest},
+		{"a number", `5`, http.StatusBadRequest},
+		{"a text", `"x"`, http.StatusBadRequest},
 		{"too large", `{"note":"` + strings.Repeat("x", maxBody) + `"}`, http.StatusRequestEntityTooLarge},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
@@ -251,6 +255,32 @@ func TestUnreadableBodies(t *testing.T) {
 				t.Errorf("error ID %q, log %s", p.ErrorID, log)
 			}
 		})
+	}
+}
+
+// TestABodyThatIsNotAnObjectIsRefusedEverywhere: every route with a body
+// refuses `null` (Go would read it as an empty form), and a route closed on
+// production still answers the plain 404 first.
+func TestABodyThatIsNotAnObjectIsRefusedEverywhere(t *testing.T) {
+	for _, route := range []struct{ method, path string }{
+		{http.MethodPost, "/api/v1/dev/form-check"},
+		{http.MethodPost, "/api/v1/previews/score"},
+		{http.MethodPost, "/api/v1/previews/pages"},
+		{http.MethodPatch, "/api/v1/settings"},
+		{http.MethodPatch, "/api/v1/side-stories/00000000-0000-4000-8000-000000000000"},
+	} {
+		p := readProblem(t, serve(t, route.method, route.path, "null"), http.StatusBadRequest)
+		if p.Title != "The request's body must be a JSON object." {
+			t.Errorf("%s %s: %q", route.method, route.path, p.Title)
+		}
+	}
+	plain := serve(t, http.MethodGet, "/api/v1/nothing-here", "")
+	saved := onProduction
+	onProduction = func() bool { return true }
+	t.Cleanup(func() { onProduction = saved })
+	rec := serve(t, http.MethodPost, "/api/v1/previews/score", "null")
+	if rec.Code != http.StatusNotFound || rec.Body.String() != plain.Body.String() {
+		t.Errorf("closed on production: %d %s", rec.Code, rec.Body)
 	}
 }
 

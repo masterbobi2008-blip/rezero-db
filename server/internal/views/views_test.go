@@ -220,7 +220,7 @@ func TestGreeting(t *testing.T) {
 
 // awkwardDuo is the Awkward Duo's v3 values (a golden title): 5.075, shown
 // 5.08.
-func awkwardDuo() map[string]wire.Decimal {
+func awkwardDuo() *map[string]wire.Decimal {
 	m := map[string]wire.Decimal{}
 	for code, v := range map[string]string{"character": "2.5", "world": "1.1", "reach": "2.6", "craft": "0.3"} {
 		var x wire.Decimal
@@ -229,19 +229,19 @@ func awkwardDuo() map[string]wire.Decimal {
 		}
 		m[code] = x
 	}
-	return m
+	return &m
 }
 
 func TestScorePreview(t *testing.T) {
 	rubrics := MadeUp().Rubrics
-	values := func(kv ...string) map[string]wire.Decimal {
+	values := func(kv ...string) *map[string]wire.Decimal {
 		m := map[string]wire.Decimal{}
 		for i := 0; i < len(kv); i += 2 {
 			var x wire.Decimal
 			_ = json.Unmarshal([]byte(kv[i+1]), &x)
 			m[kv[i]] = x
 		}
-		return m
+		return &m
 	}
 	t.Run("the Awkward Duo shows 5.08", func(t *testing.T) {
 		p := ScorePreview(rubrics, api.ScorePreviewRequest{Values: awkwardDuo()})
@@ -284,6 +284,12 @@ func TestScorePreview(t *testing.T) {
 			if got[f] != c {
 				t.Errorf("%s: %q, want %q (all: %v)", f, got[f], c, got)
 			}
+		}
+	})
+	t.Run("nothing typed yet: every value missing, no error", func(t *testing.T) {
+		p := ScorePreview(rubrics, api.ScorePreviewRequest{})
+		if p.Complete || len(p.Problems) != 4 || p.Rubric == nil || p.Rubric.Code != "v3" {
+			t.Errorf("%+v", p)
 		}
 	})
 	t.Run("an unknown version", func(t *testing.T) {

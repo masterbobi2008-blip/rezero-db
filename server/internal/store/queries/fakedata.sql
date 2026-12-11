@@ -63,6 +63,9 @@ UPDATE core.work w SET pages = sqlc.arg(pages)
 -- name: SetArcName :exec
 UPDATE core.arc SET name = sqlc.arg(name) WHERE number = sqlc.arg(number);
 
+-- name: SetPeriodName :exec
+UPDATE core.story_period SET name = sqlc.arg(name) WHERE id = sqlc.arg(id);
+
 -- name: CountRealRows :one
 -- Rows the generator didn't make: works, sessions, books, queue entries and
 -- chapter maps without its marker, and characters or places linked to no
@@ -116,3 +119,64 @@ UPDATE core.work SET pages = NULL WHERE kind = 'main_volume' AND pages IS NOT NU
 
 -- name: ClearMadeUpArcNames :exec
 UPDATE core.arc SET name = NULL WHERE name LIKE '%' || sqlc.arg(suffix)::text;
+
+-- name: ClearMadeUpPeriodNames :exec
+UPDATE core.story_period SET name = NULL WHERE name LIKE '%' || sqlc.arg(suffix)::text;
+
+-- name: DeleteMadeUpCamps :exec
+-- After the made-up works (a story's camp refers to it).
+DELETE FROM core.entity WHERE kind = 'camp' AND name LIKE '%' || sqlc.arg(suffix)::text;
+
+-- The differential test (phase 10) takes away everything the reveal rules
+-- hide, as if those rows had never been stored: every value with a canary
+-- (sqlc.arg(canary)), the rows that hold one, and what points at them.
+
+-- name: DeleteHiddenLinks :exec
+DELETE FROM core.work_entity
+ WHERE entity_id IN (SELECT id FROM core.entity WHERE name LIKE '%' || sqlc.arg(canary)::text || '%');
+
+-- name: ClearHiddenCamps :exec
+UPDATE core.side_story SET camp_id = NULL
+ WHERE camp_id IN (SELECT id FROM core.entity WHERE name LIKE '%' || sqlc.arg(canary)::text || '%');
+
+-- name: DeleteHiddenAliases :exec
+DELETE FROM core.entity_alias
+ WHERE alias LIKE '%' || sqlc.arg(canary)::text || '%'
+    OR entity_id IN (SELECT id FROM core.entity WHERE name LIKE '%' || sqlc.arg(canary)::text || '%');
+
+-- name: DeleteHiddenEntities :exec
+DELETE FROM core.entity WHERE name LIKE '%' || sqlc.arg(canary)::text || '%';
+
+-- name: ClearHiddenTitles :exec
+UPDATE core.chapter_part SET title = NULL WHERE title LIKE '%' || sqlc.arg(canary)::text || '%';
+
+-- name: ClearHiddenArcNames :exec
+UPDATE core.arc SET name = NULL WHERE name LIKE '%' || sqlc.arg(canary)::text || '%';
+
+-- name: ClearHiddenPeriodNames :exec
+UPDATE core.story_period SET name = NULL WHERE name LIKE '%' || sqlc.arg(canary)::text || '%';
+
+-- Its third round gives every hidden value another text, of another length,
+-- sorting elsewhere (before the shown names), still with its canary: a
+-- length, a sort order or a hash that depends on a hidden value then
+-- changes an answer.
+
+-- name: RewriteHiddenNames :exec
+UPDATE core.entity SET name = 'AAA ' || md5(name) || ' ' || name || ' rewritten at length'
+ WHERE name LIKE '%' || sqlc.arg(canary)::text || '%';
+
+-- name: RewriteHiddenAliases :exec
+UPDATE core.entity_alias SET alias = 'AAA ' || md5(alias) || ' ' || alias || ' rewritten at length'
+ WHERE alias LIKE '%' || sqlc.arg(canary)::text || '%';
+
+-- name: RewriteHiddenTitles :exec
+UPDATE core.chapter_part SET title = 'AAA ' || md5(title) || ' ' || title || ' rewritten at length'
+ WHERE title LIKE '%' || sqlc.arg(canary)::text || '%';
+
+-- name: RewriteHiddenArcNames :exec
+UPDATE core.arc SET name = 'AAA ' || md5(name) || ' ' || name || ' rewritten'
+ WHERE name LIKE '%' || sqlc.arg(canary)::text || '%';
+
+-- name: RewriteHiddenPeriodNames :exec
+UPDATE core.story_period SET name = 'AAA ' || md5(name) || ' ' || name || ' rewritten'
+ WHERE name LIKE '%' || sqlc.arg(canary)::text || '%';

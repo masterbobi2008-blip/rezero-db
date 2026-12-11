@@ -18,8 +18,11 @@ func securityHeaders(h http.Header) {
 	h.Set("Cross-Origin-Opener-Policy", "same-origin")
 	h.Set("Cross-Origin-Resource-Policy", "same-origin")
 	// Answers may carry data filtered to Bobi's reading position: never
-	// stored by a browser or a cache (D8).
-	h.Set("Cache-Control", "no-store")
+	// stored by a browser or a shared cache (D8). "private" keeps a cache
+	// that ignores no-store from sharing it; no ETag or Last-Modified is ever
+	// sent, so nothing about an answer can be revalidated or compared (phase
+	// 10).
+	h.Set("Cache-Control", "private, no-store")
 	h.Set("X-Robots-Tag", "noindex")
 }
 

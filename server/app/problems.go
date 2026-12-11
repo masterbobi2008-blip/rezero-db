@@ -96,6 +96,10 @@ func unreadable(w http.ResponseWriter, r *http.Request, err error) {
 		writeProblem(w, logged(ctx, api.Problem{
 			Type: typeTooLarge, Title: "The request is too large.", Status: http.StatusRequestEntityTooLarge,
 		}, oplog.Warning, "request.too_large", "", nil))
+	case errors.Is(err, errNotAnObject):
+		writeProblem(w, logged(ctx, api.Problem{
+			Type: typeUnreadable, Title: "The request's body must be a JSON object.", Status: http.StatusBadRequest,
+		}, oplog.Warning, "request.unreadable", errNotAnObject.Error(), nil))
 	case errors.As(err, &wrongType) && wrongType.Field != "":
 		writeProblem(w, fieldProblems(ctx, []api.FieldError{{
 			Field: wrongType.Field, Code: "wrong_type", Message: wrongKindMessage(wrongType.Type),

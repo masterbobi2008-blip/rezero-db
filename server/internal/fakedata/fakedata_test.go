@@ -6,6 +6,8 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/shopspring/decimal"
+
 	"github.com/masterbobi2008-blip/rezero-db/server/internal/rules/queue"
 	"github.com/masterbobi2008-blip/rezero-db/server/internal/rules/reveal"
 )
@@ -52,11 +54,17 @@ func world(d Data) reveal.World {
 	for i, p := range d.People {
 		e := reveal.Entity{ID: "p" + strconv.Itoa(i), Name: p.Name, Aliases: p.Aliases, FirstVolume: p.FirstVolume,
 			Kind: reveal.Character, Visibility: reveal.Auto}
-		if p.Kind == "location" {
+		switch p.Kind {
+		case "location":
 			e.Kind = reveal.Location
+		case "camp":
+			e.Kind = reveal.Camp
 		}
-		if p.Visibility == "met" {
+		switch p.Visibility {
+		case "met":
 			e.Visibility = reveal.Met
+		case "hidden":
+			e.Visibility = reveal.Hidden
 		}
 		w.Entities = append(w.Entities, e)
 	}
@@ -68,6 +76,9 @@ func world(d Data) reveal.World {
 		}
 		for _, l := range s.Cast {
 			rs.Entities = append(rs.Entities, "p"+strconv.Itoa(l.Person))
+		}
+		if s.OwnCamp >= 0 {
+			rs.Entities = append(rs.Entities, "p"+strconv.Itoa(s.OwnCamp))
 		}
 		w.Stories = append(w.Stories, rs)
 	}
@@ -105,8 +116,19 @@ func TestTheCanariesAreExactlyTheHiddenValues(t *testing.T) {
 		}
 		seen[c] = true
 	}
-	if got, want := len(seen), 7+8+2+5+3; got != want {
-		t.Errorf("%d canaries, want %d (7 arc names, 8 names, 2 aliases, 8 chapter titles)", got, want)
+	if got, want := len(seen), 7+1+10+2+5+3; got != want {
+		t.Errorf("%d canaries, want %d (7 arc names, a period name, 10 names, 2 aliases, 8 chapter titles)", got, want)
+	}
+	kinds := map[string]bool{}
+	for _, p := range d.People {
+		if p.Hidden {
+			kinds[p.Kind+" "+p.Visibility] = true
+		}
+	}
+	for _, k := range []string{"character auto", "location auto", "camp auto", "character hidden"} {
+		if !kinds[k] {
+			t.Errorf("no hidden %s in the made-up data (phase 10: every hidden kind is there)", k)
+		}
 	}
 
 	for i, p := range d.People {
@@ -134,6 +156,14 @@ func TestTheCanariesAreExactlyTheHiddenValues(t *testing.T) {
 		}
 		if !strings.Contains(d.ArcNames[n], Canary) && shown != d.ArcNames[n] {
 			t.Errorf("Arc %d shows %q, want its made-up name", n, shown)
+		}
+	}
+	for key, name := range d.PeriodNames {
+		// Every seeded period the made-up data names lies past the
+		// position: its name stays hidden.
+		shown := g.PeriodName(reveal.Period{Name: name, Kind: reveal.Interlude, SortKey: decimal.RequireFromString(key)})
+		if strings.Contains(shown, Canary) {
+			t.Errorf("period %s shows %q", key, shown)
 		}
 	}
 	for _, m := range d.Maps {

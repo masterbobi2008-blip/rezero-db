@@ -15,8 +15,11 @@
 #
 # It passes when /api/v1/health answers 200 with status ok, the database
 # ok, this code's version and this commit, and both a Go answer and a static
-# file carry the security headers (SEC-3). Neon may be asleep and a cold
-# function slow, so it tries a few times before failing.
+# file carry the security headers (SEC-3), and the API's answers can't be
+# cached (D8, phase 10: "private, no-store", no ETag or Last-Modified).
+# On a preview it also prints how long the views take (phase 10; nothing
+# fails on speed yet). Neon may be asleep and a cold function slow, so it
+# tries a few times before failing.
 set -euo pipefail
 
 base="${1:?the address of a deployment}"
@@ -84,7 +87,7 @@ for f in "$tmp/health.h:the API's answer" "$tmp/page.h:the static page"; do
   need "$file" Cross-Origin-Opener-Policy same-origin "$what"
 done
 need "$tmp/health.h" Content-Security-Policy "default-src 'none'" "the API's answer"
-need "$tmp/health.h" Cache-Control no-store "the API's answer"
+need "$tmp/health.h" Cache-Control "private, no-store" "the API's answer"
 need "$tmp/page.h" Content-Security-Policy "default-src 'self'" "the static page"
 # Phase 9's routes: closed on production until sign-in (pick 3a), open on
 # previews. The settings are the smallest of them to read.
@@ -98,6 +101,40 @@ if [ "${ROUTES:-open}" = "closed" ]; then
 elif [ "$got" != "200" ]; then
   echo "::error::/api/v1/settings answered $got; phase 9's routes must answer on a preview (200)."
   failed=1
+fi
+# Nothing about an answer may be compared or revalidated (D8, phase 10).
+for f in "$tmp/health.h:/api/v1/health" "$tmp/settings.h:/api/v1/settings"; do
+  file="${f%%:*}"; what="${f#*:}"
+  for h in ETag Last-Modified; do
+    if [ -n "$(header "$h" "$file")" ]; then
+      echo "::error::$what sends $h; the API's answers must never carry one (D8)."
+      failed=1
+    fi
+  done
+done
+
+# timed <method> <path> [body]: the status and seconds one request took.
+timed() {
+  local args=(--silent --show-error --max-time 40 --output /dev/null --write-out '%{http_code} %{time_total}' --request "$1")
+  if [ -n "${3:-}" ]; then args+=(--header "Content-Type: application/json" --data "$3"); fi
+  if [ "$protected" = "--protected" ]; then
+    npx --yes vercel@68 curl "$base$2" --yes -- "${args[@]}" | tail -n 1
+  else
+    curl "${args[@]}" "$base$2"
+  fi
+}
+# Speed on a preview (phase 9 left it to phase 10): each view twice, the
+# second on a warm function and an awake database. Reported, not checked.
+if [ "${ROUTES:-open}" != "closed" ]; then
+  speeds=""
+  for r in "GET /api/v1/views/home" "GET /api/v1/views/side-content" \
+    'POST /api/v1/previews/score {"values":{"character":"2.5","world":"1.1","reach":"2.6","craft":"0.3"}}'; do
+    read -r method path body <<<"$r"
+    first="$(timed "$method" "$path" "${body:-}" || echo "failed")"
+    second="$(timed "$method" "$path" "${body:-}" || echo "failed")"
+    speeds="$speeds $path: $first s then $second s;"
+  done
+  echo "::notice title=Speed (status, seconds)::$speeds"
 fi
 [ -z "$failed" ] || exit 1
 echo "Healthy: version $want_version, commit $want_commit, database ok, security headers present, phase 9's routes ${ROUTES:-open}."

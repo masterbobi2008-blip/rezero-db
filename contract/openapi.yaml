@@ -15,13 +15,18 @@
 # - Views for reading, resources for writing (D8 A2). Every save sends the
 #   version it started from (baseVersion); a row changed elsewhere answers
 #   409 "changed elsewhere" (FRM-5).
+# - Say every limit a value has (minimum, maximum, maxLength, required):
+#   Schemathesis checks every answer against this file in CI (phase 10,
+#   contract/schemathesis.toml), and a request the API refuses must look
+#   refused here too. A breaking change fails CI unless it's listed, with its
+#   reason, in contract/breaking-allowed.txt.
 # - Until sign-in (phase 12) every route is public. The routes added in
 #   phase 9 answer "not found" on production until then; previews and the
 #   laptop have them.
 openapi: 3.1.0
 info:
   title: Re:Zero DB API
-  version: "0.9"
+  version: "0.10"
   description: >-
     Bobi's reading journey and side-story ratings. Every answer is filtered
     to his reading position.
@@ -368,6 +373,8 @@ components:
         pages:
           description: 1 to 9999.
           type: integer
+          minimum: 1
+          maximum: 9999
         score:
           description: 0 to 10, at most three decimals.
           $ref: "#/components/schemas/Decimal"
@@ -869,16 +876,32 @@ components:
     # --- Phase 9: previews -----------------------------------------------------
 
     ScorePreviewRequest:
+      description: >-
+        The form as typed so far. Nothing in it is refused: a value that's
+        missing, half-typed or out of range comes back as a problem in a 200
+        answer (phase 9, pick 4a), so every field takes anything of its
+        kind, and null is the same as leaving it out.
       type: object
-      required: [values]
       properties:
         rubric:
-          description: A rubric version's code; the Current version when left out.
-          type: string
+          description: A rubric version's code; the Current version when left out or null.
+          type: ["string", "null"]
         values:
-          description: Component code → value as text, such as {"character":"2.5"}.
-          type: object
-          additionalProperties: { $ref: "#/components/schemas/Decimal" }
+          description: >-
+            Component code → value as typed, such as {"character":"2.5"}. A
+            value that isn't a decimal as text yet ("2.", 2.5, "") comes back
+            as a problem. Null is the same as leaving it out: nothing typed
+            yet.
+          type: ["object", "null"]
+          additionalProperties: { $ref: "#/components/schemas/DecimalAsTyped" }
+
+    DecimalAsTyped:
+      description: >-
+        A value as typed into a form: a decimal as text when complete
+        ("2.5"), anything else while it isn't. Only the previews take it.
+      x-go-type: wire.Decimal
+      x-go-type-import:
+        path: github.com/masterbobi2008-blip/rezero-db/server/internal/wire
 
     ScorePreview:
       type: object
@@ -899,14 +922,26 @@ components:
           enum: ["yes", "no"]
 
     PagesPreviewRequest:
+      description: >-
+        The session as typed so far. Missing or impossible pages come back
+        as problems in a 200 answer (pick 4a); null is the same as leaving a
+        page out. An unknown work is "not found".
       type: object
       required: [work]
       properties:
         work:
           description: A volume's or story's work ID.
           type: string
-        pagesFrom: { type: integer }
-        pagesTo: { type: integer }
+        pagesFrom:
+          description: Any whole number Go reads (64 bits); below 0 is a problem.
+          type: ["integer", "null"]
+          minimum: -9223372036854775808
+          maximum: 9223372036854775807
+        pagesTo:
+          description: Any whole number Go reads (64 bits); before pagesFrom or past the last page is a problem.
+          type: ["integer", "null"]
+          minimum: -9223372036854775808
+          maximum: 9223372036854775807
 
     PagesPreview:
       type: object
@@ -976,13 +1011,24 @@ components:
       type: object
       required: [baseVersion]
       properties:
-        baseVersion:
-          description: The version the page started from.
-          type: integer
+        baseVersion: { $ref: "#/components/schemas/BaseVersion" }
         planningPace:
           description: 0.1 to 999.9, one decimal at most; null to use the measured pace.
           $ref: "#/components/schemas/NullableDecimal"
-        listDensity: { $ref: "#/components/schemas/ListDensity" }
+        listDensity:
+          description: Left out or null leaves it as it is.
+          type: ["string", "null"]
+          enum: [comfortable, compact, null]
+          x-go-type: ListDensity
+
+    BaseVersion:
+      description: >-
+        The version the page started from (FRM-5). Versions start at 1; any
+        whole number Go reads (64 bits) is taken, and one that isn't the
+        row's version answers 409.
+      type: integer
+      minimum: 1
+      maximum: 9223372036854775807
 
     StoryNotes:
       type: object
@@ -997,13 +1043,17 @@ components:
       type: object
       required: [baseVersion]
       properties:
-        baseVersion: { type: integer }
+        baseVersion: { $ref: "#/components/schemas/BaseVersion" }
         focusNote:
-          description: At most 2000 characters.
+          description: At most 2000 characters, and no zero byte (Postgres can't store one).
           $ref: "#/components/schemas/NullableText"
+          maxLength: 2000
+          pattern: "^[^\\u0000]*$"
         ratingNote:
-          description: At most 2000 characters.
+          description: At most 2000 characters, and no zero byte (Postgres can't store one).
           $ref: "#/components/schemas/NullableText"
+          maxLength: 2000
+          pattern: "^[^\\u0000]*$"
 
     ChangedElsewhere:
       description: >-
