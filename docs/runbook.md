@@ -98,7 +98,7 @@ go test ./server/internal/golden
 ```powershell
 curl.exe -s https://rezero-db.vercel.app/api/v1/health
 ```
-`{"status":"ok", "version":"0.8", "commit":…, "region":"fra1", "database":{"status":"ok","migration":11}}`. It answers **503** with `"status":"unhealthy"` when the database is unreachable (`unreachable`), has no connection string (`not_configured`) or is behind this code's migrations (`behind`). A preview: `vercel curl <preview address>/api/v1/health --yes`.
+`{"status":"ok", "version":"0.9", "commit":…, "region":"fra1", "database":{"status":"ok","migration":11}}`. It answers **503** with `"status":"unhealthy"` when the database is unreachable (`unreachable`), has no connection string (`not_configured`) or is behind this code's migrations (`behind`). A preview: `vercel curl <preview address>/api/v1/health --yes`.
 
 ### Error answers and their IDs
 Every error the API answers is a "problem": a JSON object with a title, the status and, except for "not found" and "wrong method", an **error ID** such as `E-7K2QXM` (gen 1's format). The same ID is in the log table, `ops.log`, kept for 30 days. A form's problem also lists each field to fix.
@@ -118,10 +118,21 @@ A line holds only codes and IDs: the route's pattern, the status, which fields f
 ### Try the demonstration form (phase 8; locked with everything else in phase 12)
 `POST /api/v1/dev/form-check` checks a made-up form and stores nothing. A bad request, from PowerShell (a file avoids PowerShell garbling the quotes):
 ```powershell
-'{"date":"2099-01-01","pages":0,"score":"11.5"}' | Set-Content -Encoding ascii "$env:TEMPad-form.json"
-vercel curl <address>/api/v1/dev/form-check --yes -- --request POST --header "Content-Type: application/json" --data "@$env:TEMPad-form.json"
+'{"date":"2099-01-01","pages":0,"score":"11.5"}' | Set-Content -Encoding ascii "$env:TEMP\bad-form.json"
+vercel curl <address>/api/v1/dev/form-check --yes -- --request POST --header "Content-Type: application/json" --data "@$env:TEMP\bad-form.json"
 ```
 It answers 422 with three field errors and an `errorId`. A good one, `{"date":"2026-11-28","pages":24,"score":"5.075"}`, comes back with `"score":"5.075","scoreShown":"5.08"`: decimals travel as text.
+
+### The views, previews and saves (phase 9)
+- **Views** (one ready-made answer per page): `GET /api/v1/views/home`, `/views/side-content`, `/views/stories/{id}`. **Previews** (while a form is typed): `POST /api/v1/previews/score`, `/previews/pages`. **Saves:** `GET` and `PATCH /api/v1/settings`, `PATCH /api/v1/side-stories/{id}` (the notes).
+- **On production they all answer 404** (the same as an unknown address) until sign-in, phase 12. CI's production health check confirms `/api/v1/settings` is a 404. Previews and the laptop have them all.
+- **The dev page:** `<preview address>/dev/views` in the browser (Vercel's sign-in first). It shows every view from the preview's made-up data, the banner "0 canaries in N answers", and forms for the two previews and the two saves. Not on production.
+- **Try "changed elsewhere":** open the dev page in two tabs, save the settings in one, then in the other. The second gets 409 "This was changed elsewhere." with an error ID (in `ops.log` as `save.changed_elsewhere`) and an Overwrite button that sends it again on the newer version.
+- **The change log:** each save writes a row per changed field. Neon's SQL Editor, on the branch you want:
+  ```sql
+  SELECT changed_at, table_name, row_id, field, old_value, new_value, actor, save_id
+    FROM core.change_log ORDER BY changed_at DESC LIMIT 20;
+  ```
 
 ## The database (from phase 6)
 
@@ -176,6 +187,8 @@ go run ./server/cmd/fakedata fill
 go run ./server/cmd/fakedata reset
 ```
 `fill` adds 16 made-up stories, 26 people and places, 106 sessions and so on; every value that must stay hidden carries a `CANARY#` marker. `reset` takes it all out again, leaving the seeds.
+
+**Previews get it by themselves** (phase 9): after migrating a preview's branch, CI runs `go run ./server/cmd/fakedata fill-if-safe`, which fills only a database holding nothing but the seeds and otherwise prints "Left as it is" and succeeds. Once your real data is on production (phase 21), previews copy it and the made-up data stops by itself.
 
 ### Give a branch's API login a new password
 Needed once for a new laptop branch, after a password leak, or when production is set up. Nothing is printed: the new password goes straight into the connection string.

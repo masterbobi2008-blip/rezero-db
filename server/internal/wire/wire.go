@@ -58,6 +58,13 @@ func (x Decimal) Problem() Problem {
 // Value is the exact value; zero unless Problem is OK.
 func (x Decimal) Value() decimal.Decimal { return x.d }
 
+// Sent says whether the field was in the JSON at all, null included. A save
+// changes only the fields sent (D8: "updates send only changed fields").
+func (x Decimal) Sent() bool { return x.read }
+
+// Null says whether the field was sent as null: "clear it".
+func (x Decimal) Null() bool { return x.read && x.problem == Missing }
+
 // String is the exact value as text ("5.075").
 func (x Decimal) String() string { return x.d.String() }
 
@@ -142,4 +149,44 @@ func text(b []byte) (string, Problem) {
 		return "", NotText
 	}
 	return s, OK
+}
+
+// Text is a text field of a save, where "left out" (not changed), null
+// (clear it) and text are three different things (phase 9). The zero Text
+// was never sent.
+type Text struct {
+	s       string
+	problem Problem
+	read    bool
+}
+
+// NewText wraps text.
+func NewText(s string) Text { return Text{s: s, read: true} }
+
+// Sent says whether the field was in the JSON at all, null included.
+func (x Text) Sent() bool { return x.read }
+
+// Null says whether the field was sent as null.
+func (x Text) Null() bool { return x.read && x.problem == Missing }
+
+// Problem is OK for text, Missing for null or a field not sent, NotText for
+// a number, true/false, a list or an object.
+func (x Text) Problem() Problem {
+	if !x.read {
+		return Missing
+	}
+	return x.problem
+}
+
+// Value is the text; empty unless Problem is OK.
+func (x Text) Value() string { return x.s }
+
+// MarshalJSON writes the text.
+func (x Text) MarshalJSON() ([]byte, error) { return json.Marshal(x.s) }
+
+// UnmarshalJSON reads text, or null.
+func (x *Text) UnmarshalJSON(b []byte) error {
+	*x = Text{read: true}
+	x.s, x.problem = text(b)
+	return nil
 }

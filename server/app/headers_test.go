@@ -26,7 +26,7 @@ func TestStaticFilesGetTheSameHeaders(t *testing.T) {
 	if err := json.Unmarshal(b, &cfg); err != nil {
 		t.Fatal(err)
 	}
-	if len(cfg.Headers) != 1 || cfg.Headers[0].Source != "/((?!api/|golden).*)" {
+	if len(cfg.Headers) != 1 || cfg.Headers[0].Source != "/((?!api/|golden|dev/views).*)" {
 		t.Fatalf("vercel.json should have one header rule for everything but Go's routes: %+v", cfg.Headers)
 	}
 	static := http.Header{}

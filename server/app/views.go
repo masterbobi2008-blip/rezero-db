@@ -1,0 +1,294 @@
+package app
+
+import (
+	"context"
+	"errors"
+	"regexp"
+	"time"
+	"unicode/utf8"
+
+	"github.com/shopspring/decimal"
+
+	"github.com/masterbobi2008-blip/rezero-db/server/internal/api"
+	"github.com/masterbobi2008-blip/rezero-db/server/internal/database"
+	"github.com/masterbobi2008-blip/rezero-db/server/internal/oplog"
+	"github.com/masterbobi2008-blip/rezero-db/server/internal/rules/rounding"
+	"github.com/masterbobi2008-blip/rezero-db/server/internal/saves"
+	"github.com/masterbobi2008-blip/rezero-db/server/internal/store"
+	"github.com/masterbobi2008-blip/rezero-db/server/internal/views"
+	"github.com/masterbobi2008-blip/rezero-db/server/internal/wire"
+)
+
+// Phase 9's routes: the first views, the previews and the first saves
+// (D8 A2). Every view is built through the reveal rules (internal/views).
+// A missing, deleted or malformed item answers the same plain "not found"
+// (errNotFound, written by failedRequest).
+
+// dbTimeout allows a sleeping Neon branch to wake (the golden page allows 25
+// seconds, the health check 20).
+const dbTimeout = 20 * time.Second
+
+// world loads everything and works it out for now.
+func world(ctx context.Context) (*views.World, error) {
+	pool, err := database.Pool()
+	if err != nil {
+		return nil, oplog.Coded("views.pool", err)
+	}
+	ctx, cancel := context.WithTimeout(ctx, dbTimeout)
+	defer cancel()
+	d, err := views.Load(ctx, pool)
+	if err != nil {
+		return nil, err
+	}
+	return views.Build(d, now()), nil
+}
+
+// GetHomeView is Home (phase 9).
+func (server) GetHomeView(ctx context.Context, _ api.GetHomeViewRequestObject) (api.GetHomeViewResponseObject, error) {
+	w, err := world(ctx)
+	if err != nil {
+		return nil, err
+	}
+	return api.GetHomeView200JSONResponse(w.Home()), nil
+}
+
+// GetSideContentView is the side content list (phase 9).
+func (server) GetSideContentView(ctx context.Context, _ api.GetSideContentViewRequestObject) (api.GetSideContentViewResponseObject, error) {
+	w, err := world(ctx)
+	if err != nil {
+		return nil, err
+	}
+	return api.GetSideContentView200JSONResponse(w.SideContent()), nil
+}
+
+// GetStoryView is one story's page (phase 9).
+func (server) GetStoryView(ctx context.Context, req api.GetStoryViewRequestObject) (api.GetStoryViewResponseObject, error) {
+	w, err := world(ctx)
+	if err != nil {
+		return nil, err
+	}
+	v, err := w.Story(req.Id)
+	if err != nil {
+		return nil, err
+	}
+	return api.GetStoryView200JSONResponse(v), nil
+}
+
+// PreviewScore is the live score line (phase 9). It reads only the rubric
+// versions; half-typed values come back as problems (pick 4a).
+func (server) PreviewScore(ctx context.Context, req api.PreviewScoreRequestObject) (api.PreviewScoreResponseObject, error) {
+	pool, err := database.Pool()
+	if err != nil {
+		return nil, oplog.Coded("views.pool", err)
+	}
+	ctx, cancel := context.WithTimeout(ctx, dbTimeout)
+	defer cancel()
+	rubrics, err := views.LoadRubrics(ctx, pool)
+	if err != nil {
+		return nil, err
+	}
+	return api.PreviewScore200JSONResponse(views.ScorePreview(rubrics, *req.Body)), nil
+}
+
+// PreviewPages is the live "pages after this" line (phase 9).
+func (server) PreviewPages(ctx context.Context, req api.PreviewPagesRequestObject) (api.PreviewPagesResponseObject, error) {
+	w, err := world(ctx)
+	if err != nil {
+		return nil, err
+	}
+	p, err := w.PagesPreview(*req.Body)
+	if err != nil {
+		return nil, err
+	}
+	return api.PreviewPages200JSONResponse(p), nil
+}
+
+// --- Saves ------------------------------------------------------------------
+
+// typeChangedElsewhere is the problem of a save whose row changed since the
+// page read it (FRM-5).
+const typeChangedElsewhere = "urn:rezero-db:problem:changed-elsewhere"
+
+// changedElsewhere is the 409's common part, with its error ID and log
+// line (only the route and the code, never a value).
+func changedElsewhere(ctx context.Context, version int) api.ChangedElsewhere {
+	p := logged(ctx, api.Problem{
+		Type: typeChangedElsewhere, Title: "This was changed elsewhere.", Status: 409,
+		Detail: ptr("A newer version was saved on another device. Reload to see it, or save again to overwrite it."),
+	}, oplog.Warning, "save.changed_elsewhere", "", nil)
+	return api.ChangedElsewhere{
+		Type: p.Type, Title: p.Title, Status: p.Status, Detail: p.Detail, ErrorId: p.ErrorId, CurrentVersion: version,
+	}
+}
+
+func ptr[T any](v T) *T { return &v }
+
+// GetSettings reads the settings phase 9 can change, with their version.
+func (server) GetSettings(ctx context.Context, _ api.GetSettingsRequestObject) (api.GetSettingsResponseObject, error) {
+	pool, err := database.Pool()
+	if err != nil {
+		return nil, oplog.Coded("settings.pool", err)
+	}
+	ctx, cancel := context.WithTimeout(ctx, dbTimeout)
+	defer cancel()
+	s, err := store.New(pool).GetSettings(ctx)
+	if err != nil {
+		return nil, oplog.Coded("settings.read", err)
+	}
+	pace, ok, err := store.Decimal(s.PlanningPace)
+	if err != nil {
+		return nil, oplog.Coded("settings.pace", err)
+	}
+	return api.GetSettings200JSONResponse(settingsView(int(s.Version), decimal.NullDecimal{Decimal: pace, Valid: ok}, s.ListDensity)), nil
+}
+
+// ChangeSettings saves the planning pace and the list density (phase 9).
+func (server) ChangeSettings(ctx context.Context, req api.ChangeSettingsRequestObject) (api.ChangeSettingsResponseObject, error) {
+	b := req.Body
+	var c checker
+	c.baseVersion(b.BaseVersion)
+	change := saves.SettingsChange{Base: b.BaseVersion, PaceSent: b.PlanningPace.Sent()}
+	if b.PlanningPace.Sent() && !b.PlanningPace.Null() {
+		if x, ok := c.decimal("planningPace", b.PlanningPace); ok {
+			switch {
+			case x.LessThan(rounding.MustParse("0.1")) || x.GreaterThan(rounding.MustParse("999.9")):
+				c.add("planningPace", "out_of_range", "The pace must be between 0.1 and 999.9 pages a day.")
+			case !rounding.Round(x, 1).Equal(x):
+				c.add("planningPace", "too_precise", "Use at most one decimal.")
+			default:
+				change.Pace = decimal.NewNullDecimal(x)
+			}
+		}
+	}
+	if b.ListDensity != nil {
+		if !b.ListDensity.Valid() {
+			c.add("listDensity", "out_of_range", "Use comfortable or compact.")
+		}
+		change.Density = ptr(string(*b.ListDensity))
+	}
+	if len(c.errs) > 0 {
+		return api.ChangeSettings422ApplicationProblemPlusJSONResponse{
+			ProblemApplicationProblemPlusJSONResponse: api.ProblemApplicationProblemPlusJSONResponse(fieldProblems(ctx, c.errs)),
+		}, nil
+	}
+	pool, err := database.Pool()
+	if err != nil {
+		return nil, oplog.Coded("settings.pool", err)
+	}
+	ctx, cancel := context.WithTimeout(ctx, dbTimeout)
+	defer cancel()
+	var saved saves.SettingsNow
+	err = saves.Run(ctx, pool, func(ctx context.Context, s *saves.Save) error {
+		var err error
+		saved, err = saves.ChangeSettings(ctx, s, change)
+		return err
+	})
+	current := settingsView(saved.Version, saved.Pace, saved.Density)
+	var conflict *saves.ChangedElsewhere
+	if errors.As(err, &conflict) {
+		ce := changedElsewhere(ctx, conflict.Version)
+		return api.ChangeSettings409ApplicationProblemPlusJSONResponse{
+			Type: ce.Type, Title: ce.Title, Status: ce.Status, Detail: ce.Detail, ErrorId: ce.ErrorId,
+			CurrentVersion: ce.CurrentVersion, Current: current,
+		}, nil
+	}
+	if err != nil {
+		return nil, err
+	}
+	return api.ChangeSettings200JSONResponse(current), nil
+}
+
+func settingsView(version int, pace decimal.NullDecimal, density string) api.Settings {
+	out := api.Settings{Version: version, ListDensity: api.ListDensity(density)}
+	if pace.Valid {
+		x := wire.NewDecimal(pace.Decimal)
+		out.PlanningPace = &x
+	}
+	return out
+}
+
+// uuidText is an ID's shape. Anything else is "not found" before it can
+// reach the database (where it would be an error, not a missing row).
+var uuidText = regexp.MustCompile(`^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$`)
+
+// noteLength is the most characters a note takes.
+const noteLength = 2000
+
+// ChangeSideStory saves a story's focus note and rating note (phase 9; the
+// full editor is phase 36).
+func (server) ChangeSideStory(ctx context.Context, req api.ChangeSideStoryRequestObject) (api.ChangeSideStoryResponseObject, error) {
+	if !uuidText.MatchString(req.Id) {
+		return nil, views.ErrNotFound
+	}
+	b := req.Body
+	var c checker
+	c.baseVersion(b.BaseVersion)
+	focus := c.note("focusNote", b.FocusNote)
+	rating := c.note("ratingNote", b.RatingNote)
+	if len(c.errs) > 0 {
+		return api.ChangeSideStory422ApplicationProblemPlusJSONResponse{
+			ProblemApplicationProblemPlusJSONResponse: api.ProblemApplicationProblemPlusJSONResponse(fieldProblems(ctx, c.errs)),
+		}, nil
+	}
+
+	pool, err := database.Pool()
+	if err != nil {
+		return nil, oplog.Coded("story.pool", err)
+	}
+	ctx, cancel := context.WithTimeout(ctx, dbTimeout)
+	defer cancel()
+	var saved saves.NotesNow
+	err = saves.Run(ctx, pool, func(ctx context.Context, s *saves.Save) error {
+		var err error
+		saved, err = saves.ChangeStoryNotes(ctx, s, req.Id, saves.NotesChange{
+			Base: b.BaseVersion, FocusSent: b.FocusNote.Sent(), RatingSent: b.RatingNote.Sent(),
+			FocusNote: focus, RatingNote: rating,
+		})
+		return err
+	})
+	current := notesView(saved.Work, saved.Version, saved.FocusNote, saved.RatingNote)
+	var conflict *saves.ChangedElsewhere
+	if errors.As(err, &conflict) {
+		ce := changedElsewhere(ctx, conflict.Version)
+		return api.ChangeSideStory409ApplicationProblemPlusJSONResponse{
+			Type: ce.Type, Title: ce.Title, Status: ce.Status, Detail: ce.Detail, ErrorId: ce.ErrorId,
+			CurrentVersion: ce.CurrentVersion, Current: current,
+		}, nil
+	}
+	if err != nil {
+		return nil, err
+	}
+	return api.ChangeSideStory200JSONResponse(current), nil
+}
+
+func notesView(id string, version int, focus, rating *string) api.StoryNotes {
+	return api.StoryNotes{Id: id, Version: version, FocusNote: focus, RatingNote: rating}
+}
+
+// baseVersion reports a save without the version its page started from
+// (versions start at 1).
+func (c *checker) baseVersion(v int) {
+	if v < 1 {
+		c.add("baseVersion", "missing", "Send the version the page started from.")
+	}
+}
+
+// note checks a note sent to be saved: text, or null or "" to clear it (nil).
+func (c *checker) note(field string, t wire.Text) *string {
+	if !t.Sent() || t.Null() {
+		return nil
+	}
+	if t.Problem() != wire.OK {
+		c.add(field, "not_text", "Send text, in quotes, or null to clear it.")
+		return nil
+	}
+	if utf8.RuneCountInString(t.Value()) > noteLength {
+		c.add(field, "too_long", "Keep it to 2000 characters.")
+		return nil
+	}
+	if t.Value() == "" {
+		return nil
+	}
+	s := t.Value()
+	return &s
+}

@@ -14,7 +14,7 @@ import (
 const getSettings = `-- name: GetSettings :one
 
 SELECT journey_start, planning_pace, stats_from_day, list_density, date_format,
-       show_all_covers, english_volumes_released
+       show_all_covers, english_volumes_released, id, version
   FROM core.settings
  WHERE deleted_at IS NULL
 `
@@ -27,6 +27,8 @@ type GetSettingsRow struct {
 	DateFormat             string
 	ShowAllCovers          bool
 	EnglishVolumesReleased int16
+	ID                     string
+	Version                int32
 }
 
 // The one settings row, and the seeds' counts for the golden-check page.
@@ -41,6 +43,8 @@ func (q *Queries) GetSettings(ctx context.Context) (GetSettingsRow, error) {
 		&i.DateFormat,
 		&i.ShowAllCovers,
 		&i.EnglishVolumesReleased,
+		&i.ID,
+		&i.Version,
 	)
 	return i, err
 }

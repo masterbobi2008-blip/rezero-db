@@ -11,6 +11,8 @@ import (
 
 	"github.com/masterbobi2008-blip/rezero-db/server/internal/api"
 	"github.com/masterbobi2008-blip/rezero-db/server/internal/oplog"
+	"github.com/masterbobi2008-blip/rezero-db/server/internal/saves"
+	"github.com/masterbobi2008-blip/rezero-db/server/internal/views"
 )
 
 // Every error answer is a problem (RFC 9457) with gen 1's error ID, the same
@@ -58,7 +60,13 @@ func serverError(ctx context.Context, cause string) api.Problem {
 
 // failedRequest handles an error a route returned (the strict server's
 // ResponseErrorHandlerFunc).
+// A route's ErrNotFound (views or saves) is the plain "not found": no ID, no log
+// line, the same bytes as an address that doesn't exist (D8).
 func failedRequest(w http.ResponseWriter, r *http.Request, err error) {
+	if errors.Is(err, views.ErrNotFound) || errors.Is(err, saves.ErrNotFound) {
+		writeNotFound(w)
+		return
+	}
 	writeProblem(w, serverError(r.Context(), oplog.Cause(err)))
 }
 
@@ -152,5 +160,12 @@ func notFound(m *http.ServeMux, w http.ResponseWriter, r *http.Request) {
 		})
 		return
 	}
+	writeNotFound(w)
+}
+
+// writeNotFound is every "not found" answer: an address no route matches,
+// a hidden, missing, deleted or malformed item, and a route closed on this
+// deployment all look the same.
+func writeNotFound(w http.ResponseWriter) {
 	writeProblem(w, api.Problem{Type: typeNotFound, Title: "There's nothing here.", Status: http.StatusNotFound})
 }

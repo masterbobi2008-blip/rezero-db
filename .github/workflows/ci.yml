@@ -118,9 +118,9 @@ jobs:
           go run ./server/cmd/fakedata -env TEST_DATABASE_URL fill
           go run ./server/cmd/fakedata -env TEST_DATABASE_URL reset
           go run ./server/cmd/fakedata -env TEST_DATABASE_URL check
-      - name: The database's own checks, the logins' walls, the generator and the log
+      - name: The database's own checks, the logins' walls, the generator, the log, the views and the saves
         # One package at a time: they share this database.
-        run: go test -race -v -p 1 ./server/internal/database/... ./server/internal/fakedata/... ./server/internal/oplog/...
+        run: go test -race -v -p 1 ./server/internal/database/... ./server/internal/fakedata/... ./server/internal/oplog/... ./server/internal/views/... ./server/internal/saves/...
 
   preview:
     name: Preview (with its own database branch)
@@ -151,6 +151,14 @@ jobs:
           url="$(bash .github/scripts/neon.sh url "preview/$GITHUB_REF_NAME")"
           echo "::add-mask::$url"
           DATABASE_URL="$url" go run ./server/cmd/migrate up
+      - name: The made-up data, for the dev page (phase 9)
+        # Only while production holds no real data: the preview's branch is a
+        # copy of production, and the generator never touches a database
+        # with rows it didn't make (it says so and leaves it).
+        run: |
+          url="$(bash .github/scripts/neon.sh url "preview/$GITHUB_REF_NAME")"
+          echo "::add-mask::$url"
+          DATABASE_URL="$url" go run ./server/cmd/fakedata fill-if-safe
       - name: Deploy the preview with its database
         id: deploy
         # The preview signs in as the API's own login (rezero_api) with a
@@ -225,6 +233,7 @@ jobs:
       - name: Health check before it takes traffic
         env:
           ADDRESS: ${{ steps.deploy.outputs.address }}
+          ROUTES: closed # phase 9's routes, until sign-in (phase 12)
         run: bash .github/scripts/health.sh "$ADDRESS" --protected
       - name: Promote it to production
         env:
@@ -233,6 +242,7 @@ jobs:
       - name: Health check on the public address (rolls back if it fails)
         env:
           LIVE_BEFORE: ${{ steps.deploy.outputs.live }}
+          ROUTES: closed
         run: |
           if ! bash .github/scripts/health.sh "$PRODUCTION_URL"; then
             echo "::error::Production failed its health check: switching back to the deployment that was live."

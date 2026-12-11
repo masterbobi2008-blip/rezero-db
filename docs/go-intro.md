@@ -45,11 +45,12 @@ A normal computer number (a "float") can't hold 5.075 exactly: it stores 5.07499
 
 ## How the Go code is organised
 - `api/index.go`: the one file Vercel runs. It hands every request to `server/app`.
-- `server/app/`: the routes: `/api/v1/health`, the demonstration form `/api/v1/dev/form-check` and the golden-check page `/golden`; the wrapper that adds security headers and turns errors into problems (phase 8).
+- `server/app/`: the routes: `/api/v1/health`, the demonstration form `/api/v1/dev/form-check` and the golden-check page `/golden`; the wrapper that adds security headers and turns errors into problems (phase 8); the views, previews and saves (`views.go`) and the dev page `/dev/views` (phase 9).
 - `server/internal/api/`: generated from the contract (phase 8). `server/internal/wire/`: decimals and dates as they travel in JSON. `server/internal/oplog/`: the log.
-- `server/internal/rules/`: the **rules engine**: pure maths, no database. the shared helpers `rounding` and `calendar` (dates and Sofia's date), `scoring` (phase 2), `journey` (phase 3), `queue` and `chapters` (phase 4) so far; the reveal rules follow in phase 5.
+- `server/internal/rules/`: the **rules engine**: pure maths, no database. the shared helpers `rounding` and `calendar` (dates and Sofia's date), `scoring` (phase 2), `journey` (phase 3), `queue` and `chapters` (phase 4), and `reveal` (phase 5): what may be shown at your reading position.
 - `server/internal/golden/`: the golden checks. The tests and the `/golden` page run the same code.
 - `server/internal/database/`: the connection to Postgres and the list of tables the migrations build (phase 6).
+- `server/internal/views/` (phase 9): reads the whole journey once (`Load`), works out every number with the rules engine (`Build`), and builds each page's answer through `reveal`. `server/internal/saves/`: the saves, each with its version check and change-log rows.
 - `server/cmd/migrate/`: a small command that applies the migrations in `db/migrations/` (phase 6). A folder under `cmd/` is a program you run, not a package other code uses.
 - `internal` is a Go rule: packages inside it can be used only by this module.
 
@@ -76,6 +77,13 @@ A normal computer number (a "float") can't hold 5.075 exactly: it stores 5.07499
 - **Errors** follow one standard shape, "problem details": `{"type":…, "title":…, "status":422, "errorId":"E-7K2QXM", "errors":[{"field":"score", "code":"out_of_range", "message":…}]}`. The `errorId` is also in the log table (`ops.log`).
 - **Middleware** is a function that wraps a handler: `app.Handler` adds the security headers to every answer, catches a crash (`recover`) and turns it into a 500 with an error ID.
 
+## Views and saves (phase 9)
+- **A view is built in three steps.** `views.Load` reads every row it needs in one read-only transaction (so all the numbers agree with each other). `views.Build` turns the rows into a `World`: the reading position, the sessions, the queue's plan, and the `reveal` gate that decides what may be shown. Then `w.Home()`, `w.SideContent()` and `w.Story(id)` each make one answer. The rules engine stays pure: only `Load` touches the database, and "now" comes in as an argument.
+- **The gate is asked before anything is shown:** `gate.Listed(id)` for a person or place, `ArcName`, `StoryCover`, `Parts` for chapter titles. A name that isn't listed is simply left out; nothing counts what's missing.
+- **A transaction** groups several statements so they all happen or none do. A save runs in one (`saves.Run`): it locks the row (`SELECT … FOR UPDATE`, so two saves can't cross), checks the version the page started from, writes, and adds the change-log rows. If anything fails, Postgres undoes all of it.
+- **"Not sent", "empty" and "a value"** are three different things in a save: leaving a field out keeps it, sending `null` clears it. `wire.Text` and `wire.Decimal` remember which one arrived (`Sent()`, `Null()`), so a page can change one field without touching the others (D8: saves send only what changed).
+- **Errors as values:** a save that finds a newer version returns `saves.ChangedElsewhere`. The handler checks it with `errors.As` and answers 409; any other error becomes a 500 with an ID.
+
 ## Commands (PowerShell, from `C:\dev\rezero-db`)
 
 | What | Command |
@@ -93,6 +101,7 @@ A normal computer number (a "float") can't hold 5.075 exactly: it stores 5.07499
 | Regenerate the query code after changing a query or a migration | `cd server; go run github.com/sqlc-dev/sqlc/cmd/sqlc@v1.31.1 generate; cd ..` |
 | Put the made-up data into the dev database, or take it out | `go run ./server/cmd/fakedata fill` / `reset` / `check` |
 | Regenerate the API code after changing the contract | `cd server; go generate ./internal/api; cd ..` |
+| Put the made-up data into an empty database only (what CI does for previews) | `go run ./server/cmd/fakedata fill-if-safe` |
 
 `./server/...` means "this folder and everything under it". CI runs all of these on every push.
 

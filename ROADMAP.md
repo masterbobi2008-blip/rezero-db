@@ -220,7 +220,7 @@ Left over for phase 1.1: Vercel's function region (Frankfurt, next to Neon).
 - Builds: three versions. You pick one.
 
 **Phase 34 · Build: Story page** · Critical · 9/10
-- Builds: the title area; the rating panel (chip, version, Worth it, component bars, Yield, rated on, other versions with Shift); the reading panel (ribbon, sessions, queue); the chapters panel; About (people and places as links, notes); "+ N names not met yet"; the draft notice with Confirm entry; Delete with gen 1's rules.
+- Builds: the title area; the rating panel (chip, version, Worth it, component bars, Yield, rated on, other versions with Shift); the reading panel (ribbon, sessions, queue); the chapters panel; About (people and places as links, notes; unmet names leave no trace, D8); the draft notice with Confirm entry; Delete with gen 1's rules.
 - You check: several stories against gen 1's screenshots; confirm a draft.
 
 **Phase 35 · Design: Add / edit entry** · Notable · 6/10
@@ -228,7 +228,7 @@ Left over for phase 1.1: Vercel's function region (Frankfurt, next to Neon).
 
 **Phase 36 · Build: Add / edit entry 1** · Major · 8/10
 - Builds: the Story section; People and places (type, Enter or +, met names as buttons, role, camp); notes; the Confirm tick; Delete; the unsaved-changes warning; unmet links kept on save.
-- You check: add and delete a test entry; edit a story with unmet names and see the "+ N" count stay.
+- You check: add and delete a test entry; edit a story with unmet links and see them kept after saving (on a preview with made-up data).
 
 **Phase 37 · Build: Add / edit entry 2** · Major · 7/10
 - Builds: the v3 rating with its live "Yield + Craft = Score · Worth it" line; blocks for Draft versions; Fill from Focus on drafts.

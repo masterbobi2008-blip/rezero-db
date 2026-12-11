@@ -12,6 +12,7 @@ package app
 import (
 	"context"
 	"net/http"
+	"os"
 
 	"github.com/masterbobi2008-blip/rezero-db/server/internal/api"
 )
@@ -35,10 +36,12 @@ func newMux() *http.ServeMux {
 		api.StdHTTPServerOptions{
 			BaseURL:          BaseURL,
 			BaseRouter:       m,
-			Middlewares:      []api.MiddlewareFunc{rememberRoute},
+			Middlewares:      []api.MiddlewareFunc{rememberRoute, closedOnProduction},
 			ErrorHandlerFunc: badParameter,
 		})
 	m.HandleFunc("GET /golden", goldenChecks)
+	m.HandleFunc("GET /dev/views", whereOpen(devViews))
+	m.HandleFunc("POST /dev/views", whereOpen(devViews))
 	// Everything else: not found, or "wrong method" when the address exists
 	// with another one. "/" matches every method, so Go's own 405 never runs.
 	m.HandleFunc("/", func(w http.ResponseWriter, r *http.Request) { notFound(m, w, r) })
@@ -89,4 +92,42 @@ func rememberRoute(next http.Handler) http.Handler {
 		}
 		next.ServeHTTP(w, r)
 	})
+}
+
+// openForGood are the routes open on production before sign-in (phase 12
+// locks every route but health and the golden page). Every other route,
+// phase 9's views, previews and saves and any route added later, answers
+// "not found" on production until sign-in guards it (phase 9, pick 3a):
+// closed unless listed.
+var openForGood = map[string]bool{
+	"GET " + BaseURL + "/health":          true,
+	"POST " + BaseURL + "/dev/form-check": true,
+}
+
+// onProduction says whether this is the production deployment: Vercel sets
+// VERCEL_ENV to "production" there, "preview" on previews; the laptop has
+// none. Tests set it.
+var onProduction = func() bool { return os.Getenv("VERCEL_ENV") == "production" }
+
+// closedOnProduction runs inside each contract route (after rememberRoute,
+// so the matched pattern is known).
+func closedOnProduction(next http.Handler) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if onProduction() && !openForGood[r.Pattern] {
+			writeNotFound(w)
+			return
+		}
+		next.ServeHTTP(w, r)
+	})
+}
+
+// whereOpen closes a page on production the same way.
+func whereOpen(h http.HandlerFunc) http.HandlerFunc {
+	return func(w http.ResponseWriter, r *http.Request) {
+		if onProduction() {
+			writeNotFound(w)
+			return
+		}
+		h(w, r)
+	}
 }

@@ -5,6 +5,9 @@
 #
 #   health.sh <address> [--protected]
 #
+# ROUTES=closed (production, until sign-in in phase 12): the routes added in
+# phase 9 must answer 404 there; otherwise (previews) they must answer.
+#
 # --protected: the address sits behind Vercel's sign-in (previews, and a
 # production deployment not yet promoted). `vercel curl` gets past it with
 # the project's automation bypass secret; VERCEL_TOKEN comes from the
@@ -83,5 +86,18 @@ done
 need "$tmp/health.h" Content-Security-Policy "default-src 'none'" "the API's answer"
 need "$tmp/health.h" Cache-Control no-store "the API's answer"
 need "$tmp/page.h" Content-Security-Policy "default-src 'self'" "the static page"
+# Phase 9's routes: closed on production until sign-in (pick 3a), open on
+# previews. The settings are the smallest of them to read.
+fetch /api/v1/settings settings || failed=1
+got="$(status_of "$tmp/settings.h")"
+if [ "${ROUTES:-open}" = "closed" ]; then
+  if [ "$got" != "404" ]; then
+    echo "::error::/api/v1/settings answered $got on production; phase 9's routes must be closed there until sign-in (404)."
+    failed=1
+  fi
+elif [ "$got" != "200" ]; then
+  echo "::error::/api/v1/settings answered $got; phase 9's routes must answer on a preview (200)."
+  failed=1
+fi
 [ -z "$failed" ] || exit 1
-echo "Healthy: version $want_version, commit $want_commit, database ok, security headers present."
+echo "Healthy: version $want_version, commit $want_commit, database ok, security headers present, phase 9's routes ${ROUTES:-open}."

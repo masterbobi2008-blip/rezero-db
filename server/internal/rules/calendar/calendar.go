@@ -58,6 +58,12 @@ func InSofia(t time.Time) Date {
 	return fromTime(t.In(sofia))
 }
 
+// HourInSofia is the hour (0–23) in Sofia at the moment t: Home's greeting
+// follows it (03, "Greeting"). Like InSofia, the caller passes the moment.
+func HourInSofia(t time.Time) int {
+	return t.In(sofia).Hour()
+}
+
 // Parse reads an ISO date ("2026-11-28"), as the API and the database write
 // them.
 func Parse(s string) (Date, error) {

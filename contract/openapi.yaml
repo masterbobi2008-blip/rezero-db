@@ -9,11 +9,19 @@
 # - Every error answer is a Problem (RFC 9457 problem details) with gen 1's
 #   error ID, the same ID as in the log; forms add field errors.
 # - Gated vocabularies (camps, places) are data, never enums here.
-# - Until sign-in (phase 12) every route is public.
+# - Every answer that carries data is built through the reveal rules (D8):
+#   no unmet name, no hidden cover or chapter title, and no count that
+#   includes them (phase 5, 1a).
+# - Views for reading, resources for writing (D8 A2). Every save sends the
+#   version it started from (baseVersion); a row changed elsewhere answers
+#   409 "changed elsewhere" (FRM-5).
+# - Until sign-in (phase 12) every route is public. The routes added in
+#   phase 9 answer "not found" on production until then; previews and the
+#   laptop have them.
 openapi: 3.1.0
 info:
   title: Re:Zero DB API
-  version: "0.8"
+  version: "0.9"
   description: >-
     Bobi's reading journey and side-story ratings. Every answer is filtered
     to his reading position.
@@ -64,7 +72,184 @@ paths:
         "422": { $ref: "#/components/responses/Problem" }
         default: { $ref: "#/components/responses/Problem" }
 
+  # --- Views (phase 9): one ready-made answer per page (D8 A2) -------------
+
+  /views/home:
+    get:
+      operationId: getHomeView
+      summary: Home
+      description: >-
+        Today's journey day, what's being read, what's next and when the
+        queue finishes, the finished volumes, and this week. Phase 29 fits
+        it to the Home design Bobi picks.
+      responses:
+        "200":
+          description: Home, worked out for today in Sofia.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/HomeView" }
+        default: { $ref: "#/components/responses/Problem" }
+
+  /views/side-content:
+    get:
+      operationId: getSideContentView
+      summary: The side content list
+      description: >-
+        Every side story with its score on the Current rubric version, arc
+        banners with their counts and averages, and counts by status. Filters
+        in the address come with the list's page (phase 32).
+      responses:
+        "200":
+          description: The list.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/SideContentView" }
+        default: { $ref: "#/components/responses/Problem" }
+
+  /views/stories/{id}:
+    get:
+      operationId: getStoryView
+      summary: One side story's page
+      description: >-
+        The rating panel, the reading panel, the chapters, the people and
+        places Bobi has met, notes and files. A story that doesn't exist, is
+        in the Trash or has a malformed ID gets the same "not found" answer.
+      parameters:
+        - { $ref: "#/components/parameters/StoryId" }
+      responses:
+        "200":
+          description: The story.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/StoryView" }
+        default: { $ref: "#/components/responses/Problem" }
+
+  # --- Previews (phase 9): live lines while typing, nothing stored --------
+
+  /previews/score:
+    post:
+      operationId: previewScore
+      summary: The live "Yield + Craft = Score · Worth it" line
+      description: >-
+        Works out a score from component values as they are typed. Writes
+        nothing and logs nothing: half-typed values answer 200 with
+        complete false and the problems (phase 9, pick 4a), and the page
+        shows dashes until complete.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/ScorePreviewRequest" }
+      responses:
+        "200":
+          description: The line, or what's still missing.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ScorePreview" }
+        default: { $ref: "#/components/responses/Problem" }
+
+  /previews/pages:
+    post:
+      operationId: previewPages
+      summary: The live "N pages read · pages a–b · 24 / 197 after this" line
+      description: >-
+        Works out what a session would do to a volume's or a story's
+        progress, and the chapters it would cover and finish. Writes nothing;
+        half-typed pages answer 200 with complete false (pick 4a). An unknown
+        work gets "not found".
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/PagesPreviewRequest" }
+      responses:
+        "200":
+          description: The line, or what's still missing.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/PagesPreview" }
+        default: { $ref: "#/components/responses/Problem" }
+
+  # --- Resources (phase 9): the first saves ---------------------------------
+
+  /settings:
+    get:
+      operationId: getSettings
+      summary: The settings phase 9 can change, with their version
+      responses:
+        "200":
+          description: The settings.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Settings" }
+        default: { $ref: "#/components/responses/Problem" }
+    patch:
+      operationId: changeSettings
+      summary: Change the planning pace or the list density
+      description: >-
+        Send only the fields that changed, and the version the page started
+        from. Every changed field goes into the change log. A save that
+        changes nothing keeps the version.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/SettingsChange" }
+      responses:
+        "200":
+          description: Saved (or nothing to change); the settings as they are now.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Settings" }
+        "409":
+          description: Changed elsewhere since baseVersion; nothing was saved.
+          content:
+            application/problem+json:
+              schema: { $ref: "#/components/schemas/SettingsChangedElsewhere" }
+        "422": { $ref: "#/components/responses/Problem" }
+        default: { $ref: "#/components/responses/Problem" }
+
+  /side-stories/{id}:
+    patch:
+      operationId: changeSideStory
+      summary: Change a story's focus note or rating note
+      description: >-
+        Phase 9's story save: the two notes only (the full editor is phase
+        36). Send only the fields that changed, and the version the page
+        started from. An empty note or null clears it.
+      parameters:
+        - { $ref: "#/components/parameters/StoryId" }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/StoryNotesChange" }
+      responses:
+        "200":
+          description: Saved (or nothing to change); the notes as they are now.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/StoryNotes" }
+        "409":
+          description: Changed elsewhere since baseVersion; nothing was saved.
+          content:
+            application/problem+json:
+              schema: { $ref: "#/components/schemas/StoryNotesChangedElsewhere" }
+        "422": { $ref: "#/components/responses/Problem" }
+        default: { $ref: "#/components/responses/Problem" }
+
 components:
+  parameters:
+    StoryId:
+      name: id
+      in: path
+      required: true
+      description: >-
+        The story's ID. Plain text on purpose: a malformed ID gets the same
+        "not found" as a missing story.
+      schema:
+        type: string
+
   responses:
     Problem:
       description: Something went wrong; see the problem's title and fields.
@@ -132,7 +317,8 @@ components:
         code:
           description: >-
             A fixed code: missing, not_text, not_decimal, not_date,
-            wrong_type, out_of_range, too_precise, after_today.
+            wrong_type, out_of_range, too_precise, after_today, too_long,
+            unknown.
           type: string
         message:
           description: What to fix, in plain words.
@@ -200,3 +386,649 @@ components:
         scoreShown:
           description: Rounded to two decimals, half away from zero ("5.075" shows "5.08").
           type: string
+
+    # --- Phase 9: values as shown -------------------------------------------
+
+    Number:
+      description: >-
+        An exact value and how it shows, rounded half away from zero by Go
+        (D7 R2): {"exact":"18.4666…","shown":"18.5"}. The web app never
+        rounds; it may only add thousands commas.
+      type: object
+      required: [exact, shown]
+      properties:
+        exact: { $ref: "#/components/schemas/Decimal" }
+        shown: { type: string }
+
+    ScoreBand:
+      description: One of the seven score bands, picked from the shown score (03).
+      type: object
+      required: [number, name, range, label]
+      properties:
+        number:
+          description: 1 (lowest) to 7.
+          type: integer
+        name:
+          type: string
+          enum: [red, orange, amber, yellow, lime, green, emerald]
+        range:
+          description: '"5–5.99"'
+          type: string
+        label:
+          description: The tooltip and screen-reader label, "Score band 5–5.99 (yellow)".
+          type: string
+
+    Score:
+      description: A score as the API sends every score (D7 R2) - exact, shown and band.
+      type: object
+      required: [exact, shown, band]
+      properties:
+        exact: { $ref: "#/components/schemas/Decimal" }
+        shown:
+          description: Rounded to the rubric version's decimals ("5.08"; v2 "0.0").
+          type: string
+        band: { $ref: "#/components/schemas/ScoreBand" }
+
+    ScoreLine:
+      description: A rating's score with its uncapped value (03, "Uncapped score and ties").
+      type: object
+      required: [score, uncapped, showUncapped]
+      properties:
+        score: { $ref: "#/components/schemas/Score" }
+        uncapped: { $ref: "#/components/schemas/Number" }
+        showUncapped:
+          description: True when the score shows 10.00 ("10.00 · 10.59 uncapped").
+          type: boolean
+
+    Cover:
+      description: >-
+        Whether a cover may be shown (the cover rule, 03). When the rule hides
+        it, only the placeholder is sent ("Vol. 12", "Not reached yet");
+        nothing says whose cover it would be. Neither set means there is no
+        cover file. The file itself comes from the media service (phase 38).
+      type: object
+      required: [shown]
+      properties:
+        shown: { type: boolean }
+        placeholder: { type: string }
+
+    EntityRef:
+      description: A character, place or camp Bobi has met (listed). Unmet ones are never sent.
+      type: object
+      required: [id, name]
+      properties:
+        id: { type: string }
+        name: { type: string }
+
+    ArcRef:
+      type: object
+      required: [number, label]
+      properties:
+        number: { type: integer }
+        label:
+          description: The arc's name once its first volume is reached, else "Arc 4" (5a).
+          type: string
+
+    WorkKind:
+      type: string
+      enum: [volume, story, other]
+
+    StoryStatus:
+      type: string
+      enum: [upcoming, reading, completed, bypassed, dropped]
+
+    Progress:
+      description: How far a volume or story has got, from the log (03, "Item progress").
+      type: object
+      required: [started, pagesRead, pagesDone, textPages, pagesLeft, nextPage, furthestPage, lastPageLogged, daysTaken]
+      properties:
+        started: { type: boolean }
+        pagesRead: { type: integer }
+        pagesDone:
+          description: The "15" of "15 / 197".
+          type: integer
+        textPages:
+          description: The "197"; 0 when the last page is unknown.
+          type: integer
+        pagesLeft: { type: integer }
+        nextPage: { type: integer }
+        furthestPage: { type: integer }
+        lastPageLogged:
+          description: The page then asks "Set Completed?"; it never sets it itself.
+          type: boolean
+        daysTaken: { type: integer }
+        firstDate: { $ref: "#/components/schemas/Date" }
+        lastDate: { $ref: "#/components/schemas/Date" }
+        readDay:
+          description: The first session's journey day.
+          type: integer
+        lastDay: { type: integer }
+        pagesPerDay: { $ref: "#/components/schemas/Number" }
+
+    # --- Phase 9: Home -------------------------------------------------------
+
+    HomeView:
+      type: object
+      required: [today, journeyDay, greeting, readingPosition, shelf, week]
+      properties:
+        today: { $ref: "#/components/schemas/Date" }
+        journeyDay:
+          description: Day N of the journey (1 Jul 2026 is day 1).
+          type: integer
+        greeting:
+          description: By Sofia time (03, "Greeting").
+          type: string
+          enum: [morning, afternoon, evening, late]
+        readingPosition:
+          description: The highest volume whose last page is logged; 0 before any.
+          type: integer
+        current: { $ref: "#/components/schemas/HomeItem" }
+        upNext: { $ref: "#/components/schemas/HomeItem" }
+        queueFinishes:
+          description: The queue's finish date (its latest projected date).
+          $ref: "#/components/schemas/Date"
+        shelf: { $ref: "#/components/schemas/Shelf" }
+        week: { $ref: "#/components/schemas/Week" }
+
+    HomeItem:
+      description: What's being read, or what's next.
+      type: object
+      required: [work, kind, title, progress, cover]
+      properties:
+        work: { type: string }
+        kind: { $ref: "#/components/schemas/WorkKind" }
+        title:
+          description: A story's title, or "Volume N".
+          type: string
+        volume: { type: integer }
+        arc: { $ref: "#/components/schemas/ArcRef" }
+        status: { $ref: "#/components/schemas/StoryStatus" }
+        placement:
+          description: '"after Volume N"'
+          type: integer
+        camp: { $ref: "#/components/schemas/EntityRef" }
+        progress: { $ref: "#/components/schemas/Progress" }
+        chapterLine:
+          description: '"Chapter 3 of 5 · 12 pages to its end", when the chapter map holds the next page.'
+          type: string
+        aboutDays:
+          description: The queue's "about N reading days" for the current queue item.
+          type: integer
+        cover: { $ref: "#/components/schemas/Cover" }
+
+    Shelf:
+      type: object
+      required: [volumes, completedStories]
+      properties:
+        volumes:
+          description: One per finished volume.
+          type: array
+          items: { $ref: "#/components/schemas/ShelfVolume" }
+        completedStories: { type: integer }
+        nextVolume:
+          description: The volume after the reading position (drawn dashed).
+          type: integer
+
+    Week:
+      description: Monday to Sunday of today's week (03, "Weeks").
+      type: object
+      required: [days, pagesToday]
+      properties:
+        days:
+          type: array
+          items: { $ref: "#/components/schemas/WeekDay" }
+        pagesToday: { type: integer }
+        lastReadingDate:
+          description: For "No pages since 18 Nov, 12 days ago".
+          $ref: "#/components/schemas/Date"
+        daysSinceLastReading: { type: integer }
+
+    # --- Phase 9: the side content list ------------------------------------
+
+    SideContentView:
+      type: object
+      required: [rubric, stories, arcs, statuses]
+      properties:
+        rubric: { $ref: "#/components/schemas/RubricRef" }
+        stories:
+          description: In banner order (arc, then the banner's sort key).
+          type: array
+          items: { $ref: "#/components/schemas/StoryRow" }
+        arcs:
+          description: Arcs 1 to 10, each with its stories' count and average score.
+          type: array
+          items: { $ref: "#/components/schemas/ArcBanner" }
+        statuses:
+          type: array
+          items: { $ref: "#/components/schemas/StatusCount" }
+
+    RubricRef:
+      type: object
+      required: [code, name, status]
+      properties:
+        code: { type: string }
+        name: { type: string }
+        status:
+          type: string
+          enum: [draft, current, archived]
+
+    Source:
+      description: The source line, "Tanpenshuu · {book name}".
+      type: object
+      required: [type]
+      properties:
+        type: { type: string }
+        book: { type: string }
+
+    StoryRow:
+      type: object
+      required: [id, title, status, arc, mainCharacters, toConfirm, cover]
+      properties:
+        id: { type: string }
+        title: { type: string }
+        status: { $ref: "#/components/schemas/StoryStatus" }
+        arc: { $ref: "#/components/schemas/ArcRef" }
+        score:
+          description: On the Current version; missing when unscored.
+          $ref: "#/components/schemas/ScoreLine"
+        pages: { type: integer }
+        placement: { type: integer }
+        source: { $ref: "#/components/schemas/Source" }
+        mainCharacters:
+          type: array
+          items: { $ref: "#/components/schemas/EntityRef" }
+        camp: { $ref: "#/components/schemas/EntityRef" }
+        toConfirm: { type: boolean }
+        cover: { $ref: "#/components/schemas/Cover" }
+
+    ArcBanner:
+      type: object
+      required: [arc, stories, scored]
+      properties:
+        arc: { $ref: "#/components/schemas/ArcRef" }
+        stories: { type: integer }
+        scored: { type: integer }
+        average:
+          description: The scored stories' average on the Current version.
+          $ref: "#/components/schemas/Score"
+
+    # --- Phase 9: a story's page ----------------------------------------------
+
+    StoryView:
+      type: object
+      required: [id, version, title, status, arc, toConfirm, cover, rating, reading, characters, locations, notes, files]
+      properties:
+        id: { type: string }
+        version:
+          description: The version to send back as baseVersion when saving its notes.
+          type: integer
+        title: { type: string }
+        status: { $ref: "#/components/schemas/StoryStatus" }
+        arc: { $ref: "#/components/schemas/ArcRef" }
+        period:
+          description: The story period's name when it may show, else "Arc 4.5" (5a).
+          type: string
+        placement: { type: integer }
+        pages: { type: integer }
+        source: { $ref: "#/components/schemas/Source" }
+        camp: { $ref: "#/components/schemas/EntityRef" }
+        toConfirm: { type: boolean }
+        cover: { $ref: "#/components/schemas/Cover" }
+        rating: { $ref: "#/components/schemas/StoryRating" }
+        reading: { $ref: "#/components/schemas/StoryReading" }
+        chapters: { $ref: "#/components/schemas/StoryChapters" }
+        characters:
+          description: Met characters only, main first. Unmet ones leave no trace (1a).
+          type: array
+          items: { $ref: "#/components/schemas/StoryCharacter" }
+        locations:
+          type: array
+          items: { $ref: "#/components/schemas/EntityRef" }
+        notes: { $ref: "#/components/schemas/StoryTexts" }
+        files:
+          type: array
+          items: { $ref: "#/components/schemas/FileDetails" }
+
+    StoryRating:
+      type: object
+      required: [others]
+      properties:
+        current:
+          description: The rating on the Current version; missing when not rated.
+          $ref: "#/components/schemas/Rating"
+        others:
+          description: Ratings on other versions, each with its Shift.
+          type: array
+          items: { $ref: "#/components/schemas/Rating" }
+
+    Rating:
+      type: object
+      required: [rubric, complete, components]
+      properties:
+        rubric: { $ref: "#/components/schemas/RubricRef" }
+        complete:
+          description: False when a component is missing (unscored).
+          type: boolean
+        line: { $ref: "#/components/schemas/ScoreLine" }
+        yield: { $ref: "#/components/schemas/Number" }
+        worthIt:
+          type: string
+          enum: ["yes", "no"]
+        ratedOn: { $ref: "#/components/schemas/Date" }
+        components:
+          type: array
+          items: { $ref: "#/components/schemas/RatingComponent" }
+        shift: { $ref: "#/components/schemas/Shift" }
+
+    StoryReading:
+      type: object
+      required: [progress, sessions]
+      properties:
+        progress: { $ref: "#/components/schemas/Progress" }
+        sessions:
+          type: array
+          items: { $ref: "#/components/schemas/SessionRow" }
+        queuePosition:
+          description: '"In the queue · #N"; missing when not queued.'
+          type: integer
+        readAfter:
+          description: The volume it was read after, from the log or chosen by hand.
+          type: integer
+
+    StoryChapters:
+      description: Only with "Track chapters" on.
+      type: object
+      required: [state, parts]
+      properties:
+        state:
+          type: string
+          enum: [empty, pages_to_fill, problems, complete]
+        currentLine: { type: string }
+        parts:
+          type: array
+          items: { $ref: "#/components/schemas/ChapterPart" }
+        ribbonMarks:
+          description: Where each part after the first starts, as a % of the text pages.
+          type: array
+          items: { $ref: "#/components/schemas/Number" }
+
+    ShelfVolume:
+      type: object
+      required: [number, textPages, days]
+      properties:
+        number: { type: integer }
+        textPages:
+          description: 0 when the last page is unknown.
+          type: integer
+        days:
+          description: Days taken.
+          type: integer
+
+    WeekDay:
+      type: object
+      required: [date, pages, today, future]
+      properties:
+        date: { $ref: "#/components/schemas/Date" }
+        pages: { type: integer }
+        today: { type: boolean }
+        future: { type: boolean }
+
+    StatusCount:
+      type: object
+      required: [status, count]
+      properties:
+        status: { $ref: "#/components/schemas/StoryStatus" }
+        count: { type: integer }
+
+    StoryCharacter:
+      type: object
+      required: [id, name, role, firstSeen]
+      properties:
+        id: { type: string }
+        name: { type: string }
+        role:
+          type: string
+          enum: [main, supporting]
+        firstSeen:
+          description: '"Vol. N" only when Volume N is finished, else "Side stories" or "—".'
+          type: string
+
+    StoryTexts:
+      type: object
+      properties:
+        notes: { type: string }
+        focusNote: { type: string }
+        ratingNote: { type: string }
+
+    FileDetails:
+      type: object
+      required: [id, name, type, sizeBytes]
+      properties:
+        id: { type: string }
+        name: { type: string }
+        type: { type: string }
+        sizeBytes:
+          type: integer
+          format: int64
+
+    RatingComponent:
+      type: object
+      required: [code, name, min, max]
+      properties:
+        code: { type: string }
+        name: { type: string }
+        value: { $ref: "#/components/schemas/Decimal" }
+        min: { $ref: "#/components/schemas/Decimal" }
+        max: { $ref: "#/components/schemas/Decimal" }
+
+    Shift:
+      description: >-
+        Against the Current rating (03, "Shift"): a Draft's is Draft −
+        Current, an Archived one's Current − Archived.
+      type: object
+      required: [value, direction]
+      properties:
+        value: { $ref: "#/components/schemas/Number" }
+        direction:
+          type: string
+          enum: [up, down, same]
+
+    SessionRow:
+      type: object
+      required: [id, date, day, from, to, pages, reread, estimated]
+      properties:
+        id: { type: string }
+        date: { $ref: "#/components/schemas/Date" }
+        day: { type: integer }
+        from: { type: integer }
+        to: { type: integer }
+        pages: { type: integer }
+        reread: { type: boolean }
+        estimated: { type: boolean }
+        chapters:
+          description: '"Chapter 2, Chapter 3 · finished Chapter 2"'
+          type: string
+
+    ChapterPart:
+      type: object
+      required: [name, current]
+      properties:
+        name:
+          description: '"Chapter 3", "Prologue", "Interlude 2".'
+          type: string
+        title:
+          description: Missing while the story's titles are hidden (03, "Chapter titles").
+          type: string
+        start: { type: integer }
+        end: { type: integer }
+        pagesRead: { type: integer }
+        pagesDone: { type: integer }
+        finishedOn: { $ref: "#/components/schemas/Date" }
+        current: { type: boolean }
+
+    # --- Phase 9: previews -----------------------------------------------------
+
+    ScorePreviewRequest:
+      type: object
+      required: [values]
+      properties:
+        rubric:
+          description: A rubric version's code; the Current version when left out.
+          type: string
+        values:
+          description: Component code → value as text, such as {"character":"2.5"}.
+          type: object
+          additionalProperties: { $ref: "#/components/schemas/Decimal" }
+
+    ScorePreview:
+      type: object
+      required: [complete, problems]
+      properties:
+        rubric: { $ref: "#/components/schemas/RubricRef" }
+        complete:
+          description: True when every component has a good value.
+          type: boolean
+        problems:
+          description: What's missing or out of range, by field ("values.craft").
+          type: array
+          items: { $ref: "#/components/schemas/FieldError" }
+        line: { $ref: "#/components/schemas/ScoreLine" }
+        yield: { $ref: "#/components/schemas/Number" }
+        worthIt:
+          type: string
+          enum: ["yes", "no"]
+
+    PagesPreviewRequest:
+      type: object
+      required: [work]
+      properties:
+        work:
+          description: A volume's or story's work ID.
+          type: string
+        pagesFrom: { type: integer }
+        pagesTo: { type: integer }
+
+    PagesPreview:
+      type: object
+      required: [complete, problems, chaptersCovered, chaptersFinished, reachesEnd]
+      properties:
+        complete: { type: boolean }
+        problems:
+          type: array
+          items: { $ref: "#/components/schemas/FieldError" }
+        pagesRead:
+          description: The "N pages read".
+          type: integer
+        from: { type: integer }
+        to: { type: integer }
+        doneAfter:
+          description: The "24" of "24 / 197 after this".
+          type: integer
+        textPages:
+          description: The "197"; 0 when the last page is unknown.
+          type: integer
+        lastPage: { type: integer }
+        reachesEnd:
+          description: The session logs the last page (the page then asks "Set Completed?").
+          type: boolean
+        chaptersCovered:
+          type: array
+          items: { type: string }
+        chaptersFinished:
+          type: array
+          items: { type: string }
+
+    # --- Phase 9: saves ---------------------------------------------------------
+
+    NullableDecimal:
+      description: >-
+        A decimal as text, or null to clear it. Left out means "not changed".
+      type: ["string", "null"]
+      pattern: '^-?[0-9]+(\.[0-9]+)?$'
+      x-go-type: wire.Decimal
+      x-go-type-skip-optional-pointer: true
+      x-go-type-import:
+        path: github.com/masterbobi2008-blip/rezero-db/server/internal/wire
+
+    NullableText:
+      description: Text, or null (or "") to clear it. Left out means "not changed".
+      type: ["string", "null"]
+      x-go-type: wire.Text
+      x-go-type-skip-optional-pointer: true
+      x-go-type-import:
+        path: github.com/masterbobi2008-blip/rezero-db/server/internal/wire
+
+    ListDensity:
+      type: string
+      enum: [comfortable, compact]
+
+    Settings:
+      type: object
+      required: [version, listDensity]
+      properties:
+        version: { type: integer }
+        planningPace:
+          description: Pages a day the queue plans with; missing means the measured pace.
+          $ref: "#/components/schemas/Decimal"
+        listDensity: { $ref: "#/components/schemas/ListDensity" }
+
+    SettingsChange:
+      type: object
+      required: [baseVersion]
+      properties:
+        baseVersion:
+          description: The version the page started from.
+          type: integer
+        planningPace:
+          description: 0.1 to 999.9, one decimal at most; null to use the measured pace.
+          $ref: "#/components/schemas/NullableDecimal"
+        listDensity: { $ref: "#/components/schemas/ListDensity" }
+
+    StoryNotes:
+      type: object
+      required: [id, version]
+      properties:
+        id: { type: string }
+        version: { type: integer }
+        focusNote: { type: string }
+        ratingNote: { type: string }
+
+    StoryNotesChange:
+      type: object
+      required: [baseVersion]
+      properties:
+        baseVersion: { type: integer }
+        focusNote:
+          description: At most 2000 characters.
+          $ref: "#/components/schemas/NullableText"
+        ratingNote:
+          description: At most 2000 characters.
+          $ref: "#/components/schemas/NullableText"
+
+    ChangedElsewhere:
+      description: >-
+        The row changed elsewhere since baseVersion (FRM-5): nothing was
+        saved. The page offers to reload, or to overwrite by sending the same
+        change again with baseVersion set to currentVersion.
+      allOf:
+        - $ref: "#/components/schemas/Problem"
+        - type: object
+          required: [currentVersion]
+          properties:
+            currentVersion: { type: integer }
+
+    SettingsChangedElsewhere:
+      allOf:
+        - $ref: "#/components/schemas/ChangedElsewhere"
+        - type: object
+          required: [current]
+          properties:
+            current: { $ref: "#/components/schemas/Settings" }
+
+    StoryNotesChangedElsewhere:
+      allOf:
+        - $ref: "#/components/schemas/ChangedElsewhere"
+        - type: object
+          required: [current]
+          properties:
+            current: { $ref: "#/components/schemas/StoryNotes" }

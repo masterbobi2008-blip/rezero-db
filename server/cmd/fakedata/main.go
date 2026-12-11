@@ -5,6 +5,10 @@
 //	go run ./server/cmd/fakedata check   count the made-up and the real rows
 //	go run ./server/cmd/fakedata fill    add the made-up data
 //	go run ./server/cmd/fakedata reset   take it out again (the seeds stay)
+//	go run ./server/cmd/fakedata fill-if-safe
+//	                                     fill only a database with no real rows
+//	                                     and no made-up ones yet; otherwise say
+//	                                     so and leave it (CI's previews, phase 9)
 //
 // Every name is invented; every value that must stay hidden carries a
 // CANARY# marker. fill and reset refuse a database that holds any row the
@@ -35,7 +39,7 @@ func main() {
 
 func run() error {
 	envName := flag.String("env", database.URLVariable, "the environment variable holding the connection string")
-	flag.Usage = func() { fmt.Fprintln(os.Stderr, "usage: fakedata [-env NAME] check | fill | reset") }
+	flag.Usage = func() { fmt.Fprintln(os.Stderr, "usage: fakedata [-env NAME] check | fill | fill-if-safe | reset") }
 	flag.Parse()
 	if flag.NArg() != 1 {
 		flag.Usage()
@@ -68,6 +72,20 @@ func run() error {
 		}
 		fmt.Printf("made-up stories and sessions: %d · rows not made up: %d\n", made, real)
 		return nil
+	case "fill-if-safe":
+		q := store.New(pool)
+		real, err := q.CountRealRows(ctx, fakedata.Marker)
+		if err != nil {
+			return err
+		}
+		made, err := q.CountMadeUpRows(ctx, fakedata.Marker)
+		if err != nil {
+			return err
+		}
+		if real > 0 || made > 0 {
+			fmt.Printf("Left as it is: %d rows not made up, %d made-up stories and sessions.\n", real, made)
+			return nil
+		}
 	case "fill", "reset":
 	default:
 		flag.Usage()
@@ -79,7 +97,7 @@ func run() error {
 		return fmt.Errorf("start a transaction: %w", err)
 	}
 	defer func() { _ = tx.Rollback(ctx) }()
-	if flag.Arg(0) == "fill" {
+	if flag.Arg(0) != "reset" {
 		sum, err := fakedata.Fill(ctx, tx, fakedata.Generate())
 		if err != nil {
 			return err

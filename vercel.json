@@ -5,11 +5,12 @@
   "regions": ["fra1"],
   "rewrites": [
     { "source": "/api/v1/(.*)", "destination": "/api" },
-    { "source": "/golden", "destination": "/api" }
+    { "source": "/golden", "destination": "/api" },
+    { "source": "/dev/views", "destination": "/api" }
   ],
   "headers": [
     {
-      "source": "/((?!api/|golden).*)",
+      "source": "/((?!api/|golden|dev/views).*)",
       "headers": [
         { "key": "Content-Security-Policy", "value": "default-src 'self'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'; object-src 'none'" },
         { "key": "X-Content-Type-Options", "value": "nosniff" },

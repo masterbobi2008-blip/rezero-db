@@ -1,0 +1,168 @@
+package app
+
+import (
+	"encoding/json"
+	"fmt"
+	"net/http"
+	"net/url"
+	"strings"
+	"testing"
+
+	"github.com/masterbobi2008-blip/rezero-db/server/internal/api"
+	"github.com/masterbobi2008-blip/rezero-db/server/internal/buildinfo"
+	"github.com/masterbobi2008-blip/rezero-db/server/internal/fakedata"
+	"github.com/masterbobi2008-blip/rezero-db/server/internal/views"
+	"github.com/masterbobi2008-blip/rezero-db/server/internal/wire"
+)
+
+// Phase 9's routes without a database: the production gate, the field
+// checks that run before any query, and "not found" answers. The views'
+// numbers and the saves are tested in internal/views and internal/saves.
+
+// phase9Routes are every route phase 9 adds, with a body each would take.
+var phase9Routes = []struct{ method, path, body string }{
+	{http.MethodGet, "/api/v1/views/home", ""},
+	{http.MethodGet, "/api/v1/views/side-content", ""},
+	{http.MethodGet, "/api/v1/views/stories/0b6c1f43-6d8e-4a7c-9a51-3f2a1d0e9b7c", ""},
+	{http.MethodPost, "/api/v1/previews/score", `{"values":{}}`},
+	{http.MethodPost, "/api/v1/previews/pages", `{"work":"x"}`},
+	{http.MethodGet, "/api/v1/settings", ""},
+	{http.MethodPatch, "/api/v1/settings", `{"baseVersion":1}`},
+	{http.MethodPatch, "/api/v1/side-stories/0b6c1f43-6d8e-4a7c-9a51-3f2a1d0e9b7c", `{"baseVersion":1}`},
+	{http.MethodGet, "/dev/views", ""},
+	{http.MethodPost, "/dev/views", ""},
+}
+
+// TestPhase9IsClosedOnProduction: until sign-in (phase 12) every phase-9
+// route answers production's requests with the same "not found" as an
+// address that doesn't exist (pick 3a); health and the form demo stay open.
+func TestPhase9IsClosedOnProduction(t *testing.T) {
+	saved := onProduction
+	onProduction = func() bool { return true }
+	t.Cleanup(func() { onProduction = saved })
+	missing := serve(t, http.MethodGet, "/api/v1/nothing-here", "").Body.String()
+	for _, r := range phase9Routes {
+		rec := serve(t, r.method, r.path, r.body)
+		if rec.Code != http.StatusNotFound || rec.Body.String() != missing || rec.Header().Get("Allow") != "" {
+			t.Errorf("%s %s on production: %d %s", r.method, r.path, rec.Code, rec.Body)
+		}
+	}
+	if rec := serve(t, http.MethodGet, "/api/v1/health", ""); rec.Code == http.StatusNotFound {
+		t.Error("health is closed on production")
+	}
+	if rec := serve(t, http.MethodPost, "/api/v1/dev/form-check", `{"date":"2026-11-28","pages":24,"score":"5.075"}`); rec.Code != http.StatusOK {
+		t.Errorf("the form demo on production: %d", rec.Code)
+	}
+}
+
+// TestPhase9IsOpenElsewhere: on previews and the laptop the routes exist
+// (without a database they answer 500, or 422 for a bad save, never 404).
+func TestPhase9IsOpenElsewhere(t *testing.T) {
+	captureLog(t)
+	for _, r := range phase9Routes {
+		if r.path == "/dev/views" {
+			continue // a page: tested below
+		}
+		if rec := serve(t, r.method, r.path, r.body); rec.Code == http.StatusNotFound {
+			t.Errorf("%s %s: not found off production", r.method, r.path)
+		}
+	}
+	rec := serve(t, http.MethodGet, "/dev/views", "")
+	if rec.Code != http.StatusOK || !strings.Contains(rec.Body.String(), "No database") {
+		t.Errorf("the dev page without a database: %d", rec.Code)
+	}
+	if csp := rec.Header().Get("Content-Security-Policy"); !strings.Contains(csp, "form-action 'self'") || strings.Contains(csp, "script") {
+		t.Errorf("the dev page's CSP: %q", csp)
+	}
+}
+
+// TestAMalformedStoryIsNotFound: a story ID that isn't one is the same
+// "not found" as any missing address, with no ID and no log line.
+func TestAMalformedStoryIsNotFound(t *testing.T) {
+	logged := captureLog(t)
+	missing := serve(t, http.MethodGet, "/api/v1/nothing-here", "").Body.String()
+	rec := serve(t, http.MethodPatch, "/api/v1/side-stories/not-an-id", `{"baseVersion":1,"focusNote":"x"}`)
+	if rec.Code != http.StatusNotFound || rec.Body.String() != missing {
+		t.Errorf("%d %s", rec.Code, rec.Body)
+	}
+	if logged.Len() != 0 {
+		t.Errorf("a not-found answer wrote a log line: %s", logged)
+	}
+}
+
+func TestABadSettingsSaveNamesEveryField(t *testing.T) {
+	captureLog(t)
+	p := readProblem(t, serve(t, http.MethodPatch, "/api/v1/settings",
+		`{"planningPace":"20.25","listDensity":"roomy"}`), http.StatusUnprocessableEntity)
+	want := map[string]string{"baseVersion": "missing", "planningPace": "too_precise", "listDensity": "out_of_range"}
+	if len(p.Errors) != len(want) || !errorIDPattern.MatchString(p.ErrorID) {
+		t.Fatalf("%+v", p)
+	}
+	for _, e := range p.Errors {
+		if want[e.Field] != e.Code {
+			t.Errorf("%s: %s, want %s", e.Field, e.Code, want[e.Field])
+		}
+	}
+	p = readProblem(t, serve(t, http.MethodPatch, "/api/v1/settings",
+		`{"baseVersion":3,"planningPace":20}`), http.StatusUnprocessableEntity)
+	if len(p.Errors) != 1 || p.Errors[0].Field != "planningPace" || p.Errors[0].Code != "not_text" {
+		t.Errorf("a pace as a JSON number: %+v", p)
+	}
+	p = readProblem(t, serve(t, http.MethodPatch, "/api/v1/settings",
+		`{"baseVersion":3,"planningPace":"0"}`), http.StatusUnprocessableEntity)
+	if len(p.Errors) != 1 || p.Errors[0].Code != "out_of_range" {
+		t.Errorf("a pace of 0: %+v", p)
+	}
+}
+
+func TestABadNotesSaveNamesEveryField(t *testing.T) {
+	captureLog(t)
+	long := `"` + strings.Repeat("a", 2001) + `"`
+	p := readProblem(t, serve(t, http.MethodPatch, "/api/v1/side-stories/0b6c1f43-6d8e-4a7c-9a51-3f2a1d0e9b7c",
+		`{"focusNote":`+long+`,"ratingNote":5}`), http.StatusUnprocessableEntity)
+	want := map[string]string{"baseVersion": "missing", "focusNote": "too_long", "ratingNote": "not_text"}
+	if len(p.Errors) != len(want) {
+		t.Fatalf("%+v", p)
+	}
+	for _, e := range p.Errors {
+		if want[e.Field] != e.Code {
+			t.Errorf("%s: %s, want %s", e.Field, e.Code, want[e.Field])
+		}
+	}
+}
+
+// TestTheDevPageShowsTheMadeUpJourney fills the dev page from the made-up
+// journey (no database) and renders it: the template runs, every view is
+// there, and the canary banner is green.
+func TestTheDevPageShowsTheMadeUpJourney(t *testing.T) {
+	page := devPage{Info: buildinfo.Current(), Form: url.Values{}}
+	var pace wire.Decimal
+	if err := json.Unmarshal([]byte(`"20"`), &pace); err != nil {
+		t.Fatal(err)
+	}
+	page.show(views.MadeUp(), "", &api.Settings{Version: 3, PlanningPace: &pace, ListDensity: api.Compact})
+	if page.Problem != "" {
+		t.Fatalf("problem: %s", page.Problem)
+	}
+	if len(page.Canaries.Found) > 0 {
+		t.Fatalf("canaries found in %v", page.Canaries.Found)
+	}
+	var out strings.Builder
+	if err := devViewsPage.Execute(&out, page); err != nil {
+		t.Fatalf("the template failed: %v", err)
+	}
+	html := out.String()
+	want := fmt.Sprintf("0 canaries in %d answers", page.Canaries.Answers)
+	if page.Canaries.Answers < 3 || !strings.Contains(html, want) {
+		t.Errorf("the page doesn't say %q", want)
+	}
+	if !strings.Contains(html, `name="planningPace" inputmode="decimal" value="20"`) || !strings.Contains(html, `value="compact" selected`) {
+		t.Error("the settings form doesn't show the saved settings")
+	}
+	if strings.Contains(html, fakedata.Canary) {
+		t.Error("the page shows a hidden value")
+	}
+	if page.Story == nil || len(page.Rubric) == 0 || len(page.Works) == 0 {
+		t.Errorf("story %v, rubric %v, works %d: want all filled", page.Story != nil, page.Rubric, len(page.Works))
+	}
+}

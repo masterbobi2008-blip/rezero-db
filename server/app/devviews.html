@@ -1,0 +1,191 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Views (dev page) · Re:Zero DB</title>
+<style>
+  :root { color-scheme: light dark; --ok: #1f8a4c; --bad: #c0392b; --line: #8884; }
+  body { font: 15px/1.45 system-ui, sans-serif; margin: 0 auto; max-width: 1100px; padding: 1rem; }
+  h1 { font-size: 1.4rem; margin: 0 0 .25rem; }
+  h2 { font-size: 1.15rem; margin: 2rem 0 .5rem; border-bottom: 1px solid var(--line); padding-bottom: .25rem; }
+  h3 { font-size: 1rem; margin: 1.25rem 0 .4rem; }
+  .muted { opacity: .7; }
+  .banner { padding: .6rem .8rem; border-radius: 6px; font-weight: 600; margin: .75rem 0; }
+  .ok { background: #1f8a4c22; color: var(--ok); }
+  .bad { background: #c0392b22; color: var(--bad); }
+  .scroll { overflow-x: auto; }
+  table { border-collapse: collapse; width: 100%; margin: .25rem 0 .5rem; }
+  th, td { text-align: left; padding: .3rem .5rem; border-bottom: 1px solid var(--line); vertical-align: top; }
+  th { font-weight: 600; white-space: nowrap; }
+  td.n { text-align: right; font-variant-numeric: tabular-nums; }
+  dl { display: grid; grid-template-columns: max-content 1fr; gap: .2rem 1rem; margin: .25rem 0; }
+  dt { font-weight: 600; }
+  dd { margin: 0; }
+  details { margin: .4rem 0 1rem; }
+  summary { cursor: pointer; min-height: 44px; display: flex; align-items: center; }
+  pre { background: #8881; padding: .6rem; border-radius: 6px; overflow-x: auto; font-size: 13px; }
+  form { border: 1px solid var(--line); border-radius: 6px; padding: .75rem; margin: .75rem 0; }
+  form h3 { margin-top: 0; }
+  label { display: inline-block; margin: .25rem 1rem .25rem 0; }
+  input, select, textarea, button { font: inherit; min-height: 44px; padding: 0 .5rem; }
+  textarea { width: 100%; min-height: 4rem; padding: .4rem; box-sizing: border-box; }
+  input[type=text] { width: 7rem; }
+  button { cursor: pointer; }
+  .chip { display: inline-block; padding: 0 .4rem; border-radius: 4px; border: 1px solid var(--line); font-variant-numeric: tabular-nums; }
+  nav a { margin-right: 1rem; display: inline-block; min-height: 44px; line-height: 44px; }
+</style>
+</head>
+<body>
+<h1>Views (dev page)</h1>
+<p class="muted">Version {{.Info.Version}} · commit {{.Info.Commit}} · {{.Info.Region}} · phase 9's views exactly as the API sends them. Not on production; phase 11's web app replaces this page.</p>
+<nav><a href="#home">Home</a><a href="#side">Side content</a><a href="#story">A story</a><a href="#try">Try it</a></nav>
+
+{{if .Problem}}
+<p class="banner bad">{{.Problem}}</p>
+{{else}}
+<p class="muted">Data on this branch: {{.Summary}}. Queue pace: {{if .Pace}}{{.Pace}}{{else}}none yet{{end}}.</p>
+{{if .Canaries.Found}}
+<p class="banner bad">Canaries found in {{len .Canaries.Found}} of {{.Canaries.Answers}} answers: {{range $i, $w := .Canaries.Found}}{{if $i}}, {{end}}{{$w}}{{end}}. A hidden value leaked.</p>
+{{else}}
+<p class="banner ok">0 canaries in {{.Canaries.Answers}} answers (Home, the list, every story, the settings).</p>
+{{end}}
+
+{{if .Tried}}
+<h2 id="answer">Answer: {{.Tried.What}}</h2>
+<p><b>{{.Tried.Method}} {{.Tried.Path}}</b> → status <b>{{.Tried.Status}}</b>{{if .Tried.Conflict}}: changed elsewhere (now version {{.Tried.CurrentVersion}}){{end}}</p>
+{{if .Tried.Conflict}}
+<form method="post" action="/dev/views#answer">
+  {{range $k, $v := .Form}}{{if ne $k "baseVersion"}}<input type="hidden" name="{{$k}}" value="{{index $v 0}}">{{end}}{{end}}
+  <input type="hidden" name="baseVersion" value="{{.Tried.CurrentVersion}}">
+  <button type="submit">Overwrite: send it again on version {{.Tried.CurrentVersion}}</button>
+  <a href="/dev/views#try">Reload instead</a>
+</form>
+{{end}}
+<div class="scroll"><table><tr><th>Sent</th><th>Answer</th></tr><tr><td><pre>{{.Tried.Sent}}</pre></td><td><pre>{{.Tried.Body}}</pre></td></tr></table></div>
+{{end}}
+
+<h2 id="home">Home · <code>GET /api/v1/views/home</code></h2>
+{{with .Home}}
+<dl>
+  <dt>Today</dt><dd>{{.Today}} · journey day {{.JourneyDay}} · greeting "{{.Greeting}}"</dd>
+  <dt>Reading position</dt><dd>Volume {{.ReadingPosition}}</dd>
+  {{with .Current}}<dt>Currently reading</dt><dd>{{.Title}} ({{.Kind}}{{with .Arc}} · {{.Label}}{{end}}{{with deref .Placement}} · after Volume {{.}}{{end}}{{with .Camp}} · {{.Name}}{{end}}) · {{.Progress.PagesDone}} / {{.Progress.TextPages}} · next page {{.Progress.NextPage}}{{with deref .ChapterLine}} · {{.}}{{end}}{{with deref .AboutDays}} · about {{.}} reading days{{end}} · cover {{if .Cover.Shown}}shown{{else}}{{with deref .Cover.Placeholder}}"{{.}}"{{else}}none{{end}}{{end}}</dd>{{end}}
+  {{with .UpNext}}<dt>Up next</dt><dd>{{.Title}} ({{.Kind}}{{with .Arc}} · {{.Label}}{{end}}) · cover {{if .Cover.Shown}}shown{{else}}{{with deref .Cover.Placeholder}}"{{.}}"{{else}}none{{end}}{{end}}</dd>{{end}}
+  <dt>Queue finishes</dt><dd>{{with deref .QueueFinishes}}{{.}}{{else}}—{{end}}</dd>
+  <dt>Shelf</dt><dd>{{range .Shelf.Volumes}}<span class="chip">Vol. {{.Number}}: {{.TextPages}} pages, {{.Days}} days</span> {{end}}· {{.Shelf.CompletedStories}} side stories completed{{with deref .Shelf.NextVolume}} · next Volume {{.}}{{end}}</dd>
+  <dt>This week</dt><dd>{{range .Week.Days}}<span class="chip">{{.Date}}: {{if .Future}}–{{else}}{{.Pages}}{{end}}{{if .Today}} (today){{end}}</span> {{end}}<br>{{.Week.PagesToday}} pages today{{with deref .Week.LastReadingDate}} · last reading day {{.}}{{end}}{{with deref $.Home.Week.DaysSinceLastReading}}, {{.}} days ago{{end}}</dd>
+</dl>
+{{end}}
+<details><summary>Raw JSON</summary><pre>{{.HomeJSON}}</pre></details>
+
+<h2 id="side">Side content · <code>GET /api/v1/views/side-content</code></h2>
+<p class="muted">Scores on {{.Side.Rubric.Name}} ({{.Side.Rubric.Code}}). Tap a title to open its story below.</p>
+<h3>By status</h3>
+<p>{{range .Side.Statuses}}<span class="chip">{{.Status}}: {{.Count}}</span> {{end}}</p>
+<h3>Arc banners</h3>
+<div class="scroll"><table>
+<tr><th>Arc</th><th>Stories</th><th>Scored</th><th>Average</th></tr>
+{{range .Side.Arcs}}<tr><td>{{.Arc.Label}}</td><td class="n">{{.Stories}}</td><td class="n">{{.Scored}}</td><td>{{with .Average}}<span class="chip" title="{{.Band.Label}}">{{.Shown}}</span> <span class="muted">{{.Exact}} · {{.Band.Name}}</span>{{else}}{{if eq .Stories 0}}No stories yet{{else}}—{{end}}{{end}}</td></tr>{{end}}
+</table></div>
+<h3>Stories</h3>
+<div class="scroll"><table>
+<tr><th>Title</th><th>Status</th><th>Arc</th><th>Score</th><th>Pages</th><th>After</th><th>Main characters</th><th>Camp</th><th>Source</th><th>Cover</th></tr>
+{{range .Side.Stories}}<tr>
+<td><a href="?story={{.Id}}#story">{{.Title}}</a>{{if .ToConfirm}} <span class="chip">to confirm</span>{{end}}</td>
+<td>{{.Status}}</td><td>{{.Arc.Label}}</td>
+<td>{{with .Score}}<span class="chip" title="{{.Score.Band.Label}}">{{.Score.Shown}}</span>{{if .ShowUncapped}} · {{.Uncapped.Shown}} uncapped{{end}} <span class="muted">{{.Score.Exact}} · {{.Score.Band.Name}}</span>{{else}}<span class="muted">unscored</span>{{end}}</td>
+<td class="n">{{deref .Pages}}</td><td class="n">{{deref .Placement}}</td>
+<td>{{range $i, $c := .MainCharacters}}{{if $i}}, {{end}}{{$c.Name}}{{end}}</td>
+<td>{{with .Camp}}{{.Name}}{{end}}</td>
+<td>{{with .Source}}{{.Type}}{{with deref .Book}} · {{.}}{{end}}{{end}}</td>
+<td>{{if .Cover.Shown}}shown{{else}}{{with deref .Cover.Placeholder}}"{{.}}"{{else}}none{{end}}{{end}}</td>
+</tr>{{end}}
+</table></div>
+<details><summary>Raw JSON</summary><pre>{{.SideJSON}}</pre></details>
+
+<h2 id="story">A story · <code>GET /api/v1/views/stories/{id}</code></h2>
+{{with .Story}}
+<h3>{{.Title}} <span class="muted">(version {{.Version}})</span></h3>
+<dl>
+  <dt>Status</dt><dd>{{.Status}}{{if .ToConfirm}} · to confirm{{end}}</dd>
+  <dt>Placement</dt><dd>{{.Arc.Label}}{{with deref .Period}} · period {{.}}{{end}}{{with deref .Placement}} · after Volume {{.}}{{end}}{{with .Camp}} · {{.Name}} camp{{end}}</dd>
+  <dt>Source</dt><dd>{{with .Source}}{{.Type}}{{with deref .Book}} · {{.}}{{end}}{{else}}—{{end}} · {{with deref .Pages}}{{.}} pages{{end}}</dd>
+  <dt>Cover</dt><dd>{{if .Cover.Shown}}shown{{else}}{{with deref .Cover.Placeholder}}"{{.}}"{{else}}none{{end}}{{end}}</dd>
+  <dt>Characters</dt><dd>{{range $i, $c := .Characters}}{{if $i}}, {{end}}{{$c.Name}} ({{$c.Role}}, first seen {{$c.FirstSeen}}){{else}}—{{end}}</dd>
+  <dt>Places</dt><dd>{{range $i, $c := .Locations}}{{if $i}}, {{end}}{{$c.Name}}{{else}}—{{end}}</dd>
+  <dt>Notes</dt><dd>{{with deref .Notes.FocusNote}}Focus: {{.}}<br>{{end}}{{with deref .Notes.RatingNote}}Rating note: {{.}}<br>{{end}}{{with deref .Notes.Notes}}<span class="muted">{{.}}</span>{{end}}</dd>
+  <dt>Files</dt><dd>{{range .Files}}{{.Name}} ({{.Type}}, {{.SizeBytes}} bytes) {{else}}—{{end}}</dd>
+</dl>
+<h3>Rating</h3>
+{{with .Rating.Current}}
+<p>{{.Rubric.Name}}: {{if .Complete}}{{with .Line}}<span class="chip" title="{{.Score.Band.Label}}">{{.Score.Shown}}</span> <span class="muted">exact {{.Score.Exact}} · {{.Score.Band.Label}}</span>{{if .ShowUncapped}} · {{.Uncapped.Shown}} uncapped{{end}}{{end}}{{with .Yield}} · Yield {{.Shown}} <span class="muted">({{.Exact}})</span>{{end}}{{with .WorthIt}} · Worth it: {{.}}{{end}}{{else}}unscored (a value is missing){{end}}{{with deref .RatedOn}} · rated {{.}}{{end}}</p>
+<div class="scroll"><table><tr><th>Component</th><th>Value</th><th>Range</th></tr>
+{{range .Components}}<tr><td>{{.Name}}</td><td class="n">{{with .Value}}{{.}}{{else}}—{{end}}</td><td>{{.Min}} to {{.Max}}</td></tr>{{end}}
+</table></div>
+{{else}}<p class="muted">Not rated on the Current version.</p>{{end}}
+{{range .Rating.Others}}<p>{{.Rubric.Name}} ({{.Rubric.Status}}): {{with .Line}}{{.Score.Shown}}{{else}}unscored{{end}}{{with .Shift}} · Shift {{.Value.Shown}} {{.Direction}}{{end}}</p>{{end}}
+<h3>Reading</h3>
+<p>{{.Reading.Progress.PagesDone}} / {{.Reading.Progress.TextPages}} · next page {{.Reading.Progress.NextPage}} · {{.Reading.Progress.DaysTaken}} days{{with .Reading.Progress.PagesPerDay}} · {{.Shown}} pages a day{{end}}{{with deref .Reading.QueuePosition}} · in the queue #{{.}}{{end}}{{with deref .Reading.ReadAfter}} · read after Volume {{.}}{{end}}</p>
+{{if .Reading.Sessions}}<div class="scroll"><table><tr><th>Date</th><th>Day</th><th>Pages</th><th>Chapters</th></tr>
+{{range .Reading.Sessions}}<tr><td>{{.Date}}</td><td class="n">{{.Day}}</td><td>{{.From}}–{{.To}} ({{.Pages}}){{if .Reread}} re-read{{end}}</td><td>{{deref .Chapters}}</td></tr>{{end}}
+</table></div>{{end}}
+{{with .Chapters}}
+<h3>Chapters ({{.State}})</h3>
+<p>{{deref .CurrentLine}}</p>
+<div class="scroll"><table><tr><th>Part</th><th>Title</th><th>Pages</th><th>Read</th><th>Finished</th></tr>
+{{range .Parts}}<tr><td>{{.Name}}{{if .Current}} ◀ current{{end}}</td><td>{{with deref .Title}}{{.}}{{else}}<span class="muted">hidden</span>{{end}}</td><td>{{deref .Start}}–{{deref .End}}</td><td class="n">{{deref .PagesDone}}</td><td>{{deref .FinishedOn}}</td></tr>{{end}}
+</table></div>
+{{end}}
+{{else}}<p class="muted">No stories on this branch.</p>{{end}}
+<details><summary>Raw JSON</summary><pre>{{.StoryJSON}}</pre></details>
+
+<h2 id="try">Try it</h2>
+<p class="muted">Each form goes through the real API route. For "changed elsewhere": open this page in two tabs, save in one, then save in the other.</p>
+
+<form method="post" action="/dev/views#answer">
+  <h3>Score preview · <code>POST /api/v1/previews/score</code></h3>
+  <input type="hidden" name="form" value="score">
+  <label>Rubric code <input type="text" name="rubric" placeholder="current"></label><br>
+  {{range .Rubric}}<label>{{.}} <input type="text" name="value.{{.}}" inputmode="decimal"></label>{{end}}
+  <p class="muted">Try Character 2.5, World 1.1, Reach 2.6, Craft 0.3: 5.075 shows 5.08.</p>
+  <button type="submit">Preview</button>
+</form>
+
+<form method="post" action="/dev/views#answer">
+  <h3>Pages preview · <code>POST /api/v1/previews/pages</code></h3>
+  <input type="hidden" name="form" value="pages">
+  <label>Work <select name="work">{{range .Works}}<option value="{{.ID}}">{{.Label}}</option>{{end}}</select></label>
+  <label>From <input type="text" name="pagesFrom" inputmode="numeric"></label>
+  <label>To <input type="text" name="pagesTo" inputmode="numeric"></label><br>
+  <button type="submit">Preview</button>
+</form>
+
+<form method="post" action="/dev/views#answer">
+  <h3>Settings · <code>PATCH /api/v1/settings</code> <span class="muted">(version {{.Settings.Version}})</span></h3>
+  <input type="hidden" name="form" value="settings">
+  <input type="hidden" name="baseVersion" value="{{.Settings.Version}}">
+  <label>Planning pace <input type="text" name="planningPace" inputmode="decimal" value="{{with .Settings.PlanningPace}}{{.}}{{end}}" placeholder="measured"></label>
+  <label>List density <select name="listDensity">
+    <option value="comfortable"{{if eq (print .Settings.ListDensity) "comfortable"}} selected{{end}}>comfortable</option>
+    <option value="compact"{{if eq (print .Settings.ListDensity) "compact"}} selected{{end}}>compact</option>
+  </select></label><br>
+  <p class="muted">A planning pace moves "Queue finishes" on Home. Empty means the measured pace.</p>
+  <button type="submit">Save</button>
+</form>
+
+{{with .Story}}
+<form method="post" action="/dev/views?story={{.Id}}#answer">
+  <h3>{{.Title}}'s notes · <code>PATCH /api/v1/side-stories/{id}</code> <span class="muted">(version {{.Version}})</span></h3>
+  <input type="hidden" name="form" value="notes">
+  <input type="hidden" name="story" value="{{.Id}}">
+  <input type="hidden" name="baseVersion" value="{{.Version}}">
+  <label for="focus">Focus note</label><textarea id="focus" name="focusNote">{{deref .Notes.FocusNote}}</textarea>
+  <label for="rnote">Rating note</label><textarea id="rnote" name="ratingNote">{{deref .Notes.RatingNote}}</textarea>
+  <button type="submit">Save</button>
+</form>
+{{end}}
+{{end}}
+</body>
+</html>

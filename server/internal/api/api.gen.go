@@ -57,6 +57,315 @@ func (e HealthStatus) Valid() bool {
 	}
 }
 
+// Defines values for HomeViewGreeting.
+const (
+	Afternoon HomeViewGreeting = "afternoon"
+	Evening   HomeViewGreeting = "evening"
+	Late      HomeViewGreeting = "late"
+	Morning   HomeViewGreeting = "morning"
+)
+
+// Valid indicates whether the value is a known member of the HomeViewGreeting enum.
+func (e HomeViewGreeting) Valid() bool {
+	switch e {
+	case Afternoon:
+		return true
+	case Evening:
+		return true
+	case Late:
+		return true
+	case Morning:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for ListDensity.
+const (
+	Comfortable ListDensity = "comfortable"
+	Compact     ListDensity = "compact"
+)
+
+// Valid indicates whether the value is a known member of the ListDensity enum.
+func (e ListDensity) Valid() bool {
+	switch e {
+	case Comfortable:
+		return true
+	case Compact:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for RatingWorthIt.
+const (
+	RatingWorthItNo  RatingWorthIt = "no"
+	RatingWorthItYes RatingWorthIt = "yes"
+)
+
+// Valid indicates whether the value is a known member of the RatingWorthIt enum.
+func (e RatingWorthIt) Valid() bool {
+	switch e {
+	case RatingWorthItNo:
+		return true
+	case RatingWorthItYes:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for RubricRefStatus.
+const (
+	Archived RubricRefStatus = "archived"
+	Current  RubricRefStatus = "current"
+	Draft    RubricRefStatus = "draft"
+)
+
+// Valid indicates whether the value is a known member of the RubricRefStatus enum.
+func (e RubricRefStatus) Valid() bool {
+	switch e {
+	case Archived:
+		return true
+	case Current:
+		return true
+	case Draft:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for ScoreBandName.
+const (
+	Amber   ScoreBandName = "amber"
+	Emerald ScoreBandName = "emerald"
+	Green   ScoreBandName = "green"
+	Lime    ScoreBandName = "lime"
+	Orange  ScoreBandName = "orange"
+	Red     ScoreBandName = "red"
+	Yellow  ScoreBandName = "yellow"
+)
+
+// Valid indicates whether the value is a known member of the ScoreBandName enum.
+func (e ScoreBandName) Valid() bool {
+	switch e {
+	case Amber:
+		return true
+	case Emerald:
+		return true
+	case Green:
+		return true
+	case Lime:
+		return true
+	case Orange:
+		return true
+	case Red:
+		return true
+	case Yellow:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for ScorePreviewWorthIt.
+const (
+	ScorePreviewWorthItNo  ScorePreviewWorthIt = "no"
+	ScorePreviewWorthItYes ScorePreviewWorthIt = "yes"
+)
+
+// Valid indicates whether the value is a known member of the ScorePreviewWorthIt enum.
+func (e ScorePreviewWorthIt) Valid() bool {
+	switch e {
+	case ScorePreviewWorthItNo:
+		return true
+	case ScorePreviewWorthItYes:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for ShiftDirection.
+const (
+	Down ShiftDirection = "down"
+	Same ShiftDirection = "same"
+	Up   ShiftDirection = "up"
+)
+
+// Valid indicates whether the value is a known member of the ShiftDirection enum.
+func (e ShiftDirection) Valid() bool {
+	switch e {
+	case Down:
+		return true
+	case Same:
+		return true
+	case Up:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for StoryChaptersState.
+const (
+	Complete    StoryChaptersState = "complete"
+	Empty       StoryChaptersState = "empty"
+	PagesToFill StoryChaptersState = "pages_to_fill"
+	Problems    StoryChaptersState = "problems"
+)
+
+// Valid indicates whether the value is a known member of the StoryChaptersState enum.
+func (e StoryChaptersState) Valid() bool {
+	switch e {
+	case Complete:
+		return true
+	case Empty:
+		return true
+	case PagesToFill:
+		return true
+	case Problems:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for StoryCharacterRole.
+const (
+	Main       StoryCharacterRole = "main"
+	Supporting StoryCharacterRole = "supporting"
+)
+
+// Valid indicates whether the value is a known member of the StoryCharacterRole enum.
+func (e StoryCharacterRole) Valid() bool {
+	switch e {
+	case Main:
+		return true
+	case Supporting:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for StoryStatus.
+const (
+	Bypassed  StoryStatus = "bypassed"
+	Completed StoryStatus = "completed"
+	Dropped   StoryStatus = "dropped"
+	Reading   StoryStatus = "reading"
+	Upcoming  StoryStatus = "upcoming"
+)
+
+// Valid indicates whether the value is a known member of the StoryStatus enum.
+func (e StoryStatus) Valid() bool {
+	switch e {
+	case Bypassed:
+		return true
+	case Completed:
+		return true
+	case Dropped:
+		return true
+	case Reading:
+		return true
+	case Upcoming:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for WorkKind.
+const (
+	Other  WorkKind = "other"
+	Story  WorkKind = "story"
+	Volume WorkKind = "volume"
+)
+
+// Valid indicates whether the value is a known member of the WorkKind enum.
+func (e WorkKind) Valid() bool {
+	switch e {
+	case Other:
+		return true
+	case Story:
+		return true
+	case Volume:
+		return true
+	default:
+		return false
+	}
+}
+
+// ArcBanner defines model for ArcBanner.
+type ArcBanner struct {
+	Arc ArcRef `json:"arc"`
+
+	// Average The scored stories' average on the Current version.
+	Average *Score `json:"average,omitempty"`
+	Scored  int    `json:"scored"`
+	Stories int    `json:"stories"`
+}
+
+// ArcRef defines model for ArcRef.
+type ArcRef struct {
+	// Label The arc's name once its first volume is reached, else "Arc 4" (5a).
+	Label  string `json:"label"`
+	Number int    `json:"number"`
+}
+
+// ChangedElsewhere The row changed elsewhere since baseVersion (FRM-5): nothing was saved. The page offers to reload, or to overwrite by sending the same change again with baseVersion set to currentVersion.
+type ChangedElsewhere struct {
+	CurrentVersion int     `json:"currentVersion"`
+	Detail         *string `json:"detail,omitempty"`
+
+	// ErrorId Gen 1's error ID (E- and six characters), the same as in the log.
+	//
+	// Examples: E-7K2QXM
+	ErrorId *string `json:"errorId,omitempty"`
+
+	// Errors The fields to fix, for forms.
+	Errors *[]FieldError `json:"errors,omitempty"`
+
+	// Status The HTTP status code.
+	Status int `json:"status"`
+
+	// Title A short sentence for people.
+	Title string `json:"title"`
+
+	// Type What kind of problem, as a URN ("urn:rezero-db:problem:invalid-fields").
+	Type string `json:"type"`
+}
+
+// ChapterPart defines model for ChapterPart.
+type ChapterPart struct {
+	Current bool `json:"current"`
+	End     *int `json:"end,omitempty"`
+
+	// FinishedOn A plain date, such as "2026-11-28".
+	//
+	// Examples: 2026-11-28
+	FinishedOn *Date `json:"finishedOn,omitempty"`
+
+	// Name "Chapter 3", "Prologue", "Interlude 2".
+	Name      string `json:"name"`
+	PagesDone *int   `json:"pagesDone,omitempty"`
+	PagesRead *int   `json:"pagesRead,omitempty"`
+	Start     *int   `json:"start,omitempty"`
+
+	// Title Missing while the story's titles are hidden (03, "Chapter titles").
+	Title *string `json:"title,omitempty"`
+}
+
+// Cover Whether a cover may be shown (the cover rule, 03). When the rule hides it, only the placeholder is sent ("Vol. 12", "Not reached yet"); nothing says whose cover it would be. Neither set means there is no cover file. The file itself comes from the media service (phase 38).
+type Cover struct {
+	Placeholder *string `json:"placeholder,omitempty"`
+	Shown       bool    `json:"shown"`
+}
+
 // DatabaseHealth defines model for DatabaseHealth.
 type DatabaseHealth struct {
 	// Migration The last migration applied to the database (0 if unknown).
@@ -79,9 +388,15 @@ type Date = wire.Date
 // Examples: 5.075
 type Decimal = wire.Decimal
 
+// EntityRef A character, place or camp Bobi has met (listed). Unmet ones are never sent.
+type EntityRef struct {
+	Id   string `json:"id"`
+	Name string `json:"name"`
+}
+
 // FieldError defines model for FieldError.
 type FieldError struct {
-	// Code A fixed code: missing, not_text, not_decimal, not_date, wrong_type, out_of_range, too_precise, after_today.
+	// Code A fixed code: missing, not_text, not_decimal, not_date, wrong_type, out_of_range, too_precise, after_today, too_long, unknown.
 	Code string `json:"code"`
 
 	// Field The field's name in this contract.
@@ -89,6 +404,14 @@ type FieldError struct {
 
 	// Message What to fix, in plain words.
 	Message string `json:"message"`
+}
+
+// FileDetails defines model for FileDetails.
+type FileDetails struct {
+	Id        string `json:"id"`
+	Name      string `json:"name"`
+	SizeBytes int64  `json:"sizeBytes"`
+	Type      string `json:"type"`
 }
 
 // FormCheck A made-up form (phase 8). Nothing is stored.
@@ -141,6 +464,120 @@ type Health struct {
 // HealthStatus defines model for Health.Status.
 type HealthStatus string
 
+// HomeItem What's being read, or what's next.
+type HomeItem struct {
+	// AboutDays The queue's "about N reading days" for the current queue item.
+	AboutDays *int    `json:"aboutDays,omitempty"`
+	Arc       *ArcRef `json:"arc,omitempty"`
+
+	// Camp A character, place or camp Bobi has met (listed). Unmet ones are never sent.
+	Camp *EntityRef `json:"camp,omitempty"`
+
+	// ChapterLine "Chapter 3 of 5 · 12 pages to its end", when the chapter map holds the next page.
+	ChapterLine *string `json:"chapterLine,omitempty"`
+
+	// Cover Whether a cover may be shown (the cover rule, 03). When the rule hides it, only the placeholder is sent ("Vol. 12", "Not reached yet"); nothing says whose cover it would be. Neither set means there is no cover file. The file itself comes from the media service (phase 38).
+	Cover Cover    `json:"cover"`
+	Kind  WorkKind `json:"kind"`
+
+	// Placement "after Volume N"
+	Placement *int `json:"placement,omitempty"`
+
+	// Progress How far a volume or story has got, from the log (03, "Item progress").
+	Progress Progress     `json:"progress"`
+	Status   *StoryStatus `json:"status,omitempty"`
+
+	// Title A story's title, or "Volume N".
+	Title  string `json:"title"`
+	Volume *int   `json:"volume,omitempty"`
+	Work   string `json:"work"`
+}
+
+// HomeView defines model for HomeView.
+type HomeView struct {
+	// Current What's being read, or what's next.
+	Current *HomeItem `json:"current,omitempty"`
+
+	// Greeting By Sofia time (03, "Greeting").
+	Greeting HomeViewGreeting `json:"greeting"`
+
+	// JourneyDay Day N of the journey (1 Jul 2026 is day 1).
+	JourneyDay int `json:"journeyDay"`
+
+	// QueueFinishes The queue's finish date (its latest projected date).
+	//
+	// Examples: 2026-11-28
+	QueueFinishes *Date `json:"queueFinishes,omitempty"`
+
+	// ReadingPosition The highest volume whose last page is logged; 0 before any.
+	ReadingPosition int   `json:"readingPosition"`
+	Shelf           Shelf `json:"shelf"`
+
+	// Today A plain date, such as "2026-11-28".
+	//
+	// Examples: 2026-11-28
+	Today Date `json:"today"`
+
+	// UpNext What's being read, or what's next.
+	UpNext *HomeItem `json:"upNext,omitempty"`
+
+	// Week Monday to Sunday of today's week (03, "Weeks").
+	Week Week `json:"week"`
+}
+
+// HomeViewGreeting By Sofia time (03, "Greeting").
+type HomeViewGreeting string
+
+// ListDensity defines model for ListDensity.
+type ListDensity string
+
+// NullableDecimal A decimal as text, or null to clear it. Left out means "not changed".
+type NullableDecimal = wire.Decimal
+
+// NullableText Text, or null (or "") to clear it. Left out means "not changed".
+type NullableText = wire.Text
+
+// Number An exact value and how it shows, rounded half away from zero by Go (D7 R2): {"exact":"18.4666…","shown":"18.5"}. The web app never rounds; it may only add thousands commas.
+type Number struct {
+	// Exact An exact decimal as text, such as "5.075" (D8). Never a JSON number.
+	//
+	// Examples: 5.075
+	Exact Decimal `json:"exact"`
+	Shown string  `json:"shown"`
+}
+
+// PagesPreview defines model for PagesPreview.
+type PagesPreview struct {
+	ChaptersCovered  []string `json:"chaptersCovered"`
+	ChaptersFinished []string `json:"chaptersFinished"`
+	Complete         bool     `json:"complete"`
+
+	// DoneAfter The "24" of "24 / 197 after this".
+	DoneAfter *int `json:"doneAfter,omitempty"`
+	From      *int `json:"from,omitempty"`
+	LastPage  *int `json:"lastPage,omitempty"`
+
+	// PagesRead The "N pages read".
+	PagesRead *int         `json:"pagesRead,omitempty"`
+	Problems  []FieldError `json:"problems"`
+
+	// ReachesEnd The session logs the last page (the page then asks "Set Completed?").
+	ReachesEnd bool `json:"reachesEnd"`
+
+	// TextPages The "197"; 0 when the last page is unknown.
+	TextPages *int `json:"textPages,omitempty"`
+	To        *int `json:"to,omitempty"`
+}
+
+// PagesPreviewRequest defines model for PagesPreviewRequest.
+type PagesPreviewRequest struct {
+	PagesFrom *int `json:"pagesFrom,omitempty"`
+	PagesTo   *int `json:"pagesTo,omitempty"`
+
+	// Work A volume's or story's work ID.
+	Work string `json:"work"`
+}
+
 // Problem One error format for every route: RFC 9457 problem details, plus gen 1's error ID and, for forms, the fields to fix (D8). Not-found and wrong-method answers carry no error ID and write no log line (phase 8, pick 3a), so a hidden item's answer is byte-identical to a missing one's (phase 10).
 type Problem struct {
 	Detail *string `json:"detail,omitempty"`
@@ -163,8 +600,492 @@ type Problem struct {
 	Type string `json:"type"`
 }
 
+// Progress How far a volume or story has got, from the log (03, "Item progress").
+type Progress struct {
+	DaysTaken int `json:"daysTaken"`
+
+	// FirstDate A plain date, such as "2026-11-28".
+	//
+	// Examples: 2026-11-28
+	FirstDate    *Date `json:"firstDate,omitempty"`
+	FurthestPage int   `json:"furthestPage"`
+
+	// LastDate A plain date, such as "2026-11-28".
+	//
+	// Examples: 2026-11-28
+	LastDate *Date `json:"lastDate,omitempty"`
+	LastDay  *int  `json:"lastDay,omitempty"`
+
+	// LastPageLogged The page then asks "Set Completed?"; it never sets it itself.
+	LastPageLogged bool `json:"lastPageLogged"`
+	NextPage       int  `json:"nextPage"`
+
+	// PagesDone The "15" of "15 / 197".
+	PagesDone int `json:"pagesDone"`
+	PagesLeft int `json:"pagesLeft"`
+
+	// PagesPerDay An exact value and how it shows, rounded half away from zero by Go (D7 R2): {"exact":"18.4666…","shown":"18.5"}. The web app never rounds; it may only add thousands commas.
+	PagesPerDay *Number `json:"pagesPerDay,omitempty"`
+	PagesRead   int     `json:"pagesRead"`
+
+	// ReadDay The first session's journey day.
+	ReadDay *int `json:"readDay,omitempty"`
+	Started bool `json:"started"`
+
+	// TextPages The "197"; 0 when the last page is unknown.
+	TextPages int `json:"textPages"`
+}
+
+// Rating defines model for Rating.
+type Rating struct {
+	// Complete False when a component is missing (unscored).
+	Complete   bool              `json:"complete"`
+	Components []RatingComponent `json:"components"`
+
+	// Line A rating's score with its uncapped value (03, "Uncapped score and ties").
+	Line *ScoreLine `json:"line,omitempty"`
+
+	// RatedOn A plain date, such as "2026-11-28".
+	//
+	// Examples: 2026-11-28
+	RatedOn *Date     `json:"ratedOn,omitempty"`
+	Rubric  RubricRef `json:"rubric"`
+
+	// Shift Against the Current rating (03, "Shift"): a Draft's is Draft − Current, an Archived one's Current − Archived.
+	Shift   *Shift         `json:"shift,omitempty"`
+	WorthIt *RatingWorthIt `json:"worthIt,omitempty"`
+
+	// Yield An exact value and how it shows, rounded half away from zero by Go (D7 R2): {"exact":"18.4666…","shown":"18.5"}. The web app never rounds; it may only add thousands commas.
+	Yield *Number `json:"yield,omitempty"`
+}
+
+// RatingWorthIt defines model for Rating.WorthIt.
+type RatingWorthIt string
+
+// RatingComponent defines model for RatingComponent.
+type RatingComponent struct {
+	Code string `json:"code"`
+
+	// Max An exact decimal as text, such as "5.075" (D8). Never a JSON number.
+	//
+	// Examples: 5.075
+	Max Decimal `json:"max"`
+
+	// Min An exact decimal as text, such as "5.075" (D8). Never a JSON number.
+	//
+	// Examples: 5.075
+	Min  Decimal `json:"min"`
+	Name string  `json:"name"`
+
+	// Value An exact decimal as text, such as "5.075" (D8). Never a JSON number.
+	//
+	// Examples: 5.075
+	Value *Decimal `json:"value,omitempty"`
+}
+
+// RubricRef defines model for RubricRef.
+type RubricRef struct {
+	Code   string          `json:"code"`
+	Name   string          `json:"name"`
+	Status RubricRefStatus `json:"status"`
+}
+
+// RubricRefStatus defines model for RubricRef.Status.
+type RubricRefStatus string
+
+// Score A score as the API sends every score (D7 R2) - exact, shown and band.
+type Score struct {
+	// Band One of the seven score bands, picked from the shown score (03).
+	Band ScoreBand `json:"band"`
+
+	// Exact An exact decimal as text, such as "5.075" (D8). Never a JSON number.
+	//
+	// Examples: 5.075
+	Exact Decimal `json:"exact"`
+
+	// Shown Rounded to the rubric version's decimals ("5.08"; v2 "0.0").
+	Shown string `json:"shown"`
+}
+
+// ScoreBand One of the seven score bands, picked from the shown score (03).
+type ScoreBand struct {
+	// Label The tooltip and screen-reader label, "Score band 5–5.99 (yellow)".
+	Label string        `json:"label"`
+	Name  ScoreBandName `json:"name"`
+
+	// Number 1 (lowest) to 7.
+	Number int `json:"number"`
+
+	// Range "5–5.99"
+	Range string `json:"range"`
+}
+
+// ScoreBandName defines model for ScoreBand.Name.
+type ScoreBandName string
+
+// ScoreLine A rating's score with its uncapped value (03, "Uncapped score and ties").
+type ScoreLine struct {
+	// Score A score as the API sends every score (D7 R2) - exact, shown and band.
+	Score Score `json:"score"`
+
+	// ShowUncapped True when the score shows 10.00 ("10.00 · 10.59 uncapped").
+	ShowUncapped bool `json:"showUncapped"`
+
+	// Uncapped An exact value and how it shows, rounded half away from zero by Go (D7 R2): {"exact":"18.4666…","shown":"18.5"}. The web app never rounds; it may only add thousands commas.
+	Uncapped Number `json:"uncapped"`
+}
+
+// ScorePreview defines model for ScorePreview.
+type ScorePreview struct {
+	// Complete True when every component has a good value.
+	Complete bool `json:"complete"`
+
+	// Line A rating's score with its uncapped value (03, "Uncapped score and ties").
+	Line *ScoreLine `json:"line,omitempty"`
+
+	// Problems What's missing or out of range, by field ("values.craft").
+	Problems []FieldError         `json:"problems"`
+	Rubric   *RubricRef           `json:"rubric,omitempty"`
+	WorthIt  *ScorePreviewWorthIt `json:"worthIt,omitempty"`
+
+	// Yield An exact value and how it shows, rounded half away from zero by Go (D7 R2): {"exact":"18.4666…","shown":"18.5"}. The web app never rounds; it may only add thousands commas.
+	Yield *Number `json:"yield,omitempty"`
+}
+
+// ScorePreviewWorthIt defines model for ScorePreview.WorthIt.
+type ScorePreviewWorthIt string
+
+// ScorePreviewRequest defines model for ScorePreviewRequest.
+type ScorePreviewRequest struct {
+	// Rubric A rubric version's code; the Current version when left out.
+	Rubric *string `json:"rubric,omitempty"`
+
+	// Values Component code → value as text, such as {"character":"2.5"}.
+	Values map[string]Decimal `json:"values"`
+}
+
+// SessionRow defines model for SessionRow.
+type SessionRow struct {
+	// Chapters "Chapter 2, Chapter 3 · finished Chapter 2"
+	Chapters *string `json:"chapters,omitempty"`
+
+	// Date A plain date, such as "2026-11-28".
+	//
+	// Examples: 2026-11-28
+	Date      Date   `json:"date"`
+	Day       int    `json:"day"`
+	Estimated bool   `json:"estimated"`
+	From      int    `json:"from"`
+	Id        string `json:"id"`
+	Pages     int    `json:"pages"`
+	Reread    bool   `json:"reread"`
+	To        int    `json:"to"`
+}
+
+// Settings defines model for Settings.
+type Settings struct {
+	ListDensity ListDensity `json:"listDensity"`
+
+	// PlanningPace Pages a day the queue plans with; missing means the measured pace.
+	//
+	// Examples: 5.075
+	PlanningPace *Decimal `json:"planningPace,omitempty"`
+	Version      int      `json:"version"`
+}
+
+// SettingsChange defines model for SettingsChange.
+type SettingsChange struct {
+	// BaseVersion The version the page started from.
+	BaseVersion int          `json:"baseVersion"`
+	ListDensity *ListDensity `json:"listDensity,omitempty"`
+
+	// PlanningPace 0.1 to 999.9, one decimal at most; null to use the measured pace.
+	PlanningPace NullableDecimal `json:"planningPace"`
+}
+
+// SettingsChangedElsewhere defines model for SettingsChangedElsewhere.
+type SettingsChangedElsewhere struct {
+	Current        Settings `json:"current"`
+	CurrentVersion int      `json:"currentVersion"`
+	Detail         *string  `json:"detail,omitempty"`
+
+	// ErrorId Gen 1's error ID (E- and six characters), the same as in the log.
+	//
+	// Examples: E-7K2QXM
+	ErrorId *string `json:"errorId,omitempty"`
+
+	// Errors The fields to fix, for forms.
+	Errors *[]FieldError `json:"errors,omitempty"`
+
+	// Status The HTTP status code.
+	Status int `json:"status"`
+
+	// Title A short sentence for people.
+	Title string `json:"title"`
+
+	// Type What kind of problem, as a URN ("urn:rezero-db:problem:invalid-fields").
+	Type string `json:"type"`
+}
+
+// Shelf defines model for Shelf.
+type Shelf struct {
+	CompletedStories int `json:"completedStories"`
+
+	// NextVolume The volume after the reading position (drawn dashed).
+	NextVolume *int `json:"nextVolume,omitempty"`
+
+	// Volumes One per finished volume.
+	Volumes []ShelfVolume `json:"volumes"`
+}
+
+// ShelfVolume defines model for ShelfVolume.
+type ShelfVolume struct {
+	// Days Days taken.
+	Days   int `json:"days"`
+	Number int `json:"number"`
+
+	// TextPages 0 when the last page is unknown.
+	TextPages int `json:"textPages"`
+}
+
+// Shift Against the Current rating (03, "Shift"): a Draft's is Draft − Current, an Archived one's Current − Archived.
+type Shift struct {
+	Direction ShiftDirection `json:"direction"`
+
+	// Value An exact value and how it shows, rounded half away from zero by Go (D7 R2): {"exact":"18.4666…","shown":"18.5"}. The web app never rounds; it may only add thousands commas.
+	Value Number `json:"value"`
+}
+
+// ShiftDirection defines model for Shift.Direction.
+type ShiftDirection string
+
+// SideContentView defines model for SideContentView.
+type SideContentView struct {
+	// Arcs Arcs 1 to 10, each with its stories' count and average score.
+	Arcs     []ArcBanner   `json:"arcs"`
+	Rubric   RubricRef     `json:"rubric"`
+	Statuses []StatusCount `json:"statuses"`
+
+	// Stories In banner order (arc, then the banner's sort key).
+	Stories []StoryRow `json:"stories"`
+}
+
+// Source The source line, "Tanpenshuu · {book name}".
+type Source struct {
+	Book *string `json:"book,omitempty"`
+	Type string  `json:"type"`
+}
+
+// StatusCount defines model for StatusCount.
+type StatusCount struct {
+	Count  int         `json:"count"`
+	Status StoryStatus `json:"status"`
+}
+
+// StoryChapters Only with "Track chapters" on.
+type StoryChapters struct {
+	CurrentLine *string       `json:"currentLine,omitempty"`
+	Parts       []ChapterPart `json:"parts"`
+
+	// RibbonMarks Where each part after the first starts, as a % of the text pages.
+	RibbonMarks *[]Number          `json:"ribbonMarks,omitempty"`
+	State       StoryChaptersState `json:"state"`
+}
+
+// StoryChaptersState defines model for StoryChapters.State.
+type StoryChaptersState string
+
+// StoryCharacter defines model for StoryCharacter.
+type StoryCharacter struct {
+	// FirstSeen "Vol. N" only when Volume N is finished, else "Side stories" or "—".
+	FirstSeen string             `json:"firstSeen"`
+	Id        string             `json:"id"`
+	Name      string             `json:"name"`
+	Role      StoryCharacterRole `json:"role"`
+}
+
+// StoryCharacterRole defines model for StoryCharacter.Role.
+type StoryCharacterRole string
+
+// StoryNotes defines model for StoryNotes.
+type StoryNotes struct {
+	FocusNote  *string `json:"focusNote,omitempty"`
+	Id         string  `json:"id"`
+	RatingNote *string `json:"ratingNote,omitempty"`
+	Version    int     `json:"version"`
+}
+
+// StoryNotesChange defines model for StoryNotesChange.
+type StoryNotesChange struct {
+	BaseVersion int `json:"baseVersion"`
+
+	// FocusNote At most 2000 characters.
+	FocusNote NullableText `json:"focusNote"`
+
+	// RatingNote At most 2000 characters.
+	RatingNote NullableText `json:"ratingNote"`
+}
+
+// StoryNotesChangedElsewhere defines model for StoryNotesChangedElsewhere.
+type StoryNotesChangedElsewhere struct {
+	Current        StoryNotes `json:"current"`
+	CurrentVersion int        `json:"currentVersion"`
+	Detail         *string    `json:"detail,omitempty"`
+
+	// ErrorId Gen 1's error ID (E- and six characters), the same as in the log.
+	//
+	// Examples: E-7K2QXM
+	ErrorId *string `json:"errorId,omitempty"`
+
+	// Errors The fields to fix, for forms.
+	Errors *[]FieldError `json:"errors,omitempty"`
+
+	// Status The HTTP status code.
+	Status int `json:"status"`
+
+	// Title A short sentence for people.
+	Title string `json:"title"`
+
+	// Type What kind of problem, as a URN ("urn:rezero-db:problem:invalid-fields").
+	Type string `json:"type"`
+}
+
+// StoryRating defines model for StoryRating.
+type StoryRating struct {
+	// Current The rating on the Current version; missing when not rated.
+	Current *Rating `json:"current,omitempty"`
+
+	// Others Ratings on other versions, each with its Shift.
+	Others []Rating `json:"others"`
+}
+
+// StoryReading defines model for StoryReading.
+type StoryReading struct {
+	// Progress How far a volume or story has got, from the log (03, "Item progress").
+	Progress Progress `json:"progress"`
+
+	// QueuePosition "In the queue · #N"; missing when not queued.
+	QueuePosition *int `json:"queuePosition,omitempty"`
+
+	// ReadAfter The volume it was read after, from the log or chosen by hand.
+	ReadAfter *int         `json:"readAfter,omitempty"`
+	Sessions  []SessionRow `json:"sessions"`
+}
+
+// StoryRow defines model for StoryRow.
+type StoryRow struct {
+	Arc ArcRef `json:"arc"`
+
+	// Camp A character, place or camp Bobi has met (listed). Unmet ones are never sent.
+	Camp *EntityRef `json:"camp,omitempty"`
+
+	// Cover Whether a cover may be shown (the cover rule, 03). When the rule hides it, only the placeholder is sent ("Vol. 12", "Not reached yet"); nothing says whose cover it would be. Neither set means there is no cover file. The file itself comes from the media service (phase 38).
+	Cover          Cover       `json:"cover"`
+	Id             string      `json:"id"`
+	MainCharacters []EntityRef `json:"mainCharacters"`
+	Pages          *int        `json:"pages,omitempty"`
+	Placement      *int        `json:"placement,omitempty"`
+
+	// Score On the Current version; missing when unscored.
+	Score *ScoreLine `json:"score,omitempty"`
+
+	// Source The source line, "Tanpenshuu · {book name}".
+	Source    *Source     `json:"source,omitempty"`
+	Status    StoryStatus `json:"status"`
+	Title     string      `json:"title"`
+	ToConfirm bool        `json:"toConfirm"`
+}
+
+// StoryStatus defines model for StoryStatus.
+type StoryStatus string
+
+// StoryTexts defines model for StoryTexts.
+type StoryTexts struct {
+	FocusNote  *string `json:"focusNote,omitempty"`
+	Notes      *string `json:"notes,omitempty"`
+	RatingNote *string `json:"ratingNote,omitempty"`
+}
+
+// StoryView defines model for StoryView.
+type StoryView struct {
+	Arc ArcRef `json:"arc"`
+
+	// Camp A character, place or camp Bobi has met (listed). Unmet ones are never sent.
+	Camp *EntityRef `json:"camp,omitempty"`
+
+	// Chapters Only with "Track chapters" on.
+	Chapters *StoryChapters `json:"chapters,omitempty"`
+
+	// Characters Met characters only, main first. Unmet ones leave no trace (1a).
+	Characters []StoryCharacter `json:"characters"`
+
+	// Cover Whether a cover may be shown (the cover rule, 03). When the rule hides it, only the placeholder is sent ("Vol. 12", "Not reached yet"); nothing says whose cover it would be. Neither set means there is no cover file. The file itself comes from the media service (phase 38).
+	Cover     Cover         `json:"cover"`
+	Files     []FileDetails `json:"files"`
+	Id        string        `json:"id"`
+	Locations []EntityRef   `json:"locations"`
+	Notes     StoryTexts    `json:"notes"`
+	Pages     *int          `json:"pages,omitempty"`
+
+	// Period The story period's name when it may show, else "Arc 4.5" (5a).
+	Period    *string      `json:"period,omitempty"`
+	Placement *int         `json:"placement,omitempty"`
+	Rating    StoryRating  `json:"rating"`
+	Reading   StoryReading `json:"reading"`
+
+	// Source The source line, "Tanpenshuu · {book name}".
+	Source    *Source     `json:"source,omitempty"`
+	Status    StoryStatus `json:"status"`
+	Title     string      `json:"title"`
+	ToConfirm bool        `json:"toConfirm"`
+
+	// Version The version to send back as baseVersion when saving its notes.
+	Version int `json:"version"`
+}
+
+// Week Monday to Sunday of today's week (03, "Weeks").
+type Week struct {
+	Days                 []WeekDay `json:"days"`
+	DaysSinceLastReading *int      `json:"daysSinceLastReading,omitempty"`
+
+	// LastReadingDate For "No pages since 18 Nov, 12 days ago".
+	//
+	// Examples: 2026-11-28
+	LastReadingDate *Date `json:"lastReadingDate,omitempty"`
+	PagesToday      int   `json:"pagesToday"`
+}
+
+// WeekDay defines model for WeekDay.
+type WeekDay struct {
+	// Date A plain date, such as "2026-11-28".
+	//
+	// Examples: 2026-11-28
+	Date   Date `json:"date"`
+	Future bool `json:"future"`
+	Pages  int  `json:"pages"`
+	Today  bool `json:"today"`
+}
+
+// WorkKind defines model for WorkKind.
+type WorkKind string
+
+// StoryId defines model for StoryId.
+type StoryId = string
+
 // CheckFormJSONRequestBody defines body for CheckForm for application/json ContentType.
 type CheckFormJSONRequestBody = FormCheck
+
+// PreviewPagesJSONRequestBody defines body for PreviewPages for application/json ContentType.
+type PreviewPagesJSONRequestBody = PagesPreviewRequest
+
+// PreviewScoreJSONRequestBody defines body for PreviewScore for application/json ContentType.
+type PreviewScoreJSONRequestBody = ScorePreviewRequest
+
+// ChangeSettingsJSONRequestBody defines body for ChangeSettings for application/json ContentType.
+type ChangeSettingsJSONRequestBody = SettingsChange
+
+// ChangeSideStoryJSONRequestBody defines body for ChangeSideStory for application/json ContentType.
+type ChangeSideStoryJSONRequestBody = StoryNotesChange
 
 // ServerInterface represents all server handlers.
 type ServerInterface interface {
@@ -174,6 +1095,30 @@ type ServerInterface interface {
 	// GetHealth Is the API up and its database ready?
 	// (GET /health)
 	GetHealth(w http.ResponseWriter, r *http.Request)
+	// PreviewPages The live "N pages read · pages a–b · 24 / 197 after this" line
+	// (POST /previews/pages)
+	PreviewPages(w http.ResponseWriter, r *http.Request)
+	// PreviewScore The live "Yield + Craft = Score · Worth it" line
+	// (POST /previews/score)
+	PreviewScore(w http.ResponseWriter, r *http.Request)
+	// GetSettings The settings phase 9 can change, with their version
+	// (GET /settings)
+	GetSettings(w http.ResponseWriter, r *http.Request)
+	// ChangeSettings Change the planning pace or the list density
+	// (PATCH /settings)
+	ChangeSettings(w http.ResponseWriter, r *http.Request)
+	// ChangeSideStory Change a story's focus note or rating note
+	// (PATCH /side-stories/{id})
+	ChangeSideStory(w http.ResponseWriter, r *http.Request, id StoryId)
+	// GetHomeView Home
+	// (GET /views/home)
+	GetHomeView(w http.ResponseWriter, r *http.Request)
+	// GetSideContentView The side content list
+	// (GET /views/side-content)
+	GetSideContentView(w http.ResponseWriter, r *http.Request)
+	// GetStoryView One side story's page
+	// (GET /views/stories/{id})
+	GetStoryView(w http.ResponseWriter, r *http.Request, id StoryId)
 }
 
 // ServerInterfaceWrapper converts contexts to parameters.
@@ -204,6 +1149,142 @@ func (siw *ServerInterfaceWrapper) GetHealth(w http.ResponseWriter, r *http.Requ
 
 	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		siw.Handler.GetHealth(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// PreviewPages operation middleware
+func (siw *ServerInterfaceWrapper) PreviewPages(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.PreviewPages(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// PreviewScore operation middleware
+func (siw *ServerInterfaceWrapper) PreviewScore(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.PreviewScore(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// GetSettings operation middleware
+func (siw *ServerInterfaceWrapper) GetSettings(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.GetSettings(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// ChangeSettings operation middleware
+func (siw *ServerInterfaceWrapper) ChangeSettings(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ChangeSettings(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// ChangeSideStory operation middleware
+func (siw *ServerInterfaceWrapper) ChangeSideStory(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "id" -------------
+	var id StoryId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "id", r.PathValue("id"), &id, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "id", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ChangeSideStory(w, r, id)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// GetHomeView operation middleware
+func (siw *ServerInterfaceWrapper) GetHomeView(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.GetHomeView(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// GetSideContentView operation middleware
+func (siw *ServerInterfaceWrapper) GetSideContentView(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.GetSideContentView(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// GetStoryView operation middleware
+func (siw *ServerInterfaceWrapper) GetStoryView(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "id" -------------
+	var id StoryId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "id", r.PathValue("id"), &id, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "id", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.GetStoryView(w, r, id)
 	}))
 
 	for _, middleware := range siw.HandlerMiddlewares {
@@ -335,6 +1416,14 @@ func HandlerWithOptions(si ServerInterface, options StdHTTPServerOptions) http.H
 
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/health", wrapper.GetHealth)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/dev/form-check", wrapper.CheckForm)
+	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/views/home", wrapper.GetHomeView)
+	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/views/side-content", wrapper.GetSideContentView)
+	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/views/stories/{id}", wrapper.GetStoryView)
+	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/previews/score", wrapper.PreviewScore)
+	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/previews/pages", wrapper.PreviewPages)
+	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/settings", wrapper.GetSettings)
+	m.HandleFunc(http.MethodPatch+" "+options.BaseURL+"/settings", wrapper.ChangeSettings)
+	m.HandleFunc(http.MethodPatch+" "+options.BaseURL+"/side-stories/{id}", wrapper.ChangeSideStory)
 
 	return m
 }
@@ -448,6 +1537,376 @@ func (response GetHealthdefaultApplicationProblemPlusJSONResponse) VisitGetHealt
 	return err
 }
 
+type PreviewPagesRequestObject struct {
+	Body *PreviewPagesJSONRequestBody
+}
+
+type PreviewPagesResponseObject interface {
+	VisitPreviewPagesResponse(w http.ResponseWriter) error
+}
+
+type PreviewPages200JSONResponse PagesPreview
+
+func (response PreviewPages200JSONResponse) VisitPreviewPagesResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type PreviewPagesdefaultApplicationProblemPlusJSONResponse struct {
+	Body       Problem
+	StatusCode int
+}
+
+func (response PreviewPagesdefaultApplicationProblemPlusJSONResponse) VisitPreviewPagesResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(response.StatusCode)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type PreviewScoreRequestObject struct {
+	Body *PreviewScoreJSONRequestBody
+}
+
+type PreviewScoreResponseObject interface {
+	VisitPreviewScoreResponse(w http.ResponseWriter) error
+}
+
+type PreviewScore200JSONResponse ScorePreview
+
+func (response PreviewScore200JSONResponse) VisitPreviewScoreResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type PreviewScoredefaultApplicationProblemPlusJSONResponse struct {
+	Body       Problem
+	StatusCode int
+}
+
+func (response PreviewScoredefaultApplicationProblemPlusJSONResponse) VisitPreviewScoreResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(response.StatusCode)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetSettingsRequestObject struct {
+}
+
+type GetSettingsResponseObject interface {
+	VisitGetSettingsResponse(w http.ResponseWriter) error
+}
+
+type GetSettings200JSONResponse Settings
+
+func (response GetSettings200JSONResponse) VisitGetSettingsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetSettingsdefaultApplicationProblemPlusJSONResponse struct {
+	Body       Problem
+	StatusCode int
+}
+
+func (response GetSettingsdefaultApplicationProblemPlusJSONResponse) VisitGetSettingsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(response.StatusCode)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ChangeSettingsRequestObject struct {
+	Body *ChangeSettingsJSONRequestBody
+}
+
+type ChangeSettingsResponseObject interface {
+	VisitChangeSettingsResponse(w http.ResponseWriter) error
+}
+
+type ChangeSettings200JSONResponse Settings
+
+func (response ChangeSettings200JSONResponse) VisitChangeSettingsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ChangeSettings409ApplicationProblemPlusJSONResponse SettingsChangedElsewhere
+
+func (response ChangeSettings409ApplicationProblemPlusJSONResponse) VisitChangeSettingsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(409)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ChangeSettings422ApplicationProblemPlusJSONResponse struct {
+	ProblemApplicationProblemPlusJSONResponse
+}
+
+func (response ChangeSettings422ApplicationProblemPlusJSONResponse) VisitChangeSettingsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.ProblemApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(422)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ChangeSettingsdefaultApplicationProblemPlusJSONResponse struct {
+	Body       Problem
+	StatusCode int
+}
+
+func (response ChangeSettingsdefaultApplicationProblemPlusJSONResponse) VisitChangeSettingsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(response.StatusCode)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ChangeSideStoryRequestObject struct {
+	Id   StoryId `json:"id"`
+	Body *ChangeSideStoryJSONRequestBody
+}
+
+type ChangeSideStoryResponseObject interface {
+	VisitChangeSideStoryResponse(w http.ResponseWriter) error
+}
+
+type ChangeSideStory200JSONResponse StoryNotes
+
+func (response ChangeSideStory200JSONResponse) VisitChangeSideStoryResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ChangeSideStory409ApplicationProblemPlusJSONResponse StoryNotesChangedElsewhere
+
+func (response ChangeSideStory409ApplicationProblemPlusJSONResponse) VisitChangeSideStoryResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(409)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ChangeSideStory422ApplicationProblemPlusJSONResponse struct {
+	ProblemApplicationProblemPlusJSONResponse
+}
+
+func (response ChangeSideStory422ApplicationProblemPlusJSONResponse) VisitChangeSideStoryResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.ProblemApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(422)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ChangeSideStorydefaultApplicationProblemPlusJSONResponse struct {
+	Body       Problem
+	StatusCode int
+}
+
+func (response ChangeSideStorydefaultApplicationProblemPlusJSONResponse) VisitChangeSideStoryResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(response.StatusCode)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetHomeViewRequestObject struct {
+}
+
+type GetHomeViewResponseObject interface {
+	VisitGetHomeViewResponse(w http.ResponseWriter) error
+}
+
+type GetHomeView200JSONResponse HomeView
+
+func (response GetHomeView200JSONResponse) VisitGetHomeViewResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetHomeViewdefaultApplicationProblemPlusJSONResponse struct {
+	Body       Problem
+	StatusCode int
+}
+
+func (response GetHomeViewdefaultApplicationProblemPlusJSONResponse) VisitGetHomeViewResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(response.StatusCode)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetSideContentViewRequestObject struct {
+}
+
+type GetSideContentViewResponseObject interface {
+	VisitGetSideContentViewResponse(w http.ResponseWriter) error
+}
+
+type GetSideContentView200JSONResponse SideContentView
+
+func (response GetSideContentView200JSONResponse) VisitGetSideContentViewResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetSideContentViewdefaultApplicationProblemPlusJSONResponse struct {
+	Body       Problem
+	StatusCode int
+}
+
+func (response GetSideContentViewdefaultApplicationProblemPlusJSONResponse) VisitGetSideContentViewResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(response.StatusCode)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetStoryViewRequestObject struct {
+	Id StoryId `json:"id"`
+}
+
+type GetStoryViewResponseObject interface {
+	VisitGetStoryViewResponse(w http.ResponseWriter) error
+}
+
+type GetStoryView200JSONResponse StoryView
+
+func (response GetStoryView200JSONResponse) VisitGetStoryViewResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetStoryViewdefaultApplicationProblemPlusJSONResponse struct {
+	Body       Problem
+	StatusCode int
+}
+
+func (response GetStoryViewdefaultApplicationProblemPlusJSONResponse) VisitGetStoryViewResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(response.StatusCode)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 // StrictServerInterface represents all server handlers.
 type StrictServerInterface interface {
 	// CheckForm Check a made-up form (phase 8)
@@ -456,6 +1915,30 @@ type StrictServerInterface interface {
 	// GetHealth Is the API up and its database ready?
 	// (GET /health)
 	GetHealth(ctx context.Context, request GetHealthRequestObject) (GetHealthResponseObject, error)
+	// PreviewPages The live "N pages read · pages a–b · 24 / 197 after this" line
+	// (POST /previews/pages)
+	PreviewPages(ctx context.Context, request PreviewPagesRequestObject) (PreviewPagesResponseObject, error)
+	// PreviewScore The live "Yield + Craft = Score · Worth it" line
+	// (POST /previews/score)
+	PreviewScore(ctx context.Context, request PreviewScoreRequestObject) (PreviewScoreResponseObject, error)
+	// GetSettings The settings phase 9 can change, with their version
+	// (GET /settings)
+	GetSettings(ctx context.Context, request GetSettingsRequestObject) (GetSettingsResponseObject, error)
+	// ChangeSettings Change the planning pace or the list density
+	// (PATCH /settings)
+	ChangeSettings(ctx context.Context, request ChangeSettingsRequestObject) (ChangeSettingsResponseObject, error)
+	// ChangeSideStory Change a story's focus note or rating note
+	// (PATCH /side-stories/{id})
+	ChangeSideStory(ctx context.Context, request ChangeSideStoryRequestObject) (ChangeSideStoryResponseObject, error)
+	// GetHomeView Home
+	// (GET /views/home)
+	GetHomeView(ctx context.Context, request GetHomeViewRequestObject) (GetHomeViewResponseObject, error)
+	// GetSideContentView The side content list
+	// (GET /views/side-content)
+	GetSideContentView(ctx context.Context, request GetSideContentViewRequestObject) (GetSideContentViewResponseObject, error)
+	// GetStoryView One side story's page
+	// (GET /views/stories/{id})
+	GetStoryView(ctx context.Context, request GetStoryViewRequestObject) (GetStoryViewResponseObject, error)
 }
 
 // StrictHandlerFunc and StrictMiddlewareFunc are type aliases rather than
@@ -548,6 +2031,230 @@ func (sh *strictHandler) GetHealth(w http.ResponseWriter, r *http.Request) {
 		sh.options.ResponseErrorHandlerFunc(w, r, err)
 	} else if validResponse, ok := response.(GetHealthResponseObject); ok {
 		if err := validResponse.VisitGetHealthResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// PreviewPages operation middleware
+func (sh *strictHandler) PreviewPages(w http.ResponseWriter, r *http.Request) {
+	var request PreviewPagesRequestObject
+
+	var body PreviewPagesJSONRequestBody
+	if err := runtime.BindJSONBody(r, &body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.PreviewPages(ctx, request.(PreviewPagesRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "PreviewPages")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(PreviewPagesResponseObject); ok {
+		if err := validResponse.VisitPreviewPagesResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// PreviewScore operation middleware
+func (sh *strictHandler) PreviewScore(w http.ResponseWriter, r *http.Request) {
+	var request PreviewScoreRequestObject
+
+	var body PreviewScoreJSONRequestBody
+	if err := runtime.BindJSONBody(r, &body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.PreviewScore(ctx, request.(PreviewScoreRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "PreviewScore")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(PreviewScoreResponseObject); ok {
+		if err := validResponse.VisitPreviewScoreResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// GetSettings operation middleware
+func (sh *strictHandler) GetSettings(w http.ResponseWriter, r *http.Request) {
+	var request GetSettingsRequestObject
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.GetSettings(ctx, request.(GetSettingsRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "GetSettings")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(GetSettingsResponseObject); ok {
+		if err := validResponse.VisitGetSettingsResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// ChangeSettings operation middleware
+func (sh *strictHandler) ChangeSettings(w http.ResponseWriter, r *http.Request) {
+	var request ChangeSettingsRequestObject
+
+	var body ChangeSettingsJSONRequestBody
+	if err := runtime.BindJSONBody(r, &body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.ChangeSettings(ctx, request.(ChangeSettingsRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "ChangeSettings")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(ChangeSettingsResponseObject); ok {
+		if err := validResponse.VisitChangeSettingsResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// ChangeSideStory operation middleware
+func (sh *strictHandler) ChangeSideStory(w http.ResponseWriter, r *http.Request, id StoryId) {
+	var request ChangeSideStoryRequestObject
+
+	request.Id = id
+
+	var body ChangeSideStoryJSONRequestBody
+	if err := runtime.BindJSONBody(r, &body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.ChangeSideStory(ctx, request.(ChangeSideStoryRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "ChangeSideStory")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(ChangeSideStoryResponseObject); ok {
+		if err := validResponse.VisitChangeSideStoryResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// GetHomeView operation middleware
+func (sh *strictHandler) GetHomeView(w http.ResponseWriter, r *http.Request) {
+	var request GetHomeViewRequestObject
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.GetHomeView(ctx, request.(GetHomeViewRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "GetHomeView")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(GetHomeViewResponseObject); ok {
+		if err := validResponse.VisitGetHomeViewResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// GetSideContentView operation middleware
+func (sh *strictHandler) GetSideContentView(w http.ResponseWriter, r *http.Request) {
+	var request GetSideContentViewRequestObject
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.GetSideContentView(ctx, request.(GetSideContentViewRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "GetSideContentView")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(GetSideContentViewResponseObject); ok {
+		if err := validResponse.VisitGetSideContentViewResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// GetStoryView operation middleware
+func (sh *strictHandler) GetStoryView(w http.ResponseWriter, r *http.Request, id StoryId) {
+	var request GetStoryViewRequestObject
+
+	request.Id = id
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.GetStoryView(ctx, request.(GetStoryViewRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "GetStoryView")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(GetStoryViewResponseObject); ok {
+		if err := validResponse.VisitGetStoryViewResponse(w); err != nil {
 			sh.options.ResponseErrorHandlerFunc(w, r, err)
 		}
 	} else if response != nil {
