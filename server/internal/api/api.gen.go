@@ -349,6 +349,30 @@ func (e StoryStatus) Valid() bool {
 	}
 }
 
+// Defines values for WhatsNewSpanStyle.
+const (
+	Bold   WhatsNewSpanStyle = "bold"
+	Code   WhatsNewSpanStyle = "code"
+	Italic WhatsNewSpanStyle = "italic"
+	Plain  WhatsNewSpanStyle = "plain"
+)
+
+// Valid indicates whether the value is a known member of the WhatsNewSpanStyle enum.
+func (e WhatsNewSpanStyle) Valid() bool {
+	switch e {
+	case Bold:
+		return true
+	case Code:
+		return true
+	case Italic:
+		return true
+	case Plain:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for WorkKind.
 const (
 	Other  WorkKind = "other"
@@ -1213,6 +1237,58 @@ type WeekDay struct {
 	Today  bool `json:"today"`
 }
 
+// WhatsNew Every finished phase's notes, newest first (phase 13). Phase 1.1 comes after phase 1 and before phase 2.
+type WhatsNew struct {
+	Phases []WhatsNewPhase `json:"phases"`
+}
+
+// WhatsNewItem One list line. A line inside another has a larger level; the lines stay flat so no schema refers to itself.
+type WhatsNewItem struct {
+	// Level How deep the line sits (0 is the outermost).
+	Level int `json:"level"`
+
+	// Number The line's number in a numbered list, or 0 for a bullet.
+	Number int `json:"number"`
+
+	// Spans The line's text in pieces, each with its look.
+	Spans []WhatsNewSpan `json:"spans"`
+}
+
+// WhatsNewPhase defines model for WhatsNewPhase.
+type WhatsNewPhase struct {
+	// Finished The day the phase was finished.
+	//
+	// Examples: 2026-11-28
+	Finished Date `json:"finished"`
+
+	// Number The phase's number as text ("1.1", "12").
+	Number string `json:"number"`
+
+	// Sections "What it built" and "Changed during phase N", in that order, each only if the notes have it.
+	Sections []WhatsNewSection `json:"sections"`
+
+	// Title The phase's name ("Sign-in").
+	Title string `json:"title"`
+
+	// Version The app's version after the phase ("0.12").
+	Version string `json:"version"`
+}
+
+// WhatsNewSection defines model for WhatsNewSection.
+type WhatsNewSection struct {
+	Items []WhatsNewItem `json:"items"`
+	Title string         `json:"title"`
+}
+
+// WhatsNewSpan defines model for WhatsNewSpan.
+type WhatsNewSpan struct {
+	Style WhatsNewSpanStyle `json:"style"`
+	Text  string            `json:"text"`
+}
+
+// WhatsNewSpanStyle defines model for WhatsNewSpan.Style.
+type WhatsNewSpanStyle string
+
 // WorkKind defines model for WorkKind.
 type WorkKind string
 
@@ -1296,6 +1372,9 @@ type ServerInterface interface {
 	// GetStoryView One side story's page
 	// (GET /views/stories/{id})
 	GetStoryView(w http.ResponseWriter, r *http.Request, id StoryId)
+	// GetWhatsNew What's new
+	// (GET /whats-new)
+	GetWhatsNew(w http.ResponseWriter, r *http.Request)
 }
 
 // ServerInterfaceWrapper converts contexts to parameters.
@@ -1541,6 +1620,20 @@ func (siw *ServerInterfaceWrapper) GetStoryView(w http.ResponseWriter, r *http.R
 	handler.ServeHTTP(w, r)
 }
 
+// GetWhatsNew operation middleware
+func (siw *ServerInterfaceWrapper) GetWhatsNew(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.GetWhatsNew(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
 type UnescapedCookieParamError struct {
 	ParamName string
 	Err       error
@@ -1668,6 +1761,7 @@ func HandlerWithOptions(si ServerInterface, options StdHTTPServerOptions) http.H
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/session", wrapper.GetSession)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/session", wrapper.SignIn)
 	m.HandleFunc(http.MethodDelete+" "+options.BaseURL+"/sessions", wrapper.SignOutEverywhere)
+	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/whats-new", wrapper.GetWhatsNew)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/views/home", wrapper.GetHomeView)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/views/side-content", wrapper.GetSideContentView)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/views/stories/{id}", wrapper.GetStoryView)
@@ -2803,6 +2897,60 @@ func (response GetStoryViewdefaultApplicationProblemPlusJSONResponse) VisitGetSt
 	return err
 }
 
+type GetWhatsNewRequestObject struct {
+}
+
+type GetWhatsNewResponseObject interface {
+	VisitGetWhatsNewResponse(w http.ResponseWriter) error
+}
+
+type GetWhatsNew200JSONResponse WhatsNew
+
+func (response GetWhatsNew200JSONResponse) VisitGetWhatsNewResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetWhatsNew401ApplicationProblemPlusJSONResponse struct {
+	SignedOutApplicationProblemPlusJSONResponse
+}
+
+func (response GetWhatsNew401ApplicationProblemPlusJSONResponse) VisitGetWhatsNewResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.SignedOutApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetWhatsNewdefaultApplicationProblemPlusJSONResponse struct {
+	Body       Problem
+	StatusCode int
+}
+
+func (response GetWhatsNewdefaultApplicationProblemPlusJSONResponse) VisitGetWhatsNewResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(response.StatusCode)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 // StrictServerInterface represents all server handlers.
 type StrictServerInterface interface {
 	// ReportCrash Record a crash in the web app (phase 11)
@@ -2850,6 +2998,9 @@ type StrictServerInterface interface {
 	// GetStoryView One side story's page
 	// (GET /views/stories/{id})
 	GetStoryView(ctx context.Context, request GetStoryViewRequestObject) (GetStoryViewResponseObject, error)
+	// GetWhatsNew What's new
+	// (GET /whats-new)
+	GetWhatsNew(ctx context.Context, request GetWhatsNewRequestObject) (GetWhatsNewResponseObject, error)
 }
 
 // StrictHandlerFunc and StrictMiddlewareFunc are type aliases rather than
@@ -3300,6 +3451,30 @@ func (sh *strictHandler) GetStoryView(w http.ResponseWriter, r *http.Request, id
 		sh.options.ResponseErrorHandlerFunc(w, r, err)
 	} else if validResponse, ok := response.(GetStoryViewResponseObject); ok {
 		if err := validResponse.VisitGetStoryViewResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// GetWhatsNew operation middleware
+func (sh *strictHandler) GetWhatsNew(w http.ResponseWriter, r *http.Request) {
+	var request GetWhatsNewRequestObject
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.GetWhatsNew(ctx, request.(GetWhatsNewRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "GetWhatsNew")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(GetWhatsNewResponseObject); ok {
+		if err := validResponse.VisitGetWhatsNewResponse(w); err != nil {
 			sh.options.ResponseErrorHandlerFunc(w, r, err)
 		}
 	} else if response != nil {

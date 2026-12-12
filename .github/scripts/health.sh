@@ -131,6 +131,7 @@ if [ "$(status_of "$tmp/settings.h")" != "401" ] || ! jq -e '.title == "Sign in 
   failed=1
 fi
 check_locked views /api/v1/views/home
+check_locked whatsnew /api/v1/whats-new
 check_locked session /api/v1/session
 check_locked crash /api/v1/crash-reports \
   '{"errorId":"E-CHECKS","kind":"test","errorType":"Error","page":"/dev/crash","webCommit":"local"}'

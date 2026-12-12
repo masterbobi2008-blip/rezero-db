@@ -7,6 +7,9 @@ import type { components, paths } from "./schema.gen";
 export type Schemas = components["schemas"];
 export type HomeView = Schemas["HomeView"];
 export type SessionView = Schemas["SessionView"];
+export type WhatsNew = Schemas["WhatsNew"];
+export type WhatsNewPhase = Schemas["WhatsNewPhase"];
+export type WhatsNewItem = Schemas["WhatsNewItem"];
 
 /** The API's address, which every route's path leaves out (D8). */
 const baseAddress = "/api/v1";
@@ -69,6 +72,13 @@ function problemFrom(status: number, body: unknown): ApiProblem {
 /** Home's view (the API answers 401 when signed out; see `onSignedOut`). */
 export async function fetchHome(): Promise<HomeView> {
   const { data, error, response } = await api.GET("/views/home");
+  if (data !== undefined) return data;
+  throw problemFrom(response.status, error);
+}
+
+/** What each finished phase built, newest first (phase 13). Locked like Home. */
+export async function fetchWhatsNew(): Promise<WhatsNew> {
+  const { data, error, response } = await api.GET("/whats-new");
   if (data !== undefined) return data;
   throw problemFrom(response.status, error);
 }

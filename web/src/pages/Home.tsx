@@ -1,9 +1,8 @@
 import { useQuery } from "@tanstack/react-query";
-import { ApiProblem, type HomeView } from "../api/client";
+import type { HomeView } from "../api/client";
 import { homeQuery, versionQuery } from "../api/queries";
-import { CrashPanel } from "../crash/CrashPanel";
-import { useCrash } from "../crash/useCrash";
 import { formatLongDate, formatWhole } from "../format/format";
+import { LoadFailed } from "./LoadFailed";
 
 // 03, "Greeting": gen 1's words, by Sofia time (the API decides which).
 const greetings: Record<HomeView["greeting"], string> = {
@@ -21,7 +20,7 @@ export function Home() {
       {home.isPending ? (
         <p className="text-muted">Loading…</p>
       ) : home.isError ? (
-        <HomeFailed error={home.error} retry={() => void home.refetch()} />
+        <LoadFailed error={home.error} retry={() => void home.refetch()} route="/" />
       ) : (
         <section aria-labelledby="home-heading">
           <p className="text-muted">{greetings[home.data.greeting]}</p>
@@ -36,34 +35,15 @@ export function Home() {
   );
 }
 
-function HomeFailed({ error, retry }: { error: Error; retry: () => void }) {
-  if (error instanceof ApiProblem && error.errorId !== undefined) {
-    return <ApiCrash error={error} />;
-  }
-  return (
-    <section role="alert">
-      <p className="text-lg">Couldn’t reach the server.</p>
-      <button
-        type="button"
-        onClick={retry}
-        className="mt-4 min-h-11 rounded-md bg-accent px-5 font-medium text-on-accent"
-      >
-        Try again
-      </button>
-    </section>
-  );
-}
-
-/** An API problem with its ID: the panel shows that ID, nothing is sent. */
-function ApiCrash({ error }: { error: ApiProblem }) {
-  return <CrashPanel crash={useCrash(error, "render", "/")} />;
-}
-
 function AboutLine() {
   const version = useQuery(versionQuery);
   return (
     <p className="text-sm text-muted">
       {version.data !== undefined ? `Version ${version.data} · ` : ""}
+      <a href="/whats-new" className="underline underline-offset-4">
+        What’s new
+      </a>
+      {" · "}
       <a href="/golden" className="underline underline-offset-4">
         Golden checks
       </a>

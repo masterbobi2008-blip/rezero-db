@@ -1,5 +1,5 @@
 import { queryOptions } from "@tanstack/react-query";
-import { fetchHome, fetchSession, fetchVersion } from "./client";
+import { fetchHome, fetchSession, fetchVersion, fetchWhatsNew } from "./client";
 
 // Query keys start with "views" for anything filtered to the reading
 // position (cache.ts drops them when it moves).
@@ -16,4 +16,12 @@ export const sessionQuery = queryOptions({
   queryKey: ["session"],
   queryFn: fetchSession,
   staleTime: 5 * 60 * 1000,
+});
+
+// The release notes (phase 13): built into the program, so they don't depend
+// on the reading position (not a "views" key) and change only with a new
+// version. The page asks again when the tab comes back, like every page.
+export const whatsNewQuery = queryOptions({
+  queryKey: ["whats-new"],
+  queryFn: fetchWhatsNew,
 });

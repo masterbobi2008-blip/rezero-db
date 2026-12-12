@@ -238,6 +238,16 @@ SELECT logged_at, event, route FROM ops.log WHERE event LIKE 'auth.%' ORDER BY l
 ```
 A session ends after 90 days unused, or 1 year after sign-in.
 
+## Versions and "What's new" (from phase 13)
+- **The page:** signed in, Home's last line links to **What's new** (`/whats-new`): every finished phase, newest first, with its date and version; the newest is open, the others fold. It shows each phase's "What it built" and "Changed during phase N"; "Left over" and "What to check" stay in the notes.
+- **When a phase is finished** (before its merge): write `docs/phase-notes/N.md` in the usual shape, then, from the repository's root folder:
+  ```powershell
+  go run ./server/cmd/whatsnew
+  ```
+  It reads every note and rewrites `server/internal/whatsnew/notes.gen.json` (commit it). It refuses a line it can't show (a paragraph, a code block, a table) and says which file and line. A Go test fails in CI if the file is older than the notes, or if the newest note's version isn't the app's.
+- **Bump the version in four places** (a test names any you forget): `server/internal/buildinfo/buildinfo.go`, `info.version` in `contract/openapi.yaml`, `web/package.json` and both lines in `web/package-lock.json` (`0.13` is `0.13.0` there; `0.14.2` stays `0.14.2`).
+- **Notes can't hold the canary marker** written out in full (the leak tests search every answer for it): write "the `CANARY` marker" instead.
+
 ## The database (from phase 6)
 
 ### What exists

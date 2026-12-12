@@ -9,7 +9,7 @@ The web app (D5, D11): everything Bobi sees. It talks only to the API. The root 
 - `src/api/`: `schema.gen.ts` is **generated from the contract** (`npm run gen:api`, openapi-typescript): never edit it; CI fails when it's stale. `client.ts` is the one client (openapi-fetch) and `ApiProblem`; `queries.ts` the query definitions; `cache.ts` drops views made for an earlier reading position.
 - `src/format/`: **the one formatting module** (D7 R2, 03 "Words and numbers").
 - `src/crash/`: error IDs, crash reports, the crash panel and its boundaries.
-- `src/pages/`: the pages. `src/styles.css`: Tailwind and the colour variables.
+- `src/pages/`: the pages (`WhatsNew.tsx`, phase 13: the release notes the API sends, each phase a native `<details>`; `LoadFailed.tsx`: what a page shows when its data didn't load, shared with Home). `src/styles.css`: Tailwind and the colour variables.
 
 ## Rules
 - **No maths in React** (D5 S4, D7 R2). The API sends every number worked out and every decimal with its `shown` text; React shows it. **Never round:** ESLint refuses `Math.round`, `floor`, `ceil`, `trunc`, `toFixed`, `toPrecision`. A count of things the API sent (a list's length) is fine; a rule of `03` is never worked out here.

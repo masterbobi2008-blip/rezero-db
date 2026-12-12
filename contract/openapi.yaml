@@ -29,7 +29,7 @@
 openapi: 3.1.0
 info:
   title: Re:Zero DB API
-  version: "0.12"
+  version: "0.13"
   description: >-
     Bobi's reading journey and side-story ratings. Every answer is filtered
     to his reading position.
@@ -198,6 +198,26 @@ paths:
               schema: { type: string }
         "401": { $ref: "#/components/responses/SignedOut" }
         "403": { $ref: "#/components/responses/CrossSite" }
+        default: { $ref: "#/components/responses/Problem" }
+
+  # --- What's new (phase 13) -----------------------------------------------
+
+  /whats-new:
+    get:
+      operationId: getWhatsNew
+      summary: What's new
+      description: >-
+        What each finished phase built and changed, newest first (REL-2,
+        HELP-2). Made from docs/phase-notes/ by `go run ./cmd/whatsnew` and
+        built into the program, so it holds no data from the database and
+        nothing past a reading position. Locked like every route but health.
+      responses:
+        "200":
+          description: Every phase's notes, newest first.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/WhatsNew" }
+        "401": { $ref: "#/components/responses/SignedOut" }
         default: { $ref: "#/components/responses/Problem" }
 
   # --- Views (phase 9): one ready-made answer per page (D8 A2) -------------
@@ -634,6 +654,82 @@ components:
           description: The last migration applied to the database (0 if unknown).
           type: integer
           format: int64
+
+    WhatsNew:
+      description: >-
+        Every finished phase's notes, newest first (phase 13). Phase 1.1
+        comes after phase 1 and before phase 2.
+      type: object
+      required: [phases]
+      properties:
+        phases:
+          type: array
+          items: { $ref: "#/components/schemas/WhatsNewPhase" }
+
+    WhatsNewPhase:
+      type: object
+      required: [number, title, finished, version, sections]
+      properties:
+        number:
+          description: The phase's number as text ("1.1", "12").
+          type: string
+          pattern: '^[0-9]+(\.[0-9]+)?$'
+        title:
+          description: The phase's name ("Sign-in").
+          type: string
+        finished:
+          description: The day the phase was finished.
+          $ref: "#/components/schemas/Date"
+        version:
+          description: The app's version after the phase ("0.12").
+          type: string
+        sections:
+          description: >-
+            "What it built" and "Changed during phase N", in that order,
+            each only if the notes have it.
+          type: array
+          items: { $ref: "#/components/schemas/WhatsNewSection" }
+
+    WhatsNewSection:
+      type: object
+      required: [title, items]
+      properties:
+        title:
+          type: string
+        items:
+          type: array
+          items: { $ref: "#/components/schemas/WhatsNewItem" }
+
+    WhatsNewItem:
+      description: >-
+        One list line. A line inside another has a larger level; the lines
+        stay flat so no schema refers to itself.
+      type: object
+      required: [level, number, spans]
+      properties:
+        level:
+          description: How deep the line sits (0 is the outermost).
+          type: integer
+          minimum: 0
+          maximum: 5
+        number:
+          description: The line's number in a numbered list, or 0 for a bullet.
+          type: integer
+          minimum: 0
+        spans:
+          description: The line's text in pieces, each with its look.
+          type: array
+          items: { $ref: "#/components/schemas/WhatsNewSpan" }
+
+    WhatsNewSpan:
+      type: object
+      required: [text, style]
+      properties:
+        text:
+          type: string
+        style:
+          type: string
+          enum: [plain, bold, italic, code]
 
     FormCheck:
       description: A made-up form (phase 8). Nothing is stored.

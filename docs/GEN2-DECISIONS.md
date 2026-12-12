@@ -323,6 +323,7 @@ Tables:
   - **Phase 0** is Bobi's own preparation (folders, installing the languages, accounts), split into 0.1, 0.2… as needed.
   - Then **phases 1, 2, 3…**; a phase split or inserted later gets a decimal: **1.1, 1.2…** This replaces gen 1's letter rule (12a). Once approved, numbers never shift.
   - **App version = the last finished phase** (after phase 14.2 the app is 0.14.2); the switch from gen 1 makes it 1.0. A **"What's new"** page lists each phase's notes (REL-2, HELP-2).
+  - *Phase 13 (12 Dec 2026, Bobi's picks 1a 2a 3a 4a 5a):* **"What's new" is a locked API route** (`GET /api/v1/whats-new`), not part of the web bundle, so it needs a session like every page. It is made from `docs/phase-notes/` by `go run ./server/cmd/whatsnew` and built into the program; it shows each phase's "What it built" and "Changed during phase N" (not "Left over" or "What to check"), newest first, the newest open. The notes' Markdown is read into plain structure by Go (no Markdown module). **One version, checked:** `buildinfo.go` stays the source; the contract, `web/package.json` and its lockfile must match it (a test), and the newest notes must say it. The "New" dot on the gear menu and the Settings link (HELP-2, HELP-3) wait for the app shell and Settings.
 - **One phase = one branch = one squashed commit**, with gen 1's "Changed during phase N" notes. Bugs found while building go to their own chat.
 
 ### D13. Operations (pillar 11, settled 7 Dec 2026)

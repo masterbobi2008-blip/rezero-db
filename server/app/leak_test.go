@@ -224,6 +224,7 @@ func everyCall(x ids) []call {
 		api("SignOut", http.MethodDelete, "/session", ""),
 		api("SignOutEverywhere", http.MethodDelete, "/sessions", ""),
 	)
+	add(api("GetWhatsNew", http.MethodGet, "/whats-new", ""))
 	add(api("GetHomeView", http.MethodGet, "/views/home", ""))
 	add(api("GetSideContentView", http.MethodGet, "/views/side-content", ""))
 	for _, id := range x.stories {

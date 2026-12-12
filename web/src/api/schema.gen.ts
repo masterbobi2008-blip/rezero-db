@@ -109,6 +109,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/whats-new": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * What's new
+         * @description What each finished phase built and changed, newest first (REL-2, HELP-2). Made from docs/phase-notes/ by `go run ./cmd/whatsnew` and built into the program, so it holds no data from the database and nothing past a reading position. Locked like every route but health.
+         */
+        get: operations["getWhatsNew"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/views/home": {
         parameters: {
             query?: never;
@@ -369,6 +389,40 @@ export interface components {
              * @description The last migration applied to the database (0 if unknown).
              */
             migration: number;
+        };
+        /** @description Every finished phase's notes, newest first (phase 13). Phase 1.1 comes after phase 1 and before phase 2. */
+        WhatsNew: {
+            phases: components["schemas"]["WhatsNewPhase"][];
+        };
+        WhatsNewPhase: {
+            /** @description The phase's number as text ("1.1", "12"). */
+            number: string;
+            /** @description The phase's name ("Sign-in"). */
+            title: string;
+            /** @description The day the phase was finished. */
+            finished: components["schemas"]["Date"];
+            /** @description The app's version after the phase ("0.12"). */
+            version: string;
+            /** @description "What it built" and "Changed during phase N", in that order, each only if the notes have it. */
+            sections: components["schemas"]["WhatsNewSection"][];
+        };
+        WhatsNewSection: {
+            title: string;
+            items: components["schemas"]["WhatsNewItem"][];
+        };
+        /** @description One list line. A line inside another has a larger level; the lines stay flat so no schema refers to itself. */
+        WhatsNewItem: {
+            /** @description How deep the line sits (0 is the outermost). */
+            level: number;
+            /** @description The line's number in a numbered list, or 0 for a bullet. */
+            number: number;
+            /** @description The line's text in pieces, each with its look. */
+            spans: components["schemas"]["WhatsNewSpan"][];
+        };
+        WhatsNewSpan: {
+            text: string;
+            /** @enum {string} */
+            style: "plain" | "bold" | "italic" | "code";
         };
         /** @description A made-up form (phase 8). Nothing is stored. */
         FormCheck: {
@@ -1016,6 +1070,28 @@ export interface operations {
             };
             401: components["responses"]["SignedOut"];
             403: components["responses"]["CrossSite"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    getWhatsNew: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Every phase's notes, newest first. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WhatsNew"];
+                };
+            };
+            401: components["responses"]["SignedOut"];
             default: components["responses"]["Problem"];
         };
     };

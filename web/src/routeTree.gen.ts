@@ -12,6 +12,7 @@ import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as AccountRouteImport } from './routes/account'
 import { Route as SignInRouteImport } from './routes/sign-in'
+import { Route as WhatsNewRouteImport } from './routes/whats-new'
 import { Route as DevCrashRouteImport } from './routes/dev.crash'
 
 const IndexRoute = IndexRouteImport.update({
@@ -29,6 +30,11 @@ const SignInRoute = SignInRouteImport.update({
   path: '/sign-in',
   getParentRoute: () => rootRouteImport,
 } as any)
+const WhatsNewRoute = WhatsNewRouteImport.update({
+  id: '/whats-new',
+  path: '/whats-new',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const DevCrashRoute = DevCrashRouteImport.update({
   id: '/dev/crash',
   path: '/dev/crash',
@@ -39,12 +45,14 @@ export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/account': typeof AccountRoute
   '/sign-in': typeof SignInRoute
+  '/whats-new': typeof WhatsNewRoute
   '/dev/crash': typeof DevCrashRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/account': typeof AccountRoute
   '/sign-in': typeof SignInRoute
+  '/whats-new': typeof WhatsNewRoute
   '/dev/crash': typeof DevCrashRoute
 }
 export interface FileRoutesById {
@@ -52,20 +60,22 @@ export interface FileRoutesById {
   '/': typeof IndexRoute
   '/account': typeof AccountRoute
   '/sign-in': typeof SignInRoute
+  '/whats-new': typeof WhatsNewRoute
   '/dev/crash': typeof DevCrashRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/' | '/account' | '/sign-in' | '/dev/crash'
+  fullPaths: '/' | '/account' | '/sign-in' | '/whats-new' | '/dev/crash'
   fileRoutesByTo: FileRoutesByTo
-  to: '/' | '/account' | '/sign-in' | '/dev/crash'
-  id: '__root__' | '/' | '/account' | '/sign-in' | '/dev/crash'
+  to: '/' | '/account' | '/sign-in' | '/whats-new' | '/dev/crash'
+  id: '__root__' | '/' | '/account' | '/sign-in' | '/whats-new' | '/dev/crash'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   AccountRoute: typeof AccountRoute
   SignInRoute: typeof SignInRoute
+  WhatsNewRoute: typeof WhatsNewRoute
   DevCrashRoute: typeof DevCrashRoute
 }
 
@@ -92,6 +102,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof SignInRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/whats-new': {
+      id: '/whats-new'
+      path: '/whats-new'
+      fullPath: '/whats-new'
+      preLoaderRoute: typeof WhatsNewRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/dev/crash': {
       id: '/dev/crash'
       path: '/dev/crash'
@@ -106,6 +123,7 @@ const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   AccountRoute: AccountRoute,
   SignInRoute: SignInRoute,
+  WhatsNewRoute: WhatsNewRoute,
   DevCrashRoute: DevCrashRoute,
 }
 export const routeTree = rootRouteImport
