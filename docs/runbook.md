@@ -40,6 +40,8 @@ It, and it's inside every backup of `data/`. If it's lost: see `tools/spoiler-gu
 - **The web app (from phase 11)** is built by Vercel on each deploy: `cd web && npm ci`, then `npm run build`, into `web/dist/` (`vercel.json`). CI builds and checks the same code first (the **Web** job). Go's routes (`/api/v1/…`, `/golden`, `/dev/views`) go to the Go function; every other address gets the web app's page, except `/assets/…` (the app's own files, cached for a year: their names change with their content).
 
 ### Preview sign-in wall
+This is Vercel's wall in front of previews. The app's own sign-in (phase 12, see "Sign-in" below) comes after it: on a preview you pass Vercel's wall, then sign in to the app.
+
 Vercel protects preview addresses with a Vercel sign-in by default; the production address is not protected. To open previews on the phone, either sign in to Vercel once in the phone's browser, or switch the wall off: Vercel → project `rezero-db` → Settings → Deployment Protection → Vercel Authentication → off. That's safe only while the app holds no real data (until phase 21); from phase 12 the app has its own sign-in.
 
 ### Renew the production token (once a year; next due December 2027)
@@ -95,7 +97,8 @@ TypeScript and React in `web/`. Its introduction: `docs/typescript-react-intro.m
 
 ### What it shows now
 - **A preview:** Home shows "Day N" with "of your journey · Friday, 11 Dec 2026", the greeting, and the version. `/dev/crash` breaks on purpose.
-- **Production:** the views are locked until sign-in (phase 12), so Home says "The pages open once sign-in arrives (phase 12)." with the version and a link to the golden checks. `/dev/crash` still shows the panel, but says "Not reported" (crash reports are closed there too, until sign-in).
+- **Signed out (production, previews, the laptop alike):** every page leads to **Sign in** (phase 12; see "Sign-in" below). `/dev/crash` shows the panel with its ID and "This ID will be reported once you sign in."; after you sign in, the report goes out.
+- **Signed in:** Home as above, plus an **Account** link at the top.
 
 ### Run it on the laptop
 Two PowerShell windows, both from `C:\dev\rezero-db`:
@@ -119,7 +122,7 @@ go run ./tools/spoiler-guard scan --dir web/dist
 1. Open `<address>/dev/crash` (a preview, or http://127.0.0.1:5173/dev/crash on the laptop). The panel shows "Something went wrong on this page. Your data is safe.", an ID such as `E-7K2QXM` and "Reported: this ID is in the log."
 2. Find it as any error ID (below, "Find an error ID in the log"): one line with event `web.crash` and a cause such as `web.test Error page=/dev/crash`. A cause ending in `stale` came from a tab still running an older build (Reload fixes that).
 3. A report holds only codes: the ID, the kind (`render`, `script`, `promise`, `chunk`, `test`), the built-in error type, the page's route pattern and the build's commit. Never the error's message, the address or anything on the page; the full error is in that device's browser console (F12 on the laptop).
-4. The health check after each preview deploy sends one test report too (`E-CHECKS`, or a new ID if that one is taken).
+4. Since phase 12 the health check no longer sends a test report: a report needs a session, and CI has no passphrase for a deployed site. The report route's own tests cover it, and the health check confirms a signed-out report gets the plain 401.
 
 ### After a contract change
 ```powershell
@@ -156,18 +159,18 @@ Every error the API answers is a "problem": a JSON object with a title, the stat
 
 A line holds only codes and IDs: the route's pattern, the status, which fields failed, and a cause such as `db 23505 some_constraint`. Never a name, a title or a value that was typed. If the database couldn't take the line, it went to Vercel's own log instead (kept one hour): Vercel → project → **Logs**, search for the ID.
 
-### Try the demonstration form (phase 8; locked with everything else in phase 12)
+### Try the demonstration form (phase 8; behind sign-in since phase 12)
 `POST /api/v1/dev/form-check` checks a made-up form and stores nothing. A bad request, from PowerShell (a file avoids PowerShell garbling the quotes):
 ```powershell
 '{"date":"2099-01-01","pages":0,"score":"11.5"}' | Set-Content -Encoding ascii "$env:TEMP\bad-form.json"
 vercel curl <address>/api/v1/dev/form-check --yes -- --request POST --header "Content-Type: application/json" --data "@$env:TEMP\bad-form.json"
 ```
-It answers 422 with three field errors and an `errorId`. A good one, `{"date":"2026-11-28","pages":24,"score":"5.075"}`, comes back with `"score":"5.075","scoreShown":"5.08"`: decimals travel as text.
+It needs a session now: signed out it answers 401. For a check by hand, use the dev page (signed in) instead. It answers 422 with three field errors and an `errorId`. A good one, `{"date":"2026-11-28","pages":24,"score":"5.075"}`, comes back with `"score":"5.075","scoreShown":"5.08"`: decimals travel as text.
 
 ### The views, previews and saves (phase 9)
 - **Views** (one ready-made answer per page): `GET /api/v1/views/home`, `/views/side-content`, `/views/stories/{id}`. **Previews** (while a form is typed): `POST /api/v1/previews/score`, `/previews/pages`. **Saves:** `GET` and `PATCH /api/v1/settings`, `PATCH /api/v1/side-stories/{id}` (the notes).
-- **On production they all answer 404** (the same as an unknown address) until sign-in, phase 12. CI's production health check confirms `/api/v1/settings` is a 404. Previews and the laptop have them all.
-- **The dev page:** `<preview address>/dev/views` in the browser (Vercel's sign-in first). It shows every view from the preview's made-up data, the banner "0 canaries in N answers", and forms for the two previews and the two saves. Not on production.
+- **Signed out they all answer 401 "Sign in first."** (phase 12), the same bytes from every locked route. CI's health check confirms `/api/v1/settings` gives exactly that after each deploy. Signed in, the 404 rules are unchanged.
+- **The dev page:** `<preview address>/dev/views` in the browser (Vercel's sign-in first, then your own: sign in on the app first). It shows every view from the preview's made-up data, the banner "0 canaries in N answers", and forms for the two previews and the two saves. Not on production.
 - **Try "changed elsewhere":** open the dev page in two tabs, save the settings in one, then in the other. The second gets 409 "This was changed elsewhere." with an error ID (in `ops.log` as `save.changed_elsewhere`) and an Overwrite button that sends it again on the newer version.
 - **The change log:** each save writes a row per changed field. Neon's SQL Editor, on the branch you want:
   ```sql
@@ -195,6 +198,45 @@ It answers 422 with three field errors and an `errorId`. A good one, `{"date":"2
   ```powershell
   uvx schemathesis@4.35.3 --config-file contract/schemathesis.toml run contract/openapi.yaml --url http://127.0.0.1:8080/api/v1
   ```
+
+## Sign-in (from phase 12)
+One admin account (yours). The passphrase is argon2id-hashed; sessions are random tokens in a `__Host-rezero_session` cookie, and the database keeps only each token's hash. **You type the passphrase yourself, in your own PowerShell window**: Claude Code never sees it, and it never goes in a file, a chat, a log or the clipboard history.
+
+### Make the account (once per database)
+Load `.env` first (see "Load `.env` into PowerShell"), then for the laptop's dev database:
+```powershell
+go run ./server/cmd/account create
+```
+It asks for a name and the passphrase twice; typing shows nothing. The passphrase must be at least 20 characters (four or five words). Only ASCII characters are accepted, because the Windows console can change others without telling you.
+
+For a preview or production, put that branch's connection string in a variable for this window only, run the command, then remove it. The string is never printed:
+```powershell
+$env:PREVIEW_DB = npx --yes neonctl@9.15.3 connection-string preview/phase-12 --role-name rezero_api --pooled --project-id cold-truth-38825327
+go run ./server/cmd/account -env PREVIEW_DB create
+Remove-Item env:PREVIEW_DB
+```
+- **A preview** uses production's account once production has one (its branch is a copy, and CI deletes the copied sessions first). **Phase 12's own preview** has none, because production gets the tables at the merge: make one on the preview's branch, **after the last push** (CI resets that branch on every push).
+- **Production**, after the merge: the same three lines with `production` as the branch name, then sign in at https://rezero-db.vercel.app.
+
+### Other commands
+```powershell
+go run ./server/cmd/account status                 # the name, how many devices, the last sign-in; never a secret
+go run ./server/cmd/account password               # a new passphrase; signs out every device
+go run ./server/cmd/account sign-out-everywhere    # a lost phone: ends every session
+go run ./server/cmd/account clear-tries            # ends a slow-down
+```
+Add `-env NAME` (before the command) to aim any of them at a branch, as above.
+
+### Too many wrong tries
+After 3 wrong tries in a row from one address, each next try must wait: 10 seconds, then 20, 40… up to 15 minutes. A right passphrase clears it. Ten wrong tries in an hour from anywhere also allow only one passphrase check per 5 minutes, which protects Vercel's free CPU allowance. It is never a lockout: devices already signed in keep working. From the laptop, `clear-tries` ends a slow-down at once. In the log (`ops.log`): `auth.slowed`.
+
+### See and end sessions
+The web app's **Account** page lists the devices (label, signed in, last used) with **Sign out** and **Sign out everywhere**. In Neon's SQL Editor, hashes only, never a usable token:
+```sql
+SELECT device, signed_in_at, last_used_at FROM auth.session ORDER BY last_used_at DESC;
+SELECT logged_at, event, route FROM ops.log WHERE event LIKE 'auth.%' ORDER BY logged_at DESC LIMIT 20;
+```
+A session ends after 90 days unused, or 1 year after sign-in.
 
 ## The database (from phase 6)
 

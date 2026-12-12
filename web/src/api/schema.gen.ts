@@ -35,7 +35,7 @@ export interface paths {
         put?: never;
         /**
          * Check a made-up form (phase 8)
-         * @description A demonstration of field errors and decimals as text. It reads and writes no data; only an invalid form writes a log line. Locked with every other route in phase 12.
+         * @description A demonstration of field errors and decimals as text. It reads and writes no data; only an invalid form writes a log line. Needs a session like every route but health and sign-in (phase 12).
          */
         post: operations["checkForm"];
         delete?: never;
@@ -55,10 +55,55 @@ export interface paths {
         put?: never;
         /**
          * Record a crash in the web app (phase 11)
-         * @description The web app's crash panel sends this under the error ID it already shows (D13 O2; the browser makes the ID, phase 11 pick 4a). It holds fixed codes only, never an error's message, its stack, an address or anything shown on the page (D8: logs record IDs, never names or titles). One ops.log line, event web.crash. If the ID is already in the log, the answer carries a new one for the panel to show. Closed on production until sign-in (phase 11, pick 4c).
+         * @description The web app's crash panel sends this under the error ID it already shows (D13 O2; the browser makes the ID, phase 11 pick 4a). It holds fixed codes only, never an error's message, its stack, an address or anything shown on the page (D8: logs record IDs, never names or titles). One ops.log line, event web.crash. If the ID is already in the log, the answer carries a new one for the panel to show. Needs a session (phase 12): a crash while signed out waits in the tab and is sent after signing in.
          */
         post: operations["reportCrash"];
         delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/session": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Who is signed in, and on which devices
+         * @description The account's name and every device signed in, the one asking marked. The Account page's list, and how the web app learns it is signed in.
+         */
+        get: operations["getSession"];
+        put?: never;
+        /**
+         * Sign in with the name and passphrase
+         * @description The one admin account (made by a command, never by a form). A right passphrase sets the session cookie (__Host-rezero_session: HttpOnly, Secure, SameSite=Strict) and answers 204. A wrong name or passphrase answers the same 401 whichever it was, and takes as long. Repeated failures slow down (never lock out): after three in a row from one address, each try must wait 10 seconds, then twice as long, up to 15 minutes; ten failures in an hour anywhere limit passphrase checks to one every 5 minutes. A try that has to wait answers 429 with Retry-After, without checking the passphrase or counting the try.
+         */
+        post: operations["signIn"];
+        /**
+         * Sign this device out
+         * @description Ends this device's session and clears its cookie.
+         */
+        delete: operations["signOut"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/sessions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Sign every device out, this one included */
+        delete: operations["signOutEverywhere"];
         options?: never;
         head?: never;
         patch?: never;
@@ -220,6 +265,31 @@ export interface components {
          * @example 2026-11-28
          */
         Date: string;
+        SignIn: {
+            /** @description The account's name; capitals don't matter. */
+            name: string;
+            /** Format: password */
+            passphrase: string;
+        };
+        SessionView: {
+            /** @description The account's name. */
+            name: string;
+            /** @description Every device signed in, the most recently used first. */
+            devices: components["schemas"]["SignedInDevice"][];
+        };
+        SignedInDevice: {
+            /** @description Fixed words from the browser's description, such as "Windows · Chrome". */
+            device: string;
+            /** Format: date-time */
+            signedIn: string;
+            /**
+             * Format: date-time
+             * @description Moved at most once an hour.
+             */
+            lastUsed: string;
+            /** @description True for the device asking. */
+            current: boolean;
+        };
         /** @description One error format for every route: RFC 9457 problem details, plus gen 1's error ID and, for forms, the fields to fix (D8). Not-found and wrong-method answers carry no error ID and write no log line (phase 8, pick 3a), so a hidden item's answer is byte-identical to a missing one's (phase 10). */
         Problem: {
             /** @description What kind of problem, as a URN ("urn:rezero-db:problem:invalid-fields"). */
@@ -709,6 +779,35 @@ export interface components {
         };
     };
     responses: {
+        /** @description No valid session: sign in first. The same answer from every locked route, before anything is looked up, with no error ID and no log line. */
+        SignedOut: {
+            headers: {
+                [name: string]: unknown;
+            };
+            content: {
+                "application/problem+json": components["schemas"]["Problem"];
+            };
+        };
+        /** @description A write that came from another site (the browser's Sec-Fetch-Site or Origin says so), refused before anything is read or written. */
+        CrossSite: {
+            headers: {
+                [name: string]: unknown;
+            };
+            content: {
+                "application/problem+json": components["schemas"]["Problem"];
+            };
+        };
+        /** @description Too many failed tries: wait, then try again. The passphrase wasn't checked and the try wasn't counted. The detail says how long, in words Go has already rounded. */
+        TooManyTries: {
+            headers: {
+                /** @description Whole seconds to wait. */
+                "Retry-After": number;
+                [name: string]: unknown;
+            };
+            content: {
+                "application/problem+json": components["schemas"]["Problem"];
+            };
+        };
         /** @description Something went wrong; see the problem's title and fields. */
         Problem: {
             headers: {
@@ -781,6 +880,8 @@ export interface operations {
                     "application/json": components["schemas"]["FormCheckResult"];
                 };
             };
+            401: components["responses"]["SignedOut"];
+            403: components["responses"]["CrossSite"];
             422: components["responses"]["Problem"];
             default: components["responses"]["Problem"];
         };
@@ -807,7 +908,114 @@ export interface operations {
                     "application/json": components["schemas"]["CrashReceived"];
                 };
             };
+            401: components["responses"]["SignedOut"];
+            403: components["responses"]["CrossSite"];
             422: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    getSession: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The session. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SessionView"];
+                };
+            };
+            401: components["responses"]["SignedOut"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    signIn: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SignIn"];
+            };
+        };
+        responses: {
+            /** @description Signed in; the session cookie is set. */
+            204: {
+                headers: {
+                    /** @description The session cookie. */
+                    "Set-Cookie": string;
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description The name and passphrase don't match. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            403: components["responses"]["CrossSite"];
+            422: components["responses"]["Problem"];
+            429: components["responses"]["TooManyTries"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    signOut: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Signed out; the cookie is cleared. */
+            204: {
+                headers: {
+                    /** @description The session cookie, cleared. */
+                    "Set-Cookie": string;
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            401: components["responses"]["SignedOut"];
+            403: components["responses"]["CrossSite"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    signOutEverywhere: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Every session is ended; this device's cookie is cleared. */
+            204: {
+                headers: {
+                    /** @description The session cookie, cleared. */
+                    "Set-Cookie": string;
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            401: components["responses"]["SignedOut"];
+            403: components["responses"]["CrossSite"];
             default: components["responses"]["Problem"];
         };
     };
@@ -829,6 +1037,7 @@ export interface operations {
                     "application/json": components["schemas"]["HomeView"];
                 };
             };
+            401: components["responses"]["SignedOut"];
             default: components["responses"]["Problem"];
         };
     };
@@ -850,6 +1059,7 @@ export interface operations {
                     "application/json": components["schemas"]["SideContentView"];
                 };
             };
+            401: components["responses"]["SignedOut"];
             default: components["responses"]["Problem"];
         };
     };
@@ -874,6 +1084,7 @@ export interface operations {
                     "application/json": components["schemas"]["StoryView"];
                 };
             };
+            401: components["responses"]["SignedOut"];
             default: components["responses"]["Problem"];
         };
     };
@@ -899,6 +1110,8 @@ export interface operations {
                     "application/json": components["schemas"]["ScorePreview"];
                 };
             };
+            401: components["responses"]["SignedOut"];
+            403: components["responses"]["CrossSite"];
             default: components["responses"]["Problem"];
         };
     };
@@ -924,6 +1137,8 @@ export interface operations {
                     "application/json": components["schemas"]["PagesPreview"];
                 };
             };
+            401: components["responses"]["SignedOut"];
+            403: components["responses"]["CrossSite"];
             default: components["responses"]["Problem"];
         };
     };
@@ -945,6 +1160,7 @@ export interface operations {
                     "application/json": components["schemas"]["Settings"];
                 };
             };
+            401: components["responses"]["SignedOut"];
             default: components["responses"]["Problem"];
         };
     };
@@ -970,6 +1186,8 @@ export interface operations {
                     "application/json": components["schemas"]["Settings"];
                 };
             };
+            401: components["responses"]["SignedOut"];
+            403: components["responses"]["CrossSite"];
             /** @description Changed elsewhere since baseVersion; nothing was saved. */
             409: {
                 headers: {
@@ -1008,6 +1226,8 @@ export interface operations {
                     "application/json": components["schemas"]["StoryNotes"];
                 };
             };
+            401: components["responses"]["SignedOut"];
+            403: components["responses"]["CrossSite"];
             /** @description Changed elsewhere since baseVersion; nothing was saved. */
             409: {
                 headers: {

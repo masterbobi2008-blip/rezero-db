@@ -6,22 +6,27 @@ import { routeTree } from "../routeTree.gen";
 import { fakeServer } from "../test-server";
 import { RouteCrash } from "./RouteCrash";
 import { errorIdPattern } from "./errorId";
-import { forgetReports } from "./report";
+import { flushHeldReports, forgetReports } from "./report";
 
 afterEach(() => {
   cleanup();
   forgetReports();
+  sessionStorage.clear();
 });
+
+const signedOut = { status: 401, body: { type: "urn:x", title: "Sign in first.", status: 401 } };
 
 function open(path: string) {
   vi.spyOn(console, "error").mockImplementation(() => undefined); // React reports the crash too
+  const queryClient = new QueryClient();
   const router = createRouter({
     routeTree,
+    context: { queryClient },
     history: createMemoryHistory({ initialEntries: [path] }),
     defaultErrorComponent: RouteCrash,
   });
   render(
-    <QueryClientProvider client={new QueryClient()}>
+    <QueryClientProvider client={queryClient}>
       <RouterProvider router={router} />
     </QueryClientProvider>,
   );
@@ -30,6 +35,7 @@ function open(path: string) {
 describe("/dev/crash", () => {
   it("shows the panel with an ID and reports it, codes only", async () => {
     const sent = fakeServer({
+      "GET /api/v1/session": signedOut,
       "POST /api/v1/crash-reports": { status: 200, body: { errorId: "E-7K2QXM" } },
     });
     open("/dev/crash");
@@ -53,8 +59,28 @@ describe("/dev/crash", () => {
     expect(JSON.stringify(body)).not.toContain("on purpose"); // never the message
   });
 
+  it("holds the report while signed out and sends it after sign-in", async () => {
+    const sent = fakeServer({
+      "GET /api/v1/session": signedOut,
+      "POST /api/v1/crash-reports": signedOut,
+    });
+    open("/dev/crash");
+    expect(await screen.findByText("This ID will be reported once you sign in.")).toBeTruthy();
+    const held = JSON.parse(sessionStorage.getItem("rezero.held-crash-reports") ?? "[]") as Record<
+      string,
+      string
+    >[];
+    expect(held).toHaveLength(1);
+    expect(Object.keys(held[0] ?? {}).sort()).toEqual(["errorId", "errorType", "kind", "page"]);
+    // Signed in now: the held report goes out once and is forgotten.
+    sent.length = 0;
+    fakeServer({ "POST /api/v1/crash-reports": { status: 200, body: { errorId: "E-7K2QXM" } } });
+    await flushHeldReports();
+    expect(sessionStorage.getItem("rezero.held-crash-reports")).toBeNull();
+  });
+
   it("keeps the ID and says so when the report can't be sent", async () => {
-    fakeServer({ "POST /api/v1/crash-reports": "offline" });
+    fakeServer({ "GET /api/v1/session": signedOut, "POST /api/v1/crash-reports": "offline" });
     open("/dev/crash");
     expect(await screen.findByText(/^Not reported/)).toBeTruthy();
     await waitFor(() => {

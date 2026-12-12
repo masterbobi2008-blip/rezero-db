@@ -20,24 +20,31 @@
 #   contract/schemathesis.toml), and a request the API refuses must look
 #   refused here too. A breaking change fails CI unless it's listed, with its
 #   reason, in contract/breaking-allowed.txt.
-# - Until sign-in (phase 12) every route is public. The routes added from
-#   phase 9 on answer "not found" on production until then; previews and
-#   the laptop have them.
+# - Sign-in (phase 12, D8 A3): every route needs the session cookie except
+#   GET /health and POST /session (signing in). A request without a valid
+#   session gets the same plain 401 from every locked route, before anything
+#   is looked up, so a hidden item can't be told from a missing one. A
+#   cross-site write is refused with 403. Signed in, the not-found rules above
+#   hold as before.
 openapi: 3.1.0
 info:
   title: Re:Zero DB API
-  version: "0.11"
+  version: "0.12"
   description: >-
     Bobi's reading journey and side-story ratings. Every answer is filtered
     to his reading position.
 servers:
   - url: /api/v1
 
+security:
+  - session: []
+
 paths:
   /health:
     get:
       operationId: getHealth
       summary: Is the API up and its database ready?
+      security: []
       description: >-
         Public for good (phase 12 keeps it open). CI calls it after every
         deploy (REL-3). Sends no data: version, commit, region, and whether
@@ -61,8 +68,8 @@ paths:
       summary: Check a made-up form (phase 8)
       description: >-
         A demonstration of field errors and decimals as text. It reads and
-        writes no data; only an invalid form writes a log line. Locked with
-        every other route in phase 12.
+        writes no data; only an invalid form writes a log line. Needs a
+        session like every route but health and sign-in (phase 12).
       requestBody:
         required: true
         content:
@@ -75,6 +82,8 @@ paths:
             application/json:
               schema: { $ref: "#/components/schemas/FormCheckResult" }
         "422": { $ref: "#/components/responses/Problem" }
+        "401": { $ref: "#/components/responses/SignedOut" }
+        "403": { $ref: "#/components/responses/CrossSite" }
         default: { $ref: "#/components/responses/Problem" }
 
   /crash-reports:
@@ -87,8 +96,9 @@ paths:
         fixed codes only, never an error's message, its stack, an address or
         anything shown on the page (D8: logs record IDs, never names or
         titles). One ops.log line, event web.crash. If the ID is already in
-        the log, the answer carries a new one for the panel to show. Closed
-        on production until sign-in (phase 11, pick 4c).
+        the log, the answer carries a new one for the panel to show. Needs a
+        session (phase 12): a crash while signed out waits in the tab and is
+        sent after signing in.
       requestBody:
         required: true
         content:
@@ -101,6 +111,93 @@ paths:
             application/json:
               schema: { $ref: "#/components/schemas/CrashReceived" }
         "422": { $ref: "#/components/responses/Problem" }
+        "401": { $ref: "#/components/responses/SignedOut" }
+        "403": { $ref: "#/components/responses/CrossSite" }
+        default: { $ref: "#/components/responses/Problem" }
+
+  # --- Sign-in (phase 12, D8 A3) ---------------------------------------------
+
+  /session:
+    post:
+      operationId: signIn
+      summary: Sign in with the name and passphrase
+      security: []
+      description: >-
+        The one admin account (made by a command, never by a form). A right
+        passphrase sets the session cookie (__Host-rezero_session: HttpOnly,
+        Secure, SameSite=Strict) and answers 204. A wrong name or passphrase
+        answers the same 401 whichever it was, and takes as long. Repeated
+        failures slow down (never lock out): after three in a row from one
+        address, each try must wait 10 seconds, then twice as long, up to 15
+        minutes; ten failures in an hour anywhere limit passphrase checks to
+        one every 5 minutes. A try that has to wait answers 429 with
+        Retry-After, without checking the passphrase or counting the try.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/SignIn" }
+      responses:
+        "204":
+          description: Signed in; the session cookie is set.
+          headers:
+            Set-Cookie:
+              description: The session cookie.
+              required: true
+              schema: { type: string }
+        "401":
+          description: The name and passphrase don't match.
+          content:
+            application/problem+json:
+              schema: { $ref: "#/components/schemas/Problem" }
+        "403": { $ref: "#/components/responses/CrossSite" }
+        "422": { $ref: "#/components/responses/Problem" }
+        "429": { $ref: "#/components/responses/TooManyTries" }
+        default: { $ref: "#/components/responses/Problem" }
+    get:
+      operationId: getSession
+      summary: Who is signed in, and on which devices
+      description: >-
+        The account's name and every device signed in, the one asking marked.
+        The Account page's list, and how the web app learns it is signed in.
+      responses:
+        "200":
+          description: The session.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/SessionView" }
+        "401": { $ref: "#/components/responses/SignedOut" }
+        default: { $ref: "#/components/responses/Problem" }
+    delete:
+      operationId: signOut
+      summary: Sign this device out
+      description: Ends this device's session and clears its cookie.
+      responses:
+        "204":
+          description: Signed out; the cookie is cleared.
+          headers:
+            Set-Cookie:
+              description: The session cookie, cleared.
+              required: true
+              schema: { type: string }
+        "401": { $ref: "#/components/responses/SignedOut" }
+        "403": { $ref: "#/components/responses/CrossSite" }
+        default: { $ref: "#/components/responses/Problem" }
+
+  /sessions:
+    delete:
+      operationId: signOutEverywhere
+      summary: Sign every device out, this one included
+      responses:
+        "204":
+          description: Every session is ended; this device's cookie is cleared.
+          headers:
+            Set-Cookie:
+              description: The session cookie, cleared.
+              required: true
+              schema: { type: string }
+        "401": { $ref: "#/components/responses/SignedOut" }
+        "403": { $ref: "#/components/responses/CrossSite" }
         default: { $ref: "#/components/responses/Problem" }
 
   # --- Views (phase 9): one ready-made answer per page (D8 A2) -------------
@@ -119,6 +216,7 @@ paths:
           content:
             application/json:
               schema: { $ref: "#/components/schemas/HomeView" }
+        "401": { $ref: "#/components/responses/SignedOut" }
         default: { $ref: "#/components/responses/Problem" }
 
   /views/side-content:
@@ -135,6 +233,7 @@ paths:
           content:
             application/json:
               schema: { $ref: "#/components/schemas/SideContentView" }
+        "401": { $ref: "#/components/responses/SignedOut" }
         default: { $ref: "#/components/responses/Problem" }
 
   /views/stories/{id}:
@@ -153,6 +252,7 @@ paths:
           content:
             application/json:
               schema: { $ref: "#/components/schemas/StoryView" }
+        "401": { $ref: "#/components/responses/SignedOut" }
         default: { $ref: "#/components/responses/Problem" }
 
   # --- Previews (phase 9): live lines while typing, nothing stored --------
@@ -177,6 +277,8 @@ paths:
           content:
             application/json:
               schema: { $ref: "#/components/schemas/ScorePreview" }
+        "401": { $ref: "#/components/responses/SignedOut" }
+        "403": { $ref: "#/components/responses/CrossSite" }
         default: { $ref: "#/components/responses/Problem" }
 
   /previews/pages:
@@ -199,6 +301,8 @@ paths:
           content:
             application/json:
               schema: { $ref: "#/components/schemas/PagesPreview" }
+        "401": { $ref: "#/components/responses/SignedOut" }
+        "403": { $ref: "#/components/responses/CrossSite" }
         default: { $ref: "#/components/responses/Problem" }
 
   # --- Resources (phase 9): the first saves ---------------------------------
@@ -213,6 +317,7 @@ paths:
           content:
             application/json:
               schema: { $ref: "#/components/schemas/Settings" }
+        "401": { $ref: "#/components/responses/SignedOut" }
         default: { $ref: "#/components/responses/Problem" }
     patch:
       operationId: changeSettings
@@ -238,6 +343,8 @@ paths:
             application/problem+json:
               schema: { $ref: "#/components/schemas/SettingsChangedElsewhere" }
         "422": { $ref: "#/components/responses/Problem" }
+        "401": { $ref: "#/components/responses/SignedOut" }
+        "403": { $ref: "#/components/responses/CrossSite" }
         default: { $ref: "#/components/responses/Problem" }
 
   /side-stories/{id}:
@@ -267,9 +374,21 @@ paths:
             application/problem+json:
               schema: { $ref: "#/components/schemas/StoryNotesChangedElsewhere" }
         "422": { $ref: "#/components/responses/Problem" }
+        "401": { $ref: "#/components/responses/SignedOut" }
+        "403": { $ref: "#/components/responses/CrossSite" }
         default: { $ref: "#/components/responses/Problem" }
 
 components:
+  securitySchemes:
+    session:
+      type: apiKey
+      in: cookie
+      name: __Host-rezero_session
+      description: >-
+        The session cookie sign-in sets. Locked down by the browser's rules
+        for a __Host- cookie (Secure, no Domain, Path=/), plus HttpOnly and
+        SameSite=Strict.
+
   parameters:
     StoryId:
       name: id
@@ -282,6 +401,33 @@ components:
         type: string
 
   responses:
+    SignedOut:
+      description: >-
+        No valid session: sign in first. The same answer from every locked
+        route, before anything is looked up, with no error ID and no log line.
+      content:
+        application/problem+json:
+          schema: { $ref: "#/components/schemas/Problem" }
+    CrossSite:
+      description: >-
+        A write that came from another site (the browser's Sec-Fetch-Site or
+        Origin says so), refused before anything is read or written.
+      content:
+        application/problem+json:
+          schema: { $ref: "#/components/schemas/Problem" }
+    TooManyTries:
+      description: >-
+        Too many failed tries: wait, then try again. The passphrase wasn't
+        checked and the try wasn't counted. The detail says how long, in
+        words Go has already rounded.
+      headers:
+        Retry-After:
+          description: Whole seconds to wait.
+          required: true
+          schema: { type: integer, minimum: 1 }
+      content:
+        application/problem+json:
+          schema: { $ref: "#/components/schemas/Problem" }
     Problem:
       description: Something went wrong; see the problem's title and fields.
       content:
@@ -306,6 +452,54 @@ components:
       x-go-type: wire.Date
       x-go-type-import:
         path: github.com/masterbobi2008-blip/rezero-db/server/internal/wire
+
+    SignIn:
+      type: object
+      required: [name, passphrase]
+      properties:
+        name:
+          description: The account's name; capitals don't matter.
+          type: string
+          minLength: 1
+          maxLength: 64
+          pattern: '\S'
+        passphrase:
+          type: string
+          format: password
+          minLength: 1
+          maxLength: 1024
+
+    SessionView:
+      type: object
+      required: [name, devices]
+      properties:
+        name:
+          description: The account's name.
+          type: string
+        devices:
+          description: Every device signed in, the most recently used first.
+          type: array
+          items: { $ref: "#/components/schemas/SignedInDevice" }
+
+    SignedInDevice:
+      type: object
+      required: [device, signedIn, lastUsed, current]
+      properties:
+        device:
+          description: >-
+            Fixed words from the browser's description, such as
+            "Windows · Chrome".
+          type: string
+        signedIn:
+          type: string
+          format: date-time
+        lastUsed:
+          description: Moved at most once an hour.
+          type: string
+          format: date-time
+        current:
+          description: True for the device asking.
+          type: boolean
 
     Problem:
       description: >-

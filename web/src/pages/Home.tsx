@@ -13,10 +13,7 @@ const greetings: Record<HomeView["greeting"], string> = {
   late: "Up late, Bobi?",
 };
 
-/**
- * Home, for now (phase 11): today's journey day. On production the views
- * stay locked until sign-in (pick 5a), so it says so instead.
- */
+/** Home, for now (phase 11): today's journey day. Signed in only (phase 12). */
 export function Home() {
   const home = useQuery(homeQuery);
   return (
@@ -25,20 +22,13 @@ export function Home() {
         <p className="text-muted">Loading…</p>
       ) : home.isError ? (
         <HomeFailed error={home.error} retry={() => void home.refetch()} />
-      ) : home.data.locked ? (
-        <section aria-labelledby="home-heading">
-          <h1 id="home-heading" className="text-3xl font-semibold">
-            Re:Zero DB
-          </h1>
-          <p className="mt-3 text-lg">The pages open once sign-in arrives (phase 12).</p>
-        </section>
       ) : (
         <section aria-labelledby="home-heading">
-          <p className="text-muted">{greetings[home.data.view.greeting]}</p>
+          <p className="text-muted">{greetings[home.data.greeting]}</p>
           <h1 id="home-heading" className="mt-1 text-6xl font-bold tracking-tight">
-            Day {formatWhole(home.data.view.journeyDay)}
+            Day {formatWhole(home.data.journeyDay)}
           </h1>
-          <p className="mt-2 text-lg">of your journey · {formatLongDate(home.data.view.today)}</p>
+          <p className="mt-2 text-lg">of your journey · {formatLongDate(home.data.today)}</p>
         </section>
       )}
       <AboutLine />

@@ -58,6 +58,11 @@ func init() {
 		w.Header().Set("Content-Type", "application/json")
 		_ = json.NewEncoder(w).Encode(map[string]int{"namesKnown": n})
 	})
+	// A route that forgot its lock: it answers without a session (phase 12).
+	mux.HandleFunc("GET /api/v1/planted/unlocked", func(w http.ResponseWriter, _ *http.Request) {
+		w.Header().Set("Content-Type", "application/json")
+		_, _ = w.Write([]byte(`{"nothing":"secret"}`))
+	})
 	// A "not found" that tells a hidden item from a missing one.
 	mux.HandleFunc("GET /planted/items/{id}", func(w http.ResponseWriter, r *http.Request) {
 		db, err := database.Pool()
@@ -71,6 +76,29 @@ func init() {
 		}
 		writeNotFound(w)
 	})
+}
+
+// plantedUnlocked is the route that forgot its lock, for the signed-out
+// pass (phase 12).
+func plantedUnlocked() []call {
+	return []call{{method: http.MethodGet, path: BaseURL + "/planted/unlocked", locked: true}}
+}
+
+// TestTheSignedOutCheckCatchesAnUnlockedRoute is the test of the signed-out
+// pass: a route that answers without a session is found, a refused one isn't.
+func TestTheSignedOutCheckCatchesAnUnlockedRoute(t *testing.T) {
+	t.Setenv("DATABASE_URL", "")
+	plain := send(plainSignedOut)
+	calls := signedOut(plantedUnlocked())
+	answers := map[string]answer{calls[0].key(): send(calls[0])}
+	found := signedOutLeaks(calls, answers, plain)
+	if len(found) != 1 || !strings.Contains(found[0], "200") {
+		t.Errorf("the signed-out check found %q, want the unlocked route answering 200", found)
+	}
+	clean := signedOut(everyCall(someIDs))[:1]
+	if found := signedOutLeaks(clean, map[string]answer{clean[0].key(): send(clean[0])}, plain); len(found) != 0 {
+		t.Errorf("a locked route reported as unlocked: %q", found)
+	}
 }
 
 // plantedCheck is a planted leak and the check that must catch it.

@@ -7,13 +7,14 @@ import { errorTypeOf, kindOf, pagePattern, reportCrash, type CrashKind } from ".
  * What the crash panel shows: the ID and what became of the report.
  * - "sending": on its way;
  * - "reported": in the log under this ID;
- * - "not-reported": the API couldn't take it (no connection, or production
- *   before sign-in, pick 4c);
+ * - "not-reported": the API couldn't take it (no connection);
+ * - "held": signed out, so the report waits in this tab and goes out after
+ *   sign-in (phase 12);
  * - "in-log": an API problem that already carries its ID (nothing sent).
  */
 export interface CrashState {
   errorId: string;
-  status: "sending" | "reported" | "not-reported" | "in-log";
+  status: "sending" | "reported" | "held" | "not-reported" | "in-log";
 }
 
 // One ID per error, however often React draws the panel.
@@ -53,7 +54,7 @@ export function useCrash(
       setState(
         outcome.reported
           ? { errorId: outcome.errorId, status: "reported" }
-          : { errorId: state.errorId, status: "not-reported" },
+          : { errorId: state.errorId, status: outcome.held === true ? "held" : "not-reported" },
       );
     });
     return () => {

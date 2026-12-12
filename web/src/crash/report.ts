@@ -51,8 +51,12 @@ export function pagePattern(routeId: string | undefined): string {
   return pageShape.test(routeId) ? routeId : "/";
 }
 
-/** What became of a report: the ID the log has, or not reported. */
-export type ReportOutcome = { reported: true; errorId: string } | { reported: false };
+/**
+ * What became of a report: the ID the log has, not reported, or held (the
+ * API takes reports from a signed-in session only, so a crash while signed
+ * out waits in this tab and goes out right after sign-in, phase 12).
+ */
+export type ReportOutcome = { reported: true; errorId: string } | { reported: false; held?: true };
 
 /** At most this many reports per page load: a crash that repeats sends once. */
 const maxReports = 5;
@@ -77,17 +81,58 @@ export function reportCrash(report: CrashReport): Promise<ReportOutcome> {
 
 async function send(report: CrashReport): Promise<ReportOutcome> {
   try {
-    const { data } = await api.POST("/crash-reports", {
+    const { data, response } = await api.POST("/crash-reports", {
       body: { ...report, webCommit: __WEB_COMMIT__ },
       keepalive: true, // finishes even if the page reloads
     });
     if (data !== undefined && errorIdPattern.test(data.errorId)) {
       return { reported: true, errorId: data.errorId };
     }
+    if (response.status === 401 && hold(report)) return { reported: false, held: true };
   } catch {
     // No connection: the panel says so; the ID still shows.
   }
   return { reported: false };
+}
+
+// Held reports: codes only (the same fields a report always has), kept in
+// this tab's sessionStorage (gone when the tab closes), at most `maxReports`.
+const heldKey = "rezero.held-crash-reports";
+
+function held(): CrashReport[] {
+  try {
+    const parsed: unknown = JSON.parse(sessionStorage.getItem(heldKey) ?? "[]");
+    return Array.isArray(parsed) ? (parsed as CrashReport[]) : [];
+  } catch {
+    return [];
+  }
+}
+
+function hold(report: CrashReport): boolean {
+  try {
+    const all = held().filter((r) => r.errorId !== report.errorId);
+    if (all.length >= maxReports) return false;
+    all.push(report);
+    sessionStorage.setItem(heldKey, JSON.stringify(all));
+    return true;
+  } catch {
+    return false; // storage refused: the panel says "Not reported"
+  }
+}
+
+/** Sends the reports held while signed out (right after sign-in); never throws. */
+export async function flushHeldReports(): Promise<void> {
+  const all = held();
+  if (all.length === 0) return;
+  try {
+    sessionStorage.removeItem(heldKey);
+  } catch {
+    return;
+  }
+  for (const report of all) {
+    // A report the API refuses again (still signed out) is held again.
+    await send(report);
+  }
 }
 
 /** Forgets every report sent (tests only). */

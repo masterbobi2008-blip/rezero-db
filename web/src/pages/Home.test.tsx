@@ -30,10 +30,10 @@ const homeView = {
 };
 const health = {
   status: "ok",
-  version: "0.11",
+  version: "0.12",
   commit: "local",
   region: "local",
-  database: { status: "ok", migration: 11 },
+  database: { status: "ok", migration: 12 },
 };
 
 describe("Home", () => {
@@ -46,14 +46,7 @@ describe("Home", () => {
     expect(await screen.findByRole("heading", { name: "Day 164" })).toBeTruthy();
     expect(screen.getByText("of your journey · Friday, 11 Dec 2026")).toBeTruthy();
     expect(screen.getByText("Good afternoon, Bobi")).toBeTruthy();
-    expect(await screen.findByText(/Version 0\.11/)).toBeTruthy();
-  });
-
-  it("says the pages are locked on production (pick 5a)", async () => {
-    fakeServer({ "GET /api/v1/health": { status: 200, body: health } });
-    renderHome();
-    expect(await screen.findByText("The pages open once sign-in arrives (phase 12).")).toBeTruthy();
-    expect(await screen.findByText(/Version 0\.11/)).toBeTruthy();
+    expect(await screen.findByText(/Version 0\.12/)).toBeTruthy();
   });
 
   it("shows the API's own error ID and reports nothing", async () => {

@@ -15,6 +15,7 @@ import (
 	"testing"
 
 	"github.com/masterbobi2008-blip/rezero-db/server/internal/api"
+	"github.com/masterbobi2008-blip/rezero-db/server/internal/auth"
 	"github.com/masterbobi2008-blip/rezero-db/server/internal/fakedata"
 	"github.com/masterbobi2008-blip/rezero-db/server/internal/oplog"
 )
@@ -45,6 +46,8 @@ type call struct {
 	body         string
 	form         bool // the body is a form (the dev page), not JSON
 	notFound     bool // the answer must be the plain "not found"
+	signedOut    bool // sent without the session cookie (phase 12)
+	locked       bool // a route that must be locked, though it isn't in the contract (a planted one)
 }
 
 func (c call) key() string { return c.method + " " + c.path + " " + c.body }
@@ -94,6 +97,9 @@ func send(c call) answer {
 		if c.form {
 			r.Header.Set("Content-Type", "application/x-www-form-urlencoded")
 		}
+	}
+	if !c.signedOut {
+		r.AddCookie(&http.Cookie{Name: auth.CookieName, Value: sessionToken})
 	}
 	rec := httptest.NewRecorder()
 	Handler(rec, r)
@@ -203,6 +209,21 @@ func everyCall(x ids) []call {
 		api("ReportCrash", http.MethodPost, "/crash-reports", `{"errorId":"E-0O1IL0","kind":"boom","errorType":"Oops","page":"/Stories/x y","webCommit":"main"}`),
 		api("ReportCrash", http.MethodPost, "/crash-reports", `{"errorId":5}`),
 	)
+	// Sign-in (phase 12). The right name and passphrase are the made-up
+	// account's (leakName, leakPassphrase); without a database they only
+	// reach a 500.
+	add(
+		api("SignIn", http.MethodPost, "/session", `{"name":"`+leakName+`","passphrase":"`+leakPassphrase+`"}`),
+		api("SignIn", http.MethodPost, "/session", `{"name":"`+leakName+`","passphrase":"a wrong passphrase"}`),
+		api("SignIn", http.MethodPost, "/session", `{"name":"nobody","passphrase":"a wrong passphrase"}`),
+		api("SignIn", http.MethodPost, "/session", `{"name":"","passphrase":""}`),
+		api("SignIn", http.MethodPost, "/session", `{"name":5}`),
+	)
+	add(
+		api("GetSession", http.MethodGet, "/session", ""),
+		api("SignOut", http.MethodDelete, "/session", ""),
+		api("SignOutEverywhere", http.MethodDelete, "/sessions", ""),
+	)
 	add(api("GetHomeView", http.MethodGet, "/views/home", ""))
 	add(api("GetSideContentView", http.MethodGet, "/views/side-content", ""))
 	for _, id := range x.stories {
@@ -275,6 +296,54 @@ func everyCall(x ids) []call {
 	return out
 }
 
+// The made-up account the database leak tests sign in as.
+const (
+	leakName       = "made-up"
+	leakPassphrase = "a made-up passphrase for the tests"
+)
+
+// openOps are the contract's operations that need no session.
+var openOps = map[string]bool{"GetHealth": true, "SignIn": true}
+
+// lockedCall says whether a call must be refused without a session: every
+// contract route but the open ones, and the dev page.
+func lockedCall(c call) bool {
+	return c.locked || (c.op != "" && !openOps[c.op]) || strings.HasPrefix(c.path, "/dev/views")
+}
+
+// signedOut copies the locked calls, sent without the session cookie.
+func signedOut(calls []call) []call {
+	var out []call
+	for _, c := range calls {
+		if lockedCall(c) {
+			c.signedOut = true
+			out = append(out, c)
+		}
+	}
+	return out
+}
+
+// plainSignedOut is the call every signed-out answer is compared with: the
+// smallest locked route, asked for with no cookie.
+var plainSignedOut = call{op: "GetSettings", method: http.MethodGet, path: BaseURL + "/settings", signedOut: true}
+
+// signedOutLeaks lists the locked calls that, sent without a session, didn't
+// get exactly the plain 401, or wrote a log line (phase 12): a route that
+// forgot its lock, or one whose refusal says more than the others'.
+func signedOutLeaks(calls []call, answers map[string]answer, plain answer) []string {
+	var found []string
+	for _, c := range calls {
+		a := answers[c.key()]
+		switch {
+		case a.status != http.StatusUnauthorized || a.canonical() != plain.canonical():
+			found = append(found, fmt.Sprintf("%s: signed out it answered %d, not the plain 401", c.key(), a.status))
+		case a.log != "" || a.dbLog != "":
+			found = append(found, fmt.Sprintf("%s: a refusal for no session wrote a log line", c.key()))
+		}
+	}
+	return found
+}
+
 // someIDs stand in for the made-up journey's IDs where there is no database.
 var someIDs = ids{
 	stories: []string{"6f1d2c3b-4a59-4e8f-9d7c-1b2a3c4d5e6f"}, works: []string{"7a1d2c3b-4a59-4e8f-9d7c-1b2a3c4d5e6f"},
@@ -340,6 +409,31 @@ func TestNothingLeaksWithoutADatabase(t *testing.T) {
 		t.Error(f)
 	}
 	t.Logf("%d calls, every answer checked", len(calls))
+}
+
+// TestEveryLockedRouteRefusesWithoutASession (phase 12): every route but
+// health and signing in, and the dev page, sent without the cookie, answers
+// exactly the plain 401, whatever the request holds: a hidden story's ID, a
+// bad body, a missing one. Nothing is looked up first, so a hidden item
+// can't be told from a missing one from outside either.
+func TestEveryLockedRouteRefusesWithoutASession(t *testing.T) {
+	t.Setenv("DATABASE_URL", "")
+	calls := signedOut(everyCall(someIDs))
+	if plantLeaks {
+		calls = append(calls, signedOut(plantedUnlocked())...)
+	}
+	answers := map[string]answer{}
+	for _, c := range calls {
+		answers[c.key()] = send(c)
+	}
+	plain := send(plainSignedOut)
+	if plain.status != http.StatusUnauthorized || plain.log != "" {
+		t.Fatalf("the plain 401: %d, log %q", plain.status, plain.log)
+	}
+	for _, f := range signedOutLeaks(calls, answers, plain) {
+		t.Error(f)
+	}
+	t.Logf("%d locked calls refused alike", len(calls))
 }
 
 // TestNoAnswerCanBeCached (D8): every answer from Go, the error answers

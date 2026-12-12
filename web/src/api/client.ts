@@ -6,10 +6,14 @@ import type { components, paths } from "./schema.gen";
 
 export type Schemas = components["schemas"];
 export type HomeView = Schemas["HomeView"];
+export type SessionView = Schemas["SessionView"];
+
+/** The API's address, which every route's path leaves out (D8). */
+const baseAddress = "/api/v1";
 
 export const api = createClient<paths>({
   // Same address as the page (D8): the absolute form works in tests too.
-  baseUrl: `${window.location.origin}/api/v1`,
+  baseUrl: `${window.location.origin}${baseAddress}`,
   // Looked up on each call, so tests can stand in for the server.
   fetch: (request) => globalThis.fetch(request),
 });
@@ -29,6 +33,28 @@ export class ApiProblem extends Error {
   }
 }
 
+// What happens when a locked route answers 401 (phase 12): the web app
+// registers it once (main.tsx). These routes answer 401 as part of their job,
+// so they never trigger it: sign-in (wrong passphrase), the session check
+// (the sign-in guard asks it), crash reports (held until sign-in), health.
+let signedOutHandler: (() => void) | undefined;
+
+/** Says what to do when a session ends mid-page; the last one registered wins. */
+export function onSignedOut(handler: (() => void) | undefined): void {
+  signedOutHandler = handler;
+}
+
+const answersItsOwn401 = ["/session", "/crash-reports", "/health"];
+
+api.use({
+  onResponse({ request, response }) {
+    if (response.status !== 401) return undefined;
+    const path = new URL(request.url).pathname.slice(baseAddress.length);
+    if (!answersItsOwn401.includes(path)) signedOutHandler?.();
+    return undefined;
+  },
+});
+
 function problemFrom(status: number, body: unknown): ApiProblem {
   const id =
     typeof body === "object" &&
@@ -40,16 +66,10 @@ function problemFrom(status: number, body: unknown): ApiProblem {
   return new ApiProblem(status, id);
 }
 
-/**
- * Home's view, or "locked": on production every view answers 404 until
- * sign-in (phase 9, pick 3a; phase 11, pick 5a).
- */
-export type HomeAnswer = { locked: true } | { locked: false; view: HomeView };
-
-export async function fetchHome(): Promise<HomeAnswer> {
+/** Home's view (the API answers 401 when signed out; see `onSignedOut`). */
+export async function fetchHome(): Promise<HomeView> {
   const { data, error, response } = await api.GET("/views/home");
-  if (data !== undefined) return { locked: false, view: data };
-  if (response.status === 404) return { locked: true };
+  if (data !== undefined) return data;
   throw problemFrom(response.status, error);
 }
 
@@ -59,4 +79,53 @@ export async function fetchVersion(): Promise<string> {
   if (data !== undefined) return data.version;
   if (typeof error === "object" && "version" in error) return error.version;
   throw problemFrom(response.status, error);
+}
+
+/**
+ * Who is signed in, or null when nobody is (401). The one place a 401 is an
+ * ordinary answer, so it never triggers `onSignedOut`.
+ */
+export async function fetchSession(): Promise<SessionView | null> {
+  const { data, error, response } = await api.GET("/session");
+  if (data !== undefined) return data;
+  if (response.status === 401) return null;
+  throw problemFrom(response.status, error);
+}
+
+/** What became of a sign-in try; the words are the page's. */
+export type SignInResult =
+  { ok: true } | { ok: false; why: "wrong" | "slow" | "fill" | "offline"; wait?: string };
+
+/** Signs in (D8 A3): the cookie arrives with the answer; the page never sees it. */
+export async function signIn(name: string, passphrase: string): Promise<SignInResult> {
+  try {
+    const { response, error } = await api.POST("/session", { body: { name, passphrase } });
+    if (response.ok) return { ok: true };
+    if (response.status === 401) return { ok: false, why: "wrong" };
+    if (response.status === 429) {
+      // Go says the wait in words ("2 minutes"): React never rounds.
+      const detail =
+        typeof error === "object" && "detail" in error && typeof error.detail === "string"
+          ? error.detail
+          : undefined;
+      return { ok: false, why: "slow", wait: detail };
+    }
+    if (response.status === 422) return { ok: false, why: "fill" };
+    throw problemFrom(response.status, error);
+  } catch (e) {
+    if (e instanceof ApiProblem) throw e;
+    return { ok: false, why: "offline" };
+  }
+}
+
+/** Ends this device's session. */
+export async function signOut(): Promise<void> {
+  const { response, error } = await api.DELETE("/session");
+  if (!response.ok && response.status !== 401) throw problemFrom(response.status, error);
+}
+
+/** Ends every session, this one included. */
+export async function signOutEverywhere(): Promise<void> {
+  const { response, error } = await api.DELETE("/sessions");
+  if (!response.ok && response.status !== 401) throw problemFrom(response.status, error);
 }

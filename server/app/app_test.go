@@ -11,6 +11,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/masterbobi2008-blip/rezero-db/server/internal/auth"
 	"github.com/masterbobi2008-blip/rezero-db/server/internal/buildinfo"
 	"github.com/masterbobi2008-blip/rezero-db/server/internal/oplog"
 )
@@ -20,8 +21,15 @@ import (
 
 var errorIDPattern = regexp.MustCompile(`^E-[2-9A-HJKMNP-Z]{6}$`)
 
-// serve sends one request through Handler, as Vercel does.
+// serve sends one request through Handler, as Vercel does, signed in (the
+// tests' stand-in session, see sessions_test.go).
 func serve(t *testing.T, method, path, body string) *httptest.ResponseRecorder {
+	t.Helper()
+	return serveAs(t, true, method, path, body)
+}
+
+// serveAs sends one request, with the session cookie or without it.
+func serveAs(t *testing.T, signedIn bool, method, path, body string) *httptest.ResponseRecorder {
 	t.Helper()
 	t.Setenv("DATABASE_URL", "")
 	var r *http.Request
@@ -30,6 +38,9 @@ func serve(t *testing.T, method, path, body string) *httptest.ResponseRecorder {
 	} else {
 		r = httptest.NewRequest(method, path, strings.NewReader(body))
 		r.Header.Set("Content-Type", "application/json")
+	}
+	if signedIn {
+		r.AddCookie(&http.Cookie{Name: auth.CookieName, Value: sessionToken})
 	}
 	rec := httptest.NewRecorder()
 	Handler(rec, r)
@@ -259,8 +270,8 @@ func TestUnreadableBodies(t *testing.T) {
 }
 
 // TestABodyThatIsNotAnObjectIsRefusedEverywhere: every route with a body
-// refuses `null` (Go would read it as an empty form), and a route closed on
-// production still answers the plain 404 first.
+// refuses `null` (Go would read it as an empty form), and without a
+// session the plain 401 still comes first.
 func TestABodyThatIsNotAnObjectIsRefusedEverywhere(t *testing.T) {
 	for _, route := range []struct{ method, path string }{
 		{http.MethodPost, "/api/v1/dev/form-check"},
@@ -274,14 +285,8 @@ func TestABodyThatIsNotAnObjectIsRefusedEverywhere(t *testing.T) {
 			t.Errorf("%s %s: %q", route.method, route.path, p.Title)
 		}
 	}
-	plain := serve(t, http.MethodGet, "/api/v1/nothing-here", "")
-	saved := onProduction
-	onProduction = func() bool { return true }
-	t.Cleanup(func() { onProduction = saved })
-	rec := serve(t, http.MethodPost, "/api/v1/previews/score", "null")
-	if rec.Code != http.StatusNotFound || rec.Body.String() != plain.Body.String() {
-		t.Errorf("closed on production: %d %s", rec.Code, rec.Body)
-	}
+	rec := serveAs(t, false, http.MethodPost, "/api/v1/previews/score", "null")
+	readProblem(t, rec, http.StatusUnauthorized)
 }
 
 // TestACrashBecomesAProblem: a panic in a route is a 500 with gen 1's

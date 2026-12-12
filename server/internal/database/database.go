@@ -23,8 +23,8 @@ import (
 // URLVariable is the environment variable that holds the connection string.
 const URLVariable = "DATABASE_URL"
 
-// Areas are the database's schemas, one per part (D6). sheet and auth get
-// their tables in their own phases (69 and 12).
+// Areas are the database's schemas, one per part (D6). sheet gets its
+// tables in its own phase (69); auth's came in phase 12.
 var Areas = []string{"core", "media", "ops", "sheet", "auth"}
 
 // Table is one table the migrations build.
@@ -66,13 +66,16 @@ var Tables = []Table{
 	{"core", "processed_ops", false},
 	{"ops", "job_run", false},
 	{"ops", "log", false},
+	{"auth", "account", false},
+	{"auth", "session", false},
+	{"auth", "sign_in_try", false},
 }
 
 // Migration is the last migration this code expects: the highest number in
 // db/migrations/ (TestMigrationMatchesFiles keeps them in step). The health
 // check reports a database behind it as not ready; one ahead of it is fine,
 // so the previous version still runs after a rollback (phase 8).
-const Migration = 11
+const Migration = 12
 
 // ErrNotConfigured means DATABASE_URL isn't set (a deploy with no database).
 var ErrNotConfigured = errors.New("no database configured")

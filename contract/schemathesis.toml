@@ -34,6 +34,29 @@ include-operation-id = ["checkForm", "changeSettings"]
 checks.positive_data_acceptance.expected-statuses = ["2xx", "404", "409", "413", "422", "5xx"]
 
 
+# Signing in (phase 12): the one account is made up on the throwaway
+# Postgres by `serve -ci-session FILE` (no passphrase exists), which writes a
+# session's cookie value to a file; CI hands it over as SESSION_TOKEN.
+# Schemathesis sends it as the `session` scheme's cookie, so every request
+# is signed in, and its ignored_auth check also sends each locked route a
+# request without it and fails unless the answer is a refusal.
+[auth.openapi.session]
+api_key = "${SESSION_TOKEN}"
+
+# Signing in itself, with whatever Schemathesis invents: the name and
+# passphrase are never right, so 401 is the answer, and after three wrong
+# tries in a row the answer is 429 (the slow-down), which is the point.
+[[operations]]
+include-operation-id = ["signIn"]
+checks.positive_data_acceptance.expected-statuses = ["2xx", "401", "413", "422", "429", "5xx"]
+
+# Signing out would end the session every other request uses: the Go tests
+# (server/app, the Database job) cover both, and the signed-out leak pass
+# proves their lock.
+[[operations]]
+include-operation-id = ["signOut", "signOutEverywhere"]
+enabled = false
+
 # Real IDs: the made-up stories, read from the side-content view. Half the
 # requests that take a story ID (a story's page, its notes, the pages
 # preview) use one, so they reach the code behind "not found"; the other

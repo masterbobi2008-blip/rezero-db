@@ -99,20 +99,16 @@ func TestABadCrashReportNamesEveryField(t *testing.T) {
 	}
 }
 
-// TestCrashReportsAreClosedOnProduction: until sign-in (phase 12) the route
-// answers production with the plain "not found" (pick 4c).
-func TestCrashReportsAreClosedOnProduction(t *testing.T) {
-	saved := onProduction
-	onProduction = func() bool { return true }
-	t.Cleanup(func() { onProduction = saved })
+// TestCrashReportsNeedASession: a write route open to strangers would let
+// anyone fill the log (phase 11, pick 4c; phase 12 pick 6c). Signed out, the
+// answer is the plain 401 and nothing is logged; the web app keeps the
+// report and sends it after signing in.
+func TestCrashReportsNeedASession(t *testing.T) {
 	log := captureLog(t)
-	missing := serve(t, http.MethodGet, "/api/v1/nothing-here", "").Body.String()
-	rec := serve(t, http.MethodPost, "/api/v1/crash-reports", goodCrash)
-	if rec.Code != http.StatusNotFound || rec.Body.String() != missing {
-		t.Errorf("on production: %d %s", rec.Code, rec.Body)
-	}
+	rec := serveAs(t, false, http.MethodPost, "/api/v1/crash-reports", goodCrash)
+	readProblem(t, rec, http.StatusUnauthorized)
 	if log.Len() != 0 {
-		t.Errorf("a closed route wrote a log line: %s", log)
+		t.Errorf("a refused report wrote a log line: %s", log)
 	}
 }
 

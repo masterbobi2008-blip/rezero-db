@@ -4,6 +4,7 @@ import type { CrashState } from "./useCrash";
 const statusText: Record<CrashState["status"], string> = {
   sending: "Sending the report…",
   reported: "Reported: this ID is in the log.",
+  held: "This ID will be reported once you sign in.",
   "not-reported": "Not reported: the server didn't take it. Note the ID if you need it.",
   "in-log": "This ID is in the log.",
 };

@@ -2,7 +2,7 @@ import { QueryClient } from "@tanstack/react-query";
 import { describe, expect, it } from "vitest";
 import { followReadingPosition } from "./cache";
 
-const home = (readingPosition: number) => ({ locked: false, view: { readingPosition } });
+const home = (readingPosition: number) => ({ readingPosition });
 
 describe("the cache follows the reading position (D8)", () => {
   it("drops the other views when Home reports a new position", async () => {

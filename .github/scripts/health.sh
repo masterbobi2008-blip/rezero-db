@@ -5,8 +5,12 @@
 #
 #   health.sh <address> [--protected]
 #
-# ROUTES=closed (production, until sign-in in phase 12): the routes added in
-# phase 9 must answer 404 there; otherwise (previews) they must answer.
+# Phase 12 (sign-in): production and previews are checked the same way. CI has
+# no passphrase for a deployed site, so it checks what a stranger gets: every
+# locked route answers the plain 401, sign-in answers a bad form with 422
+# (which isn't counted as a failed try, so the check never slows the real
+# sign-in), and health, the golden page and the web app stay open. What a
+# signed-in request gets is the Go tests' and Schemathesis's job.
 #
 # --protected: the address sits behind Vercel's sign-in (previews, and a
 # production deployment not yet promoted). `vercel curl` gets past it with
@@ -18,11 +22,9 @@
 # file carry the security headers (SEC-3), and the API's answers can't be
 # cached (D8, phase 10: "private, no-store", no ETag or Last-Modified).
 # Phase 11: "/" is the web app, a deep link (/dev/crash) gets the same page
-# with its headers, a missing file of the app is a 404 (not the page), and
-# crash reports are closed on production and recorded on a preview.
-# On a preview it also prints how long the views take (phase 10; nothing
-# fails on speed yet). Neon may be asleep and a cold function slow, so it
-# tries a few times before failing.
+# with its headers, a missing file of the app is a 404 (not the page).
+# Neon may be asleep and a cold function slow, so it tries a few times
+# before failing.
 set -euo pipefail
 
 base="${1:?the address of a deployment}"
@@ -112,34 +114,39 @@ if [ "$(status_of "$tmp/asset.h")" != "404" ]; then
   echo "::error::A missing file of the web app answered $(status_of "$tmp/asset.h"), not 404."
   failed=1
 fi
-# Phase 9's routes: closed on production until sign-in (pick 3a), open on
-# previews. The settings are the smallest of them to read.
+# Sign-in (phase 12): signed out, every locked route answers the same plain
+# 401 (D8: a hidden item can't be told from a missing one), whatever it is
+# asked: a view, a save, a crash report, the session itself.
 fetch /api/v1/settings settings || failed=1
-got="$(status_of "$tmp/settings.h")"
-if [ "${ROUTES:-open}" = "closed" ]; then
-  if [ "$got" != "404" ]; then
-    echo "::error::/api/v1/settings answered $got on production; phase 9's routes must be closed there until sign-in (404)."
+plain="$(cat "$tmp/settings.b")"
+check_locked() { # check_locked <name> <path> [json body to POST]
+  fetch "$2" "$1" "${3:-}" || failed=1
+  if [ "$(status_of "$tmp/$1.h")" != "401" ] || [ "$(cat "$tmp/$1.b")" != "$plain" ]; then
+    echo "::error::$2 answered $(status_of "$tmp/$1.h") without a session; every locked route must answer the same plain 401."
     failed=1
   fi
-elif [ "$got" != "200" ]; then
-  echo "::error::/api/v1/settings answered $got; phase 9's routes must answer on a preview (200)."
+}
+if [ "$(status_of "$tmp/settings.h")" != "401" ] || ! jq -e '.title == "Sign in first." and (has("errorId") | not)' "$tmp/settings.b" >/dev/null; then
+  echo "::error::/api/v1/settings answered $(status_of "$tmp/settings.h") without a session; it must be the plain 401 (Sign in first.)."
   failed=1
 fi
-# Crash reports (phase 11): closed on production until sign-in (pick 4c);
-# on a preview a test report is recorded and its ID comes back.
-fetch /api/v1/crash-reports crash \
-  '{"errorId":"E-CHECKS","kind":"test","errorType":"Error","page":"/dev/crash","webCommit":"local"}' || failed=1
-got="$(status_of "$tmp/crash.h")"
-if [ "${ROUTES:-open}" = "closed" ]; then
-  if [ "$got" != "404" ]; then
-    echo "::error::/api/v1/crash-reports answered $got on production; it must be closed there until sign-in (404)."
-    failed=1
-  fi
-elif [ "$got" != "200" ] || ! jq -e '.errorId | test("^E-[2-9A-HJKMNP-Z]{6}$")' "$tmp/crash.b" >/dev/null; then
-  echo "::error::/api/v1/crash-reports answered $got on a preview; a test report must be recorded (200 with its error ID)."
+check_locked views /api/v1/views/home
+check_locked session /api/v1/session
+check_locked crash /api/v1/crash-reports \
+  '{"errorId":"E-CHECKS","kind":"test","errorType":"Error","page":"/dev/crash","webCommit":"local"}'
+check_locked form /api/v1/dev/form-check '{"date":"2026-11-28","pages":24,"score":"5.075"}'
+# Signing in with an empty form is a 422 naming both fields: not a wrong
+# passphrase, so it isn't counted and can't slow a real sign-in down.
+fetch /api/v1/session signin '{}' || failed=1
+if [ "$(status_of "$tmp/signin.h")" != "422" ] || ! jq -e '[.errors[].field] | sort == ["name","passphrase"]' "$tmp/signin.b" >/dev/null; then
+  echo "::error::Signing in with an empty form answered $(status_of "$tmp/signin.h"); it must be 422 naming name and passphrase."
   failed=1
-else
-  echo "A test crash report is in the preview's log as $(jq -r .errorId "$tmp/crash.b") (event web.crash)."
+fi
+# The golden page stays open.
+fetch /golden golden || failed=1
+if [ "$(status_of "$tmp/golden.h")" != "200" ]; then
+  echo "::error::/golden answered $(status_of "$tmp/golden.h"); it stays open (phase 12)."
+  failed=1
 fi
 # Nothing about an answer may be compared or revalidated (D8, phase 10).
 for f in "$tmp/health.h:/api/v1/health" "$tmp/settings.h:/api/v1/settings"; do
@@ -152,28 +159,5 @@ for f in "$tmp/health.h:/api/v1/health" "$tmp/settings.h:/api/v1/settings"; do
   done
 done
 
-# timed <method> <path> [body]: the status and seconds one request took.
-timed() {
-  local args=(--silent --show-error --max-time 40 --output /dev/null --write-out '%{http_code} %{time_total}' --request "$1")
-  if [ -n "${3:-}" ]; then args+=(--header "Content-Type: application/json" --data "$3"); fi
-  if [ "$protected" = "--protected" ]; then
-    npx --yes vercel@68 curl "$base$2" --yes -- "${args[@]}" | tail -n 1
-  else
-    curl "${args[@]}" "$base$2"
-  fi
-}
-# Speed on a preview (phase 9 left it to phase 10): each view twice, the
-# second on a warm function and an awake database. Reported, not checked.
-if [ "${ROUTES:-open}" != "closed" ]; then
-  speeds=""
-  for r in "GET /api/v1/views/home" "GET /api/v1/views/side-content" \
-    'POST /api/v1/previews/score {"values":{"character":"2.5","world":"1.1","reach":"2.6","craft":"0.3"}}'; do
-    read -r method path body <<<"$r"
-    first="$(timed "$method" "$path" "${body:-}" || echo "failed")"
-    second="$(timed "$method" "$path" "${body:-}" || echo "failed")"
-    speeds="$speeds $path: $first s then $second s;"
-  done
-  echo "::notice title=Speed (status, seconds)::$speeds"
-fi
 [ -z "$failed" ] || exit 1
-echo "Healthy: version $want_version, commit $want_commit, database ok, security headers present, the web app served, phase 9's and 11's routes ${ROUTES:-open}."
+echo "Healthy: version $want_version, commit $want_commit, database ok, security headers present, the web app served, every locked route refuses without a session."

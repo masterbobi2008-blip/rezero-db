@@ -6,10 +6,8 @@
 import type { QueryClient } from "@tanstack/react-query";
 
 function positionOf(data: unknown): number | undefined {
-  if (typeof data !== "object" || data === null || !("view" in data)) return undefined;
-  const view = data.view;
-  if (typeof view !== "object" || view === null || !("readingPosition" in view)) return undefined;
-  return typeof view.readingPosition === "number" ? view.readingPosition : undefined;
+  if (typeof data !== "object" || data === null || !("readingPosition" in data)) return undefined;
+  return typeof data.readingPosition === "number" ? data.readingPosition : undefined;
 }
 
 /** Watches the cache; returns the function that stops watching. */

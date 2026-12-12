@@ -33,29 +33,51 @@ var phase9Routes = []struct{ method, path, body string }{
 	{http.MethodPost, "/dev/views", ""},
 }
 
-// TestPhase9IsClosedOnProduction: until sign-in (phase 12) every phase-9
-// route answers production's requests with the same "not found" as an
-// address that doesn't exist (pick 3a); health and the form demo stay open.
-func TestPhase9IsClosedOnProduction(t *testing.T) {
+// TestPhase9NeedsASession: signed out (anywhere, production included) every
+// phase-9 route and the form demo answer the same plain 401 (phase 12);
+// health stays open. The dev page is closed on production for everyone.
+func TestPhase9NeedsASession(t *testing.T) {
+	log := captureLog(t)
+	first := serveAs(t, false, http.MethodGet, "/api/v1/views/home", "")
+	readProblem(t, first, http.StatusUnauthorized)
+	for _, r := range phase9Routes {
+		if r.path == "/dev/views" {
+			continue
+		}
+		rec := serveAs(t, false, r.method, r.path, r.body)
+		if rec.Code != http.StatusUnauthorized || rec.Body.String() != first.Body.String() {
+			t.Errorf("%s %s signed out: %d %s", r.method, r.path, rec.Code, rec.Body)
+		}
+	}
+	rec := serveAs(t, false, http.MethodPost, "/api/v1/dev/form-check", `{"date":"2026-11-28","pages":24,"score":"5.075"}`)
+	readProblem(t, rec, http.StatusUnauthorized)
+	if rec := serveAs(t, false, http.MethodGet, "/api/v1/health", ""); rec.Code == http.StatusUnauthorized {
+		t.Error("health needs a session")
+	}
+	if log.Len() != 0 {
+		t.Errorf("a refused request wrote a log line: %s", log)
+	}
+}
+
+// TestTheDevPageIsClosedOnProduction: even signed in, production has no dev
+// page (it shows the made-up journey).
+func TestTheDevPageIsClosedOnProduction(t *testing.T) {
 	saved := onProduction
 	onProduction = func() bool { return true }
 	t.Cleanup(func() { onProduction = saved })
 	missing := serve(t, http.MethodGet, "/api/v1/nothing-here", "").Body.String()
-	for _, r := range phase9Routes {
-		rec := serve(t, r.method, r.path, r.body)
-		if rec.Code != http.StatusNotFound || rec.Body.String() != missing || rec.Header().Get("Allow") != "" {
-			t.Errorf("%s %s on production: %d %s", r.method, r.path, rec.Code, rec.Body)
+	for _, method := range []string{http.MethodGet, http.MethodPost} {
+		rec := serve(t, method, "/dev/views", "")
+		if rec.Code != http.StatusNotFound || rec.Body.String() != missing {
+			t.Errorf("%s /dev/views on production: %d %s", method, rec.Code, rec.Body)
 		}
 	}
-	if rec := serve(t, http.MethodGet, "/api/v1/health", ""); rec.Code == http.StatusNotFound {
-		t.Error("health is closed on production")
-	}
-	if rec := serve(t, http.MethodPost, "/api/v1/dev/form-check", `{"date":"2026-11-28","pages":24,"score":"5.075"}`); rec.Code != http.StatusOK {
-		t.Errorf("the form demo on production: %d", rec.Code)
-	}
+	// Signed out on a preview: the same plain 401 as any locked route.
+	onProduction = saved
+	readProblem(t, serveAs(t, false, http.MethodGet, "/dev/views", ""), http.StatusUnauthorized)
 }
 
-// TestPhase9IsOpenElsewhere: on previews and the laptop the routes exist
+// TestPhase9IsOpenElsewhere: signed in, on previews and the laptop the routes exist
 // (without a database they answer 500, or 422 for a bad save, never 404).
 func TestPhase9IsOpenElsewhere(t *testing.T) {
 	captureLog(t)

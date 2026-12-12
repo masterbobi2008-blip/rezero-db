@@ -8,3 +8,19 @@
 # breaks, each with why it's safe. A real break (a field removed or renamed,
 # a new required field) goes across two phases, like the migrations: add the
 # new and move the clients, then remove the old (server/CLAUDE.md).
+
+# Phase 12: every route but health and sign-in needs a session (D8 A3). The
+# only client is the web app, which changes in the same phase (it signs in
+# before it asks), and the API has answered 401 to nobody until now, so no
+# other client can exist. Each locked route is listed, so a later route that
+# loses its lock by mistake is not covered here.
+POST /crash-reports the endpoint no longer allows anonymous access and now only accepts `session`
+POST /dev/form-check the endpoint no longer allows anonymous access and now only accepts `session`
+POST /previews/pages the endpoint no longer allows anonymous access and now only accepts `session`
+POST /previews/score the endpoint no longer allows anonymous access and now only accepts `session`
+GET /settings the endpoint no longer allows anonymous access and now only accepts `session`
+PATCH /settings the endpoint no longer allows anonymous access and now only accepts `session`
+PATCH /side-stories/{id} the endpoint no longer allows anonymous access and now only accepts `session`
+GET /views/home the endpoint no longer allows anonymous access and now only accepts `session`
+GET /views/side-content the endpoint no longer allows anonymous access and now only accepts `session`
+GET /views/stories/{id} the endpoint no longer allows anonymous access and now only accepts `session`

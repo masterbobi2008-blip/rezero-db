@@ -11,7 +11,9 @@ import (
 	"time"
 
 	"github.com/jackc/pgx/v5"
+	"github.com/jackc/pgx/v5/pgtype"
 
+	"github.com/masterbobi2008-blip/rezero-db/server/internal/auth"
 	"github.com/masterbobi2008-blip/rezero-db/server/internal/database"
 	"github.com/masterbobi2008-blip/rezero-db/server/internal/fakedata"
 	"github.com/masterbobi2008-blip/rezero-db/server/internal/store"
@@ -29,8 +31,17 @@ import (
 var leakNow = time.Date(2026, 12, 11, 12, 0, 0, 0, time.UTC)
 
 // inMadeUpJourney runs fn with the made-up journey filled in a test
-// transaction, and the IDs the calls need.
+// transaction, and the IDs the calls need. The calls run signed in: the
+// journey has an account and one real session, whose cookie `send` uses
+// (phase 12).
 func inMadeUpJourney(t *testing.T, fn func(ctx context.Context, tx pgx.Tx, x ids)) {
+	t.Helper()
+	inJourney(t, true, fn)
+}
+
+// inJourney is inMadeUpJourney, with or without the made-up account and its
+// session (the sign-in tests make their own).
+func inJourney(t *testing.T, withSession bool, fn func(ctx context.Context, tx pgx.Tx, x ids)) {
 	t.Helper()
 	url := os.Getenv("TEST_DATABASE_URL")
 	if url == "" {
@@ -91,6 +102,21 @@ func inMadeUpJourney(t *testing.T, fn func(ctx context.Context, tx pgx.Tx, x ids
 	}
 	if len(x.stories) != 16 || len(x.hidden) != 10 {
 		t.Fatalf("%d stories and %d hidden names in the made-up journey; want 16 and 10", len(x.stories), len(x.hidden))
+	}
+	if withSession {
+		// The hash is a placeholder that never verifies: these calls sign in
+		// by cookie, and a sign-in try with it is always wrong.
+		accountID, err := store.New(tx).CreateAccount(ctx, store.CreateAccountParams{
+			Name: "owner", PasswordHash: "$argon2id$placeholder", Now: pgtype.Timestamptz{Time: leakNow, Valid: true},
+		})
+		if err != nil {
+			t.Fatal(err)
+		}
+		token, _, err := auth.Create(ctx, tx, accountID, "Windows · Chrome", leakNow)
+		if err != nil {
+			t.Fatal(err)
+		}
+		useRealSessions(t, token)
 	}
 	fn(ctx, tx, x)
 }

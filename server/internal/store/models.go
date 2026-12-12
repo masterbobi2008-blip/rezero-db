@@ -8,6 +8,31 @@ import (
 	"github.com/jackc/pgx/v5/pgtype"
 )
 
+type AuthAccount struct {
+	ID                string
+	OnlyOne           bool
+	Name              string
+	PasswordHash      string
+	CreatedAt         pgtype.Timestamptz
+	PasswordChangedAt pgtype.Timestamptz
+}
+
+type AuthSession struct {
+	ID         string
+	AccountID  string
+	TokenHash  []byte
+	Device     string
+	SignedInAt pgtype.Timestamptz
+	LastUsedAt pgtype.Timestamptz
+}
+
+type AuthSignInTry struct {
+	ID        string
+	TriedAt   pgtype.Timestamptz
+	Source    string
+	Succeeded bool
+}
+
 type CoreArc struct {
 	ID        string
 	Number    int16

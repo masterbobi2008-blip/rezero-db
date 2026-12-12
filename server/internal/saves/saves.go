@@ -43,8 +43,25 @@ const Actor = "bobi"
 
 // Save is one save in progress.
 type Save struct {
-	q  *store.Queries
-	id string
+	q      *store.Queries
+	id     string
+	device *string // the signed-in device's label, for the change log
+}
+
+type deviceKey struct{}
+
+// WithDevice says which device the saves made with ctx come from (the
+// session's label, "Windows · Chrome"): every change-log row of a save
+// carries it (D6; phase 12 can name the device now).
+func WithDevice(ctx context.Context, label string) context.Context {
+	return context.WithValue(ctx, deviceKey{}, label)
+}
+
+func deviceFrom(ctx context.Context) *string {
+	if label, ok := ctx.Value(deviceKey{}).(string); ok && label != "" {
+		return &label
+	}
+	return nil
 }
 
 // Queries runs a query inside the save's transaction.
@@ -74,7 +91,7 @@ func RunIn(ctx context.Context, tx pgx.Tx, fn func(context.Context, *Save) error
 	if err != nil {
 		return oplog.Coded("save.id", err)
 	}
-	return fn(ctx, &Save{q: q, id: id})
+	return fn(ctx, &Save{q: q, id: id, device: deviceFrom(ctx)})
 }
 
 // Check stops the save when the row's version isn't the one the page
@@ -112,8 +129,8 @@ func Changed(fields ...Field) []Field {
 }
 
 // Log writes one change-log row per field (D6): the table ("core.settings"),
-// the row, the field, its old and new values, the save's ID. The device is
-// left empty until sign-in can name it (phase 12).
+// the row, the field, its old and new values, the save's ID, and the device
+// the save came from (empty when no one is signed in, as in a test).
 func (s *Save) Log(ctx context.Context, table, row string, fields []Field) error {
 	if len(fields) == 0 {
 		return errors.New("saves: a save with nothing changed logs nothing")
@@ -122,7 +139,7 @@ func (s *Save) Log(ctx context.Context, table, row string, fields []Field) error
 		name := f.Name
 		if err := s.q.LogChange(ctx, store.LogChangeParams{
 			SaveID: s.id, TableName: table, RowID: row, Action: "update",
-			Field: &name, OldValue: f.Old, NewValue: f.New, Actor: Actor,
+			Field: &name, OldValue: f.Old, NewValue: f.New, Device: s.device, Actor: Actor,
 		}); err != nil {
 			return oplog.Coded("save.change_log", err)
 		}

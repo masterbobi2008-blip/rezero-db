@@ -14,6 +14,7 @@ import (
 	"strings"
 
 	"github.com/masterbobi2008-blip/rezero-db/server/internal/api"
+	"github.com/masterbobi2008-blip/rezero-db/server/internal/auth"
 	"github.com/masterbobi2008-blip/rezero-db/server/internal/buildinfo"
 	"github.com/masterbobi2008-blip/rezero-db/server/internal/database"
 	"github.com/masterbobi2008-blip/rezero-db/server/internal/fakedata"
@@ -26,8 +27,8 @@ import (
 // the API sends it, as tables with the raw JSON under them, and checks
 // every answer for the made-up data's CANARY# markers. Its forms try the
 // two previews and the two saves through the real API routes, so two tabs
-// can produce a "changed elsewhere". Closed on production until sign-in
-// (pick 3a); in no menu. Phase 11's web app replaces it.
+// can produce a "changed elsewhere". Closed on production, and (phase 12)
+// needs a session; in no menu. Phase 11's web app replaces it.
 
 //go:embed devviews.html
 var devViewsHTML string
@@ -98,7 +99,7 @@ func devViews(w http.ResponseWriter, r *http.Request) {
 	if r.Method == http.MethodPost {
 		if err := r.ParseForm(); err == nil {
 			page.Form = r.PostForm
-			page.Tried = tryForm(r.Context(), r.PostForm)
+			page.Tried = tryForm(r, r.PostForm)
 		}
 	}
 	page.fill(r.Context(), r.URL.Query().Get("story"))
@@ -222,7 +223,11 @@ func init() { throughAPI = Handler }
 
 // tryForm sends a form's request through the real API (Handler), so the
 // page shows exactly what the API answers: field problems, 409s and all.
-func tryForm(ctx context.Context, f url.Values) *devAnswer {
+//
+// The forms' requests carry the page's own session cookie (phase 12): the
+// page itself needed one to open.
+func tryForm(from *http.Request, f url.Values) *devAnswer {
+	ctx := from.Context()
 	var a devAnswer
 	var body any
 	switch f.Get("form") {
@@ -269,6 +274,10 @@ func tryForm(ctx context.Context, f url.Values) *devAnswer {
 	a.Sent = indent(sent)
 	req := httptest.NewRequestWithContext(ctx, a.Method, a.Path, bytes.NewReader(sent))
 	req.Header.Set("Content-Type", "application/json")
+	if c, err := from.Cookie(auth.CookieName); err == nil {
+		req.AddCookie(c)
+	}
+	req.Header.Set("User-Agent", from.UserAgent())
 	rec := httptest.NewRecorder()
 	throughAPI(rec, req)
 	a.Status = rec.Code

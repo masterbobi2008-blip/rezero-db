@@ -86,6 +86,7 @@ jobs:
           go test ./server/internal/rules/journey -run '^$' -fuzz '^FuzzRanges$' -fuzztime 20s
           go test ./server/internal/rules/queue -run '^$' -fuzz '^FuzzReorder$' -fuzztime 20s
           go test ./server/internal/rules/chapters -run '^$' -fuzz '^FuzzParts$' -fuzztime 20s
+          go test ./server/internal/auth/password -run '^$' -fuzz '^FuzzParse$' -fuzztime 20s
           go test ./server/internal/rules/reveal -run '^$' -fuzz '^FuzzRevealsOnlyGrow$' -fuzztime 20s
       - name: Known vulnerabilities
         # govulncheck needs a module folder, not the workspace root
@@ -183,13 +184,16 @@ jobs:
           go run ./server/cmd/fakedata -env TEST_DATABASE_URL fill
           go run ./server/cmd/fakedata -env TEST_DATABASE_URL reset
           go run ./server/cmd/fakedata -env TEST_DATABASE_URL check
-      - name: The database's own checks, the logins' walls, the generator, the log, the views and the saves
+      - name: The database's own checks, the logins' walls, the generator, the log, sign-in's sessions and slow-down, the views and the saves
         # One package at a time: they share this database.
-        run: go test -race -v -p 1 ./server/internal/database/... ./server/internal/fakedata/... ./server/internal/oplog/... ./server/internal/views/... ./server/internal/saves/...
-      - name: The leak tests (canaries, the differential test, "not found")
+        run: go test -race -v -p 1 ./server/internal/database/... ./server/internal/fakedata/... ./server/internal/oplog/... ./server/internal/auth/... ./server/internal/views/... ./server/internal/saves/...
+      - name: The leak tests (canaries, the differential test, "not found") and the sign-in tests
         # Phase 10 (D8): every route through the real handlers on the made-up
-        # journey; server/app/leak_test.go says what each check does.
-        run: go test -race -v -p 1 -run 'Leak|Planted|Hidden|Route|Cached' ./server/app/...
+        # journey; server/app/leak_test.go says what each check does. Phase
+        # 12: the same run signed in, a real sign-in, a wrong passphrase
+        # refused, a revoked session refused, no route reachable without a
+        # session (server/app/auth_db_test.go).
+        run: go test -race -v -p 1 -run 'Leak|Planted|Hidden|Route|Cached|SignIn|Session|Locked' ./server/app/...
 
   contract:
     name: Contract (Schemathesis, breaking changes)
@@ -220,18 +224,24 @@ jobs:
         run: |
           go run ./server/cmd/migrate -env TEST_DATABASE_URL up
           go run ./server/cmd/fakedata -env TEST_DATABASE_URL fill
-      - name: Start the API on this runner
+      - name: Start the API on this runner, with a made-up signed-in session
         # As the API's own login (rezero_api). The throwaway Postgres trusts
-        # every local connection, so no password exists anywhere.
+        # every local connection, so no password exists anywhere. -ci-session
+        # (phase 12) makes a made-up account whose passphrase nobody sees, and
+        # one session; its cookie value goes to a file, then to Schemathesis
+        # as SESSION_TOKEN (masked in the log; it dies with this runner).
         run: |
           go build -o "$RUNNER_TEMP/serve" ./server/cmd/serve
           DATABASE_URL="postgres://rezero_api@localhost:5432/postgres?sslmode=disable" \
-            nohup "$RUNNER_TEMP/serve" >"$RUNNER_TEMP/serve.log" 2>&1 &
+            nohup "$RUNNER_TEMP/serve" -ci-session "$RUNNER_TEMP/session.txt" >"$RUNNER_TEMP/serve.log" 2>&1 &
           for try in $(seq 1 30); do
             if curl -sf http://127.0.0.1:8080/api/v1/health >/dev/null; then break; fi
             sleep 1
           done
           curl -sf http://127.0.0.1:8080/api/v1/health
+          token="$(cat "$RUNNER_TEMP/session.txt")"
+          echo "::add-mask::$token"
+          echo "SESSION_TOKEN=$token" >> "$GITHUB_ENV"
       - name: Schemathesis (generated requests, every answer checked against the contract)
         # Settings and their reasons: contract/schemathesis.toml. The seed is
         # printed at the end, so a red run can be replayed with --seed.
@@ -280,6 +290,17 @@ jobs:
           url="$(bash .github/scripts/neon.sh url "preview/$GITHUB_REF_NAME")"
           echo "::add-mask::$url"
           DATABASE_URL="$url" go run ./server/cmd/fakedata fill-if-safe
+      - name: Sign everyone out of the preview's copy
+        # The preview's branch is a copy of production, sessions and sign-in
+        # tries included (phase 12, pick 2a). A session's token is only a hash
+        # there, and its cookie belongs to production's address, but nothing
+        # of production's sign-ins should live on a preview: they all end, and
+        # the copied account stays, so a preview takes the same passphrase.
+        run: |
+          url="$(bash .github/scripts/neon.sh url "preview/$GITHUB_REF_NAME")"
+          echo "::add-mask::$url"
+          DATABASE_URL="$url" go run ./server/cmd/account sign-out-everywhere
+          DATABASE_URL="$url" go run ./server/cmd/account clear-tries
       - name: Deploy the preview with its database
         id: deploy
         # The preview signs in as the API's own login (rezero_api) with a
@@ -354,7 +375,6 @@ jobs:
       - name: Health check before it takes traffic
         env:
           ADDRESS: ${{ steps.deploy.outputs.address }}
-          ROUTES: closed # phase 9's routes, until sign-in (phase 12)
         run: bash .github/scripts/health.sh "$ADDRESS" --protected
       - name: Promote it to production
         env:
@@ -363,7 +383,6 @@ jobs:
       - name: Health check on the public address (rolls back if it fails)
         env:
           LIVE_BEFORE: ${{ steps.deploy.outputs.live }}
-          ROUTES: closed
         run: |
           if ! bash .github/scripts/health.sh "$PRODUCTION_URL"; then
             echo "::error::Production failed its health check: switching back to the deployment that was live."

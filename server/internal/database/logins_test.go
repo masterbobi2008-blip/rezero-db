@@ -76,6 +76,10 @@ func TestTheAPILoginStaysInItsAreas(t *testing.T) {
 		allowed(t, tx, `INSERT INTO core.change_log (save_id, table_name, row_id, action, actor)
 			VALUES (uuidv7(), 'work', uuidv4(), 'insert', 'bobi')`)
 		allowed(t, tx, `SELECT max(version_id) FROM public.goose_db_version`)
+		// Sign-in's tables (phase 12): the API reads and writes them.
+		allowed(t, tx, `SELECT id, name, password_hash FROM auth.account`)
+		allowed(t, tx, `DELETE FROM auth.session`)
+		allowed(t, tx, `INSERT INTO auth.sign_in_try (source, succeeded) VALUES ('made-up', false)`)
 
 		// A file's details, and its ID in a foreign key (checked with the
 		// owner's rights), but never its storage key or a change to it.
@@ -110,6 +114,7 @@ func TestTheMediaLoginStaysInItsArea(t *testing.T) {
 			VALUES ('made-up/key', 'cover', 'x.png', 'image/png', 1, repeat('c', 64))`)
 		denied(t, tx, `SELECT id FROM core.work`)
 		denied(t, tx, `SELECT id FROM ops.job_run`)
+		denied(t, tx, `SELECT password_hash FROM auth.account`) // sign-in is the API's alone
 		denied(t, tx, `CREATE TABLE media.made_up (id int)`)
 	})
 }

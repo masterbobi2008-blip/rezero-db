@@ -3,6 +3,7 @@ import { RouterProvider } from "@tanstack/react-router";
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import { followReadingPosition } from "./api/cache";
+import { watchForSignOut } from "./auth/watch";
 import { clearGlobalCrash, installCrashListeners } from "./crash/global";
 import { queryClient, router } from "./router";
 import "./styles.css";
@@ -10,6 +11,11 @@ import "./styles.css";
 installCrashListeners();
 router.subscribe("onResolved", clearGlobalCrash); // a new page clears the panel
 followReadingPosition(queryClient);
+// A session that ends mid-page leads to sign-in (phase 12).
+watchForSignOut(queryClient, async () => {
+  if (router.state.location.pathname === "/sign-in") return;
+  await router.navigate({ to: "/sign-in", search: { why: "ended" } });
+});
 
 const root = document.getElementById("root");
 if (root === null) throw new Error("index.html has no #root");
