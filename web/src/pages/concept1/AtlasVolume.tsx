@@ -1,7 +1,8 @@
 import { Link } from "@tanstack/react-router";
 import { formatCount, formatWhole } from "../../format/format";
-import { samples, searchFor, type SampleKey } from "./sample";
-import { markerName, step } from "./shared";
+import { samples, searchFor, type SampleKey } from "../concepts/sample";
+import { step } from "../concepts/step";
+import { markerName } from "./shared";
 
 /**
  * The one page you can step into from the trail: a finished volume's stop.

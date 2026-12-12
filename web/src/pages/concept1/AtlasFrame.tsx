@@ -15,7 +15,15 @@ export function AtlasFrame() {
           <Link to="/" className="atlas-link atlas-serif -ml-3 text-lg font-semibold no-underline">
             ← Re:Zero DB
           </Link>
-          <p className="text-sm text-(--atlas-muted)">Design concept 1 of 3 · the Atlas</p>
+          <p className="text-sm text-(--atlas-muted)">
+            Design concept 1 of 3 · the Atlas ·{" "}
+            <a
+              href="/concept/2"
+              className="inline-flex min-h-11 items-center underline underline-offset-4"
+            >
+              see concept 2
+            </a>
+          </p>
         </header>
         <Outlet />
       </div>

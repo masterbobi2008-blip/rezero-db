@@ -10,8 +10,9 @@ import {
   formatWhole,
 } from "../../format/format";
 import { greetings } from "../Home";
-import { sampleKeys, sampleLabels, searchFor, type SampleKey } from "./sample";
-import { markerName, Pin, step } from "./shared";
+import { sampleKeys, sampleLabels, searchFor, type SampleKey } from "../concepts/sample";
+import { step } from "../concepts/step";
+import { markerName, Pin } from "./shared";
 
 type Item = NonNullable<HomeView["current"]>;
 

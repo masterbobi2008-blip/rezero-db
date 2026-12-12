@@ -1,6 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { AtlasVolume } from "../pages/concept1/AtlasVolume";
-import { sampleFrom, validateSampleSearch } from "../pages/concept1/sample";
+import { sampleFrom, validateSampleSearch } from "../pages/concepts/sample";
 
 export const Route = createFileRoute("/concept/1/volume/$number")({
   validateSearch: validateSampleSearch,

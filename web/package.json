@@ -1,7 +1,7 @@
 {
   "name": "rezero-db-web",
   "private": true,
-  "version": "0.14.0",
+  "version": "0.15.0",
   "type": "module",
   "engines": {
     "node": ">=26"
@@ -20,6 +20,7 @@
   "dependencies": {
     "@tanstack/react-query": "5.108.4",
     "@tanstack/react-router": "1.170.46",
+    "motion": "15.0.1",
     "openapi-fetch": "0.17.0",
     "react": "19.3.1",
     "react-dom": "19.3.1"

@@ -1,6 +1,6 @@
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { AtlasHome } from "../pages/concept1/AtlasHome";
-import { sampleFrom, samples, searchFor, validateSampleSearch } from "../pages/concept1/sample";
+import { sampleFrom, samples, searchFor, validateSampleSearch } from "../pages/concepts/sample";
 
 export const Route = createFileRoute("/concept/1/")({
   validateSearch: validateSampleSearch,

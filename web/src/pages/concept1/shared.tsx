@@ -1,10 +1,5 @@
 import type { CSSProperties } from "react";
 
-/** A step number the CSS multiplies into an animation delay (`--i`). */
-export function step(i: number): CSSProperties {
-  return { "--i": i } as CSSProperties;
-}
-
 /** The page transition's shared name for a finished volume's marker. */
 export function markerName(volume: number): CSSProperties {
   return { viewTransitionName: `atlas-vol-${String(volume)}` };

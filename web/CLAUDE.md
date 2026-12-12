@@ -9,7 +9,11 @@ The web app (D5, D11): everything Bobi sees. It talks only to the API. The root 
 - `src/api/`: `schema.gen.ts` is **generated from the contract** (`npm run gen:api`, openapi-typescript): never edit it; CI fails when it's stale. `client.ts` is the one client (openapi-fetch) and `ApiProblem`; `queries.ts` the query definitions; `cache.ts` drops views made for an earlier reading position.
 - `src/format/`: **the one formatting module** (D7 R2, 03 "Words and numbers").
 - `src/crash/`: error IDs, crash reports, the crash panel and its boundaries.
-- `src/pages/concept1/` (phase 14): design concept 1, "the atlas": a clickable Home with made-up data in `HomeView`'s shape (`sample.ts`), its own styles (`atlas.css`) and routes `concept.1*.tsx`. It is throwaway: phases 15 and 16 add two more, then the pick is kept and the rest deleted. It lets `/concept/…` use the full width (`__root.tsx`). Its progress bar is scaled by CSS from the two numbers the API sends, never by React.
+- **The design concepts** (phases 14 to 16) are throwaway clickable Homes: after phase 16 the pick is kept and the rest deleted. `__root.tsx` lets `/concept/…` use the full width. Progress (a bar, an orbit) is scaled by CSS from the two numbers the API sends, never by React.
+  - `src/pages/concepts/`: what they share. `sample.ts` holds the made-up data in `HomeView`'s shape (four samples) and `step.ts` the entrance-delay helper.
+  - `src/pages/concept1/` (phase 14): concept 1, "the atlas", with its own styles (`atlas.css`) and routes `concept.1*.tsx`.
+  - `src/pages/concept2/` (phase 15): concept 2, "the observatory", with its own styles (`observatory.css`), routes `concept.2*.tsx`, the sky's fixed geometry (`sky.ts`) and its one font file (`fonts/`, Space Grotesk, OFL).
+  - Concept 2 is the only user of the **Motion** module (`motion/react`, through `LazyMotion` and `m.*`): its springy stars and the orbit's moon. If concept 2 isn't picked, remove the module with it.
 - `src/pages/`: the pages (`WhatsNew.tsx`, phase 13: the release notes the API sends, each phase a native `<details>`; `LoadFailed.tsx`: what a page shows when its data didn't load, shared with Home). `src/styles.css`: Tailwind and the colour variables.
 
 ## Rules

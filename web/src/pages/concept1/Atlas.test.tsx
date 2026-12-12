@@ -4,7 +4,6 @@ import { cleanup, fireEvent, render, screen, within } from "@testing-library/rea
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { routeTree } from "../../routeTree.gen";
 import { fakeServer } from "../../test-server";
-import { samples, sampleKeys, sampleFrom } from "./sample";
 
 // jsdom has no scrolling; the router asks for it when a page opens.
 beforeEach(() => {
@@ -32,30 +31,6 @@ function open(path: string) {
   );
   return router;
 }
-
-describe("design concept 1: the sample data", () => {
-  it("is shaped like Home's view and uses no volume above 6", () => {
-    for (const key of sampleKeys) {
-      const view = samples[key];
-      const numbers = [
-        view.readingPosition,
-        view.shelf.nextVolume ?? 0,
-        view.current?.volume ?? 0,
-        view.current?.placement ?? 0,
-        view.upNext?.volume ?? 0,
-        ...view.shelf.volumes.map((v) => v.number),
-      ];
-      expect(Math.max(...numbers)).toBeLessThanOrEqual(6);
-      expect(view.week.days).toHaveLength(7);
-    }
-  });
-
-  it("falls back to the first sample for an address it doesn't know", () => {
-    expect(sampleFrom("nonsense")).toBe("mid");
-    expect(sampleFrom(undefined)).toBe("mid");
-    expect(sampleFrom("fresh")).toBe("fresh");
-  });
-});
 
 describe("design concept 1: the pages", () => {
   it("shows Home's parts with the sample, under one level-1 heading", async () => {

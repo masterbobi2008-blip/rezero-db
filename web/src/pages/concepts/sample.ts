@@ -1,16 +1,18 @@
-// Design concept 1, "the atlas" (phase 14): made-up sample data in the shape
-// of the contract's HomeView, so the design picked after phase 16 can be wired
-// to the real view later (phase 29). Every name, title and number here is
-// invented: no content from the story, and no volume above 6 (web/CLAUDE.md).
+// The design concepts (phases 14 to 16): made-up sample data in the shape of
+// the contract's HomeView, shared by every concept so they show the same
+// journey, and so the design picked after phase 16 can be wired to the real
+// view later (phase 29). Every name, title and number here is invented: no
+// content from the story, and no volume above 6 (web/CLAUDE.md).
 import type { HomeView } from "../../api/client";
 
-export type SampleKey = "mid" | "fresh" | "quiet";
+export type SampleKey = "mid" | "well" | "fresh" | "quiet";
 
-export const sampleKeys: readonly SampleKey[] = ["mid", "fresh", "quiet"];
+export const sampleKeys: readonly SampleKey[] = ["mid", "well", "fresh", "quiet"];
 
 /** What the switch at the bottom of the page says for each sample. */
 export const sampleLabels: Record<SampleKey, string> = {
   mid: "Mid-journey",
+  well: "Well along",
   fresh: "Fresh start",
   quiet: "Quiet spell",
 };
@@ -121,6 +123,57 @@ export const samples: Record<SampleKey, HomeView> = {
     week: {
       days: week([18, 0, 31, 0, 0, 9]),
       pagesToday: 9,
+      lastReadingDate: "2026-12-12",
+      daysSinceLastReading: 0,
+    },
+  },
+
+  // Five volumes done, a side story in its last chapters, the sixth volume
+  // next: a fuller sky. A good week, five reading days.
+  well: {
+    today: "2026-12-12",
+    journeyDay: 165,
+    greeting: "evening",
+    readingPosition: 5,
+    current: {
+      work: "invented-2",
+      kind: "story",
+      title: "The Glass Orchard",
+      status: "reading",
+      placement: 5,
+      progress: {
+        started: true,
+        pagesRead: 118,
+        pagesDone: 118,
+        textPages: 136,
+        pagesLeft: 18,
+        nextPage: 119,
+        furthestPage: 118,
+        lastPageLogged: false,
+        daysTaken: 5,
+      },
+      chapterLine: "Chapter 5 of 5 · 18 pages to its end",
+      aboutDays: 1,
+      cover: { shown: false, placeholder: "Side story" },
+    },
+    upNext: {
+      work: "invented-6",
+      kind: "volume",
+      title: "Volume 6",
+      volume: 6,
+      progress: { ...noProgress, textPages: 240 },
+      aboutDays: 8,
+      cover: { shown: false, placeholder: "Vol. 6" },
+    },
+    queueFinishes: "2026-12-22",
+    shelf: {
+      volumes: [...shelf.volumes, { number: 5, textPages: 224, days: 11 }],
+      completedStories: 17,
+      nextVolume: 6,
+    },
+    week: {
+      days: week([22, 14, 0, 26, 30, 12]),
+      pagesToday: 12,
       lastReadingDate: "2026-12-12",
       daysSinceLastReading: 0,
     },

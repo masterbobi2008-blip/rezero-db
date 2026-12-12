@@ -99,7 +99,10 @@ TypeScript and React in `web/`. Its introduction: `docs/typescript-react-intro.m
 - **A preview:** Home shows "Day N" with "of your journey · Friday, 11 Dec 2026", the greeting, and the version. `/dev/crash` breaks on purpose.
 - **Signed out (production, previews, the laptop alike):** every page leads to **Sign in** (phase 12; see "Sign-in" below). `/dev/crash` shows the panel with its ID and "This ID will be reported once you sign in."; after you sign in, the report goes out.
 - **Signed in:** Home as above, plus an **Account** link at the top.
-- **Design concepts (phases 14 to 16):** `/concept/1` (the atlas, linked from Home's last line) is a clickable Home with made-up data, for trying on the laptop and the phone; its sample switch sets `?sample=fresh` or `?sample=quiet`. Phases 15 and 16 add `/concept/2` and `/concept/3`; after the pick they are removed.
+- **Design concepts (phases 14 to 16):**
+  - `/concept/1` (the atlas) and `/concept/2` (the observatory) are clickable Homes with made-up data, for trying on the laptop and the phone. Both are linked from Home's last line, and each one's header links to the other.
+  - Their sample switch sets `?sample=well`, `?sample=fresh` or `?sample=quiet`; no `?sample=` means Mid-journey. The samples are shared, in `web/src/pages/concepts/`.
+  - Phase 16 adds `/concept/3`. After the pick, the concepts that weren't chosen are removed, and so is anything only they use: concept 2 brought the Motion module and its Space Grotesk font file.
 
 ### Run it on the laptop
 Two PowerShell windows, both from `C:\dev\rezero-db`:
