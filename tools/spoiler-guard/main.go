@@ -21,6 +21,7 @@ Commands:
   scan --staged                  check staged files and their paths (pre-commit hook)
   scan --message <file>          check a commit message (commit-msg hook)
   scan --all [--messages]        check every tracked file (and every commit message)
+  scan --dir <folder>            check every file under <folder>, tracked or not (a build)
   selftest                       prove the loaded list blocks the test canary
 `
 

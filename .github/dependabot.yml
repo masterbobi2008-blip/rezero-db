@@ -11,3 +11,20 @@ updates:
       - /tools/spoiler-guard
     schedule:
       interval: weekly
+  - package-ecosystem: npm
+    # The web app (phase 11). New releases wait 7 days, as web/.npmrc's
+    # min-release-age does for installs on the laptop (pick 3a).
+    directory: /web
+    schedule:
+      interval: weekly
+    cooldown:
+      default-days: 7
+    ignore:
+      # typescript-eslint supports TypeScript below 6.1 (phase 11, pick 1a);
+      # move on when it does more.
+      - dependency-name: typescript
+        versions: [">=6.1.0"]
+    groups:
+      web-minor-and-patch:
+        patterns: ["*"]
+        update-types: [minor, patch]

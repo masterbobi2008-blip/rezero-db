@@ -198,6 +198,11 @@ func everyCall(x ids) []call {
 		api("CheckForm", http.MethodPost, "/dev/form-check", `{"pages":"many"}`),
 		api("CheckForm", http.MethodPost, "/dev/form-check", `{"note":"`+strings.Repeat("a", maxBody)+`"}`),
 	)
+	add(
+		api("ReportCrash", http.MethodPost, "/crash-reports", `{"errorId":"E-7K2QXM","kind":"test","errorType":"Error","page":"/dev/crash","webCommit":"local"}`),
+		api("ReportCrash", http.MethodPost, "/crash-reports", `{"errorId":"E-0O1IL0","kind":"boom","errorType":"Oops","page":"/Stories/x y","webCommit":"main"}`),
+		api("ReportCrash", http.MethodPost, "/crash-reports", `{"errorId":5}`),
+	)
 	add(api("GetHomeView", http.MethodGet, "/views/home", ""))
 	add(api("GetSideContentView", http.MethodGet, "/views/side-content", ""))
 	for _, id := range x.stories {

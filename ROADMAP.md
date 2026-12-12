@@ -154,7 +154,7 @@ Left over for phase 1.1: Vercel's function region (Frankfurt, next to Neon).
 - You check: a token page with colours, type and bands, and its contrast report all passing.
 
 **Phase 18 · Design system 2: components** · Critical · 9/10
-- Builds: buttons, fields, chips (the score chip names its band for tooltips and screen readers), status icons, ribbons, list rows and phone cards, panels, empty, error and loading states, the snackbar rules; the headless accessible library (chosen against its 2026 status); a components showcase page.
+- Builds: buttons, fields, chips (the score chip names its band for tooltips and screen readers), status icons, ribbons, list rows and phone cards, panels, empty, error and loading states, the snackbar rules; the headless accessible library (chosen in phase 11: React Aria Components); a components showcase page.
 - You check: the showcase on both devices, with the keyboard, and with the device's reduce-motion on.
 
 **Phase 19 · Design system 3: app shell and motion** · Critical · 9/10

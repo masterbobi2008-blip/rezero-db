@@ -20,6 +20,7 @@ Run from the repository's root folder:
 | `go run ./tools/spoiler-guard build --position N <files>` | Builds the hashed list from master lists; N is the last finished volume. Prints counts only |
 | `go run ./tools/spoiler-guard scan --staged` | What the pre-commit hook runs |
 | `go run ./tools/spoiler-guard scan --all --messages` | What CI runs |
+| `go run ./tools/spoiler-guard scan --dir web/dist` | Checks every file in a folder git doesn't track: CI runs it on the web app's build (phase 11), third-party code included. A match inside a library is still a stop: ask before anything else |
 | `go run ./tools/spoiler-guard selftest` | Proves the loaded list blocks the canary |
 
 **Claude Code is blocked from `data/sealed/`**, so Bobi runs `inspect` and `build` himself, in his own PowerShell window.

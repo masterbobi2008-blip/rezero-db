@@ -4,7 +4,7 @@ package buildinfo
 import "os"
 
 // Version is the app's version: the last finished phase (D12).
-const Version = "0.10"
+const Version = "0.11"
 
 // Info is what the health check reports.
 type Info struct {

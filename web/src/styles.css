@@ -1,0 +1,48 @@
+/* Tailwind (D11 F4), with the colours as CSS variables so themes can swap
+   them later (D10 G2). These are plain placeholders until the design system
+   (phase 17): no brand colour, system fonts only (no third-party requests,
+   SEC-8). Light and dark follow the device for now. */
+@import "tailwindcss";
+
+:root {
+  --c-canvas: #f7f7f5;
+  --c-panel: #ffffff;
+  --c-line: #d4d4d0;
+  --c-text: #1c1c1a;
+  --c-muted: #55554f;
+  --c-accent: #1f4f8f;
+  --c-on-accent: #ffffff;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --c-canvas: #141413;
+    --c-panel: #1e1e1c;
+    --c-line: #3a3a36;
+    --c-text: #ededea;
+    --c-muted: #b0b0a8;
+    --c-accent: #9cc2f5;
+    --c-on-accent: #10233d;
+  }
+}
+
+@theme {
+  --color-canvas: var(--c-canvas);
+  --color-panel: var(--c-panel);
+  --color-line: var(--c-line);
+  --color-text: var(--c-text);
+  --color-muted: var(--c-muted);
+  --color-accent: var(--c-accent);
+  --color-on-accent: var(--c-on-accent);
+}
+
+html {
+  background: var(--c-canvas);
+  color: var(--c-text);
+  -webkit-text-size-adjust: 100%;
+}
+
+:focus-visible {
+  outline: 3px solid var(--c-accent);
+  outline-offset: 2px;
+}

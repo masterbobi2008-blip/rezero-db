@@ -37,6 +37,7 @@ It, and it's inside every backup of `data/`. If it's lost: see `tools/spoiler-gu
 - **`main` goes to production only through CI**: the "Publish to production" job runs after the spoiler guard, the Go checks and the database job are green. `vercel.json` turns off all of Vercel's own automatic deploys.
 - **The health check (from phase 8, REL-3):** CI builds the new version as a production deployment *without* moving `rezero-db.vercel.app` to it, checks its `/api/v1/health` (version, commit, database, security headers), and only then promotes it. Then it checks the public address again; if that fails, it switches back to the deployment that was live before (`vercel rollback`) and the run goes red. Every preview gets the same check (no rollback: the run just goes red). The script: `.github/scripts/health.sh`.
 - **Region:** functions run in `fra1` (Frankfurt), set in `vercel.json`. `/api/v1/health` reports the region it answered from.
+- **The web app (from phase 11)** is built by Vercel on each deploy: `cd web && npm ci`, then `npm run build`, into `web/dist/` (`vercel.json`). CI builds and checks the same code first (the **Web** job). Go's routes (`/api/v1/…`, `/golden`, `/dev/views`) go to the Go function; every other address gets the web app's page, except `/assets/…` (the app's own files, cached for a year: their names change with their content).
 
 ### Preview sign-in wall
 Vercel protects preview addresses with a Vercel sign-in by default; the production address is not protected. To open previews on the phone, either sign in to Vercel once in the phone's browser, or switch the wall off: Vercel → project `rezero-db` → Settings → Deployment Protection → Vercel Authentication → off. That's safe only while the app holds no real data (until phase 21); from phase 12 the app has its own sign-in.
@@ -89,6 +90,46 @@ go test ./server/internal/golden
 ```
 `TestCopiesMatchTheSpec` fails until the copies match.
 
+## The web app (from phase 11)
+TypeScript and React in `web/`. Its introduction: `docs/typescript-react-intro.md`; its code rules: `web/CLAUDE.md`.
+
+### What it shows now
+- **A preview:** Home shows "Day N" with "of your journey · Friday, 11 Dec 2026", the greeting, and the version. `/dev/crash` breaks on purpose.
+- **Production:** the views are locked until sign-in (phase 12), so Home says "The pages open once sign-in arrives (phase 12)." with the version and a link to the golden checks. `/dev/crash` still shows the panel, but says "Not reported" (crash reports are closed there too, until sign-in).
+
+### Run it on the laptop
+Two PowerShell windows, both from `C:\dev\rezero-db`:
+1. The API (load `.env` first, see "Load `.env` into PowerShell" below): `go run ./server/cmd/serve`
+2. The web app:
+   ```powershell
+   cd web; npm ci; npm run dev
+   ```
+   Open http://127.0.0.1:5173. Saving a file redraws the page at once. Without the API running, Home says "Couldn't reach the server."
+
+### Its checks
+```powershell
+cd web; npm ci; npm run check; npm run lint; npm run format:check; npm test; npm run build; cd ..
+```
+CI's **Web** job runs these plus `npm audit`, the "generated code is up to date" check, a search of the build for canaries, and the spoiler guard over the build:
+```powershell
+go run ./tools/spoiler-guard scan --dir web/dist
+```
+
+### A crash and its ID
+1. Open `<address>/dev/crash` (a preview, or http://127.0.0.1:5173/dev/crash on the laptop). The panel shows "Something went wrong on this page. Your data is safe.", an ID such as `E-7K2QXM` and "Reported: this ID is in the log."
+2. Find it as any error ID (below, "Find an error ID in the log"): one line with event `web.crash` and a cause such as `web.test Error page=/dev/crash`. A cause ending in `stale` came from a tab still running an older build (Reload fixes that).
+3. A report holds only codes: the ID, the kind (`render`, `script`, `promise`, `chunk`, `test`), the built-in error type, the page's route pattern and the build's commit. Never the error's message, the address or anything on the page; the full error is in that device's browser console (F12 on the laptop).
+4. The health check after each preview deploy sends one test report too (`E-CHECKS`, or a new ID if that one is taken).
+
+### After a contract change
+```powershell
+cd web; npm run gen:api; npm run check; cd ..
+```
+`gen:api` rewrites `web/src/api/schema.gen.ts` from `contract/openapi.yaml`; the type check then names every place the web app no longer fits. CI fails if the generated file is stale.
+
+### Modules
+Exact versions, installed only once a release is 7 days old, no install scripts (`web/.npmrc`). Dependabot proposes updates weekly, also 7 days late, and holds TypeScript below 6.1 until typescript-eslint supports more. To add a module, ask Claude Code: it asks you first.
+
 ## The API (from phase 8)
 
 ### The contract
@@ -98,7 +139,7 @@ go test ./server/internal/golden
 ```powershell
 curl.exe -s https://rezero-db.vercel.app/api/v1/health
 ```
-`{"status":"ok", "version":"0.10", "commit":…, "region":"fra1", "database":{"status":"ok","migration":11}}`. It answers **503** with `"status":"unhealthy"` when the database is unreachable (`unreachable`), has no connection string (`not_configured`) or is behind this code's migrations (`behind`). A preview: `vercel curl <preview address>/api/v1/health --yes`. Every answer carries `Cache-Control: private, no-store` and no `ETag` (phase 10): add `-- --include` to the `vercel curl` line (or `-i` to `curl.exe`) to see the headers.
+`{"status":"ok", "version":"0.11", "commit":…, "region":"fra1", "database":{"status":"ok","migration":11}}`. It answers **503** with `"status":"unhealthy"` when the database is unreachable (`unreachable`), has no connection string (`not_configured`) or is behind this code's migrations (`behind`). A preview: `vercel curl <preview address>/api/v1/health --yes`. Every answer carries `Cache-Control: private, no-store` and no `ETag` (phase 10): add `-- --include` to the `vercel curl` line (or `-i` to `curl.exe`) to see the headers.
 
 ### Error answers and their IDs
 Every error the API answers is a "problem": a JSON object with a title, the status and, except for "not found" and "wrong method", an **error ID** such as `E-7K2QXM` (gen 1's format). The same ID is in the log table, `ops.log`, kept for 30 days. A form's problem also lists each field to fix.
@@ -143,6 +184,7 @@ It answers 422 with three field errors and an `errorId`. A good one, `{"date":"2
   ```
   The next push, or the same command without `-f plant_leak=true`, is green again.
 - **A new route needs a call in the leak tests** (`everyCall` in `server/app/leak_test.go`); a test fails until it has one.
+- **The built web app is searched too** (phase 11, the **Web** job): no file of `web/dist` may hold a canary marker, and the spoiler guard checks every file of it, third-party code included.
 - **The breaking-change check fails:** the run names the change. Either split it across two phases, or, if no client can be hurt (it only states a limit the API already enforced), add the line the run printed to `contract/breaking-allowed.txt` with the reason above it. Empty that file at the start of every phase, keeping its header.
 - **Schemathesis finds something:** the run prints the failing request as a `curl` line and the seed. Repeat it on the laptop against the local server (below) with `--seed <seed>`.
 - **The local server** (the dev database's made-up data; load `.env` first):

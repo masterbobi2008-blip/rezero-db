@@ -94,6 +94,60 @@ jobs:
             (cd "$m" && go run golang.org/x/vuln/cmd/govulncheck@latest ./...)
           done
 
+  web:
+    name: Web (types, lint, format, tests, build, scans)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: web
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 26
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+      - uses: actions/setup-go@v7 # for the spoiler guard
+        with:
+          go-version-file: go.work
+          cache-dependency-path: "**/go.sum"
+      - name: Install exactly the lockfile (no install scripts run, web/.npmrc)
+        run: npm ci
+      - name: Known vulnerabilities (npm audit)
+        run: npm audit --audit-level=moderate
+      - name: Build (Vite; also regenerates the route tree)
+        run: npm run build
+      - name: Generated code is up to date (the client from the contract, the route tree)
+        # contract/openapi.yaml is the source of truth (D8 A1): a contract
+        # change the web app hasn't taken in fails here, and in the type
+        # check below if the app no longer fits it (D12 S2).
+        run: |
+          npm run gen:api
+          if [ -n "$(git status --porcelain -- src/api/schema.gen.ts src/routeTree.gen.ts)" ]; then
+            echo "Regenerate with: cd web; npm run gen:api; npm run build"; git diff --stat -- src; exit 1
+          fi
+      - name: Types (TypeScript, strict)
+        run: npm run check
+      - name: Lint (ESLint, with the rounding ban)
+        run: npm run lint
+      - name: Format (Prettier)
+        run: npm run format:check
+      - name: Tests (Vitest)
+        run: npm test
+      - name: No hidden value in the built web app (D8)
+        # The build holds no data: no canary marker may be in any file of it.
+        run: |
+          if grep -r -l -F 'CANARY#' dist; then
+            echo "::error::A hidden value's marker (CANARY#) is in the built web app (above)."; exit 1
+          fi
+          echo "No canary in $(find dist -type f | wc -l) built files."
+      - name: Spoiler guard over the built web app, third-party code included
+        working-directory: .
+        env:
+          GUARD_SALT: ${{ secrets.GUARD_SALT }}
+          GUARD_HASHES: ${{ secrets.GUARD_HASHES }}
+        run: go run ./tools/spoiler-guard scan --dir web/dist
+
   database:
     name: Database (migrations up, down and up again; the database's own checks)
     runs-on: ubuntu-latest
@@ -194,7 +248,7 @@ jobs:
     # Only phase branches get a preview and a Neon branch (Neon Free allows
     # 10 branches); Dependabot's branches don't.
     if: github.event_name == 'push' && startsWith(github.ref_name, 'phase-')
-    needs: [spoiler-guard, database]
+    needs: [spoiler-guard, database, web]
     runs-on: ubuntu-latest
     concurrency:
       group: preview-${{ github.ref_name }}
@@ -249,7 +303,7 @@ jobs:
     # Only main, only after every check is green (vercel.json turns off
     # Vercel's own automatic deploys of main).
     if: github.ref == 'refs/heads/main' && github.event_name == 'push'
-    needs: [spoiler-guard, go, database, contract]
+    needs: [spoiler-guard, go, database, contract, web]
     runs-on: ubuntu-latest
     concurrency:
       group: production

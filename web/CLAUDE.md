@@ -1,0 +1,41 @@
+# web/: TypeScript and React code rules
+
+The web app (D5, D11): everything Bobi sees. It talks only to the API. The root `CLAUDE.md` and `docs/GEN2-DECISIONS.md` still apply, above all the spoiler rules. The introduction for Bobi: `docs/typescript-react-intro.md`.
+
+## Layout
+- **Vite + React, a single-page app** (D11 F1), built by `npm run build` into `dist/`, which Vercel serves next to the Go API (`vercel.json`: Go's routes first, then every other address gets `index.html`, except `/assets/`). `vite.config.ts` also holds Vitest's settings and the laptop's proxy to `go run ./server/cmd/serve`.
+- `src/main.tsx`: the entry: the query client, the router, the crash listeners. `src/router.tsx`: the router and the query client's settings.
+- `src/routes/`: **file-based routes** (TanStack Router, D11 F2). One file per page (`index.tsx` is `/`, `dev.crash.tsx` is `/dev/crash`, `__root.tsx` is the frame). Keep route files thin: the page itself lives in `src/pages/`. `src/routeTree.gen.ts` is **generated** by the router plugin on every build or `npm run dev`: never edit it; it's committed, and CI fails when it's stale.
+- `src/api/`: `schema.gen.ts` is **generated from the contract** (`npm run gen:api`, openapi-typescript): never edit it; CI fails when it's stale. `client.ts` is the one client (openapi-fetch) and `ApiProblem`; `queries.ts` the query definitions; `cache.ts` drops views made for an earlier reading position.
+- `src/format/`: **the one formatting module** (D7 R2, 03 "Words and numbers").
+- `src/crash/`: error IDs, crash reports, the crash panel and its boundaries.
+- `src/pages/`: the pages. `src/styles.css`: Tailwind and the colour variables.
+
+## Rules
+- **No maths in React** (D5 S4, D7 R2). The API sends every number worked out and every decimal with its `shown` text; React shows it. **Never round:** ESLint refuses `Math.round`, `floor`, `ceil`, `trunc`, `toFixed`, `toPrecision`. A count of things the API sent (a list's length) is fine; a rule of `03` is never worked out here.
+- **Every number and date on screen goes through `src/format/format.ts`.** Dates are the contract's plain dates (`"2026-11-28"`) shown with our own month names ("Sep", never the browser's "Sept"); times are shown in Sofia's time whatever the device's zone (D15). "Today" comes from the API, never from the device's clock (until the outbox phase, which uses Temporal for Sofia's date, D15). File sizes wait for the media phase: the API will send them ready to show.
+- **No content in the bundle** (D8): no names, titles, colours or lists of anything from the story. Gated vocabularies (camps, places) arrive as data. CI searches the build for canaries and runs the spoiler guard over it (`scan --dir web/dist`).
+- **Test data uses made-up values only**, never a name from the story.
+- **Every API call goes through `src/api/client.ts`**, typed from the contract. A contract change: `cd web; npm run gen:api`, then fix what the type check reports. Never write a type by hand that the contract already gives (`Schemas["HomeView"]`).
+- **Views are keyed under `"views"`** in TanStack Query (`queryKey: ["views", …]`), so `cache.ts` can drop them when the reading position moves (D8). Nothing is stored between visits (no persisted cache); pages refetch when the tab comes back (A5).
+- **A 404 from a view is "not there"** (or "locked" on production until sign-in, phase 12), never a crash. An `ApiProblem` with an `errorId` is already in the log: show that ID, don't report it again.
+- **Crashes** (phase 11): every route's error boundary is `RouteCrash`; uncaught errors and unhandled promises go through `crash/global.ts`. The browser makes the error ID (`crash/errorId.ts`, same alphabet as Go). A report holds **codes only**: the ID, the kind, the built-in error type, the route's pattern (`/stories/$id`, never the address) and the build's commit; **never the error's message or stack, the address, or anything from the page** (D8: logs record IDs, never names or titles).
+- **Accessibility:** WCAG 2.2 AA, 44 px touch targets (`min-h-11`), visible focus, a heading per page, `lang="en"`. Menus, dialogs, tabs and pickers come from **React Aria Components** (chosen in phase 11, pick 7a; installed with the first component in phase 18), never hand-rolled.
+- **No third-party requests** (SEC-8): fonts and images are served with the app. The page's CSP (`vercel.json`) allows only the app's own files: no inline scripts or `<style>` elements (React's `style` property is fine).
+- **Strict TypeScript** (`tsconfig.json`), plus `noUncheckedIndexedAccess`: an array's item may be missing, so handle it.
+
+## Modules (phase 11, pick 3a)
+- Exact versions only (`save-exact`), and a new release is installed only once it's **7 days old** (`.npmrc`'s `min-release-age`); no install scripts run (`ignore-scripts`); nothing comes from git. Dependabot waits 7 days too.
+- **Ask Bobi before adding a module.** Only well-known, free, open-source ones. `npm audit` runs in CI.
+- **TypeScript stays below 6.1** until typescript-eslint supports more (pick 1a); Dependabot holds it back. openapi-typescript asks for TypeScript 5; `package.json`'s `overrides` lets it run on ours (CI's stale-code check would catch a difference).
+
+## Commands (PowerShell, from `web/`)
+| What | Command |
+| --- | --- |
+| Install (exactly the lockfile) | `npm ci` |
+| Run the app on the laptop (with `go run ./server/cmd/serve` in another window) | `npm run dev` → http://127.0.0.1:5173 |
+| Every test | `npm test` |
+| Types / lint / format check | `npm run check` / `npm run lint` / `npm run format:check` |
+| Format every file | `npm run format` |
+| Regenerate the client after a contract change | `npm run gen:api` |
+| Build as Vercel does | `npm run build` |

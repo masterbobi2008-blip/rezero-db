@@ -3,8 +3,8 @@ package app
 import "net/http"
 
 // securityHeaders go on every answer the Go function sends (SEC-3, D5's
-// "security headers"). The static files (public/, served by Vercel, not Go)
-// get theirs from vercel.json. Vercel itself adds Strict-Transport-Security
+// "security headers"). The static files (the web app's build, web/dist,
+// served by Vercel, not Go) get theirs from vercel.json. Vercel itself adds Strict-Transport-Security
 // (two years, subdomains, preload) to every answer on vercel.app, so it
 // isn't repeated here; CI's health check confirms it is there.
 func securityHeaders(h http.Header) {

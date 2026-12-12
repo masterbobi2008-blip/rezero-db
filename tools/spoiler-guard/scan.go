@@ -5,10 +5,12 @@ import (
 	"bytes"
 	"flag"
 	"fmt"
+	"io/fs"
 	"os"
 	"os/exec"
 	"path"
 	"path/filepath"
+	"sort"
 	"strings"
 )
 
@@ -130,11 +132,12 @@ func runScan(args []string) (int, error) {
 	all := fs.Bool("all", false, "check every tracked file")
 	messages := fs.Bool("messages", false, "with --all: also check every commit message")
 	message := fs.String("message", "", "check this commit message file")
+	dir := fs.String("dir", "", "check every file under this folder, tracked or not (a build's output)")
 	if err := fs.Parse(args); err != nil {
 		return 0, err
 	}
-	if !*staged && !*all && *message == "" {
-		return 0, fmt.Errorf("scan needs --staged, --all or --message")
+	if !*staged && !*all && *message == "" && *dir == "" {
+		return 0, fmt.Errorf("scan needs --staged, --all, --message or --dir")
 	}
 	root, err := repoRoot()
 	if err != nil {
@@ -198,6 +201,24 @@ func runScan(args []string) (int, error) {
 			}
 		}
 	}
+	if *dir != "" {
+		// A folder git doesn't track, such as the web app's build (web/dist,
+		// phase 11): what is deployed, third-party code included.
+		paths, err := dirFiles(*dir)
+		if err != nil {
+			return 0, err
+		}
+		if len(paths) == 0 {
+			return 0, fmt.Errorf("%s holds no files: nothing was checked", *dir)
+		}
+		for _, p := range paths {
+			content, err := os.ReadFile(filepath.Join(*dir, filepath.FromSlash(p)))
+			if err != nil {
+				return 0, err
+			}
+			checkFile(filepath.ToSlash(filepath.Join(*dir, p)), content)
+		}
+	}
 	if *message != "" {
 		data, err := os.ReadFile(*message)
 		if err != nil {
@@ -224,4 +245,25 @@ func runScan(args []string) (int, error) {
 	}
 	fmt.Fprintln(os.Stderr, "Rewrite those lines. If a match is only an ordinary word, see \"False alarms\" in tools/spoiler-guard/README.md.")
 	return 1, nil
+}
+
+// dirFiles lists every file under dir (its subfolders too), as paths
+// relative to dir with forward slashes, sorted.
+func dirFiles(dir string) ([]string, error) {
+	var out []string
+	err := filepath.WalkDir(dir, func(p string, d fs.DirEntry, err error) error {
+		if err != nil {
+			return err
+		}
+		if d.Type().IsRegular() {
+			rel, err := filepath.Rel(dir, p)
+			if err != nil {
+				return err
+			}
+			out = append(out, filepath.ToSlash(rel))
+		}
+		return nil
+	})
+	sort.Strings(out)
+	return out, err
 }

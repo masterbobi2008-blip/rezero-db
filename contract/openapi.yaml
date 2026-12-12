@@ -20,13 +20,13 @@
 #   contract/schemathesis.toml), and a request the API refuses must look
 #   refused here too. A breaking change fails CI unless it's listed, with its
 #   reason, in contract/breaking-allowed.txt.
-# - Until sign-in (phase 12) every route is public. The routes added in
-#   phase 9 answer "not found" on production until then; previews and the
-#   laptop have them.
+# - Until sign-in (phase 12) every route is public. The routes added from
+#   phase 9 on answer "not found" on production until then; previews and
+#   the laptop have them.
 openapi: 3.1.0
 info:
   title: Re:Zero DB API
-  version: "0.10"
+  version: "0.11"
   description: >-
     Bobi's reading journey and side-story ratings. Every answer is filtered
     to his reading position.
@@ -74,6 +74,32 @@ paths:
           content:
             application/json:
               schema: { $ref: "#/components/schemas/FormCheckResult" }
+        "422": { $ref: "#/components/responses/Problem" }
+        default: { $ref: "#/components/responses/Problem" }
+
+  /crash-reports:
+    post:
+      operationId: reportCrash
+      summary: Record a crash in the web app (phase 11)
+      description: >-
+        The web app's crash panel sends this under the error ID it already
+        shows (D13 O2; the browser makes the ID, phase 11 pick 4a). It holds
+        fixed codes only, never an error's message, its stack, an address or
+        anything shown on the page (D8: logs record IDs, never names or
+        titles). One ops.log line, event web.crash. If the ID is already in
+        the log, the answer carries a new one for the panel to show. Closed
+        on production until sign-in (phase 11, pick 4c).
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/CrashReport" }
+      responses:
+        "200":
+          description: Recorded; the ID the log line carries.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/CrashReceived" }
         "422": { $ref: "#/components/responses/Problem" }
         default: { $ref: "#/components/responses/Problem" }
 
@@ -323,11 +349,63 @@ components:
           description: >-
             A fixed code: missing, not_text, not_decimal, not_date,
             wrong_type, out_of_range, too_precise, after_today, too_long,
-            unknown.
+            unknown, bad_format.
           type: string
         message:
           description: What to fix, in plain words.
           type: string
+
+    CrashReport:
+      description: >-
+        A crash in the web app (phase 11): codes only. Never the error's
+        message or stack, the address as typed, or any text from the page.
+      type: object
+      required: [errorId, kind, errorType, page, webCommit]
+      properties:
+        errorId:
+          description: The ID the crash panel shows, made in the browser.
+          type: string
+          pattern: '^E-[2-9A-HJKMNP-Z]{6}$'
+          examples: ["E-7K2QXM"]
+        kind:
+          description: >-
+            render (a page failed to draw), script (an uncaught error),
+            promise (an unhandled rejection), chunk (a part of the app
+            failed to load, often an old tab after a deploy), test
+            (/dev/crash, on purpose).
+          type: string
+          enum: [render, script, promise, chunk, test]
+          x-enum-varnames: [CrashRender, CrashScript, CrashPromise, CrashChunk, CrashTest]
+        errorType:
+          description: The built-in kind of error, or other.
+          type: string
+          enum: [Error, TypeError, RangeError, ReferenceError, SyntaxError, URIError, EvalError, AggregateError, DOMException, other]
+          x-enum-varnames: [JSError, JSTypeError, JSRangeError, JSReferenceError, JSSyntaxError, JSURIError, JSEvalError, JSAggregateError, JSDOMException, JSOther]
+        page:
+          description: >-
+            The page's route pattern, such as "/stories/$id": never the
+            address itself.
+          type: string
+          minLength: 1
+          maxLength: 100
+          pattern: '^/[a-z0-9/$._-]*$'
+          examples: ["/dev/crash"]
+        webCommit:
+          description: The commit the web app was built from (7 characters), or local.
+          type: string
+          pattern: '^([0-9a-f]{7}|local)$'
+          examples: ["92d4ca7"]
+
+    CrashReceived:
+      type: object
+      required: [errorId]
+      properties:
+        errorId:
+          description: >-
+            The ID the log line carries: the one sent, or a new one if that
+            was already taken.
+          type: string
+          pattern: '^E-[2-9A-HJKMNP-Z]{6}$'
 
     Health:
       type: object

@@ -15,6 +15,75 @@ import (
 	"github.com/oapi-codegen/runtime"
 )
 
+// Defines values for CrashReportErrorType.
+const (
+	JSAggregateError CrashReportErrorType = "AggregateError"
+	JSDOMException   CrashReportErrorType = "DOMException"
+	JSError          CrashReportErrorType = "Error"
+	JSEvalError      CrashReportErrorType = "EvalError"
+	JSOther          CrashReportErrorType = "other"
+	JSRangeError     CrashReportErrorType = "RangeError"
+	JSReferenceError CrashReportErrorType = "ReferenceError"
+	JSSyntaxError    CrashReportErrorType = "SyntaxError"
+	JSTypeError      CrashReportErrorType = "TypeError"
+	JSURIError       CrashReportErrorType = "URIError"
+)
+
+// Valid indicates whether the value is a known member of the CrashReportErrorType enum.
+func (e CrashReportErrorType) Valid() bool {
+	switch e {
+	case JSAggregateError:
+		return true
+	case JSDOMException:
+		return true
+	case JSError:
+		return true
+	case JSEvalError:
+		return true
+	case JSOther:
+		return true
+	case JSRangeError:
+		return true
+	case JSReferenceError:
+		return true
+	case JSSyntaxError:
+		return true
+	case JSTypeError:
+		return true
+	case JSURIError:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for CrashReportKind.
+const (
+	CrashChunk   CrashReportKind = "chunk"
+	CrashPromise CrashReportKind = "promise"
+	CrashRender  CrashReportKind = "render"
+	CrashScript  CrashReportKind = "script"
+	CrashTest    CrashReportKind = "test"
+)
+
+// Valid indicates whether the value is a known member of the CrashReportKind enum.
+func (e CrashReportKind) Valid() bool {
+	switch e {
+	case CrashChunk:
+		return true
+	case CrashPromise:
+		return true
+	case CrashRender:
+		return true
+	case CrashScript:
+		return true
+	case CrashTest:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for DatabaseHealthStatus.
 const (
 	DatabaseHealthStatusBehind        DatabaseHealthStatus = "behind"
@@ -369,6 +438,42 @@ type Cover struct {
 	Shown       bool    `json:"shown"`
 }
 
+// CrashReceived defines model for CrashReceived.
+type CrashReceived struct {
+	// ErrorId The ID the log line carries: the one sent, or a new one if that was already taken.
+	ErrorId string `json:"errorId"`
+}
+
+// CrashReport A crash in the web app (phase 11): codes only. Never the error's message or stack, the address as typed, or any text from the page.
+type CrashReport struct {
+	// ErrorId The ID the crash panel shows, made in the browser.
+	//
+	// Examples: E-7K2QXM
+	ErrorId string `json:"errorId"`
+
+	// ErrorType The built-in kind of error, or other.
+	ErrorType CrashReportErrorType `json:"errorType"`
+
+	// Kind render (a page failed to draw), script (an uncaught error), promise (an unhandled rejection), chunk (a part of the app failed to load, often an old tab after a deploy), test (/dev/crash, on purpose).
+	Kind CrashReportKind `json:"kind"`
+
+	// Page The page's route pattern, such as "/stories/$id": never the address itself.
+	//
+	// Examples: /dev/crash
+	Page string `json:"page"`
+
+	// WebCommit The commit the web app was built from (7 characters), or local.
+	//
+	// Examples: 92d4ca7
+	WebCommit string `json:"webCommit"`
+}
+
+// CrashReportErrorType The built-in kind of error, or other.
+type CrashReportErrorType string
+
+// CrashReportKind render (a page failed to draw), script (an uncaught error), promise (an unhandled rejection), chunk (a part of the app failed to load, often an old tab after a deploy), test (/dev/crash, on purpose).
+type CrashReportKind string
+
 // DatabaseHealth defines model for DatabaseHealth.
 type DatabaseHealth struct {
 	// Migration The last migration applied to the database (0 if unknown).
@@ -402,7 +507,7 @@ type EntityRef struct {
 
 // FieldError defines model for FieldError.
 type FieldError struct {
-	// Code A fixed code: missing, not_text, not_decimal, not_date, wrong_type, out_of_range, too_precise, after_today, too_long, unknown.
+	// Code A fixed code: missing, not_text, not_decimal, not_date, wrong_type, out_of_range, too_precise, after_today, too_long, unknown, bad_format.
 	Code string `json:"code"`
 
 	// Field The field's name in this contract.
@@ -1084,6 +1189,9 @@ type WorkKind string
 // StoryId defines model for StoryId.
 type StoryId = string
 
+// ReportCrashJSONRequestBody defines body for ReportCrash for application/json ContentType.
+type ReportCrashJSONRequestBody = CrashReport
+
 // CheckFormJSONRequestBody defines body for CheckForm for application/json ContentType.
 type CheckFormJSONRequestBody = FormCheck
 
@@ -1101,6 +1209,9 @@ type ChangeSideStoryJSONRequestBody = StoryNotesChange
 
 // ServerInterface represents all server handlers.
 type ServerInterface interface {
+	// ReportCrash Record a crash in the web app (phase 11)
+	// (POST /crash-reports)
+	ReportCrash(w http.ResponseWriter, r *http.Request)
 	// CheckForm Check a made-up form (phase 8)
 	// (POST /dev/form-check)
 	CheckForm(w http.ResponseWriter, r *http.Request)
@@ -1141,6 +1252,20 @@ type ServerInterfaceWrapper struct {
 }
 
 type MiddlewareFunc func(http.Handler) http.Handler
+
+// ReportCrash operation middleware
+func (siw *ServerInterfaceWrapper) ReportCrash(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ReportCrash(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
 
 // CheckForm operation middleware
 func (siw *ServerInterfaceWrapper) CheckForm(w http.ResponseWriter, r *http.Request) {
@@ -1428,6 +1553,7 @@ func HandlerWithOptions(si ServerInterface, options StdHTTPServerOptions) http.H
 
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/health", wrapper.GetHealth)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/dev/form-check", wrapper.CheckForm)
+	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/crash-reports", wrapper.ReportCrash)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/views/home", wrapper.GetHomeView)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/views/side-content", wrapper.GetSideContentView)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/views/stories/{id}", wrapper.GetStoryView)
@@ -1441,6 +1567,61 @@ func HandlerWithOptions(si ServerInterface, options StdHTTPServerOptions) http.H
 }
 
 type ProblemApplicationProblemPlusJSONResponse Problem
+
+type ReportCrashRequestObject struct {
+	Body *ReportCrashJSONRequestBody
+}
+
+type ReportCrashResponseObject interface {
+	VisitReportCrashResponse(w http.ResponseWriter) error
+}
+
+type ReportCrash200JSONResponse CrashReceived
+
+func (response ReportCrash200JSONResponse) VisitReportCrashResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ReportCrash422ApplicationProblemPlusJSONResponse struct {
+	ProblemApplicationProblemPlusJSONResponse
+}
+
+func (response ReportCrash422ApplicationProblemPlusJSONResponse) VisitReportCrashResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.ProblemApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(422)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ReportCrashdefaultApplicationProblemPlusJSONResponse struct {
+	Body       Problem
+	StatusCode int
+}
+
+func (response ReportCrashdefaultApplicationProblemPlusJSONResponse) VisitReportCrashResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(response.StatusCode)
+	_, err := buf.WriteTo(w)
+	return err
+}
 
 type CheckFormRequestObject struct {
 	Body *CheckFormJSONRequestBody
@@ -1921,6 +2102,9 @@ func (response GetStoryViewdefaultApplicationProblemPlusJSONResponse) VisitGetSt
 
 // StrictServerInterface represents all server handlers.
 type StrictServerInterface interface {
+	// ReportCrash Record a crash in the web app (phase 11)
+	// (POST /crash-reports)
+	ReportCrash(ctx context.Context, request ReportCrashRequestObject) (ReportCrashResponseObject, error)
 	// CheckForm Check a made-up form (phase 8)
 	// (POST /dev/form-check)
 	CheckForm(ctx context.Context, request CheckFormRequestObject) (CheckFormResponseObject, error)
@@ -1993,6 +2177,37 @@ type strictHandler struct {
 	ssi         StrictServerInterface
 	middlewares []StrictMiddlewareFunc
 	options     StrictHTTPServerOptions
+}
+
+// ReportCrash operation middleware
+func (sh *strictHandler) ReportCrash(w http.ResponseWriter, r *http.Request) {
+	var request ReportCrashRequestObject
+
+	var body ReportCrashJSONRequestBody
+	if err := runtime.BindJSONBody(r, &body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.ReportCrash(ctx, request.(ReportCrashRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "ReportCrash")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(ReportCrashResponseObject); ok {
+		if err := validResponse.VisitReportCrashResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
 }
 
 // CheckForm operation middleware

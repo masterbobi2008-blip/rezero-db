@@ -8,22 +8,3 @@
 # breaks, each with why it's safe. A real break (a field removed or renamed,
 # a new required field) goes across two phases, like the migrations: add the
 # new and move the clients, then remove the old (server/CLAUDE.md).
-
-# Phase 10: the contract now states limits the API already enforced; no
-# request it accepted before is refused now. Schemathesis found the gaps.
-# The demonstration form's pages were always 1 to 9999 (a 422 otherwise).
-POST /dev/form-check the `pages` request property's max was set to `9999.00`
-POST /dev/form-check the `pages` request property's min was set to `1.00`
-# The previews' pages and the saves' versions: any whole number Go reads
-# (64 bits); a version below 1 was always "missing" (422).
-POST /previews/pages the `pagesFrom` request property's max was set to `9223372036854775808.00`
-POST /previews/pages the `pagesTo` request property's max was set to `9223372036854775808.00`
-POST /previews/pages the `pagesFrom` request property's min was set to `-9223372036854775808.00`
-POST /previews/pages the `pagesTo` request property's min was set to `-9223372036854775808.00`
-PATCH /settings the `baseVersion` request property's max was set to `9223372036854775808.00`
-PATCH /settings the `baseVersion` request property's min was set to `1.00`
-PATCH /side-stories/{id} the `baseVersion` request property's max was set to `9223372036854775808.00`
-PATCH /side-stories/{id} the `baseVersion` request property's min was set to `1.00`
-# A story's notes were always 2000 characters at most (a 422 otherwise).
-PATCH /side-stories/{id} added `subschema #1` to the `focusNote` request property `allOf` list
-PATCH /side-stories/{id} added `subschema #1` to the `ratingNote` request property `allOf` list

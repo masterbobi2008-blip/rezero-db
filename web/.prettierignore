@@ -1,0 +1,6 @@
+dist/
+node_modules/
+package-lock.json
+src/**/*.gen.ts
+# Docs are written by hand, like every other Markdown file in the repository.
+*.md

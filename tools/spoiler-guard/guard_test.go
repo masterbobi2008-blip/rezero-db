@@ -1,6 +1,8 @@
 package main
 
 import (
+	"os"
+	"path/filepath"
 	"strings"
 	"testing"
 )
@@ -147,5 +149,40 @@ func TestSectionsAndComments(t *testing.T) {
 	tsv, err := readRecords("testdata/places.tsv", nil)
 	if err != nil || len(tsv) != 1 || tsv[0].volume != 15 {
 		t.Fatalf("the comment line should be skipped and the header read: %+v %v", tsv, err)
+	}
+}
+
+// TestDirFilesFindsEveryFile: scan --dir (phase 11, the web app's build)
+// reaches files in subfolders, and the canary in one of them is blocked.
+func TestDirFilesFindsEveryFile(t *testing.T) {
+	dir := t.TempDir()
+	if err := os.MkdirAll(filepath.Join(dir, "assets", "deep"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	files := map[string]string{
+		"index.html":           "<p>An ordinary page.</p>",
+		"assets/app.js":        "let a = 1;",
+		"assets/deep/chunk.js": "const note = '" + canaryPhrase() + "';",
+	}
+	for p, body := range files {
+		if err := os.WriteFile(filepath.Join(dir, filepath.FromSlash(p)), []byte(body), 0o644); err != nil {
+			t.Fatal(err)
+		}
+	}
+	got, err := dirFiles(dir)
+	if err != nil {
+		t.Fatal(err)
+	}
+	want := []string{"assets/app.js", "assets/deep/chunk.js", "index.html"}
+	if strings.Join(got, ",") != strings.Join(want, ",") {
+		t.Fatalf("files %v, want %v", got, want)
+	}
+	hl := testList(t)
+	hits := 0
+	for _, p := range got {
+		hits += len(scanText(hl, nil, p, p, files[p]))
+	}
+	if hits != 1 {
+		t.Errorf("%d matches; want the canary's one", hits)
 	}
 }
