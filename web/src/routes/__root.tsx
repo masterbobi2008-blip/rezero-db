@@ -1,5 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
-import { createRootRouteWithContext, Link, Outlet } from "@tanstack/react-router";
+import { createRootRouteWithContext, Link, Outlet, useRouterState } from "@tanstack/react-router";
 import { sessionQuery } from "../api/queries";
 import type { RouterContext } from "../auth/guard";
 import { useGlobalCrash } from "../crash/global";
@@ -11,6 +11,19 @@ export const Route = createRootRouteWithContext<RouterContext>()({ component: Ro
 function Root() {
   const crash = useGlobalCrash();
   const session = useQuery(sessionQuery);
+  // The design concepts (phase 14 to 16) draw their own full-width frame.
+  const concept = useRouterState({ select: (s) => s.location.pathname.startsWith("/concept/") });
+  if (concept) {
+    return (
+      <main id="main">
+        {crash !== null && (crash.kind === "script" || crash.kind === "promise") ? (
+          <WindowCrash error={crash.error} kind={crash.kind} />
+        ) : (
+          <Outlet />
+        )}
+      </main>
+    );
+  }
   return (
     <div className="mx-auto min-h-dvh max-w-3xl px-4 pb-16">
       <header className="flex min-h-14 items-center justify-between border-b border-line">

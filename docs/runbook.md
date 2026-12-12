@@ -99,6 +99,7 @@ TypeScript and React in `web/`. Its introduction: `docs/typescript-react-intro.m
 - **A preview:** Home shows "Day N" with "of your journey · Friday, 11 Dec 2026", the greeting, and the version. `/dev/crash` breaks on purpose.
 - **Signed out (production, previews, the laptop alike):** every page leads to **Sign in** (phase 12; see "Sign-in" below). `/dev/crash` shows the panel with its ID and "This ID will be reported once you sign in."; after you sign in, the report goes out.
 - **Signed in:** Home as above, plus an **Account** link at the top.
+- **Design concepts (phases 14 to 16):** `/concept/1` (the atlas, linked from Home's last line) is a clickable Home with made-up data, for trying on the laptop and the phone; its sample switch sets `?sample=fresh` or `?sample=quiet`. Phases 15 and 16 add `/concept/2` and `/concept/3`; after the pick they are removed.
 
 ### Run it on the laptop
 Two PowerShell windows, both from `C:\dev\rezero-db`:

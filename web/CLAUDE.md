@@ -9,6 +9,7 @@ The web app (D5, D11): everything Bobi sees. It talks only to the API. The root 
 - `src/api/`: `schema.gen.ts` is **generated from the contract** (`npm run gen:api`, openapi-typescript): never edit it; CI fails when it's stale. `client.ts` is the one client (openapi-fetch) and `ApiProblem`; `queries.ts` the query definitions; `cache.ts` drops views made for an earlier reading position.
 - `src/format/`: **the one formatting module** (D7 R2, 03 "Words and numbers").
 - `src/crash/`: error IDs, crash reports, the crash panel and its boundaries.
+- `src/pages/concept1/` (phase 14): design concept 1, "the atlas": a clickable Home with made-up data in `HomeView`'s shape (`sample.ts`), its own styles (`atlas.css`) and routes `concept.1*.tsx`. It is throwaway: phases 15 and 16 add two more, then the pick is kept and the rest deleted. It lets `/concept/…` use the full width (`__root.tsx`). Its progress bar is scaled by CSS from the two numbers the API sends, never by React.
 - `src/pages/`: the pages (`WhatsNew.tsx`, phase 13: the release notes the API sends, each phase a native `<details>`; `LoadFailed.tsx`: what a page shows when its data didn't load, shared with Home). `src/styles.css`: Tailwind and the colour variables.
 
 ## Rules

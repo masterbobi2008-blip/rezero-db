@@ -5,7 +5,7 @@ import { formatLongDate, formatWhole } from "../format/format";
 import { LoadFailed } from "./LoadFailed";
 
 // 03, "Greeting": gen 1's words, by Sofia time (the API decides which).
-const greetings: Record<HomeView["greeting"], string> = {
+export const greetings: Record<HomeView["greeting"], string> = {
   morning: "Good morning, Bobi",
   afternoon: "Good afternoon, Bobi",
   evening: "Good evening, Bobi",
@@ -46,6 +46,10 @@ function AboutLine() {
       {" · "}
       <a href="/golden" className="underline underline-offset-4">
         Golden checks
+      </a>
+      {" · "}
+      <a href="/concept/1" className="underline underline-offset-4">
+        Design concept 1
       </a>
     </p>
   );
