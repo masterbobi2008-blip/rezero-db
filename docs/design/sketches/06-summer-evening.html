@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sketch 06: Summer evening, fireflies at the riverbank</title>
+<!-- Concept 3 sketch, copied from the design canvas on 13 Dec 2026. Rough shapes for mood, colour and composition only. -->
+<link href="https://fonts.googleapis.com/css2?family=Spectral:wght@300;400&amp;family=Atkinson+Hyperlegible:wght@400;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+@keyframes fly{0%,100%{transform:translate(0,0);opacity:.3}50%{transform:translate(14px,-18px);opacity:1}}
+@keyframes twinkle{0%,100%{opacity:.3}50%{opacity:1}}
+.fly{animation:fly 7s ease-in-out infinite}
+.star{animation:twinkle 5s ease-in-out infinite}
+@media (prefers-reduced-motion:reduce){.fly,.star{animation:none}}
+</style>
+</head>
+<body style="margin:0;background:#0B1512">
+<div style="width: 1200px; height: 640px; position: relative; overflow: hidden; background: #13241F; font-family: 'Atkinson Hyperlegible', sans-serif">
+<svg width="1200" height="520" viewBox="0 0 1200 520" aria-hidden="true" style="position: absolute; left: 0; top: 0; display: block">
+<defs>
+<linearGradient id="ue-sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#262B55"></stop><stop offset="0.6" stop-color="#6B4E7A"></stop><stop offset="1" stop-color="#C97E5E"></stop></linearGradient>
+<linearGradient id="ue-water" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#8A5E72"></stop><stop offset="1" stop-color="#2E3260"></stop></linearGradient>
+<linearGradient id="ue-fade" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#13241F" stop-opacity="0"></stop><stop offset="1" stop-color="#13241F" stop-opacity="1"></stop></linearGradient>
+<filter id="ue-glow" x="-200%" y="-200%" width="500%" height="500%"><feGaussianBlur stdDeviation="3"></feGaussianBlur></filter>
+</defs>
+<rect width="1200" height="300" fill="url(#ue-sky)"></rect>
+<g fill="#F4EEDF">
+<circle class="star" cx="620" cy="40" r="1.4"></circle><circle class="star" cx="760" cy="80" r="1.1" style="animation-delay:-1s"></circle>
+<circle class="star" cx="900" cy="34" r="1.5" style="animation-delay:-2s"></circle><circle class="star" cx="1040" cy="70" r="1" style="animation-delay:-3s"></circle>
+<circle class="star" cx="1150" cy="30" r="1.3" style="animation-delay:-4s"></circle><circle class="star" cx="680" cy="120" r="1" style="animation-delay:-2.5s"></circle>
+</g>
+<path d="M0 270 C160 230 300 200 440 210 C560 218 640 180 760 170 C880 160 1000 210 1200 220 L1200 300 L0 300 Z" fill="#1F2A3E"></path>
+<g fill="#142019">
+<polygon points="40,300 64,210 88,300"></polygon><polygon points="80,300 108,190 136,300"></polygon><polygon points="130,300 150,230 170,300"></polygon>
+<circle cx="980" cy="246" r="44"></circle><circle cx="1040" cy="232" r="52"></circle><circle cx="1110" cy="248" r="46"></circle><circle cx="1170" cy="236" r="50"></circle>
+<rect x="0" y="290" width="1200" height="14"></rect>
+</g>
+<rect y="300" width="1200" height="120" fill="url(#ue-water)"></rect>
+<g fill="#C97E5E" opacity="0.5">
+<rect x="380" y="320" width="300" height="3" rx="1.5"></rect><rect x="440" y="344" width="200" height="2" rx="1"></rect><rect x="500" y="368" width="120" height="2" rx="1"></rect>
+</g>
+<path d="M0 410 C200 396 500 412 800 400 C980 392 1100 398 1200 394 L1200 520 L0 520 Z" fill="#1F3A2C"></path>
+<g stroke="#2C5038" stroke-width="3" stroke-linecap="round">
+<path d="M80 440 L74 410"></path><path d="M90 440 L98 404"></path><path d="M240 450 L232 418"></path><path d="M250 450 L262 414"></path><path d="M600 446 L594 412"></path><path d="M612 446 L620 408"></path><path d="M900 440 L892 406"></path><path d="M910 440 L920 402"></path><path d="M1100 444 L1094 410"></path>
+</g>
+<g fill="#F0C86A">
+<g class="fly"><circle cx="220" cy="380" r="6" filter="url(#ue-glow)"></circle><circle cx="220" cy="380" r="2.2" fill="#FFF1C9"></circle></g>
+<g class="fly" style="animation-delay:-1.5s"><circle cx="340" cy="420" r="6" filter="url(#ue-glow)"></circle><circle cx="340" cy="420" r="2.2" fill="#FFF1C9"></circle></g>
+<g class="fly" style="animation-delay:-3s"><circle cx="480" cy="390" r="6" filter="url(#ue-glow)"></circle><circle cx="480" cy="390" r="2.2" fill="#FFF1C9"></circle></g>
+<g class="fly" style="animation-delay:-4.5s"><circle cx="560" cy="440" r="6" filter="url(#ue-glow)"></circle><circle cx="560" cy="440" r="2.2" fill="#FFF1C9"></circle></g>
+<g class="fly" style="animation-delay:-2s"><circle cx="700" cy="400" r="6" filter="url(#ue-glow)"></circle><circle cx="700" cy="400" r="2.2" fill="#FFF1C9"></circle></g>
+<g class="fly" style="animation-delay:-5s"><circle cx="820" cy="430" r="6" filter="url(#ue-glow)"></circle><circle cx="820" cy="430" r="2.2" fill="#FFF1C9"></circle></g>
+<g class="fly" style="animation-delay:-.8s"><circle cx="960" cy="380" r="6" filter="url(#ue-glow)"></circle><circle cx="960" cy="380" r="2.2" fill="#FFF1C9"></circle></g>
+<g class="fly" style="animation-delay:-3.6s"><circle cx="1060" cy="420" r="6" filter="url(#ue-glow)"></circle><circle cx="1060" cy="420" r="2.2" fill="#FFF1C9"></circle></g>
+<g class="fly" style="animation-delay:-6s"><circle cx="120" cy="420" r="6" filter="url(#ue-glow)"></circle><circle cx="120" cy="420" r="2.2" fill="#FFF1C9"></circle></g>
+</g>
+<g fill="#F0C86A" opacity="0.35">
+<circle cx="480" cy="330" r="2"></circle><circle cx="700" cy="350" r="2"></circle><circle cx="960" cy="320" r="2"></circle>
+</g>
+<rect y="440" width="1200" height="80" fill="url(#ue-fade)"></rect>
+</svg>
+<div style="position: absolute; left: 48px; top: 44px; color: #F4EEDF">
+<h1 style="margin: 0; font-family: 'Spectral', serif; font-weight: 300; font-size: 52px; line-height: 1.05">Good evening, Bobi</h1>
+</div>
+<div style="position: absolute; left: 0; right: 0; bottom: 0; height: 120px; background: #13241F; box-sizing: border-box; padding: 0 48px; display: flex; align-items: center; gap: 40px; color: #E4F3EA">
+<div style="flex: none"><p style="margin: 0; font-size: 13px; color: #8FB3A3">Now reading</p><p style="margin: 2px 0 0; font-family: 'Spectral', serif; font-size: 22px">Volume 7</p></div>
+<div style="flex: 1; height: 4px; border-radius: 2px; background: #24392F"><div style="width: 17%; height: 4px; border-radius: 2px; background: #F0C86A; box-shadow: 0 0 8px rgba(240,200,106,0.7)"></div></div>
+<p style="margin: 0; flex: none; font-size: 14px; color: #8FB3A3">Summer evening: fireflies at the riverbank</p>
+</div>
+</div>
+</body>
+</html>

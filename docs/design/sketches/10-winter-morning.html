@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sketch 10: Winter morning, first snow on the pines</title>
+<!-- Concept 3 sketch, copied from the design canvas on 13 Dec 2026. Rough shapes for mood, colour and composition only. -->
+<link href="https://fonts.googleapis.com/css2?family=Spectral:wght@300;400&amp;family=Atkinson+Hyperlegible:wght@400;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+@keyframes fall{from{transform:translateY(-20px)}to{transform:translateY(500px)}}
+@keyframes glit{0%,100%{opacity:0}50%{opacity:1}}
+.flake{animation:fall 20s linear infinite}
+.glit{animation:glit 3s ease-in-out infinite}
+@media (prefers-reduced-motion:reduce){.flake,.glit{animation:none}}
+</style>
+</head>
+<body style="margin:0;background:#0B1512">
+<div style="width: 1200px; height: 640px; position: relative; overflow: hidden; background: #13241F; font-family: 'Atkinson Hyperlegible', sans-serif">
+<svg width="1200" height="520" viewBox="0 0 1200 520" aria-hidden="true" style="position: absolute; left: 0; top: 0; display: block">
+<defs>
+<linearGradient id="wm-sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#C6D4EA"></stop><stop offset="1" stop-color="#F5E1E4"></stop></linearGradient>
+<linearGradient id="wm-fade" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#13241F" stop-opacity="0"></stop><stop offset="1" stop-color="#13241F" stop-opacity="1"></stop></linearGradient>
+</defs>
+<rect width="1200" height="520" fill="url(#wm-sky)"></rect>
+<circle cx="640" cy="250" r="70" fill="#FBE4D8" opacity="0.6"></circle>
+<g fill="#B9C6D6">
+<polygon points="380,290 410,190 440,290"></polygon><polygon points="440,290 466,210 492,290"></polygon><polygon points="760,290 790,180 820,290"></polygon><polygon points="820,290 846,200 872,290"></polygon><polygon points="880,290 906,214 932,290"></polygon>
+</g>
+<g>
+<polygon points="520,330 560,180 600,330" fill="#7E93A8"></polygon><polygon points="545,230 560,180 575,230" fill="#F2F6FA"></polygon>
+<polygon points="600,330 636,200 672,330" fill="#7E93A8"></polygon><polygon points="623,246 636,200 649,246" fill="#F2F6FA"></polygon>
+<polygon points="940,330 976,190 1012,330" fill="#7E93A8"></polygon><polygon points="962,240 976,190 990,240" fill="#F2F6FA"></polygon>
+</g>
+<path d="M0 330 C300 316 700 326 1200 312 L1200 520 L0 520 Z" fill="#F2F6FA"></path>
+<g fill="#A9BCD6" opacity="0.6">
+<ellipse cx="300" cy="420" rx="180" ry="14"></ellipse><ellipse cx="820" cy="400" rx="200" ry="12"></ellipse>
+</g>
+<g fill="#9AAEC6">
+<ellipse cx="380" cy="470" rx="4" ry="2.5"></ellipse><ellipse cx="392" cy="462" rx="4" ry="2.5"></ellipse><ellipse cx="430" cy="448" rx="4" ry="2.5"></ellipse><ellipse cx="442" cy="440" rx="4" ry="2.5"></ellipse>
+<ellipse cx="482" cy="428" rx="4" ry="2.5"></ellipse><ellipse cx="494" cy="420" rx="4" ry="2.5"></ellipse><ellipse cx="536" cy="410" rx="4" ry="2.5"></ellipse><ellipse cx="548" cy="402" rx="4" ry="2.5"></ellipse>
+<ellipse cx="590" cy="392" rx="3.5" ry="2"></ellipse><ellipse cx="600" cy="386" rx="3.5" ry="2"></ellipse><ellipse cx="642" cy="378" rx="3.5" ry="2"></ellipse><ellipse cx="652" cy="372" rx="3.5" ry="2"></ellipse>
+</g>
+<g>
+<polygon points="230,470 262,330 294,470" fill="#586D7E"></polygon><polygon points="250,385 262,330 274,385" fill="#F2F6FA"></polygon>
+<polygon points="160,480 200,300 240,480" fill="#4B6070"></polygon><polygon points="185,370 200,300 215,370" fill="#F2F6FA"></polygon>
+<polygon points="900,470 932,330 964,470" fill="#586D7E"></polygon><polygon points="920,385 932,330 944,385" fill="#F2F6FA"></polygon>
+<polygon points="960,480 1000,280 1040,480" fill="#4B6070"></polygon><polygon points="985,355 1000,280 1015,355" fill="#F2F6FA"></polygon>
+</g>
+<g>
+<polygon points="1040,470 1100,150 1160,470" fill="#4B6070"></polygon>
+<polygon points="1070,300 1100,150 1130,300" fill="#F2F6FA"></polygon><polygon points="1050,410 1060,370 1140,370 1150,410" fill="#E4ECF4"></polygon>
+<polygon points="1130,480 1190,190 1250,480" fill="#3F5262"></polygon><polygon points="1162,330 1190,190 1218,330" fill="#F2F6FA"></polygon>
+<polygon points="0,480 50,250 100,480" fill="#4B6070"></polygon><polygon points="26,360 50,250 74,360" fill="#F2F6FA"></polygon>
+<polygon points="80,480 126,280 172,480" fill="#3F5262"></polygon><polygon points="104,380 126,280 148,380" fill="#F2F6FA"></polygon>
+</g>
+<g fill="#FFFFFF">
+<circle class="glit" cx="260" cy="360" r="2"></circle><circle class="glit" cx="480" cy="380" r="1.8" style="animation-delay:-1s"></circle>
+<circle class="glit" cx="720" cy="350" r="2" style="animation-delay:-2s"></circle><circle class="glit" cx="900" cy="372" r="1.8" style="animation-delay:-.5s"></circle>
+<circle class="glit" cx="1100" cy="240" r="2" style="animation-delay:-1.5s"></circle>
+</g>
+<g fill="#FFFFFF">
+<circle class="flake" cx="200" cy="0" r="1.6"></circle><circle class="flake" cx="420" cy="0" r="1.2" style="animation-delay:-7s"></circle>
+<circle class="flake" cx="700" cy="0" r="1.6" style="animation-delay:-13s"></circle><circle class="flake" cx="980" cy="0" r="1.2" style="animation-delay:-4s"></circle>
+<circle class="flake" cx="1120" cy="0" r="1.5" style="animation-delay:-10s"></circle>
+</g>
+<rect y="440" width="1200" height="80" fill="url(#wm-fade)"></rect>
+</svg>
+<div style="position: absolute; left: 48px; top: 44px; color: #253247">
+<h1 style="margin: 0; font-family: 'Spectral', serif; font-weight: 300; font-size: 52px; line-height: 1.05">Good morning, Bobi</h1>
+</div>
+<div style="position: absolute; left: 0; right: 0; bottom: 0; height: 120px; background: #13241F; box-sizing: border-box; padding: 0 48px; display: flex; align-items: center; gap: 40px; color: #E4F3EA">
+<div style="flex: none"><p style="margin: 0; font-size: 13px; color: #8FB3A3">Now reading</p><p style="margin: 2px 0 0; font-family: 'Spectral', serif; font-size: 22px">Volume 7</p></div>
+<div style="flex: 1; height: 4px; border-radius: 2px; background: #24392F"><div style="width: 17%; height: 4px; border-radius: 2px; background: #F0C86A; box-shadow: 0 0 8px rgba(240,200,106,0.7)"></div></div>
+<p style="margin: 0; flex: none; font-size: 14px; color: #8FB3A3">Winter morning: first snow on the pines</p>
+</div>
+</div>
+</body>
+</html>

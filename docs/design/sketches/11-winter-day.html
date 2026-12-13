@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sketch 11: Winter day, snowfall over a frozen river</title>
+<!-- Concept 3 sketch, copied from the design canvas on 13 Dec 2026. Rough shapes for mood, colour and composition only. -->
+<link href="https://fonts.googleapis.com/css2?family=Spectral:wght@300;400&amp;family=Atkinson+Hyperlegible:wght@400;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+@keyframes fall{from{transform:translate(0,-30px)}to{transform:translate(40px,540px)}}
+@keyframes glit{0%,100%{opacity:0}50%{opacity:1}}
+.far{animation:fall 34s linear infinite}
+.mid{animation:fall 20s linear infinite}
+.near{animation:fall 12s linear infinite}
+.glit{animation:glit 3.5s ease-in-out infinite}
+@media (prefers-reduced-motion:reduce){.far,.mid,.near,.glit{animation:none}}
+</style>
+</head>
+<body style="margin:0;background:#0B1512">
+<div style="width: 1200px; height: 640px; position: relative; overflow: hidden; background: #13241F; font-family: 'Atkinson Hyperlegible', sans-serif">
+<svg width="1200" height="520" viewBox="0 0 1200 520" aria-hidden="true" style="position: absolute; left: 0; top: 0; display: block">
+<defs>
+<linearGradient id="wd-sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#9FC2E4"></stop><stop offset="1" stop-color="#E8F0F6"></stop></linearGradient>
+<linearGradient id="wd-fade" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#13241F" stop-opacity="0"></stop><stop offset="1" stop-color="#13241F" stop-opacity="1"></stop></linearGradient>
+</defs>
+<rect width="1200" height="520" fill="url(#wd-sky)"></rect>
+<circle cx="980" cy="110" r="60" fill="#FFFFFF" opacity="0.35"></circle>
+<circle cx="980" cy="110" r="28" fill="#FDFCF6"></circle>
+<path d="M0 250 C120 210 220 190 340 200 C440 208 520 170 640 160 C760 150 860 190 980 196 C1080 200 1150 180 1200 176 L1200 300 L0 300 Z" fill="#C9D8E6"></path>
+<path d="M620 170 L640 160 L662 172 L648 176 Z" fill="#FFFFFF"></path>
+<path d="M0 274 C200 252 380 246 560 256 C740 266 920 240 1200 236 L1200 300 L0 300 Z" fill="#DCE6EF"></path>
+<path d="M0 300 C300 290 700 296 1200 286 L1200 520 L0 520 Z" fill="#F3F6F9"></path>
+<path d="M0 380 C200 360 420 340 600 330 C780 320 960 312 1200 306 L1200 330 C960 336 780 346 600 358 C420 370 200 396 0 420 Z" fill="#D6E3EE"></path>
+<path d="M120 400 C260 380 360 368 460 362 L520 360 C420 372 300 386 180 404 Z" fill="#4A6276"></path>
+<path d="M700 334 C780 330 860 324 960 318 L1000 318 C900 326 820 332 740 338 Z" fill="#4A6276"></path>
+<g fill="#A9BCD6" opacity="0.5"><ellipse cx="300" cy="470" rx="220" ry="12"></ellipse><ellipse cx="900" cy="440" rx="200" ry="10"></ellipse></g>
+<g fill="#FFFFFF">
+<circle class="glit" cx="240" cy="440" r="2"></circle><circle class="glit" cx="620" cy="420" r="1.8" style="animation-delay:-1s"></circle>
+<circle class="glit" cx="980" cy="460" r="2" style="animation-delay:-2s"></circle><circle class="glit" cx="820" cy="300" r="1.6" style="animation-delay:-.6s"></circle>
+</g>
+<g fill="#FFFFFF" opacity="0.8">
+<circle class="far" cx="140" cy="0" r="1.2"></circle><circle class="far" cx="460" cy="0" r="1" style="animation-delay:-12s"></circle>
+<circle class="far" cx="780" cy="0" r="1.2" style="animation-delay:-22s"></circle><circle class="far" cx="1080" cy="0" r="1" style="animation-delay:-6s"></circle>
+</g>
+<g fill="#FFFFFF">
+<circle class="mid" cx="300" cy="0" r="2"></circle><circle class="mid" cx="640" cy="0" r="2" style="animation-delay:-8s"></circle><circle class="mid" cx="960" cy="0" r="2" style="animation-delay:-14s"></circle>
+</g>
+<g fill="#FFFFFF">
+<circle class="near" cx="520" cy="0" r="3.5" style="animation-delay:-4s"></circle><circle class="near" cx="1000" cy="0" r="3.5" style="animation-delay:-9s"></circle>
+</g>
+<rect y="440" width="1200" height="80" fill="url(#wd-fade)"></rect>
+</svg>
+<div style="position: absolute; left: 48px; top: 44px; color: #1E2E40">
+<h1 style="margin: 0; font-family: 'Spectral', serif; font-weight: 300; font-size: 52px; line-height: 1.05">Good afternoon, Bobi</h1>
+</div>
+<div style="position: absolute; left: 0; right: 0; bottom: 0; height: 120px; background: #13241F; box-sizing: border-box; padding: 0 48px; display: flex; align-items: center; gap: 40px; color: #E4F3EA">
+<div style="flex: none"><p style="margin: 0; font-size: 13px; color: #8FB3A3">Now reading</p><p style="margin: 2px 0 0; font-family: 'Spectral', serif; font-size: 22px">Volume 7</p></div>
+<div style="flex: 1; height: 4px; border-radius: 2px; background: #24392F"><div style="width: 17%; height: 4px; border-radius: 2px; background: #F0C86A; box-shadow: 0 0 8px rgba(240,200,106,0.7)"></div></div>
+<p style="margin: 0; flex: none; font-size: 14px; color: #8FB3A3">Winter day: light snow over a frozen river</p>
+</div>
+</div>
+</body>
+</html>

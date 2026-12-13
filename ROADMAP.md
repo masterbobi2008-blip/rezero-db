@@ -9,6 +9,9 @@
 - Blocks C–T: approved as drafted, without a walkthrough (Bobi's choice).
 - Deadlines checked: at Bobi's pace (often 10 or more phases a day in gen 1) both deadlines have room; the limits more likely to slow things are Claude Code's usage limits and the time design picks need.
 
+### Changed after approval (13 Dec 2026)
+- Block C: **concept 3 replaces the codex.** After phase 15, Bobi worked out a new third direction in a planning chat: "spirit lights through the year", a painted nature scene for each season and time of day over a dark spirit-lights deck. Phase 16 builds it instead of the codex; no phase number moves. The brief and the twelve scene sketches are in `docs/design/` (`GEN2-DECISIONS.md`, D10 G6, "Phase 16").
+
 ## How a phase works
 - **One phase = one Claude Code session = one branch = one squashed commit.** CI must be green. Vercel builds a preview with its own Neon branch; Bobi checks it on the laptop and the phone; then it merges.
 - **The app's version is the last finished phase** (0.25 after phase 25). The switch from gen 1 (phase 78) makes it 1.0.
@@ -140,14 +143,16 @@ Left over for phase 1.1: Vercel's function region (Frankfurt, next to Neon).
 ## Block C: design
 
 **Phase 14 · Design concept 1** · Major · 7/10
-- Builds: a first visual direction as a clickable Home page with sample data, on laptop and phone, with its motion. Claude proposes three directions for phases 14–16 (starting from the seeds: the atlas, the observatory, the codex) unless you name others.
+- Builds: a first visual direction as a clickable Home page with sample data, on laptop and phone, with its motion. Claude proposes three directions for phases 14–16 (starting from the seeds: the atlas, the observatory, the codex) unless you name others. *(13 Dec 2026: the atlas became phase 14 and the observatory phase 15; the codex was replaced by concept 3, "spirit lights through the year", see phase 16.)*
 - You check: try it on both devices and note what you like.
 
 **Phase 15 · Design concept 2** · Major · 7/10
 - Builds and you check: as in phase 14, a second direction.
 
-**Phase 16 · Design concept 3** · Major · 7/10
-- Builds and you check: as in phase 14, a third direction. Then you pick one; it's recorded in `docs/design/`.
+**Phase 16 · Design concept 3: spirit lights through the year** · Major · 7/10
+- Builds: a clickable Home at `/concept/3`, made like concepts 1 and 2 from `docs/design/concept-3-brief.md`: behind sign-in, linked from Home's last line and the other concepts' headers, with the shared made-up samples and Dark only. At the top is a painted nature scene, one of twelve: four seasons, each with its own place, and three times of day, each with one slow motion of its own. Below it is the calm spirit-lights deck: the greeting, Now reading with a thread of warm light, the shelf as spines, this week's seven lights, Up next and Queue finishes. A spine grows into a stand-in volume page. **A scene picker on the page (for example a drop-down), kept in the address, shows each of the twelve scenes, on the preview and on production.** The scene is **not tied to the clock yet**: choosing it by the date and Sofia's time comes later. Only the current scene loads. The brief's open questions on the spines and on motion are settled with you first.
+- You check: all twelve scenes through the picker, on the laptop and the S26 (the shorter phone band keeps each scene's focal point); the samples; the page transition; reduce motion on and off. Then you pick one of the three concepts; it's recorded in `docs/design/`.
+- *Note (13 Dec 2026):* if concept 3 is picked, drawing all twelve scenes properly will likely need more phases. Bobi's idea: one per season, as decimal phases after the design-system phases. They aren't added yet; that's decided after the pick. Tying the scene to the date and Sofia's time (and the brief's questions on season dates and hours) waits for that later work too.
 
 **Phase 17 · Design system 1: foundations** · Foundational · 10/10
 - Builds: tokens from the chosen concept (colour, type, spacing, corners, motion); the Dark theme; the plan for Light, High contrast and Black and white; the score-band colours per theme (contrast and colour-blindness checked); self-hosted fonts; Tailwind configured from the tokens.

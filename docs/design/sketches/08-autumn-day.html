@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sketch 08: Autumn day, a mountain lake in full colour</title>
+<!-- Concept 3 sketch, copied from the design canvas on 13 Dec 2026. Rough shapes for mood, colour and composition only. -->
+<link href="https://fonts.googleapis.com/css2?family=Spectral:wght@300;400&amp;family=Atkinson+Hyperlegible:wght@400;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+@keyframes ripple{0%,100%{transform:translateX(0)}50%{transform:translateX(24px)}}
+@keyframes bob{0%,100%{transform:translate(0,0)}50%{transform:translate(18px,3px)}}
+.ripple{animation:ripple 8s ease-in-out infinite}
+.bob{animation:bob 9s ease-in-out infinite}
+@media (prefers-reduced-motion:reduce){.ripple,.bob{animation:none}}
+</style>
+</head>
+<body style="margin:0;background:#0B1512">
+<div style="width: 1200px; height: 640px; position: relative; overflow: hidden; background: #13241F; font-family: 'Atkinson Hyperlegible', sans-serif">
+<svg width="1200" height="520" viewBox="0 0 1200 520" aria-hidden="true" style="position: absolute; left: 0; top: 0; display: block">
+<defs>
+<linearGradient id="ad-sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#5DA2D8"></stop><stop offset="1" stop-color="#C6E1F2"></stop></linearGradient>
+<linearGradient id="ad-fade" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#13241F" stop-opacity="0"></stop><stop offset="1" stop-color="#13241F" stop-opacity="1"></stop></linearGradient>
+<g id="ad-birch"><rect x="-3" y="-70" width="6" height="70" fill="#F1EEE6"></rect><rect x="-3" y="-52" width="6" height="3" fill="#3A3A3A"></rect><rect x="-3" y="-30" width="6" height="2" fill="#3A3A3A"></rect><ellipse cx="0" cy="-82" rx="17" ry="34" fill="#E0A63A"></ellipse><ellipse cx="-6" cy="-74" rx="9" ry="18" fill="#F0C25A"></ellipse></g>
+<g id="ad-maple"><rect x="-4" y="-40" width="8" height="40" fill="#5A3B22"></rect><circle cx="-20" cy="-52" r="20" fill="#B8402F"></circle><circle cx="20" cy="-52" r="20" fill="#B8402F"></circle><circle cx="0" cy="-64" r="26" fill="#B8402F"></circle><circle cx="0" cy="-88" r="17" fill="#B8402F"></circle><circle cx="-8" cy="-70" r="12" fill="#D0563A"></circle></g>
+<g id="ad-beech"><rect x="-4" y="-36" width="8" height="36" fill="#6B5040"></rect><ellipse cx="0" cy="-58" rx="38" ry="28" fill="#D9772E"></ellipse><ellipse cx="-10" cy="-66" rx="20" ry="13" fill="#EA914A"></ellipse></g>
+<g id="ad-pine"><rect x="-3" y="-12" width="6" height="12" fill="#3A2A1E"></rect><polygon points="-20,-10 0,-42 20,-10" fill="#2E4A35"></polygon><polygon points="-15,-32 0,-62 15,-32" fill="#2E4A35"></polygon><polygon points="-10,-52 0,-80 10,-52" fill="#35553C"></polygon></g>
+</defs>
+<rect width="1200" height="300" fill="url(#ad-sky)"></rect>
+<path d="M0 200 C200 150 400 170 600 140 C800 115 1000 150 1200 130 L1200 300 L0 300 Z" fill="#A6BCCB"></path>
+<g id="ad-land">
+<path d="M0 236 C240 196 480 216 720 192 C900 176 1060 200 1200 192 L1200 300 L0 300 Z" fill="#B29A68"></path>
+<path d="M0 268 C300 248 700 260 1200 246 L1200 300 L0 300 Z" fill="#6E6A3A"></path>
+<use href="#ad-pine" transform="translate(80,252) scale(0.7)"></use><use href="#ad-beech" transform="translate(160,250) scale(0.7)"></use><use href="#ad-maple" transform="translate(240,250) scale(0.7)"></use>
+<use href="#ad-birch" transform="translate(320,250) scale(0.7)"></use><use href="#ad-pine" transform="translate(400,250) scale(0.7)"></use><use href="#ad-maple" transform="translate(480,250) scale(0.7)"></use>
+<use href="#ad-beech" transform="translate(560,250) scale(0.7)"></use><use href="#ad-birch" transform="translate(640,250) scale(0.7)"></use><use href="#ad-pine" transform="translate(720,248) scale(0.7)"></use>
+<use href="#ad-maple" transform="translate(800,248) scale(0.7)"></use><use href="#ad-beech" transform="translate(880,248) scale(0.7)"></use><use href="#ad-birch" transform="translate(960,248) scale(0.7)"></use>
+<use href="#ad-pine" transform="translate(1040,248) scale(0.7)"></use><use href="#ad-maple" transform="translate(1120,248) scale(0.7)"></use>
+<use href="#ad-beech" transform="translate(40,300)"></use><use href="#ad-birch" transform="translate(120,300)"></use><use href="#ad-maple" transform="translate(200,300)"></use>
+<use href="#ad-pine" transform="translate(280,300)"></use><use href="#ad-beech" transform="translate(360,300)"></use><use href="#ad-birch" transform="translate(440,300)"></use>
+<use href="#ad-maple" transform="translate(520,300)"></use><use href="#ad-pine" transform="translate(600,300)"></use><use href="#ad-beech" transform="translate(680,300)"></use>
+<use href="#ad-maple" transform="translate(760,300)"></use><use href="#ad-birch" transform="translate(840,300)"></use><use href="#ad-pine" transform="translate(920,300)"></use>
+<use href="#ad-beech" transform="translate(1000,300)"></use><use href="#ad-maple" transform="translate(1080,300)"></use><use href="#ad-birch" transform="translate(1160,300)"></use>
+</g>
+<rect y="300" width="1200" height="220" fill="#2E5F7A"></rect>
+<use href="#ad-land" transform="translate(0,600) scale(1,-1)" opacity="0.45"></use>
+<rect y="300" width="1200" height="220" fill="#2E5F7A" opacity="0.25"></rect>
+<g stroke="#CFE6F2" stroke-width="2" stroke-linecap="round" opacity="0.6">
+<path class="ripple" d="M200 330 L340 330"></path><path class="ripple" d="M520 352 L700 352" style="animation-delay:-2s"></path>
+<path class="ripple" d="M860 340 L1000 340" style="animation-delay:-4s"></path><path class="ripple" d="M320 390 L520 390" style="animation-delay:-6s"></path>
+</g>
+<g>
+<ellipse class="bob" cx="420" cy="420" rx="7" ry="4" fill="#B8402F"></ellipse>
+<ellipse class="bob" cx="640" cy="380" rx="6" ry="3.5" fill="#E0A63A" style="animation-delay:-3s"></ellipse>
+<ellipse class="bob" cx="820" cy="440" rx="7" ry="4" fill="#D9772E" style="animation-delay:-6s"></ellipse>
+</g>
+<path d="M940 520 C1000 470 1100 456 1200 450 L1200 520 Z" fill="#6E5A30"></path>
+<use href="#ad-maple" transform="translate(1110,480) scale(2.6)"></use>
+<rect y="440" width="1200" height="80" fill="url(#ad-fade)"></rect>
+</svg>
+<div style="position: absolute; left: 48px; top: 44px; color: #102A40">
+<h1 style="margin: 0; font-family: 'Spectral', serif; font-weight: 300; font-size: 52px; line-height: 1.05">Good afternoon, Bobi</h1>
+</div>
+<div style="position: absolute; left: 0; right: 0; bottom: 0; height: 120px; background: #13241F; box-sizing: border-box; padding: 0 48px; display: flex; align-items: center; gap: 40px; color: #E4F3EA">
+<div style="flex: none"><p style="margin: 0; font-size: 13px; color: #8FB3A3">Now reading</p><p style="margin: 2px 0 0; font-family: 'Spectral', serif; font-size: 22px">Volume 7</p></div>
+<div style="flex: 1; height: 4px; border-radius: 2px; background: #24392F"><div style="width: 17%; height: 4px; border-radius: 2px; background: #F0C86A; box-shadow: 0 0 8px rgba(240,200,106,0.7)"></div></div>
+<p style="margin: 0; flex: none; font-size: 14px; color: #8FB3A3">Autumn day: a mountain lake in full colour</p>
+</div>
+</div>
+</body>
+</html>

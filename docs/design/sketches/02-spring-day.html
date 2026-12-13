@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sketch 02: Spring day, a meltwater waterfall</title>
+<!-- Concept 3 sketch, copied from the design canvas on 13 Dec 2026. Rough shapes for mood, colour and composition only. -->
+<link href="https://fonts.googleapis.com/css2?family=Spectral:wght@300;400&amp;family=Atkinson+Hyperlegible:wght@400;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+@keyframes flow{to{stroke-dashoffset:-60}}
+@keyframes spark{0%,100%{opacity:.15}50%{opacity:1}}
+.flow{animation:flow 1.2s linear infinite}
+.spark{animation:spark 2.4s ease-in-out infinite}
+@media (prefers-reduced-motion:reduce){.flow,.spark{animation:none}}
+</style>
+</head>
+<body style="margin:0;background:#0B1512">
+<div style="width: 1200px; height: 640px; position: relative; overflow: hidden; background: #13241F; font-family: 'Atkinson Hyperlegible', sans-serif">
+<svg width="1200" height="520" viewBox="0 0 1200 520" aria-hidden="true" style="position: absolute; left: 0; top: 0; display: block">
+<defs>
+<linearGradient id="sd-sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#8CC4EA"></stop><stop offset="1" stop-color="#DDF0F8"></stop></linearGradient>
+<linearGradient id="sd-fade" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#13241F" stop-opacity="0"></stop><stop offset="1" stop-color="#13241F" stop-opacity="1"></stop></linearGradient>
+</defs>
+<rect width="1200" height="520" fill="url(#sd-sky)"></rect>
+<path d="M0 250 C200 220 360 240 520 210 L1200 200 L1200 520 L0 520 Z" fill="#9BCB6A"></path>
+<polygon points="560,120 700,90 860,110 900,400 540,400" fill="#8A8F86"></polygon>
+<polygon points="600,130 700,104 820,120 840,400 610,400" fill="#9EA39A"></polygon>
+<polygon points="560,120 620,112 640,400 540,400" fill="#757A72"></polygon>
+<path d="M690 104 L780 104 L800 380 L670 380 Z" fill="#EAF6FB"></path>
+<g stroke="#C4E2F0" stroke-width="3" fill="none" stroke-dasharray="18 12">
+<path class="flow" d="M700 108 L690 380"></path><path class="flow" d="M722 108 L716 380" style="animation-delay:-.3s"></path>
+<path class="flow" d="M746 108 L744 380" style="animation-delay:-.6s"></path><path class="flow" d="M770 108 L778 380" style="animation-delay:-.9s"></path>
+</g>
+<g fill="none" stroke-width="5" opacity="0.35">
+<path d="M640 380 A110 110 0 0 1 860 380" stroke="#E46A6A"></path>
+<path d="M648 380 A102 102 0 0 1 852 380" stroke="#F3D65A"></path>
+<path d="M656 380 A94 94 0 0 1 844 380" stroke="#6AA9E4"></path>
+</g>
+<ellipse cx="735" cy="400" rx="180" ry="30" fill="#5FA3C7"></ellipse>
+<ellipse cx="735" cy="392" rx="120" ry="14" fill="#F2FAFD" opacity="0.7"></ellipse>
+<path d="M0 400 C200 380 420 400 560 410 C600 440 860 440 920 410 C1000 394 1100 390 1200 396 L1200 520 L0 520 Z" fill="#7DBE4A"></path>
+<g>
+<rect x="104" y="250" width="16" height="190" fill="#8C8C84"></rect>
+<circle cx="70" cy="230" r="70" fill="#9CCB45"></circle><circle cx="150" cy="210" r="76" fill="#B5DB5E"></circle><circle cx="100" cy="160" r="62" fill="#C7E57A"></circle>
+<rect x="296" y="290" width="12" height="140" fill="#8C8C84"></rect>
+<circle cx="276" cy="270" r="54" fill="#B5DB5E"></circle><circle cx="330" cy="262" r="50" fill="#9CCB45"></circle><circle cx="304" cy="226" r="44" fill="#C7E57A"></circle>
+<rect x="1006" y="250" width="16" height="190" fill="#8C8C84"></rect>
+<circle cx="980" cy="226" r="72" fill="#B5DB5E"></circle><circle cx="1060" cy="214" r="78" fill="#9CCB45"></circle><circle cx="1020" cy="160" r="60" fill="#C7E57A"></circle><circle cx="1140" cy="250" r="64" fill="#B5DB5E"></circle>
+</g>
+<g>
+<circle cx="470" cy="414" r="30" fill="#5E9E34"></circle><circle cx="510" cy="404" r="26" fill="#7DBE4A"></circle><circle cx="540" cy="416" r="20" fill="#93CC5C"></circle>
+<circle cx="930" cy="410" r="28" fill="#5E9E34"></circle><circle cx="966" cy="402" r="24" fill="#7DBE4A"></circle><circle cx="900" cy="418" r="18" fill="#93CC5C"></circle>
+<circle cx="200" cy="430" r="26" fill="#5E9E34"></circle><circle cx="236" cy="424" r="22" fill="#93CC5C"></circle>
+<circle cx="1170" cy="428" r="26" fill="#5E9E34"></circle><circle cx="1130" cy="436" r="20" fill="#93CC5C"></circle>
+<circle cx="380" cy="300" r="20" fill="#7DBE4A"></circle><circle cx="404" cy="296" r="16" fill="#93CC5C"></circle>
+</g>
+<g>
+<circle cx="80" cy="470" r="6" fill="#8C6BC8"></circle><circle cx="130" cy="486" r="5" fill="#F3D65A"></circle><circle cx="190" cy="462" r="6" fill="#8C6BC8"></circle>
+<circle cx="250" cy="480" r="5" fill="#8C6BC8"></circle><circle cx="320" cy="466" r="6" fill="#F3D65A"></circle><circle cx="400" cy="484" r="5" fill="#8C6BC8"></circle>
+<circle cx="470" cy="462" r="6" fill="#F3D65A"></circle><circle cx="980" cy="470" r="6" fill="#8C6BC8"></circle><circle cx="1040" cy="458" r="5" fill="#F3D65A"></circle>
+<circle cx="1100" cy="480" r="6" fill="#8C6BC8"></circle><circle cx="1160" cy="462" r="5" fill="#F3D65A"></circle><circle cx="900" cy="486" r="5" fill="#8C6BC8"></circle>
+</g>
+<g fill="#FFFFFF">
+<circle class="spark" cx="660" cy="372" r="2.5"></circle><circle class="spark" cx="690" cy="356" r="2" style="animation-delay:-.6s"></circle>
+<circle class="spark" cx="790" cy="360" r="2.5" style="animation-delay:-1.2s"></circle><circle class="spark" cx="820" cy="376" r="2" style="animation-delay:-1.8s"></circle>
+<circle class="spark" cx="740" cy="350" r="2" style="animation-delay:-.9s"></circle>
+</g>
+<rect y="440" width="1200" height="80" fill="url(#sd-fade)"></rect>
+</svg>
+<div style="position: absolute; left: 48px; top: 44px; color: #173042">
+<h1 style="margin: 0; font-family: 'Spectral', serif; font-weight: 300; font-size: 52px; line-height: 1.05">Good afternoon, Bobi</h1>
+</div>
+<div style="position: absolute; left: 0; right: 0; bottom: 0; height: 120px; background: #13241F; box-sizing: border-box; padding: 0 48px; display: flex; align-items: center; gap: 40px; color: #E4F3EA">
+<div style="flex: none"><p style="margin: 0; font-size: 13px; color: #8FB3A3">Now reading</p><p style="margin: 2px 0 0; font-family: 'Spectral', serif; font-size: 22px">Volume 7</p></div>
+<div style="flex: 1; height: 4px; border-radius: 2px; background: #24392F"><div style="width: 17%; height: 4px; border-radius: 2px; background: #F0C86A; box-shadow: 0 0 8px rgba(240,200,106,0.7)"></div></div>
+<p style="margin: 0; flex: none; font-size: 14px; color: #8FB3A3">Spring day: a meltwater waterfall</p>
+</div>
+</div>
+</body>
+</html>

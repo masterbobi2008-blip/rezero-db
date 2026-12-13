@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sketch 12: Winter night, under the northern stars</title>
+<!-- Concept 3 sketch, copied from the design canvas on 13 Dec 2026. Rough shapes for mood, colour and composition only. -->
+<link href="https://fonts.googleapis.com/css2?family=Spectral:wght@300;400&amp;family=Atkinson+Hyperlegible:wght@400;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+@keyframes twinkle{0%,100%{opacity:.3}50%{opacity:1}}
+@keyframes flicker{0%,100%{opacity:1}40%{opacity:.82}60%{opacity:.95}}
+.star{animation:twinkle 5s ease-in-out infinite}
+.win{animation:flicker 4s ease-in-out infinite}
+@media (prefers-reduced-motion:reduce){.star,.win{animation:none}}
+</style>
+</head>
+<body style="margin:0;background:#0B1512">
+<div style="width: 1200px; height: 640px; position: relative; overflow: hidden; background: #13241F; font-family: 'Atkinson Hyperlegible', sans-serif">
+<svg width="1200" height="520" viewBox="0 0 1200 520" aria-hidden="true" style="position: absolute; left: 0; top: 0; display: block">
+<defs>
+<linearGradient id="we-sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#040916"></stop><stop offset="0.6" stop-color="#0C1630"></stop><stop offset="1" stop-color="#1C2E52"></stop></linearGradient>
+<linearGradient id="we-snow" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#5874A2"></stop><stop offset="1" stop-color="#34507E"></stop></linearGradient>
+<linearGradient id="we-fade" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#13241F" stop-opacity="0"></stop><stop offset="1" stop-color="#13241F" stop-opacity="1"></stop></linearGradient>
+<filter id="we-glow" x="-200%" y="-200%" width="500%" height="500%"><feGaussianBlur stdDeviation="2.5"></feGaussianBlur></filter>
+<filter id="we-band" x="-20%" y="-50%" width="140%" height="200%"><feGaussianBlur stdDeviation="28"></feGaussianBlur></filter>
+</defs>
+<rect width="1200" height="520" fill="url(#we-sky)"></rect>
+<ellipse cx="760" cy="150" rx="560" ry="46" fill="#9DB4E0" opacity="0.22" transform="rotate(-18 760 150)" filter="url(#we-band)"></ellipse>
+<g fill="#E8EEFA">
+<circle cx="610" cy="22" r="1"></circle><circle cx="652" cy="70" r="0.8"></circle><circle cx="690" cy="34" r="1.2"></circle><circle cx="734" cy="96" r="0.9"></circle><circle cx="770" cy="18" r="1"></circle>
+<circle cx="812" cy="58" r="0.8"></circle><circle cx="846" cy="120" r="1"></circle><circle cx="880" cy="40" r="0.9"></circle><circle cx="924" cy="84" r="1.1"></circle><circle cx="960" cy="26" r="0.8"></circle>
+<circle cx="1002" cy="110" r="1"></circle><circle cx="1036" cy="60" r="0.8"></circle><circle cx="1074" cy="16" r="1.1"></circle><circle cx="1110" cy="94" r="0.9"></circle><circle cx="1150" cy="50" r="1"></circle>
+<circle cx="1186" cy="130" r="0.8"></circle><circle cx="640" cy="150" r="0.9"></circle><circle cx="700" cy="196" r="0.8"></circle><circle cx="790" cy="170" r="1"></circle><circle cx="870" cy="210" r="0.8"></circle>
+<circle cx="980" cy="180" r="0.9"></circle><circle cx="1060" cy="220" r="0.8"></circle><circle cx="1140" cy="200" r="1"></circle><circle cx="560" cy="200" r="0.8"></circle><circle cx="480" cy="150" r="0.9"></circle>
+<circle cx="400" cy="220" r="0.8"></circle><circle cx="320" cy="170" r="1"></circle><circle cx="240" cy="210" r="0.8"></circle><circle cx="150" cy="160" r="0.9"></circle><circle cx="60" cy="200" r="0.8"></circle>
+<circle cx="440" cy="250" r="0.7"></circle><circle cx="620" cy="250" r="0.7"></circle><circle cx="820" cy="246" r="0.7"></circle><circle cx="300" cy="260" r="0.7"></circle><circle cx="1000" cy="250" r="0.7"></circle>
+</g>
+<g fill="#F4F7FF">
+<circle class="star" cx="760" cy="80" r="2"></circle><circle class="star" cx="808" cy="92" r="1.8" style="animation-delay:-1s"></circle>
+<circle class="star" cx="850" cy="110" r="1.9" style="animation-delay:-2s"></circle><circle class="star" cx="896" cy="118" r="1.8" style="animation-delay:-3s"></circle>
+<circle class="star" cx="904" cy="166" r="1.9" style="animation-delay:-1.5s"></circle><circle class="star" cx="964" cy="176" r="1.8" style="animation-delay:-2.5s"></circle>
+<circle class="star" cx="970" cy="126" r="1.9" style="animation-delay:-3.5s"></circle>
+</g>
+<circle cx="1040" cy="44" r="7" fill="#F4F7FF" opacity="0.5" filter="url(#we-glow)"></circle>
+<circle class="star" cx="1040" cy="44" r="2.6" fill="#FFFFFF" style="animation-duration:7s"></circle>
+<g fill="#0E1A30">
+<polygon points="0,300 30,220 60,300"></polygon><polygon points="50,300 84,200 118,300"></polygon><polygon points="110,300 140,230 170,300"></polygon><polygon points="160,300 196,196 232,300"></polygon>
+<polygon points="220,300 250,226 280,300"></polygon><polygon points="900,300 930,220 960,300"></polygon><polygon points="950,300 986,190 1022,300"></polygon>
+<polygon points="1010,300 1044,210 1078,300"></polygon><polygon points="1070,300 1104,196 1138,300"></polygon><polygon points="1130,300 1166,214 1202,300"></polygon>
+</g>
+<path d="M0 296 C300 286 800 300 1200 290 L1200 520 L0 520 Z" fill="url(#we-snow)"></path>
+<ellipse cx="760" cy="322" rx="140" ry="20" fill="#F2C46D" opacity="0.2"></ellipse>
+<rect x="716" y="262" width="80" height="44" fill="#1E1E2C"></rect>
+<polygon points="704,266 756,232 808,266" fill="#9FB4D4"></polygon>
+<rect x="774" y="240" width="10" height="20" fill="#1E1E2C"></rect>
+<rect x="734" y="276" width="18" height="14" fill="#F2C46D" opacity="0.6" filter="url(#we-glow)"></rect>
+<rect class="win" x="734" y="276" width="18" height="14" fill="#F6CC78"></rect>
+<rect x="762" y="280" width="16" height="26" fill="#16161F"></rect>
+<g fill="#DDE7F8">
+<circle class="star" cx="200" cy="380" r="1.5"></circle><circle class="star" cx="380" cy="420" r="1.3" style="animation-delay:-1s"></circle>
+<circle class="star" cx="560" cy="360" r="1.5" style="animation-delay:-2s"></circle><circle class="star" cx="900" cy="400" r="1.3" style="animation-delay:-3s"></circle>
+<circle class="star" cx="1060" cy="370" r="1.5" style="animation-delay:-1.5s"></circle>
+</g>
+<rect y="440" width="1200" height="80" fill="url(#we-fade)"></rect>
+</svg>
+<div style="position: absolute; left: 48px; top: 44px; color: #EEF3FB">
+<h1 style="margin: 0; font-family: 'Spectral', serif; font-weight: 300; font-size: 52px; line-height: 1.05">Good evening, Bobi</h1>
+</div>
+<div style="position: absolute; left: 0; right: 0; bottom: 0; height: 120px; background: #13241F; box-sizing: border-box; padding: 0 48px; display: flex; align-items: center; gap: 40px; color: #E4F3EA">
+<div style="flex: none"><p style="margin: 0; font-size: 13px; color: #8FB3A3">Now reading</p><p style="margin: 2px 0 0; font-family: 'Spectral', serif; font-size: 22px">Volume 7</p></div>
+<div style="flex: 1; height: 4px; border-radius: 2px; background: #24392F"><div style="width: 17%; height: 4px; border-radius: 2px; background: #F0C86A; box-shadow: 0 0 8px rgba(240,200,106,0.7)"></div></div>
+<p style="margin: 0; flex: none; font-size: 14px; color: #8FB3A3">Winter night: under the northern stars</p>
+</div>
+</div>
+</body>
+</html>
