@@ -7,8 +7,8 @@
    number and its own ornament, and the one being read is outlined and labelled.
    Type: Alegreya (400 and 500) for the greeting, the numbers and the titles,
    Alegreya Sans (400 and 500) for the rest, Bodoni Moda (500) for the day
-   number only; all SIL Open Font License (./fonts/OFL.txt), bundled so the
-   app makes no third-party request.
+   number only; all SIL Open Font License, served with the app (the shared
+   files and their @font-face rules are in src/design/, phase 17).
    Colour: the deck's ground, raised and border colours belong to the scene
    (twelve blocks below); the writing's colours and the spirit palette are the
    same in all twelve.
@@ -17,39 +17,6 @@
    device's reduce-motion on (block at the end) nothing is missing and each
    scene shows one still frame. The scenes' own loops (the `sc-` classes) are
    shared here; each scene picks one and sets its pace in its own markup. */
-
-@font-face {
-  font-family: "Spirit Serif";
-  src: url("./fonts/Alegreya.woff2") format("woff2");
-  font-weight: 400 500;
-  font-style: normal;
-  font-display: swap;
-}
-
-/* The day number only: Bodoni Moda 500, latin. */
-@font-face {
-  font-family: "Spirit Display";
-  src: url("./fonts/BodoniModa-500.woff2") format("woff2");
-  font-weight: 500;
-  font-style: normal;
-  font-display: swap;
-}
-
-@font-face {
-  font-family: "Spirit Sans";
-  src: url("./fonts/AlegreyaSans-400.woff2") format("woff2");
-  font-weight: 400;
-  font-style: normal;
-  font-display: swap;
-}
-
-@font-face {
-  font-family: "Spirit Sans";
-  src: url("./fonts/AlegreyaSans-500.woff2") format("woff2");
-  font-weight: 500;
-  font-style: normal;
-  font-display: swap;
-}
 
 /* The deck's three colours come from the scene (round 2, 13 Dec 2026): the
    ground, the raised colour (panels, the bar's track, the shelf's front) and
@@ -179,9 +146,9 @@
     var(--sp-c6) 85%,
     var(--sp-c7) 100%
   );
-  --sp-serif: "Spirit Serif", Georgia, "Times New Roman", serif;
-  --sp-display: "Spirit Display", "Bodoni 72", Didot, Georgia, serif;
-  --sp-sans: "Spirit Sans", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --sp-serif: "Alegreya", Georgia, "Times New Roman", serif;
+  --sp-display: "Bodoni Moda", "Bodoni 72", Didot, Georgia, serif;
+  --sp-sans: "Alegreya Sans", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
 
   position: relative;
   min-height: 100dvh;

@@ -24,7 +24,7 @@ export function Home() {
       ) : (
         <section aria-labelledby="home-heading">
           <p className="text-muted">{greetings[home.data.greeting]}</p>
-          <h1 id="home-heading" className="mt-1 text-6xl font-bold tracking-tight">
+          <h1 id="home-heading" className="mt-1 text-6xl font-medium tracking-tight">
             Day {formatWhole(home.data.journeyDay)}
           </h1>
           <p className="mt-2 text-lg">of your journey · {formatLongDate(home.data.today)}</p>
@@ -48,16 +48,12 @@ function AboutLine() {
         Golden checks
       </a>
       {" · "}
-      <a href="/concept/1" className="underline underline-offset-4">
-        Design concept 1
-      </a>
-      {" · "}
-      <a href="/concept/2" className="underline underline-offset-4">
-        Design concept 2
-      </a>
-      {" · "}
       <a href="/concept/3" className="underline underline-offset-4">
         Design concept 3
+      </a>
+      {" · "}
+      <a href="/dev/tokens" className="underline underline-offset-4">
+        Design tokens
       </a>
     </p>
   );

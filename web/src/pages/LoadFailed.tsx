@@ -26,7 +26,7 @@ export function LoadFailed({
       <button
         type="button"
         onClick={retry}
-        className="mt-4 min-h-11 rounded-md bg-accent px-5 font-medium text-on-accent"
+        className="mt-4 min-h-11 rounded-md bg-action border border-action-edge px-5 font-medium text-on-action"
       >
         Try again
       </button>

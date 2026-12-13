@@ -11,8 +11,11 @@ export const Route = createRootRouteWithContext<RouterContext>()({ component: Ro
 function Root() {
   const crash = useGlobalCrash();
   const session = useQuery(sessionQuery);
-  // The design concepts (phase 14 to 16) draw their own full-width frame.
-  const concept = useRouterState({ select: (s) => s.location.pathname.startsWith("/concept/") });
+  // The design concepts (phase 14 to 16) and the token page (phase 17) draw their own full-width frame.
+  const concept = useRouterState({
+    select: (s) =>
+      s.location.pathname.startsWith("/concept/") || s.location.pathname === "/dev/tokens",
+  });
   if (concept) {
     return (
       <main id="main">
@@ -27,7 +30,7 @@ function Root() {
   return (
     <div className="mx-auto min-h-dvh max-w-3xl px-4 pb-16">
       <header className="flex min-h-14 items-center justify-between border-b border-line">
-        <Link to="/" className="text-lg font-semibold">
+        <Link to="/" className="text-lg font-medium">
           Re:Zero DB
         </Link>
         {/* Until the app shell (phase 19): a plain link, shown when signed in. */}

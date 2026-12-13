@@ -4,7 +4,7 @@ import { Link } from "@tanstack/react-router";
 export function NotFound() {
   return (
     <section aria-labelledby="nf-heading">
-      <h1 id="nf-heading" className="text-2xl font-semibold">
+      <h1 id="nf-heading" className="text-2xl font-medium">
         This page doesn’t exist.
       </h1>
       <p className="mt-3">

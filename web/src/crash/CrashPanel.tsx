@@ -23,15 +23,15 @@ export function CrashPanel({ crash }: { crash: CrashState }) {
     <section
       role="alert"
       aria-labelledby="crash-heading"
-      className="mx-auto max-w-xl rounded-lg border border-line bg-panel p-6"
+      className="mx-auto max-w-xl rounded-lg border border-line bg-raised p-6"
     >
-      <h1 id="crash-heading" ref={heading} tabIndex={-1} className="text-xl font-semibold">
+      <h1 id="crash-heading" ref={heading} tabIndex={-1} className="text-xl font-medium">
         Something went wrong on this page.
       </h1>
       <p className="mt-2">Your data is safe.</p>
       <p className="mt-4">
         Error ID:{" "}
-        <code className="select-all rounded bg-canvas px-2 py-1 font-mono text-lg">
+        <code className="select-all rounded bg-ground px-2 py-1 font-mono text-lg">
           {crash.errorId}
         </code>
       </p>
@@ -43,7 +43,7 @@ export function CrashPanel({ crash }: { crash: CrashState }) {
         onClick={() => {
           window.location.reload();
         }}
-        className="mt-6 min-h-11 rounded-md bg-accent px-5 font-medium text-on-accent"
+        className="mt-6 min-h-11 rounded-md bg-action border border-action-edge px-5 font-medium text-on-action"
       >
         Reload
       </button>

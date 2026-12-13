@@ -28,9 +28,8 @@ export function SpiritFrame() {
             </Link>
             <p className="sp-chip sp-header-note">
               <span>
-                Design concept 3 of 3 · <span className="sp-hide-sm">spirit lights · </span>
+                Design concept 3 · <span className="sp-hide-sm">spirit lights</span>
               </span>
-              <a href="/concept/1">see concept 1</a> · <a href="/concept/2">see concept 2</a>
             </p>
             <label className="sp-chip sp-scene-picker">
               Scene

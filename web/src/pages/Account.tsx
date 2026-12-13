@@ -27,18 +27,18 @@ export function Account({
     }
   }
 
-  const button = "min-h-11 rounded-md border border-line px-5 font-medium";
+  const button = "min-h-11 rounded-md border border-edge px-5 font-medium";
   return (
     <section aria-labelledby="account-heading" className="space-y-8">
       <div>
-        <h1 id="account-heading" className="text-2xl font-semibold">
+        <h1 id="account-heading" className="text-2xl font-medium">
           Account
         </h1>
         <p className="mt-2 text-muted">Signed in as {session.name}</p>
       </div>
       <div>
-        <h2 className="text-lg font-semibold">Signed in on</h2>
-        <ul className="mt-3 divide-y divide-line rounded-lg border border-line bg-panel">
+        <h2 className="text-lg font-medium">Signed in on</h2>
+        <ul className="mt-3 divide-y divide-line rounded-lg border border-line bg-raised">
           {session.devices.map((d) => (
             <li key={`${d.signedIn}-${d.device}`} className="px-4 py-3">
               <p className="font-medium">
@@ -68,7 +68,7 @@ export function Account({
             <div className="flex gap-3">
               <button
                 type="button"
-                className="min-h-11 rounded-md bg-accent px-5 font-medium text-on-accent"
+                className="min-h-11 rounded-md bg-action border border-action-edge px-5 font-medium text-on-action"
                 onClick={() => {
                   void run(signOutEverywhere);
                 }}

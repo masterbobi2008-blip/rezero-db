@@ -118,14 +118,17 @@ jobs:
         run: npm audit --audit-level=moderate
       - name: Build (Vite; also regenerates the route tree)
         run: npm run build
-      - name: Generated code is up to date (the client from the contract, the route tree)
+      - name: Generated code is up to date (the client from the contract, the route tree, the design tokens)
         # contract/openapi.yaml is the source of truth (D8 A1): a contract
         # change the web app hasn't taken in fails here, and in the type
-        # check below if the app no longer fits it (D12 S2).
+        # check below if the app no longer fits it (D12 S2). The design tokens
+        # (src/design/tokens.ts) are the source of tokens.gen.css and the
+        # contrast report (phase 17); gen:tokens also fails on a check under AA.
         run: |
           npm run gen:api
-          if [ -n "$(git status --porcelain -- src/api/schema.gen.ts src/routeTree.gen.ts)" ]; then
-            echo "Regenerate with: cd web; npm run gen:api; npm run build"; git diff --stat -- src; exit 1
+          npm run gen:tokens
+          if [ -n "$(git status --porcelain -- src/api/schema.gen.ts src/routeTree.gen.ts src/design/tokens.gen.css src/design/report.gen.json)" ]; then
+            echo "Regenerate with: cd web; npm run gen:api; npm run gen:tokens; npm run build"; git diff --stat -- src; exit 1
           fi
       - name: Types (TypeScript, strict)
         run: npm run check

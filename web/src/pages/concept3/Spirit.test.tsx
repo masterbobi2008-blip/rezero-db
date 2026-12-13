@@ -303,17 +303,6 @@ describe("design concept 3: spirit lights through the year", () => {
     expect(await screen.findByRole("heading", { level: 1, name: "Sign in" })).toBeTruthy();
     expect(router.state.location.pathname).toBe("/sign-in");
   });
-
-  it("links to the other two concepts", async () => {
-    fakeServer({ "GET /api/v1/session": signedIn });
-    open("/concept/3");
-    expect((await screen.findByRole("link", { name: "see concept 1" })).getAttribute("href")).toBe(
-      "/concept/1",
-    );
-    expect(screen.getByRole("link", { name: "see concept 2" }).getAttribute("href")).toBe(
-      "/concept/2",
-    );
-  });
 });
 
 function renderAt(path: string) {

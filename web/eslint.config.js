@@ -21,7 +21,7 @@ const noRounding = [
 ];
 
 export default defineConfig(
-  { ignores: ["dist/", "src/**/*.gen.ts"] },
+  { ignores: ["dist/", "src/**/*.gen.ts", "src/**/*.gen.css", "src/**/*.gen.json"] },
   js.configs.recommended,
   tseslint.configs.strictTypeChecked,
   reactHooks.configs.flat["recommended-latest"],
@@ -31,7 +31,7 @@ export default defineConfig(
       parserOptions: {
         // The settings files are checked with tsconfig.node.json's options.
         projectService: {
-          allowDefaultProject: ["vite.config.ts", "eslint.config.js"],
+          allowDefaultProject: ["vite.config.ts", "eslint.config.js", "scripts/gen-tokens.ts"],
           defaultProject: "tsconfig.node.json",
         },
         tsconfigRootDir: import.meta.dirname,
@@ -44,7 +44,18 @@ export default defineConfig(
     },
   },
   {
-    files: ["vite.config.ts", "eslint.config.js"],
+    files: ["vite.config.ts", "eslint.config.js", "scripts/gen-tokens.ts"],
     languageOptions: { globals: globals.node },
+  },
+  {
+    // The one rounding the web app may do: a colour channel to a whole number
+    // in the design tools (a hex value is whole). No number a page shows.
+    files: ["src/design/tools/contrast.ts"],
+    rules: {
+      "no-restricted-properties": [
+        "error",
+        ...noRounding.filter((rule) => rule.property !== "round"),
+      ],
+    },
   },
 );

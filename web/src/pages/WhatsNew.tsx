@@ -14,7 +14,7 @@ export function WhatsNewPage() {
   const notes = useQuery(whatsNewQuery);
   return (
     <section aria-labelledby="whats-new-heading" className="space-y-6">
-      <h1 id="whats-new-heading" className="text-2xl font-semibold">
+      <h1 id="whats-new-heading" className="text-2xl font-medium">
         What’s new
       </h1>
       {notes.isPending ? (
@@ -34,10 +34,10 @@ export function WhatsNewPage() {
 
 function Phase({ phase, open }: { phase: WhatsNewPhase; open: boolean }) {
   return (
-    <details open={open} className="rounded-lg border border-line bg-panel">
+    <details open={open} className="rounded-lg border border-line bg-raised">
       <summary className="flex min-h-11 cursor-pointer flex-wrap items-baseline gap-x-3 px-4 py-2">
         {/* Text, not a heading: a summary's children aren't headings to a screen reader. */}
-        <span className="text-lg font-semibold">
+        <span className="text-lg font-medium">
           Phase {phase.number} · {phase.title}
         </span>
         <span className="text-sm text-muted">
@@ -48,7 +48,7 @@ function Phase({ phase, open }: { phase: WhatsNewPhase; open: boolean }) {
         {phase.sections.map((section) => (
           <div key={section.title}>
             {/* The name starts with the phase so a screen reader's heading list says which. */}
-            <h2 className="font-semibold" aria-label={`Phase ${phase.number}: ${section.title}`}>
+            <h2 className="font-medium" aria-label={`Phase ${phase.number}: ${section.title}`}>
               {section.title}
             </h2>
             <ul className="mt-2 space-y-1.5">

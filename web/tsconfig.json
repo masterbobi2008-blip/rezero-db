@@ -17,6 +17,10 @@
     "verbatimModuleSyntax": true,
     "isolatedModules": true,
     "skipLibCheck": true,
+    // The design tools (src/design/tools) are also run by Node, which wants the
+    // .ts in its imports; the report is a JSON file the token page imports.
+    "allowImportingTsExtensions": true,
+    "resolveJsonModule": true,
     "noEmit": true,
     "types": ["vite/client"]
   },

@@ -15,7 +15,7 @@ function sayWhy(result: Extract<SignInResult, { ok: false }>): string {
   }
 }
 
-const field = "mt-1 min-h-11 w-full rounded-md border border-line bg-panel px-3 text-base";
+const field = "mt-1 min-h-11 w-full rounded-md border border-edge bg-raised px-3 text-base";
 
 /**
  * The sign-in page (D8 A3, D11): a real form with a visible name field, so
@@ -62,7 +62,7 @@ export function SignIn({
 
   return (
     <section aria-labelledby={`${id}-heading`} className="mx-auto max-w-sm">
-      <h1 id={`${id}-heading`} className="text-2xl font-semibold">
+      <h1 id={`${id}-heading`} className="text-2xl font-medium">
         Sign in
       </h1>
       {ended && (
@@ -115,7 +115,7 @@ export function SignIn({
               onClick={() => {
                 setShown(!shown);
               }}
-              className="mt-1 min-h-11 min-w-16 rounded-md border border-line px-3"
+              className="mt-1 min-h-11 min-w-16 rounded-md border border-edge px-3"
             >
               {shown ? "Hide" : "Show"}
             </button>
@@ -128,7 +128,7 @@ export function SignIn({
         <button
           type="submit"
           disabled={busy}
-          className="min-h-11 w-full rounded-md bg-accent px-5 font-medium text-on-accent disabled:opacity-60"
+          className="min-h-11 w-full rounded-md bg-action border border-action-edge px-5 font-medium text-on-action disabled:opacity-60"
         >
           {busy ? "Signing in…" : "Sign in"}
         </button>

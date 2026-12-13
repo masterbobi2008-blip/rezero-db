@@ -161,6 +161,7 @@ Left over for phase 1.1: Vercel's function region (Frankfurt, next to Neon).
 **Phase 17 · Design system 1: foundations** · Foundational · 10/10
 - Builds: tokens from the chosen concept (colour, type, spacing, corners, motion); the Dark theme; the plan for Light, High contrast and Black and white; the score-band colours per theme (contrast and colour-blindness checked); self-hosted fonts; Tailwind configured from the tokens.
 - You check: a token page with colours, type and bands, and its contrast report all passing.
+- *Note (13 Dec 2026, Bobi's picks, `GEN2-DECISIONS.md` D10 "Phase 17"):* Dark and Light are built and Automatic follows the device; the whole app takes the scene's palette (12 dark, 12 light); High contrast and Black and white are drafts shown on the token page (`/dev/tokens`) until Settings; the score bands are red, orange, yellow, green, teal, ocean, sapphire; concepts 1 and 2 are deleted in this phase.
 
 **Phase 18 · Design system 2: components** · Critical · 9/10
 - Builds: buttons, fields, chips (the score chip names its band for tooltips and screen readers), status icons, ribbons, list rows and phone cards, panels, empty, error and loading states, the snackbar rules; the headless accessible library (chosen in phase 11: React Aria Components); a components showcase page.
