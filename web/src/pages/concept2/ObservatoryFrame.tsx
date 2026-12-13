@@ -33,6 +33,10 @@ export function ObservatoryFrame() {
                 <a href="/concept/1" className="obs-link-inline">
                   see concept 1
                 </a>
+                {" · "}
+                <a href="/concept/3" className="obs-link-inline">
+                  see concept 3
+                </a>
               </p>
             </header>
             <Outlet />

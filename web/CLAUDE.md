@@ -10,10 +10,11 @@ The web app (D5, D11): everything Bobi sees. It talks only to the API. The root 
 - `src/format/`: **the one formatting module** (D7 R2, 03 "Words and numbers").
 - `src/crash/`: error IDs, crash reports, the crash panel and its boundaries.
 - **The design concepts** (phases 14 to 16) are throwaway clickable Homes: after phase 16 the pick is kept and the rest deleted. `__root.tsx` lets `/concept/…` use the full width. Progress (a bar, an orbit) is scaled by CSS from the two numbers the API sends, never by React.
-  - `src/pages/concepts/`: what they share. `sample.ts` holds the made-up data in `HomeView`'s shape (four samples) and `step.ts` the entrance-delay helper.
+  - `src/pages/concepts/`: what they share. `sample.ts` holds the made-up data in `HomeView`'s shape (five samples) and `step.ts` the entrance-delay helper.
   - `src/pages/concept1/` (phase 14): concept 1, "the atlas", with its own styles (`atlas.css`) and routes `concept.1*.tsx`.
   - `src/pages/concept2/` (phase 15): concept 2, "the observatory", with its own styles (`observatory.css`), routes `concept.2*.tsx`, the sky's fixed geometry (`sky.ts`) and its one font file (`fonts/`, Space Grotesk, OFL).
-  - Concept 2 is the only user of the **Motion** module (`motion/react`, through `LazyMotion` and `m.*`): its springy stars and the orbit's moon. If concept 2 isn't picked, remove the module with it.
+  - `src/pages/concept3/` (phase 16): concept 3, "spirit lights through the year", with its styles (`spirit.css`), routes `concept.3*.tsx`, the twelve scenes (`scenes/`, one lazy module each, drawn with the tools in `scenes/kit.tsx`; `scenes.ts` lists them) and its four font files (`fonts/`, Spectral and Atkinson Hyperlegible, OFL). The scene is chosen by `?scene=`, with no clock yet.
+  - Concepts 2 and 3 are the users of the **Motion** module (`motion/react`, through `LazyMotion` and `m.*`): concept 2's springy stars and orbit moon, concept 3's springy spines and thread dot. If neither is picked, remove the module with them.
 - `src/pages/`: the pages (`WhatsNew.tsx`, phase 13: the release notes the API sends, each phase a native `<details>`; `LoadFailed.tsx`: what a page shows when its data didn't load, shared with Home). `src/styles.css`: Tailwind and the colour variables.
 
 ## Rules

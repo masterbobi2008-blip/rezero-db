@@ -5,9 +5,9 @@
 // content from the story, and no volume above 6 (web/CLAUDE.md).
 import type { HomeView } from "../../api/client";
 
-export type SampleKey = "mid" | "well" | "fresh" | "quiet";
+export type SampleKey = "mid" | "well" | "fresh" | "quiet" | "volume";
 
-export const sampleKeys: readonly SampleKey[] = ["mid", "well", "fresh", "quiet"];
+export const sampleKeys: readonly SampleKey[] = ["mid", "well", "fresh", "quiet", "volume"];
 
 /** What the switch at the bottom of the page says for each sample. */
 export const sampleLabels: Record<SampleKey, string> = {
@@ -15,6 +15,7 @@ export const sampleLabels: Record<SampleKey, string> = {
   well: "Well along",
   fresh: "Fresh start",
   quiet: "Quiet spell",
+  volume: "In a volume",
 };
 
 /** An address's `?sample=` value: anything unknown means the first sample. */
@@ -243,6 +244,53 @@ export const samples: Record<SampleKey, HomeView> = {
       pagesToday: 0,
       lastReadingDate: "2026-12-03",
       daysSinceLastReading: 9,
+    },
+  },
+
+  // Four volumes done and Volume 5 itself in hand, a good way in: the one
+  // sample where the shelf's current volume is a real volume (concept 3's
+  // ember-outlined spine).
+  volume: {
+    today: "2026-12-12",
+    journeyDay: 165,
+    greeting: "evening",
+    readingPosition: 4,
+    current: {
+      work: "invented-5",
+      kind: "volume",
+      title: "Volume 5",
+      volume: 5,
+      progress: {
+        started: true,
+        pagesRead: 96,
+        pagesDone: 96,
+        textPages: 224,
+        pagesLeft: 128,
+        nextPage: 97,
+        furthestPage: 96,
+        lastPageLogged: false,
+        daysTaken: 4,
+      },
+      chapterLine: "Chapter 2 of 5 · 31 pages to its end",
+      aboutDays: 7,
+      cover: { shown: false, placeholder: "Vol. 5" },
+    },
+    upNext: {
+      work: "invented-6",
+      kind: "volume",
+      title: "Volume 6",
+      volume: 6,
+      progress: { ...noProgress, textPages: 240 },
+      aboutDays: 9,
+      cover: { shown: false, placeholder: "Vol. 6" },
+    },
+    queueFinishes: "2026-12-25",
+    shelf,
+    week: {
+      days: week([20, 25, 0, 17, 0, 14]),
+      pagesToday: 14,
+      lastReadingDate: "2026-12-12",
+      daysSinceLastReading: 0,
     },
   },
 };

@@ -100,9 +100,10 @@ TypeScript and React in `web/`. Its introduction: `docs/typescript-react-intro.m
 - **Signed out (production, previews, the laptop alike):** every page leads to **Sign in** (phase 12; see "Sign-in" below). `/dev/crash` shows the panel with its ID and "This ID will be reported once you sign in."; after you sign in, the report goes out.
 - **Signed in:** Home as above, plus an **Account** link at the top.
 - **Design concepts (phases 14 to 16):**
-  - `/concept/1` (the atlas) and `/concept/2` (the observatory) are clickable Homes with made-up data, for trying on the laptop and the phone. Both are linked from Home's last line, and each one's header links to the other.
-  - Their sample switch sets `?sample=well`, `?sample=fresh` or `?sample=quiet`; no `?sample=` means Mid-journey. The samples are shared, in `web/src/pages/concepts/`.
-  - Phase 16 adds `/concept/3`. After the pick, the concepts that weren't chosen are removed, and so is anything only they use: concept 2 brought the Motion module and its Space Grotesk font file.
+  - `/concept/1` (the atlas), `/concept/2` (the observatory) and `/concept/3` (spirit lights through the year) are clickable Homes with made-up data, for trying on the laptop and the phone. All three are linked from Home's last line, and each one's header links to the other two.
+  - Their sample switch sets `?sample=well`, `?sample=fresh`, `?sample=quiet` or `?sample=volume`; no `?sample=` means Mid-journey. The samples are shared, in `web/src/pages/concepts/`.
+  - Concept 3 also has a **Scene** drop-down in its header, kept in the address as `?scene=` (for example `?scene=winter-night`; twelve scenes, no `?scene=` means summer evening). It isn't tied to the clock yet.
+  - After the pick, the concepts that weren't chosen are removed, and so is anything only they use: concept 2 brought its Space Grotesk font file; the Motion module is used by concepts 2 and 3, so it leaves only if neither is picked; concept 3 brought its Spectral and Atkinson Hyperlegible font files.
 
 ### Run it on the laptop
 Two PowerShell windows, both from `C:\dev\rezero-db`:

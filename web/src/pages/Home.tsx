@@ -55,6 +55,10 @@ function AboutLine() {
       <a href="/concept/2" className="underline underline-offset-4">
         Design concept 2
       </a>
+      {" · "}
+      <a href="/concept/3" className="underline underline-offset-4">
+        Design concept 3
+      </a>
     </p>
   );
 }

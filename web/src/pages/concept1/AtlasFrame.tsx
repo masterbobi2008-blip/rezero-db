@@ -23,6 +23,13 @@ export function AtlasFrame() {
             >
               see concept 2
             </a>
+            {" · "}
+            <a
+              href="/concept/3"
+              className="inline-flex min-h-11 items-center underline underline-offset-4"
+            >
+              see concept 3
+            </a>
           </p>
         </header>
         <Outlet />

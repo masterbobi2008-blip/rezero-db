@@ -18,13 +18,14 @@ describe("the design concepts' sample data", () => {
     }
   });
 
-  it("has four samples, each with a label", () => {
-    expect(sampleKeys).toEqual(["mid", "well", "fresh", "quiet"]);
+  it("has five samples, each with a label", () => {
+    expect(sampleKeys).toEqual(["mid", "well", "fresh", "quiet", "volume"]);
     expect(sampleKeys.map((key) => sampleLabels[key])).toEqual([
       "Mid-journey",
       "Well along",
       "Fresh start",
       "Quiet spell",
+      "In a volume",
     ]);
   });
 
@@ -33,5 +34,6 @@ describe("the design concepts' sample data", () => {
     expect(sampleFrom(undefined)).toBe("mid");
     expect(sampleFrom("fresh")).toBe("fresh");
     expect(sampleFrom("well")).toBe("well");
+    expect(sampleFrom("volume")).toBe("volume");
   });
 });
