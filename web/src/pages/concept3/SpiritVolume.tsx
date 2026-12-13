@@ -3,7 +3,8 @@ import { formatCount, formatWhole } from "../../format/format";
 import { samples, type SampleKey } from "../concepts/sample";
 import { step } from "../concepts/step";
 import { SceneStage } from "./SceneStage";
-import { spiritSearch, type SceneKey } from "./scenes";
+import { Motes } from "./Motes";
+import { scenes, spiritSearch, type SceneKey } from "./scenes";
 import { Spine } from "./shared";
 
 /**
@@ -29,72 +30,78 @@ export function SpiritVolume({
 
   return (
     <div>
-      <SceneStage scene={scene} short />
-      <div className="sp-wrap pb-24">
-        {volume === undefined ? (
-          <section aria-labelledby="sp-volume" className="sp-section">
-            <h1 id="sp-volume" className="sp-volume-title">
-              Not on this shelf
-            </h1>
-            <p className="mt-3 text-lg">This sample has no such volume.</p>
-            <BackLink search={search} />
-          </section>
-        ) : (
-          <section aria-labelledby="sp-volume">
-            <div className="sp-volume-head">
-              <Spine volume={volume.number} named />
-              <div className="sp-rise" style={step(1)}>
-                <p className="sp-eyebrow">Finished</p>
-                <h1 id="sp-volume" className="sp-volume-title">
-                  Volume {formatWhole(volume.number)}
-                </h1>
-              </div>
-            </div>
-
-            <dl className="sp-facts">
-              <div className="sp-rise" style={step(3)}>
-                <dt className="sp-eyebrow">Read in</dt>
-                <dd className="sp-fact">{formatCount(volume.days, "day")}</dd>
-              </div>
-              {volume.textPages > 0 && (
-                <div className="sp-rise" style={step(4)}>
-                  <dt className="sp-eyebrow">Length</dt>
-                  <dd className="sp-fact">{formatCount(volume.textPages, "page")}</dd>
+      <div className="sp-top">
+        <SceneStage scene={scene} short />
+        <Motes season={scenes[scene].season} />
+      </div>
+      <div className="sp-deck sp-deck--page">
+        <div className="sp-wrap">
+          {volume === undefined ? (
+            <section aria-labelledby="sp-volume" className="sp-section">
+              <h1 id="sp-volume" className="sp-volume-title">
+                Not on this shelf
+              </h1>
+              <p className="mt-3 text-lg">This sample has no such volume.</p>
+              <BackLink search={search} />
+            </section>
+          ) : (
+            <section aria-labelledby="sp-volume">
+              <div className="sp-volume-head">
+                <Spine volume={volume.number} named />
+                <div className="sp-rise" style={step(1)}>
+                  <p className="sp-eyebrow">Finished</p>
+                  <h1 id="sp-volume" className="sp-volume-title">
+                    Volume {formatWhole(volume.number)}
+                  </h1>
                 </div>
-              )}
-            </dl>
+              </div>
 
-            <p className="sp-rise sp-muted mt-10" style={step(5)}>
-              A stand-in page: the real one (chapters, ratings, notes) comes with the volume pages.
-            </p>
+              <dl className="sp-facts">
+                <div className="sp-rise" style={step(3)}>
+                  <dt className="sp-eyebrow">Read in</dt>
+                  <dd className="sp-fact">{formatCount(volume.days, "day")}</dd>
+                </div>
+                {volume.textPages > 0 && (
+                  <div className="sp-rise" style={step(4)}>
+                    <dt className="sp-eyebrow">Length</dt>
+                    <dd className="sp-fact">{formatCount(volume.textPages, "page")}</dd>
+                  </div>
+                )}
+              </dl>
 
-            <nav aria-label="The spines either side" className="mt-8 flex flex-wrap gap-3">
-              {before !== undefined && (
-                <Link
-                  to="/concept/3/volume/$number"
-                  params={{ number: String(before.number) }}
-                  search={search}
-                  viewTransition
-                  className="sp-chip sp-chip--line"
-                >
-                  ← Volume {formatWhole(before.number)}
-                </Link>
-              )}
-              {after !== undefined && (
-                <Link
-                  to="/concept/3/volume/$number"
-                  params={{ number: String(after.number) }}
-                  search={search}
-                  viewTransition
-                  className="sp-chip sp-chip--line"
-                >
-                  Volume {formatWhole(after.number)} →
-                </Link>
-              )}
-            </nav>
-            <BackLink search={search} />
-          </section>
-        )}
+              <p className="sp-rise sp-muted mt-10" style={step(5)}>
+                A stand-in page: the real one (chapters, ratings, notes) comes with the volume
+                pages.
+              </p>
+
+              <nav aria-label="The spines either side" className="mt-8 flex flex-wrap gap-3">
+                {before !== undefined && (
+                  <Link
+                    to="/concept/3/volume/$number"
+                    params={{ number: String(before.number) }}
+                    search={search}
+                    viewTransition
+                    className="sp-chip sp-chip--line"
+                  >
+                    ← Volume {formatWhole(before.number)}
+                  </Link>
+                )}
+                {after !== undefined && (
+                  <Link
+                    to="/concept/3/volume/$number"
+                    params={{ number: String(after.number) }}
+                    search={search}
+                    viewTransition
+                    className="sp-chip sp-chip--line"
+                  >
+                    Volume {formatWhole(after.number)} →
+                  </Link>
+                )}
+              </nav>
+              <BackLink search={search} />
+            </section>
+          )}
+        </div>
       </div>
     </div>
   );

@@ -20,6 +20,7 @@ import { Route as DevCrashRouteImport } from './routes/dev.crash'
 import { Route as Concept1IndexRouteImport } from './routes/concept.1.index'
 import { Route as Concept2IndexRouteImport } from './routes/concept.2.index'
 import { Route as Concept3IndexRouteImport } from './routes/concept.3.index'
+import { Route as Concept3JourneyRouteImport } from './routes/concept.3.journey'
 import { Route as Concept1VolumeNumberRouteImport } from './routes/concept.1.volume.$number'
 import { Route as Concept2VolumeNumberRouteImport } from './routes/concept.2.volume.$number'
 import { Route as Concept3VolumeNumberRouteImport } from './routes/concept.3.volume.$number'
@@ -79,6 +80,11 @@ const Concept3IndexRoute = Concept3IndexRouteImport.update({
   path: '/',
   getParentRoute: () => Concept3Route,
 } as any)
+const Concept3JourneyRoute = Concept3JourneyRouteImport.update({
+  id: '/journey',
+  path: '/journey',
+  getParentRoute: () => Concept3Route,
+} as any)
 const Concept1VolumeNumberRoute = Concept1VolumeNumberRouteImport.update({
   id: '/volume/$number',
   path: '/volume/$number',
@@ -104,6 +110,7 @@ export interface FileRoutesByFullPath {
   '/concept/2': typeof Concept2RouteWithChildren
   '/concept/3': typeof Concept3RouteWithChildren
   '/dev/crash': typeof DevCrashRoute
+  '/concept/3/journey': typeof Concept3JourneyRoute
   '/concept/1/': typeof Concept1IndexRoute
   '/concept/2/': typeof Concept2IndexRoute
   '/concept/3/': typeof Concept3IndexRoute
@@ -117,6 +124,7 @@ export interface FileRoutesByTo {
   '/sign-in': typeof SignInRoute
   '/whats-new': typeof WhatsNewRoute
   '/dev/crash': typeof DevCrashRoute
+  '/concept/3/journey': typeof Concept3JourneyRoute
   '/concept/1': typeof Concept1IndexRoute
   '/concept/2': typeof Concept2IndexRoute
   '/concept/3': typeof Concept3IndexRoute
@@ -134,6 +142,7 @@ export interface FileRoutesById {
   '/concept/2': typeof Concept2RouteWithChildren
   '/concept/3': typeof Concept3RouteWithChildren
   '/dev/crash': typeof DevCrashRoute
+  '/concept/3/journey': typeof Concept3JourneyRoute
   '/concept/1/': typeof Concept1IndexRoute
   '/concept/2/': typeof Concept2IndexRoute
   '/concept/3/': typeof Concept3IndexRoute
@@ -152,6 +161,7 @@ export interface FileRouteTypes {
     | '/concept/2'
     | '/concept/3'
     | '/dev/crash'
+    | '/concept/3/journey'
     | '/concept/1/'
     | '/concept/2/'
     | '/concept/3/'
@@ -165,6 +175,7 @@ export interface FileRouteTypes {
     | '/sign-in'
     | '/whats-new'
     | '/dev/crash'
+    | '/concept/3/journey'
     | '/concept/1'
     | '/concept/2'
     | '/concept/3'
@@ -181,6 +192,7 @@ export interface FileRouteTypes {
     | '/concept/2'
     | '/concept/3'
     | '/dev/crash'
+    | '/concept/3/journey'
     | '/concept/1/'
     | '/concept/2/'
     | '/concept/3/'
@@ -279,6 +291,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof Concept3IndexRouteImport
       parentRoute: typeof Concept3Route
     }
+    '/concept/3/journey': {
+      id: '/concept/3/journey'
+      path: '/journey'
+      fullPath: '/concept/3/journey'
+      preLoaderRoute: typeof Concept3JourneyRouteImport
+      parentRoute: typeof Concept3Route
+    }
     '/concept/1/volume/$number': {
       id: '/concept/1/volume/$number'
       path: '/volume/$number'
@@ -332,11 +351,13 @@ const Concept2RouteWithChildren = Concept2Route._addFileChildren(
 )
 
 interface Concept3RouteChildren {
+  Concept3JourneyRoute: typeof Concept3JourneyRoute
   Concept3IndexRoute: typeof Concept3IndexRoute
   Concept3VolumeNumberRoute: typeof Concept3VolumeNumberRoute
 }
 
 const Concept3RouteChildren: Concept3RouteChildren = {
+  Concept3JourneyRoute: Concept3JourneyRoute,
   Concept3IndexRoute: Concept3IndexRoute,
   Concept3VolumeNumberRoute: Concept3VolumeNumberRoute,
 }

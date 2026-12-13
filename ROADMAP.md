@@ -154,6 +154,10 @@ Left over for phase 1.1: Vercel's function region (Frankfurt, next to Neon).
 - You check: all twelve scenes through the picker, on the laptop and the S26 (the shorter phone band keeps each scene's focal point); the samples; the page transition; reduce motion on and off. Then you pick one of the three concepts; it's recorded in `docs/design/`.
 - *Note (13 Dec 2026):* if concept 3 is picked, drawing all twelve scenes properly will likely need more phases. Bobi's idea: one per season, as decimal phases after the design-system phases. They aren't added yet; that's decided after the pick. Tying the scene to the date and Sofia's time (and the brief's questions on season dates and hours) waits for that later work too.
 
+**Phase 16.1 · Concept 3's Home, redesigned** · Notable · 6/10
+- Builds: Bobi's picks from the Claude desktop app (`docs/design/concept-3-picks.md`): Alegreya and Alegreya Sans, a new hero (the scene line, "Day N" linking to a stand-in Journey page), Now reading as a bar filled with seven spirit colours, the week as seven coloured spirits, the shelf's last five spines with Up next beside it, Queue finishes off Home, a Log reading spirit pill, and more motion on every page (the scene's particles drift into the deck). The scene pictures, the picker and the samples are unchanged.
+- You check: the Home on the laptop and the S26 with all twelve scenes; the bar at different progress (the samples); the stand-in Journey and Volume pages; reduce motion on and off.
+
 **Phase 17 · Design system 1: foundations** · Foundational · 10/10
 - Builds: tokens from the chosen concept (colour, type, spacing, corners, motion); the Dark theme; the plan for Light, High contrast and Black and white; the score-band colours per theme (contrast and colour-blindness checked); self-hosted fonts; Tailwind configured from the tokens.
 - You check: a token page with colours, type and bands, and its contrast report all passing.

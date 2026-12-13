@@ -21,7 +21,7 @@ export function SpiritFrame() {
   return (
     <LazyMotion features={domAnimation} strict>
       <MotionConfig reducedMotion="user">
-        <div className="spirit">
+        <div className="spirit" data-scene={scene}>
           <header className="sp-header">
             <Link to="/" className="sp-chip">
               ← Re:Zero DB

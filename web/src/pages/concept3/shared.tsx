@@ -3,19 +3,20 @@ import type { CSSProperties, ReactNode } from "react";
 import { formatWhole } from "../../format/format";
 
 /**
- * The shelf's invented spines (design concept 3, phase 16): a colour, a band
- * colour, a height and a small geometric mark for each volume number, so every
- * spine is its own. They are made up and tie to nothing in the story; the real
+ * The shelf's invented spines (design concept 3, phases 16 and 16.1): a colour,
+ * a band colour, a small geometric mark and a size (24 to 30 px wide, 84 to 100
+ * tall, slightly different each) for each volume number, so every spine is its
+ * own. They are made up and tie to nothing in the story; the real
  * shelf will show the official spines when the real data moves in. Colour is
  * never the only signal: each spine also carries its number and its mark.
  */
 const looks = [
-  { base: "#2f5d62", band: "#e8d9a0", height: 11 },
-  { base: "#6b3a4a", band: "#f0c86a", height: 13 },
-  { base: "#7a5a34", band: "#f4e3b8", height: 12 },
-  { base: "#3c4f7a", band: "#cfe0ff", height: 14 },
-  { base: "#4c6b3a", band: "#e6f0b8", height: 12.5 },
-  { base: "#5b3f6e", band: "#f0d9ff", height: 13.5 },
+  { base: "#2f5d62", band: "#e8d9a0", w: 26, h: 92 },
+  { base: "#6b3a4a", band: "#f0c86a", w: 29, h: 100 },
+  { base: "#7a5a34", band: "#f4e3b8", w: 24, h: 86 },
+  { base: "#3c4f7a", band: "#cfe0ff", w: 28, h: 96 },
+  { base: "#4c6b3a", band: "#e6f0b8", w: 25, h: 84 },
+  { base: "#5b3f6e", band: "#f0d9ff", w: 30, h: 98 },
 ] as const;
 
 const marks = [
@@ -52,7 +53,8 @@ export function Spine({
   const style = {
     "--base": look.base,
     "--band": look.band,
-    "--hs": look.height,
+    "--sw": look.w,
+    "--sh": look.h,
     ...(named ? spineName(volume) : {}),
   } as CSSProperties;
   return (
@@ -83,6 +85,25 @@ export function SpringSpine({ children }: { children: ReactNode }) {
       whileHover={still ? undefined : { y: -12 }}
       whileTap={still ? undefined : { y: -3, scale: 0.97 }}
       transition={lift}
+    >
+      {children}
+    </m.span>
+  );
+}
+
+/**
+ * The seven weekday spirits are small orbs that grow a little under the pointer
+ * and squash when pressed (the Motion module); the bobbing itself is CSS, on the
+ * orb inside, so the two never fight over one transform.
+ */
+export function OrbSpring({ children }: { children: ReactNode }) {
+  const still = useReducedMotion() === true;
+  return (
+    <m.span
+      className="sp-orb-wrap"
+      whileHover={still ? undefined : { scale: 1.2, y: -4 }}
+      whileTap={still ? undefined : { scale: 0.85 }}
+      transition={{ type: "spring", stiffness: 380, damping: 11 }}
     >
       {children}
     </m.span>

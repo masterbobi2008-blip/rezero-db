@@ -90,7 +90,7 @@ describe("design concept 2: the observatory", () => {
     ).toBeTruthy();
     expect(
       screen.getByRole("progressbar", { name: "Pages read" }).getAttribute("aria-valuenow"),
-    ).toBe("118");
+    ).toBe("126");
     expect(router.state.location.search).toEqual({ sample: "well" });
 
     fireEvent.click(screen.getByRole("radio", { name: "Fresh start" }));

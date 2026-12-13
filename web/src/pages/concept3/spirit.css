@@ -1,13 +1,17 @@
-/* Design concept 3, "spirit lights through the year" (phase 16): Home as a
-   painted nature scene over a calm, dark deck of spirit lights. Dark only; the
-   colours are variables so phase 17 can turn the chosen concept into tokens
-   (D10 G2). Nothing depends on colour alone: a lit day is a glowing light with
-   its page count, a quiet day a hollow ring with a dash, a day to come a dotted
-   ring, today an ember ring; every spine carries its number and its own
-   ornament, and the one being read is outlined and labelled.
-   Type: Spectral (300 and 400) for the greeting, the numbers and the headings,
-   Atkinson Hyperlegible for the rest; both SIL Open Font License
-   (./fonts/OFL.txt), bundled so the app makes no third-party request.
+/* Design concept 3, "spirit lights through the year" (phases 16 and 16.1): Home
+   as a painted nature scene over a calm, dark deck. Dark only; the colours are
+   variables so phase 17 can turn the chosen concept into tokens (D10 G2).
+   Nothing depends on colour alone: a lit day is a coloured spirit with its
+   page count and its day name, a quiet day a thin outline with a dash, a day
+   to come a dotted outline, today an extra ring; every spine carries its
+   number and its own ornament, and the one being read is outlined and labelled.
+   Type: Alegreya (400 and 500) for the greeting, the numbers and the titles,
+   Alegreya Sans (400 and 500) for the rest, Bodoni Moda (500) for the day
+   number only; all SIL Open Font License (./fonts/OFL.txt), bundled so the
+   app makes no third-party request.
+   Colour: the deck's ground, raised and border colours belong to the scene
+   (twelve blocks below); the writing's colours and the spirit palette are the
+   same in all twelve.
    Motion: only transform and opacity move. Every end state is the style the
    element already has; the keyframes say only where it comes from, so with the
    device's reduce-motion on (block at the end) nothing is missing and each
@@ -16,15 +20,24 @@
 
 @font-face {
   font-family: "Spirit Serif";
-  src: url("./fonts/Spectral-300.woff2") format("woff2");
-  font-weight: 300;
+  src: url("./fonts/Alegreya.woff2") format("woff2");
+  font-weight: 400 500;
+  font-style: normal;
+  font-display: swap;
+}
+
+/* The day number only: Bodoni Moda 500, latin. */
+@font-face {
+  font-family: "Spirit Display";
+  src: url("./fonts/BodoniModa-500.woff2") format("woff2");
+  font-weight: 500;
   font-style: normal;
   font-display: swap;
 }
 
 @font-face {
-  font-family: "Spirit Serif";
-  src: url("./fonts/Spectral-400.woff2") format("woff2");
+  font-family: "Spirit Sans";
+  src: url("./fonts/AlegreyaSans-400.woff2") format("woff2");
   font-weight: 400;
   font-style: normal;
   font-display: swap;
@@ -32,34 +45,142 @@
 
 @font-face {
   font-family: "Spirit Sans";
-  src: url("./fonts/AtkinsonHyperlegible-400.woff2") format("woff2");
-  font-weight: 400;
+  src: url("./fonts/AlegreyaSans-500.woff2") format("woff2");
+  font-weight: 500;
   font-style: normal;
   font-display: swap;
 }
 
-@font-face {
-  font-family: "Spirit Sans";
-  src: url("./fonts/AtkinsonHyperlegible-700.woff2") format("woff2");
-  font-weight: 700;
-  font-style: normal;
-  font-display: swap;
+/* The deck's three colours come from the scene (round 2, 13 Dec 2026): the
+   ground, the raised colour (panels, the bar's track, the shelf's front) and
+   the border. The writing's colours are the same in all twelve. Set on the
+   page too (`:root:has`), so the overscroll behind the deck matches. */
+.spirit[data-scene="spring-morning"],
+:root:has(.spirit[data-scene="spring-morning"]) {
+  --sp-ground: #2a1e2b;
+  --sp-raised: #36283a;
+  --sp-border: #5e4a63;
+}
+
+.spirit[data-scene="spring-day"],
+:root:has(.spirit[data-scene="spring-day"]) {
+  --sp-ground: #0f2c2a;
+  --sp-raised: #153a37;
+  --sp-border: #2f6a63;
+}
+
+.spirit[data-scene="spring-evening"],
+:root:has(.spirit[data-scene="spring-evening"]) {
+  --sp-ground: #2b2340;
+  --sp-raised: #362c50;
+  --sp-border: #5d4f86;
+}
+
+.spirit[data-scene="summer-morning"],
+:root:has(.spirit[data-scene="summer-morning"]) {
+  --sp-ground: #1c2a36;
+  --sp-raised: #243645;
+  --sp-border: #46627a;
+}
+
+.spirit[data-scene="summer-day"],
+:root:has(.spirit[data-scene="summer-day"]) {
+  --sp-ground: #0f2f22;
+  --sp-raised: #153d2c;
+  --sp-border: #2e6e4f;
+}
+
+.spirit[data-scene="summer-evening"],
+:root:has(.spirit[data-scene="summer-evening"]) {
+  --sp-ground: #1c1b3a;
+  --sp-raised: #25244a;
+  --sp-border: #4a477e;
+}
+
+.spirit[data-scene="autumn-morning"],
+:root:has(.spirit[data-scene="autumn-morning"]) {
+  --sp-ground: #2b2018;
+  --sp-raised: #382a20;
+  --sp-border: #6a4c34;
+}
+
+.spirit[data-scene="autumn-day"],
+:root:has(.spirit[data-scene="autumn-day"]) {
+  --sp-ground: #142a38;
+  --sp-raised: #1a3546;
+  --sp-border: #355f78;
+}
+
+.spirit[data-scene="autumn-evening"],
+:root:has(.spirit[data-scene="autumn-evening"]) {
+  --sp-ground: #2a1528;
+  --sp-raised: #361c33;
+  --sp-border: #63385c;
+}
+
+.spirit[data-scene="winter-morning"],
+:root:has(.spirit[data-scene="winter-morning"]) {
+  --sp-ground: #1d2433;
+  --sp-raised: #262f42;
+  --sp-border: #4c5b78;
+}
+
+.spirit[data-scene="winter-day"],
+:root:has(.spirit[data-scene="winter-day"]) {
+  --sp-ground: #17262f;
+  --sp-raised: #1f313d;
+  --sp-border: #3f5e70;
+}
+
+.spirit[data-scene="winter-night"],
+:root:has(.spirit[data-scene="winter-night"]) {
+  --sp-ground: #0b1228;
+  --sp-raised: #121b36;
+  --sp-border: #2e3f6e;
 }
 
 .spirit {
-  --sp-ground: #13241f;
-  --sp-deep: #0b1512;
-  --sp-moss: #2e4a3d;
-  --sp-track: #24392f;
-  --sp-pale: #cdeedd;
+  /* A darker mix of the ground, for what shows before a painting loads. */
+  --sp-deep: color-mix(in srgb, var(--sp-ground) 55%, #000);
+  --sp-pale: #dfe9f3;
   --sp-ember: #f0c86a;
-  --sp-on-pale: #0f1f19;
-  --sp-text: #e4f3ea;
-  --sp-text-2: #c3ddd1;
-  --sp-muted: #8fb3a3;
-  --sp-edge: #6a917f;
-  --sp-chip: rgb(19 36 31 / 84%);
+  --sp-on-pale: #101826;
+  --sp-text: #eef2f7;
+  --sp-text-2: #c9d3de;
+  --sp-muted: #97a6b5;
+  /* The border's lighter cousin, for the outlines of buttons and chips (the
+     border colour itself is only about 2:1 on the ground: decoration). */
+  --sp-edge: color-mix(in srgb, var(--sp-border) 50%, var(--sp-text));
+  --sp-chip: color-mix(in srgb, var(--sp-ground) 84%, transparent);
+  --sp-cyan: #2ef2ff;
+  --sp-on-cyan: #06202a;
+  /* The shelf is wood, whatever the scene: a lit top edge and a darker front. */
+  --sp-wood-top: #c08a56;
+  --sp-wood: #8b5a33;
+  --sp-wood-dark: #5f3b20;
+
+  /* The spirit palette, in the order of the bar (start to end). The week's
+     spirits are all cyan (round 2). */
+  --sp-c1: #4f7cff;
+  --sp-c2: #bfddf7;
+  --sp-c3: #9aa8ff;
+  --sp-c4: #b9a0f0;
+  --sp-c5: #7cc8ff;
+  --sp-c6: #4fe0e8;
+  --sp-c7: #2ef2ff;
+  --sp-grad: linear-gradient(
+    to right,
+    color-mix(in srgb, var(--sp-c1) 55%, var(--sp-raised)) 0%,
+    var(--sp-c1) 10%,
+    var(--sp-c2) 25%,
+    var(--sp-c3) 40%,
+    var(--sp-c4) 55%,
+    var(--sp-c5) 70%,
+    var(--sp-c6) 85%,
+    var(--sp-c7) 100%
+  );
   --sp-serif: "Spirit Serif", Georgia, "Times New Roman", serif;
+  --sp-display: "Spirit Display", "Bodoni 72", Didot, Georgia, serif;
   --sp-sans: "Spirit Sans", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
 
   position: relative;
@@ -68,12 +189,25 @@
   background: var(--sp-ground);
   color: var(--sp-text);
   font-family: var(--sp-sans);
+  font-size: 1rem;
+  line-height: 1.45;
   color-scheme: dark;
 }
 
-/* The page behind is dark too, so overscroll never flashes light. */
+@media (min-width: 640px) {
+  .spirit {
+    font-size: 1.0625rem;
+  }
+}
+
+.spirit b,
+.spirit strong {
+  font-weight: 500;
+}
+
+/* The page behind is the scene's ground too, so overscroll never flashes light. */
 :root:has(.spirit) {
-  background: var(--sp-deep);
+  background: var(--sp-ground);
 }
 
 .spirit a {
@@ -90,12 +224,34 @@
   font-family: var(--sp-serif);
 }
 
+/* A label: Alegreya Sans 500, 14 px (13 on a phone). */
 .sp-eyebrow {
   color: var(--sp-muted);
   font-size: 0.8125rem;
-  font-weight: 700;
+  font-weight: 500;
   letter-spacing: 0.14em;
   text-transform: uppercase;
+}
+
+@media (min-width: 640px) {
+  .sp-eyebrow {
+    font-size: 0.875rem;
+  }
+}
+
+/* A section heading: Alegreya 500, 24 px (20 on a phone). */
+.sp-heading {
+  margin-top: 0.25rem;
+  font-family: var(--sp-serif);
+  font-size: 1.25rem;
+  font-weight: 500;
+  line-height: 1.2;
+}
+
+@media (min-width: 640px) {
+  .sp-heading {
+    font-size: 1.5rem;
+  }
 }
 
 /* --- The header, floating over the scene --------------------------------------- */
@@ -166,7 +322,7 @@ a.sp-chip {
   color: var(--sp-text);
   cursor: pointer;
   font: inherit;
-  font-weight: 700;
+  font-weight: 500;
 }
 
 .sp-select option,
@@ -263,15 +419,16 @@ a.sp-chip {
   position: relative;
 }
 
-/* The writing over the scene: light on a dark sky, dark on a bright one, with a
-   soft halo of the other colour so it reads over the busiest part. */
+/* The writing over the scene: light on a dark sky, dark on a bright one. Behind
+   the text block only (not the whole scene) sits a soft shade of the other
+   colour, so the writing passes contrast on the brightest scenes. */
 .sp-hero {
   position: absolute;
   inset: 0 0 auto;
   z-index: 3;
   max-width: 80rem;
   margin-inline: auto;
-  padding: 7.5rem 1rem 0;
+  padding: 7.25rem 1.25rem 0;
   pointer-events: none;
 }
 
@@ -281,75 +438,155 @@ a.sp-chip {
   }
 }
 
-@media (max-width: 639px) {
-  .sp-hero {
-    padding-top: 7.25rem;
-  }
+.sp-hero-block {
+  position: relative;
+  max-width: 40rem;
+  isolation: isolate;
+}
+
+.sp-hero-block::before {
+  content: "";
+  position: absolute;
+  inset: -2.5rem -3.5rem -2rem -3rem;
+  z-index: -1;
+  background: radial-gradient(
+    ellipse closest-side at 46% 48%,
+    var(--sp-shade) 0%,
+    var(--sp-shade) 45%,
+    transparent 100%
+  );
 }
 
 .sp-top[data-ink="light"] .sp-hero {
+  --sp-shade: rgb(6 12 10 / 52%);
+  --sp-hero-2: #d6dee7;
   color: #f7f2e4;
   text-shadow:
-    0 0 30px rgb(6 12 10 / 70%),
-    0 0 12px rgb(6 12 10 / 55%),
+    0 0 22px rgb(6 12 10 / 60%),
     0 1px 2px rgb(6 12 10 / 45%);
 }
 
 .sp-top[data-ink="dark"] .sp-hero {
+  --sp-shade: rgb(255 255 255 / 62%);
+  --sp-hero-2: #15211c;
   color: #101c17;
   text-shadow:
-    0 0 30px rgb(255 255 255 / 75%),
-    0 0 12px rgb(255 255 255 / 60%),
+    0 0 22px rgb(255 255 255 / 70%),
     0 0 3px rgb(255 255 255 / 45%);
 }
 
 .sp-greeting {
   font-family: var(--sp-serif);
-  font-size: clamp(2rem, 4.6vw, 3.5rem);
-  font-weight: 300;
-  line-height: 1.05;
+  font-size: 1.5rem;
+  font-weight: 400;
+  line-height: 1.15;
 }
 
 .sp-day {
-  display: flex;
-  align-items: baseline;
-  gap: 0.35em;
   margin-top: 0.5rem;
-  font-family: var(--sp-serif);
-  font-size: clamp(4.5rem, 15vw, 11rem);
-  font-weight: 300;
+  line-height: 1;
+}
+
+/* The way in to the Journey page: the number, and two lines beside it. */
+.sp-day-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.875rem;
+  border-radius: 0.5rem;
+  pointer-events: auto;
+  text-decoration: none;
+  transition: transform 200ms ease-out;
+}
+
+.sp-day-link:hover {
+  transform: translateY(-3px);
+}
+
+/* The way in: a pale ring, with a dark gap inside it so it shows on a bright
+   sky too. */
+.spirit .sp-day-link:focus-visible {
+  outline: 2px solid var(--sp-pale);
+  outline-offset: 3px;
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--sp-ground) 75%, transparent);
+}
+
+/* Bodoni Moda 500, 96 px (144 on a laptop). */
+.sp-day-num {
+  font-family: var(--sp-display);
+  font-size: 6rem;
+  font-weight: 500;
+  font-variant-numeric: lining-nums;
   line-height: 0.95;
-  letter-spacing: -0.02em;
+  letter-spacing: -0.01em;
 }
 
-.sp-day-word {
-  font-size: 0.34em;
-  letter-spacing: 0;
+/* "days into" / "your journey": Alegreya Sans 500, 16 px (20 on a laptop). */
+.sp-day-words {
+  display: grid;
+  font-size: 1rem;
+  font-weight: 500;
+  line-height: 1.2;
 }
 
-.sp-digit {
-  display: inline-block;
-  animation: sp-digit 800ms calc(var(--i, 0) * 110ms + 250ms) cubic-bezier(0.2, 0.8, 0.2, 1) both;
-}
-
+/* Alegreya Sans 500, 18 px (22 on a laptop), in the secondary colour. */
 .sp-date {
-  margin-top: 0.75rem;
-  font-size: 1.0625rem;
-}
-
-.sp-caption {
-  position: absolute;
-  right: 0.75rem;
-  bottom: 1rem;
-  z-index: 3;
-  min-height: 0;
-  padding: 0.375rem 0.875rem;
-  font-size: 0.8125rem;
+  margin-top: 0.5rem;
+  color: var(--sp-hero-2);
+  font-size: 1.125rem;
+  font-weight: 500;
 }
 
 @media (min-width: 640px) {
-  .sp-caption {
-    right: 1.5rem;
+  .sp-greeting {
+    font-size: 2rem;
+  }
+
+  .sp-day-link {
+    gap: 1.25rem;
+  }
+
+  .sp-day-num {
+    font-size: 9rem;
+  }
+
+  .sp-day-words {
+    font-size: 1.25rem;
+  }
+
+  .sp-date {
+    font-size: 1.375rem;
+  }
+}
+
+/* The hero's entrance, one line after another; the day number is the slowest. */
+.sp-hero-in {
+  animation: sp-rise 600ms calc(var(--i, 0) * 110ms + 150ms) cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+
+.sp-hero-in--big {
+  animation-name: sp-rise-big;
+}
+
+@keyframes sp-rise-big {
+  from {
+    opacity: 0;
+    transform: translateY(28px);
+  }
+}
+
+/* As the page scrolls, the writing lifts away and fades with the painting. */
+@supports (animation-timeline: scroll()) {
+  .sp-hero-block {
+    animation: sp-away linear both;
+    animation-timeline: scroll(root block);
+    animation-range: 0 60svh;
+  }
+}
+
+@keyframes sp-away {
+  to {
+    opacity: 0;
+    transform: translateY(-56px);
   }
 }
 
@@ -358,14 +595,20 @@ a.sp-chip {
 .sp-deck {
   position: relative;
   z-index: 1;
-  padding-bottom: 6rem;
+  padding: 2.5rem 0 6rem;
   background: var(--sp-ground);
 }
 
+.sp-deck--page {
+  padding-top: 0;
+}
+
 .sp-wrap {
-  max-width: 80rem;
+  position: relative;
+  z-index: 1;
+  max-width: calc(1264px + 4rem);
   margin-inline: auto;
-  padding-inline: 1rem;
+  padding-inline: 1.25rem;
 }
 
 @media (min-width: 640px) {
@@ -374,173 +617,599 @@ a.sp-chip {
   }
 }
 
-.sp-section {
-  margin-top: 4rem;
+/* Two rows on the laptop (no cards, a thin line between them), one column on a
+   phone. */
+.sp-row {
+  display: grid;
+  gap: 2.75rem 3.5rem;
 }
 
-.sp-section:first-child {
-  margin-top: 0;
+.sp-row + .sp-row {
+  margin-top: 2.75rem;
+  padding-top: 2.75rem;
+  border-top: 1px solid color-mix(in srgb, var(--sp-border) 60%, transparent);
+}
+
+@media (min-width: 880px) {
+  .sp-row {
+    grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr);
+  }
+
+  .sp-row + .sp-row {
+    margin-top: 3rem;
+    padding-top: 3rem;
+  }
 }
 
 .sp-title {
-  margin-top: 0.75rem;
+  margin-top: 0.5rem;
   font-family: var(--sp-serif);
-  font-size: clamp(1.875rem, 4.2vw, 2.875rem);
-  font-weight: 400;
+  font-size: 1.625rem;
+  font-weight: 500;
   line-height: 1.1;
+}
+
+@media (min-width: 640px) {
+  .sp-title {
+    font-size: 2.125rem;
+  }
 }
 
 .sp-muted {
   color: var(--sp-muted);
 }
 
-/* Now reading: the title, the pill, and a thread of warm light. */
-.sp-now-head {
+/* What the scene lets fall inside it: petals, fireflies, leaves or snow. The
+   layer is the scene's size, clips what leaves it, and fades out with the
+   painting's own bottom edge, so nothing ever reaches the deck. */
+.sp-motes {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  overflow: hidden;
+  container-type: size;
+  pointer-events: none;
+  -webkit-mask-image: linear-gradient(to bottom, #000 55%, transparent 88%);
+  mask-image: linear-gradient(to bottom, #000 55%, transparent 88%);
+}
+
+.sp-mote {
+  position: absolute;
+  top: 0;
+  left: var(--x);
+  width: var(--s);
+  height: var(--s);
+  opacity: 0;
+  animation: sp-mote var(--dur) var(--del) linear infinite;
+}
+
+@keyframes sp-mote {
+  0% {
+    opacity: 0;
+    transform: translate(0, -6cqh) rotate(0deg);
+  }
+  8%,
+  88% {
+    opacity: var(--o);
+  }
+  100% {
+    opacity: 0;
+    transform: translate(var(--dx), 106cqh) rotate(var(--rot));
+  }
+}
+
+.sp-motes[data-season="spring"] .sp-mote {
+  height: calc(var(--s) * 0.7);
+  border-radius: 70% 0 70% 0;
+  background: #f6c9d8;
+}
+
+.sp-motes[data-season="autumn"] .sp-mote {
+  border-radius: 0 100% 0 100%;
+  background: #d9772b;
+}
+
+.sp-motes[data-season="autumn"] .sp-mote:nth-child(3n + 2) {
+  background: #e8b23a;
+}
+
+.sp-motes[data-season="autumn"] .sp-mote:nth-child(3n) {
+  background: #b5502a;
+}
+
+.sp-motes[data-season="winter"] .sp-mote {
+  width: calc(var(--s) * 0.55);
+  height: calc(var(--s) * 0.55);
+  border-radius: 50%;
+  background: #eef6ff;
+  box-shadow: 0 0 6px rgb(220 235 255 / 60%);
+}
+
+/* Fireflies stay in their place and wander a little, glowing on and off. */
+.sp-motes[data-season="summer"] .sp-mote {
+  --dy: -26px;
+  top: var(--y);
+  width: calc(var(--s) * 0.5);
+  height: calc(var(--s) * 0.5);
+  border-radius: 50%;
+  background: #fff3a6;
+  box-shadow: 0 0 8px 2px rgb(255 232 120 / 40%);
+  animation: sc-wander calc(var(--dur) * 0.5) var(--del) ease-in-out infinite;
+}
+
+/* Now reading: framed like Up next. The cover of what you're reading stands on
+   the left and the details sit beside it: the title, the bar, the numbers and
+   the pill. On a phone the bar, the numbers and the pill run under both. */
+.sp-now {
+  align-self: start;
+  padding: 1.25rem;
+  border: 1px solid var(--sp-border);
+  border-radius: 0.75rem;
+}
+
+.sp-now-grid {
+  display: grid;
+  grid-template-areas:
+    "cover title"
+    "bar bar"
+    "stats stats"
+    "pill pill";
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: start;
+  gap: 1rem 1.25rem;
+  margin-top: 1rem;
+}
+
+/* Nothing started yet: no cover, just the words and the pill. */
+.sp-now-grid--empty {
   display: flex;
-  flex-wrap: wrap;
-  align-items: flex-end;
-  justify-content: space-between;
-  gap: 1.25rem 2rem;
+  flex-direction: column;
+  align-items: flex-start;
+}
+
+.sp-now-cover {
+  grid-area: cover;
+}
+
+.sp-now-title {
+  grid-area: title;
+}
+
+.sp-now-title .sp-muted {
+  margin-top: 0.375rem;
+}
+
+.sp-now-grid > .sp-bar {
+  grid-area: bar;
+}
+
+.sp-now-stats {
+  display: grid;
+  grid-area: stats;
+  gap: 0.25rem 2rem;
+}
+
+.sp-now-grid > .sp-log {
+  grid-area: pill;
+}
+
+.sp-stat {
+  font-size: 1.0625rem;
+}
+
+.sp-note {
+  color: var(--sp-text-2);
+}
+
+@media (min-width: 640px) {
+  .sp-now-grid:not(.sp-now-grid--empty) {
+    grid-template-areas:
+      "cover title"
+      "cover bar"
+      "cover stats"
+      "cover pill";
+    grid-template-rows: auto auto auto 1fr;
+    gap: 0.75rem 1.75rem;
+  }
+
+  .sp-now-stats {
+    grid-auto-flow: column;
+    justify-content: space-between;
+  }
+
+  .sp-now-grid:not(.sp-now-grid--empty) > .sp-log {
+    align-self: end;
+    justify-self: start;
+  }
 }
 
 .sp-pill {
+  position: relative;
   display: inline-flex;
+  width: 100%;
   min-height: 3rem;
   align-items: center;
-  padding: 0 1.75rem;
+  justify-content: center;
+  padding: 0 2rem;
   border: 0;
   border-radius: 999px;
-  background: var(--sp-pale);
-  box-shadow: 0 0 22px rgb(205 238 221 / 28%);
-  color: var(--sp-on-pale);
+  background: var(--sp-cyan);
+  color: var(--sp-on-cyan);
   cursor: pointer;
   font: inherit;
-  font-weight: 700;
+  font-weight: 500;
   transition: transform 160ms ease-out;
+}
+
+@media (min-width: 640px) {
+  .sp-pill {
+    width: auto;
+  }
+}
+
+/* The glow is a layer that fades in (opacity only), on hover and press. */
+.sp-pill::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: inherit;
+  box-shadow:
+    0 0 22px 4px rgb(46 242 255 / 55%),
+    0 0 44px 10px rgb(46 242 255 / 30%);
+  opacity: 0;
+  transition: opacity 200ms ease-out;
+}
+
+.sp-pill:hover::after,
+.sp-pill:active::after {
+  opacity: 1;
 }
 
 .sp-pill:active {
   transform: scale(0.96);
 }
 
-.sp-thread {
+/* The bar: 16 px, fully rounded, on its track (560 px at most on a laptop). The fill runs through the seven
+   spirit colours along the whole track; a cover in the track's colour slides
+   off it. How lively it is grows with p, pages read over total pages, worked
+   out by the browser from --done and --total: the fill's colour and
+   brightness, the glow at its tip, the sparkles near the end. */
+.sp-bar {
+  --p: calc(var(--done, 0) / var(--total, 1));
   position: relative;
-  height: 2.5rem;
-  margin-top: 1.75rem;
+  height: 1rem;
+  margin-block: 0.5rem;
   container-type: inline-size;
 }
 
-.sp-thread-track,
-.sp-thread-lit {
+@media (min-width: 640px) {
+  .sp-bar {
+    max-width: 560px;
+  }
+}
+
+.sp-bar-track {
   position: absolute;
-  inset: calc(50% - 2px) 0 auto;
-  height: 4px;
-  border-radius: 2px;
+  inset: 0;
+  overflow: hidden;
+  border-radius: 999px;
+  background: var(--sp-raised);
+  /* A faint 1 px outline in the scene's border colour. The page's numbers
+     ("40 of 180 pages") and the progressbar's own values carry the meaning, so
+     the outline is decoration. */
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--sp-border) 60%, transparent);
 }
 
-.sp-thread-track {
-  background: var(--sp-track);
+.sp-bar-fill {
+  position: absolute;
+  inset: 0;
+  background: var(--sp-grad);
+  filter: saturate(calc(0.55 + var(--p) * 0.7)) brightness(calc(0.82 + var(--p) * 0.3));
 }
 
-.sp-thread-lit {
-  background: linear-gradient(to right, rgb(240 200 106 / 55%), var(--sp-ember));
-  box-shadow: 0 0 10px rgb(240 200 106 / 65%);
-  transform: scaleX(calc(var(--done) / var(--total)));
-  transform-origin: left;
-  animation: sp-fill 1500ms 500ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+.sp-bar-sheen {
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 28%;
+  background: linear-gradient(100deg, transparent, rgb(255 255 255 / 45%), transparent);
+  opacity: 0;
+  animation: sp-sheen 7s 2.6s ease-in-out infinite;
 }
 
-.sp-thread-dotwrap {
+.sp-bar-cover {
+  position: absolute;
+  inset: 0;
+  background: var(--sp-raised);
+  transform: translateX(calc(var(--p) * 100%));
+  animation: sp-uncover 1500ms 450ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+
+/* The tip: a bead in the fill's own colour at that point, a glow behind it
+   (opacity p) and sparkles that only appear near the end. */
+.sp-bar-head {
   position: absolute;
   top: 50%;
   left: 0;
-  translate: calc(var(--done) / var(--total) * 100cqw) 0;
-  animation: sp-travel 1500ms 500ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+  translate: calc(var(--p) * 100cqw) 0;
+  animation: sp-tip 1500ms 450ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
 }
 
-.sp-thread-dot {
-  display: block;
-  width: 1.125rem;
-  height: 1.125rem;
-  margin: -0.5625rem 0 0 -0.5625rem;
+.sp-bar-glow,
+.sp-bar-core {
+  position: absolute;
   border-radius: 50%;
-  background: #fff3cf;
-  box-shadow:
-    0 0 0 3px var(--sp-ground),
-    0 0 18px 6px rgb(240 200 106 / 75%);
+  background: var(--sp-grad);
+  background-size: 100cqw 100%;
 }
 
-.sp-stats {
-  margin-top: 0.5rem;
-  font-size: 1.125rem;
+.sp-bar-glow {
+  width: 2.75rem;
+  height: 2.75rem;
+  margin: -1.375rem 0 0 -1.375rem;
+  background-position: calc(var(--p) * -100cqw + 1.375rem) 0;
+  filter: blur(9px);
+  opacity: var(--p);
 }
 
-.sp-stats strong {
-  font-family: var(--sp-serif);
-  font-size: 1.5rem;
-  font-weight: 400;
+.sp-bar-core {
+  width: 1rem;
+  height: 1rem;
+  margin: -0.5rem 0 0 -0.5rem;
+  background-position: calc(var(--p) * -100cqw + 0.5rem) 0;
+  box-shadow: 0 0 0 2px rgb(255 255 255 / 70%);
+  opacity: clamp(0, calc(var(--p) * 50), 1);
 }
 
-.sp-note {
-  margin-top: 0.75rem;
-  color: var(--sp-text-2);
+.sp-bar-sparks {
+  position: absolute;
+  inset: 0;
+  opacity: clamp(0, calc((var(--p) - 0.9) * 10), 1);
 }
 
-/* --- The shelf: spines (the backs of the books), our own invented ones --------- */
+.sp-bar-sparks i {
+  position: absolute;
+  width: 0.625rem;
+  height: 0.625rem;
+  background: #fff;
+  clip-path: polygon(50% 0, 62% 38%, 100% 50%, 62% 62%, 50% 100%, 38% 62%, 0 50%, 38% 38%);
+  animation: sp-spark 1.8s ease-in-out infinite;
+}
 
-.sp-shelf {
-  position: relative;
-  display: flex;
-  flex-wrap: wrap;
-  align-items: flex-end;
-  gap: 0.625rem;
-  margin: 1.75rem 0 0;
-  padding: 0 0.25rem 0.75rem;
+.sp-bar-sparks i:nth-child(1) {
+  left: -0.5rem;
+  top: -1.5rem;
+}
+
+.sp-bar-sparks i:nth-child(2) {
+  left: 0.5rem;
+  top: 0.5rem;
+  animation-delay: 0.6s;
+}
+
+.sp-bar-sparks i:nth-child(3) {
+  left: -1.25rem;
+  top: 0.25rem;
+  animation-delay: 1.2s;
+}
+
+/* --- This week: one spirit for each weekday ------------------------------------------- */
+
+/* A wider panel in the raised colour, with its border colour barely showing. */
+.sp-week-section {
+  align-self: start;
+  padding: 1.25rem 1rem 1rem;
+  border: 1px solid color-mix(in srgb, var(--sp-border) 40%, transparent);
+  border-radius: 1rem;
+  background: var(--sp-raised);
+}
+
+@media (min-width: 640px) {
+  .sp-week-section {
+    padding: 1.5rem 1.5rem 1.25rem;
+  }
+}
+
+.sp-week {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 0.25rem;
+  margin: 1.25rem 0 0;
+  padding: 0;
   list-style: none;
 }
 
-/* The shelf board: a thin line of light under the spines. */
-.sp-shelf::after {
-  content: "";
-  position: absolute;
-  inset: auto 0 0;
-  height: 3px;
-  border-radius: 2px;
-  background: linear-gradient(
-    to right,
-    rgb(205 238 221 / 75%),
-    rgb(205 238 221 / 25%) 70%,
-    transparent
-  );
+.sp-weekday {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.25rem;
+  color: var(--sp-muted);
 }
 
-.sp-spine-hit {
+.sp-weekday[aria-current="date"] {
+  color: var(--sp-text);
+}
+
+.sp-orb-wrap {
+  display: grid;
+  width: 2.75rem;
+  height: 3rem;
+  place-items: center;
+}
+
+/* Every spirit is the same electric cyan; what differs is the shape (lit, a
+   ring, a dotted ring) and the count under it. 24 px (28 on a laptop). */
+.sp-orb {
+  --b: 0;
+  position: relative;
   display: block;
+  width: 1.5rem;
+  height: 1.5rem;
+  border-radius: 50%;
+  animation: sp-on 700ms calc(var(--i, 0) * 80ms + 1000ms) cubic-bezier(0.25, 1, 0.4, 1) both;
+}
+
+@media (min-width: 640px) {
+  .sp-orb {
+    width: 1.75rem;
+    height: 1.75rem;
+  }
+}
+
+/* Pages read: a lit spirit with a soft core and a strong glow, bobbing gently
+   (each at its own pace). */
+.sp-orb--read {
+  background: radial-gradient(circle at 50% 50%, #c9fcff 0%, var(--sp-cyan) 48%, #29d9e6 100%);
+  box-shadow:
+    0 0 0 3px rgb(46 242 255 / 24%),
+    0 0 20px 6px rgb(46 242 255 / 62%),
+    0 0 38px 10px rgb(46 242 255 / 26%);
+  animation:
+    sp-on 700ms calc(var(--i, 0) * 80ms + 1000ms) cubic-bezier(0.25, 1, 0.4, 1) both,
+    sp-bob calc(4s + var(--b) * 0.33s) calc(var(--b) * -0.7s) ease-in-out infinite alternate;
+}
+
+/* A little tail of light under it. */
+.sp-orb--read::before {
+  content: "";
+  position: absolute;
+  inset: 78% 22% -34%;
+  border-radius: 50%;
+  background: radial-gradient(ellipse at 50% 0, rgb(46 242 255 / 55%), transparent 70%);
+}
+
+/* Past, nothing read: a thin ring (the count under it says "–"). */
+.sp-orb--none {
+  border: 1.5px solid var(--sp-muted);
+  scale: 0.8;
+}
+
+/* Still to come: a dotted ring. */
+.sp-orb--future {
+  border: 2px dotted var(--sp-muted);
+  scale: 0.85;
+}
+
+/* Today: an extra ring around it, whatever the day holds. */
+.sp-orb--today::after {
+  content: "";
+  position: absolute;
+  inset: -0.5rem;
+  border: 2px solid var(--sp-pale);
+  border-radius: 50%;
+  box-shadow: 0 0 12px rgb(223 233 243 / 40%);
+  animation: sp-breathe 3.4s ease-in-out infinite alternate;
+}
+
+.sp-weekday-count {
+  min-height: 1.5rem;
+  color: var(--sp-text);
+  font-family: var(--sp-serif);
+  font-size: 1.25rem;
+  font-weight: 500;
+  line-height: 1.5rem;
+}
+
+.sp-weekday-name {
+  font-size: 0.8125rem;
+  font-weight: 500;
+}
+
+/* --- The shelf: the last few spines (the backs of the books), our own invented ones --- */
+
+/* A wooden plank with the spines standing on it and a bookend after the last:
+   brown wood, a lit top edge, faint grain along the front. */
+.sp-shelf-case {
+  max-width: 28rem;
+  margin-top: 2.5rem;
+}
+
+.sp-shelf-case::after {
+  content: "";
+  display: block;
+  height: 1.25rem;
+  border-top: 3px solid var(--sp-wood-top);
+  border-radius: 3px 3px 6px 6px;
+  background:
+    repeating-linear-gradient(
+      92deg,
+      transparent 0 41px,
+      rgb(0 0 0 / 18%) 41px 42px,
+      transparent 42px 89px,
+      rgb(255 255 255 / 7%) 89px 90px,
+      transparent 90px 143px
+    ),
+    linear-gradient(to bottom, var(--sp-wood), var(--sp-wood-dark));
+  box-shadow: 0 6px 14px -6px rgb(0 0 0 / 55%);
+}
+
+.sp-shelf {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 0.25rem 0.375rem;
+  margin: 0;
+  padding: 0 0.75rem;
+  list-style: none;
+}
+
+/* The bookend: a short upright wooden slab after the last spine. */
+.sp-shelf::after {
+  content: "";
+  width: 0.75rem;
+  height: 4.25rem;
+  margin-left: 0.5rem;
+  border-radius: 3px 3px 0 0;
+  background: linear-gradient(to right, var(--sp-wood), var(--sp-wood-dark));
+  box-shadow: inset 0 0 0 1px var(--sp-wood-top);
+}
+
+.sp-shelf-count {
+  margin-top: 0.875rem;
+}
+
+/* The hit area is at least 44 px even though the spine is slimmer. */
+.sp-spine-hit {
+  display: grid;
+  min-width: 2.75rem;
+  min-height: 2.75rem;
+  place-items: end center;
   border-radius: 0.375rem;
 }
 
+/* Each invented spine has its own width and height (--sw and --sh, in px on a
+   laptop; about 85% of that on a phone), so the row isn't a fence. */
 .sp-spine {
-  --s: 1;
+  --sw: 27;
+  --sh: 92;
+  --w: calc(var(--sw) * 0.85px);
+  --h: calc(var(--sh) * 0.85px);
   position: relative;
   display: flex;
-  width: calc(3.25rem * var(--s));
-  height: calc(var(--hs, 12) * 1rem * var(--s));
+  width: var(--w);
+  height: var(--h);
   flex-direction: column;
   align-items: center;
   justify-content: space-between;
-  padding: calc(0.875rem * var(--s)) 0;
+  padding: calc(var(--w) * 0.35) 0;
   overflow: hidden;
   border-radius: 0.25rem 0.25rem 0.125rem 0.125rem;
   background:
     linear-gradient(to right, rgb(0 0 0 / 28%), transparent 22%, transparent 70%, rgb(0 0 0 / 30%)),
     var(--base);
   box-shadow:
-    inset 0 0 0 1px rgb(205 238 221 / 32%),
-    0 0 14px rgb(205 238 221 / 14%);
-  color: var(--ink, #f4efe0);
-  transition:
-    box-shadow 200ms ease-out,
-    transform 200ms ease-out;
+    inset 0 0 0 1px rgb(223 233 243 / 30%),
+    0 0 12px rgb(223 233 243 / 10%);
+  color: #f4efe0;
+  transition: box-shadow 200ms ease-out;
+}
+
+@media (min-width: 640px) {
+  .sp-spine {
+    --w: calc(var(--sw) * 1px);
+    --h: calc(var(--sh) * 1px);
+  }
 }
 
 /* The two bands, near the top and the foot. */
@@ -549,29 +1218,29 @@ a.sp-chip {
   content: "";
   position: absolute;
   inset-inline: 0;
-  height: calc(0.25rem * var(--s));
+  height: calc(var(--w) * 0.12);
   background: var(--band);
 }
 
 .sp-spine::before {
-  top: calc(3.25rem * var(--s));
+  top: calc(var(--w) * 1.25);
 }
 
 .sp-spine::after {
-  bottom: calc(0.625rem * var(--s));
+  bottom: calc(var(--w) * 0.35);
 }
 
 .sp-spine-no {
   font-family: var(--sp-serif);
-  font-size: calc(1.375rem * var(--s));
-  font-weight: 400;
+  font-size: calc(var(--w) * 0.5);
+  font-weight: 500;
   line-height: 1;
 }
 
 .sp-spine svg {
-  width: calc(1.5rem * var(--s));
-  height: calc(1.5rem * var(--s));
-  margin-bottom: calc(1.5rem * var(--s));
+  width: calc(var(--w) * 0.56);
+  height: calc(var(--w) * 0.56);
+  margin-bottom: calc(var(--w) * 0.6);
   fill: none;
   stroke: var(--band);
   stroke-width: 2.5;
@@ -581,8 +1250,8 @@ a.sp-chip {
 
 .sp-spine-hit:hover .sp-spine {
   box-shadow:
-    inset 0 0 0 1px rgb(205 238 221 / 55%),
-    0 0 22px rgb(205 238 221 / 38%);
+    inset 0 0 0 1px rgb(223 233 243 / 55%),
+    0 0 20px rgb(223 233 243 / 32%);
 }
 
 /* The volume being read: outlined in ember, and labelled. */
@@ -594,34 +1263,21 @@ a.sp-chip {
     0 0 22px rgb(240 200 106 / 40%);
 }
 
+/* The label sits above the outlined spine, so the spine stands on the shelf
+   like the others. */
+.sp-shelf > li {
+  position: relative;
+}
+
 .sp-reading-tag {
-  display: block;
-  margin-top: 0.75rem;
+  position: absolute;
+  inset-inline: -1rem;
+  bottom: calc(100% + 0.625rem);
   color: var(--sp-ember);
   font-size: 0.8125rem;
-  font-weight: 700;
+  font-weight: 500;
   text-align: center;
-}
-
-/* "You are here", when no volume is open: a small ember light at the shelf's end. */
-.sp-here {
-  display: flex;
-  max-width: 14rem;
-  align-items: center;
-  gap: 0.75rem;
-  padding: 0 0.75rem 0.25rem;
-  color: var(--sp-text-2);
-  font-size: 0.9375rem;
-}
-
-.sp-here-light {
-  flex: none;
-  width: 0.875rem;
-  height: 0.875rem;
-  border-radius: 50%;
-  background: #fff3cf;
-  box-shadow: 0 0 16px 5px rgb(240 200 106 / 70%);
-  animation: sp-breathe 3.4s ease-in-out infinite alternate;
+  white-space: nowrap;
 }
 
 .sp-spine-in {
@@ -629,131 +1285,71 @@ a.sp-chip {
   transform-origin: bottom center;
 }
 
-/* --- This week: seven small lights ------------------------------------------------ */
+/* --- Up next ---------------------------------------------------------------------- */
 
-.sp-week-head {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: 0.25rem 1.5rem;
+/* Only a slight border: 1 px in the border colour, no fill. */
+.sp-next-section {
+  align-self: start;
+  padding: 1.25rem;
+  border: 1px solid var(--sp-border);
+  border-radius: 0.75rem;
 }
 
-.sp-week {
-  display: grid;
-  grid-template-columns: repeat(7, minmax(0, 1fr));
-  gap: 0.25rem;
-  margin: 2rem 0 0;
-  padding: 0;
-  list-style: none;
-}
-
-.sp-weekday {
+.sp-next {
   display: flex;
-  flex-direction: column;
   align-items: center;
-  gap: 0.5rem;
-  color: var(--sp-muted);
-  font-size: 0.8125rem;
+  gap: 1.25rem;
+  margin-top: 1rem;
 }
 
-.sp-weekday[aria-current="date"] {
-  color: var(--sp-text);
-  font-weight: 700;
-}
-
-.sp-weekday-count {
-  min-height: 1.75rem;
-  color: var(--sp-text);
+.sp-next-title {
   font-family: var(--sp-serif);
   font-size: 1.375rem;
-  line-height: 1.75rem;
-}
-
-.sp-light {
-  position: relative;
-  display: grid;
-  width: 2.75rem;
-  height: 2.75rem;
-  place-items: center;
-  animation: sp-on 700ms calc(var(--i, 0) * 110ms + 600ms) cubic-bezier(0.25, 1, 0.4, 1) both;
-}
-
-/* Pages read: a lit light. */
-.sp-light--read::before {
-  content: "";
-  width: 1.125rem;
-  height: 1.125rem;
-  border-radius: 50%;
-  background: #f3fff8;
-  box-shadow:
-    0 0 0 4px rgb(205 238 221 / 30%),
-    0 0 20px 7px rgb(205 238 221 / 55%);
-}
-
-/* Past, nothing read: a small hollow ring (the count above says "–"). */
-.sp-light--none::before {
-  content: "";
-  width: 1rem;
-  height: 1rem;
-  border: 2px solid var(--sp-edge);
-  border-radius: 50%;
-}
-
-/* Still to come: a dotted ring. */
-.sp-light--future::before {
-  content: "";
-  width: 1.375rem;
-  height: 1.375rem;
-  border: 2px dotted var(--sp-edge);
-  border-radius: 50%;
-}
-
-/* Today: an ember ring, whatever the day holds. */
-.sp-light--today::after {
-  content: "";
-  position: absolute;
-  inset: 0.125rem;
-  border: 2px solid var(--sp-ember);
-  border-radius: 50%;
-  box-shadow: 0 0 12px rgb(240 200 106 / 45%);
-  animation: sp-breathe 3.4s ease-in-out infinite alternate;
-}
-
-.sp-pair {
-  display: grid;
-  gap: 3rem;
-}
-
-@media (min-width: 768px) {
-  .sp-pair {
-    grid-template-columns: 1.3fr 1fr;
-  }
+  font-weight: 500;
+  line-height: 1.15;
 }
 
 .sp-cover {
   display: grid;
   width: 3.75rem;
-  aspect-ratio: 2 / 3;
+  height: 5.375rem;
   flex: none;
   place-items: center;
   border: 1px dashed var(--sp-edge);
   border-radius: 0.375rem;
-  background: var(--sp-track);
+  background: var(--sp-raised);
   color: var(--sp-muted);
   font-size: 0.75rem;
   text-align: center;
+  animation: sp-float 6s ease-in-out infinite alternate;
 }
 
-.sp-big-date {
-  margin-top: 0.75rem;
-  font-family: var(--sp-serif);
-  font-size: clamp(2.25rem, 5.4vw, 3.5rem);
-  font-weight: 300;
-  line-height: 1;
+@media (min-width: 640px) {
+  .sp-cover {
+    width: 4.5rem;
+    height: 6.5rem;
+  }
 }
 
-/* --- The sample switch, and the volume page ---------------------------------------- */
+/* What you're reading gets the bigger cover. */
+.sp-cover.sp-now-cover {
+  width: 4.75rem;
+  height: 6.75rem;
+  font-size: 0.875rem;
+}
+
+@media (min-width: 640px) {
+  .sp-cover.sp-now-cover {
+    width: 7.5rem;
+    height: 10.75rem;
+  }
+}
+
+/* --- The sample switch, the volume page and the journey page ----------------------- */
+
+.sp-samples {
+  margin-top: 4rem;
+}
 
 .sp-choice {
   display: inline-flex;
@@ -775,7 +1371,7 @@ input:checked + .sp-choice {
   border-color: var(--sp-pale);
   background: var(--sp-pale);
   color: var(--sp-on-pale);
-  font-weight: 700;
+  font-weight: 500;
 }
 
 input:focus-visible + .sp-choice {
@@ -784,6 +1380,8 @@ input:focus-visible + .sp-choice {
 }
 
 .sp-volume-head {
+  position: relative;
+  z-index: 3;
   display: flex;
   align-items: flex-end;
   gap: 1.75rem;
@@ -791,13 +1389,22 @@ input:focus-visible + .sp-choice {
 }
 
 .sp-volume-head .sp-spine {
-  --s: 1.7;
+  --w: 60px;
+  --h: 212px;
+  animation: sp-float 6s ease-in-out infinite alternate;
+}
+
+@media (min-width: 640px) {
+  .sp-volume-head .sp-spine {
+    --w: 76px;
+    --h: 268px;
+  }
 }
 
 .sp-volume-title {
   font-family: var(--sp-serif);
   font-size: clamp(3rem, 10vw, 7rem);
-  font-weight: 300;
+  font-weight: 500;
   line-height: 1;
 }
 
@@ -811,7 +1418,7 @@ input:focus-visible + .sp-choice {
   margin-top: 0.25rem;
   font-family: var(--sp-serif);
   font-size: clamp(2.25rem, 5.4vw, 3.5rem);
-  font-weight: 300;
+  font-weight: 500;
   line-height: 1;
 }
 
@@ -821,23 +1428,48 @@ input:focus-visible + .sp-choice {
   }
 }
 
+.sp-journey {
+  position: relative;
+  z-index: 3;
+  margin-top: 1.5rem;
+}
+
+.sp-journey-date {
+  margin-top: 0.75rem;
+  font-size: 1.25rem;
+}
+
+.sp-journey-spirits {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1.25rem;
+  margin-top: 3rem;
+}
+
 /* --- Coming in ----------------------------------------------------------------------- */
 
-.sp-rise {
+.sp-rise,
+.sp-reveal {
   animation: sp-rise 700ms calc(var(--i, 0) * 90ms + 150ms) cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+
+/* Where the browser can tie an animation to scrolling, a section (and each
+   spine) comes in as it scrolls into view rather than when the page opens. */
+@supports (animation-timeline: view()) {
+  .sp-reveal,
+  .sp-spine-in {
+    animation-delay: 0s;
+    animation-duration: auto;
+    animation-timing-function: linear;
+    animation-timeline: view();
+    animation-range: entry 0% entry 70%;
+  }
 }
 
 @keyframes sp-rise {
   from {
     opacity: 0;
     transform: translateY(18px);
-  }
-}
-
-@keyframes sp-digit {
-  from {
-    opacity: 0;
-    transform: translateY(40%);
   }
 }
 
@@ -855,15 +1487,61 @@ input:focus-visible + .sp-choice {
   }
 }
 
-@keyframes sp-fill {
+@keyframes sp-uncover {
   from {
-    transform: scaleX(0);
+    transform: translateX(0);
   }
 }
 
-@keyframes sp-travel {
+@keyframes sp-tip {
   from {
     translate: 0 0;
+  }
+}
+
+@keyframes sp-sheen {
+  0%,
+  55% {
+    opacity: 0;
+    transform: translateX(-100%);
+  }
+  60% {
+    opacity: 1;
+  }
+  95%,
+  100% {
+    opacity: 0;
+    transform: translateX(440%);
+  }
+}
+
+@keyframes sp-spark {
+  0%,
+  100% {
+    opacity: 0.2;
+    transform: scale(0.4);
+  }
+  50% {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+@keyframes sp-bob {
+  from {
+    transform: translateY(2px);
+  }
+  to {
+    transform: translateY(-4px);
+  }
+}
+
+@keyframes sp-float {
+  from {
+    transform: translateY(0);
+  }
+  to {
+    transform: translateY(-5px);
   }
 }
 
@@ -1074,6 +1752,11 @@ input:focus-visible + .sp-choice {
     transition: none !important;
   }
 
+  /* No falling petals, leaves or snow either: the deck is still. */
+  .sp-motes {
+    display: none;
+  }
+
   ::view-transition-group(*),
   ::view-transition-old(*),
   ::view-transition-new(*) {
@@ -1087,9 +1770,4 @@ input:focus-visible + .sp-choice {
   background: transparent;
   -webkit-backdrop-filter: none;
   backdrop-filter: none;
-}
-
-.sp-volume-head {
-  position: relative;
-  z-index: 3;
 }

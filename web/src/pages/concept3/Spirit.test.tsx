@@ -44,19 +44,29 @@ describe("design concept 3: spirit lights through the year", () => {
   it("shows Home's parts under the scene, under one level-1 heading", async () => {
     fakeServer({ "GET /api/v1/session": signedIn });
     open("/concept/3");
-    expect(await screen.findByRole("heading", { level: 1, name: "Day 165" })).toBeTruthy();
+    expect(
+      await screen.findByRole("heading", { level: 1, name: "165 days into your journey" }),
+    ).toBeTruthy();
     expect(screen.getAllByRole("heading", { level: 1 })).toHaveLength(1);
-    expect(screen.getByText("of your journey · Saturday, 12 Dec 2026")).toBeTruthy();
-    // What's being read (the thread is its progress bar), what's next, when
-    // the queue finishes.
+    // The hero: the number and the date; the scene's line is gone.
+    expect(screen.getByText("Saturday, 12 Dec 2026")).toBeTruthy();
+    expect(screen.queryByText(/on your journey/)).toBeNull();
+    // What's being read (the bar is its progress bar) and what's next. The
+    // queue's end is no longer on Home.
     expect(screen.getByRole("heading", { name: "The Lantern Road" })).toBeTruthy();
-    expect(screen.getByText("40 / 180 pages")).toBeTruthy();
-    const thread = screen.getByRole("progressbar", { name: "Pages read" });
-    expect(thread.getAttribute("aria-valuenow")).toBe("40");
-    expect(thread.getAttribute("aria-valuemax")).toBe("180");
+    expect(screen.getByText("Side story, after Volume 4")).toBeTruthy();
+    expect(screen.getByText("40 of 180 pages")).toBeTruthy();
+    // Now reading is framed like Up next, with the cover of what you're reading
+    // beside its details.
+    const now = document.querySelector(".sp-now");
+    expect(now?.querySelector(".sp-now-cover")?.getAttribute("aria-hidden")).toBe("true");
+    const bar = screen.getByRole("progressbar", { name: "Pages read" });
+    expect(bar.getAttribute("aria-valuenow")).toBe("40");
+    expect(bar.getAttribute("aria-valuemax")).toBe("180");
     expect(screen.getByText("Chapter 3 of 6 · 12 pages to its end")).toBeTruthy();
     expect(screen.getByText("Volume 5")).toBeTruthy();
-    expect(screen.getByText("21 Dec 2026")).toBeTruthy();
+    expect(screen.getByText("Main volume · 224 pages")).toBeTruthy();
+    expect(screen.queryByText("Queue finishes")).toBeNull();
     // The week says each day in words for a screen reader.
     expect(screen.getByText("Saturday, today: 9 pages")).toBeTruthy();
     expect(screen.getByText("Sunday: not yet")).toBeTruthy();
@@ -68,13 +78,18 @@ describe("design concept 3: spirit lights through the year", () => {
     fakeServer({ "GET /api/v1/session": signedIn });
     const { container } = renderAt("/concept/3");
     expect(await screen.findByText("Good evening, Bobi")).toBeTruthy();
-    expect(screen.getByText("Summer evening · fireflies at the riverbank")).toBeTruthy();
     expect(screen.getByRole<HTMLSelectElement>("combobox", { name: /Scene/ }).value).toBe(
       "summer-evening",
     );
     // The painting is hidden from screen readers.
     const stage = container.querySelector(".sp-stage");
     expect(stage?.getAttribute("aria-hidden")).toBe("true");
+    // So are the petals, fireflies, leaves or snow that drift in it, and there
+    // is no caption chip any more.
+    expect(container.querySelector(".sp-motes")?.getAttribute("aria-hidden")).toBe("true");
+    expect(container.querySelector(".sp-caption")).toBeNull();
+    // The deck's colours are the scene's.
+    expect(container.querySelector(".spirit")?.getAttribute("data-scene")).toBe("summer-evening");
   });
 
   it("chooses the scene from the header, keeps it in the address, and the greeting follows its time", async () => {
@@ -84,11 +99,12 @@ describe("design concept 3: spirit lights through the year", () => {
 
     fireEvent.change(picker, { target: { value: "spring-morning" } });
     expect(await screen.findByText("Good morning, Bobi")).toBeTruthy();
-    expect(screen.getByText("Spring morning · an orchard in blossom")).toBeTruthy();
     expect(router.state.location.search).toEqual({ scene: "spring-morning" });
+    expect(document.querySelector(".spirit")?.getAttribute("data-scene")).toBe("spring-morning");
 
     fireEvent.change(picker, { target: { value: "winter-night" } });
     expect(await screen.findByText("Up late, Bobi?")).toBeTruthy();
+    expect(document.querySelector(".spirit")?.getAttribute("data-scene")).toBe("winter-night");
     fireEvent.change(picker, { target: { value: "autumn-day" } });
     expect(await screen.findByText("Good afternoon, Bobi")).toBeTruthy();
 
@@ -101,7 +117,7 @@ describe("design concept 3: spirit lights through the year", () => {
   it("falls back to the summer evening for a scene it doesn't know", async () => {
     fakeServer({ "GET /api/v1/session": signedIn });
     const router = open("/concept/3?scene=nonsense");
-    expect(await screen.findByText("Summer evening · fireflies at the riverbank")).toBeTruthy();
+    expect(await screen.findByText("Good evening, Bobi")).toBeTruthy();
     expect(router.state.location.search).toEqual({});
     expect(sceneFrom(undefined)).toBe("summer-evening");
   });
@@ -140,15 +156,16 @@ describe("design concept 3: spirit lights through the year", () => {
   it("shows the shelf: spines for finished volumes, nothing for those not reached", async () => {
     fakeServer({ "GET /api/v1/session": signedIn });
     open("/concept/3");
-    await screen.findByRole("heading", { level: 1, name: "Day 165" });
+    await screen.findByRole("heading", { level: 1, name: "165 days into your journey" });
     expect(spineLinks()).toHaveLength(4);
     expect(screen.getByRole("link", { name: "Volume 2, finished in 12 days" })).toBeTruthy();
-    // A side story is being read: a small light, not a volume's spine.
-    expect(screen.getByText("The Lantern Road", { selector: "strong" })).toBeTruthy();
+    // A side story is being read: it has no spine (its cover isn't settled),
+    // and nothing else stands in for it on the shelf.
     expect(screen.queryByRole("img", { name: /reading now/ })).toBeNull();
+    expect(screen.queryByText("You are here", { exact: false })).toBeNull();
     // No spine, no gap, no count for Volume 5 or 6 on the shelf.
     const shelf = within(screen.getByRole("region", { name: "Your shelf" }));
-    expect(shelf.getAllByRole("listitem")).toHaveLength(5);
+    expect(shelf.getAllByRole("listitem")).toHaveLength(4);
     expect(shelf.queryByText("5")).toBeNull();
     expect(screen.getByText("4 volumes finished ·", { exact: false })).toBeTruthy();
   });
@@ -156,7 +173,7 @@ describe("design concept 3: spirit lights through the year", () => {
   it("outlines the volume being read in the 'In a volume' sample, and switches samples in the address", async () => {
     fakeServer({ "GET /api/v1/session": signedIn });
     const router = open("/concept/3?scene=autumn-day");
-    await screen.findByRole("heading", { level: 1, name: "Day 165" });
+    await screen.findByRole("heading", { level: 1, name: "165 days into your journey" });
 
     fireEvent.click(screen.getByRole("radio", { name: "In a volume" }));
     expect(await screen.findByRole("img", { name: "Volume 5, reading now" })).toBeTruthy();
@@ -168,10 +185,13 @@ describe("design concept 3: spirit lights through the year", () => {
     expect(router.state.location.search).toEqual({ sample: "volume", scene: "autumn-day" });
 
     fireEvent.click(screen.getByRole("radio", { name: "Fresh start" }));
-    expect(await screen.findByRole("heading", { level: 1, name: "Day 1" })).toBeTruthy();
+    expect(
+      await screen.findByRole("heading", { level: 1, name: "1 day into your journey" }),
+    ).toBeTruthy();
     expect(spineLinks()).toHaveLength(0);
-    expect(screen.getByText("The very start")).toBeTruthy();
+    expect(screen.queryByText("The very start")).toBeNull();
     expect(screen.getByText("Nothing started yet. The first page is waiting.")).toBeTruthy();
+    expect(document.querySelector(".sp-now-cover")).toBeNull();
     expect(screen.getByText("No pages logged yet")).toBeTruthy();
     expect(router.state.location.search).toEqual({ sample: "fresh", scene: "autumn-day" });
 
@@ -180,6 +200,51 @@ describe("design concept 3: spirit lights through the year", () => {
     expect(spineLinks()).toHaveLength(5);
     fireEvent.click(screen.getByRole("radio", { name: "Quiet spell" }));
     expect(await screen.findByText("No pages since 3 Dec, 9 days ago")).toBeTruthy();
+  });
+
+  it("draws the week as seven cyan spirits, told apart by shape and count", async () => {
+    fakeServer({ "GET /api/v1/session": signedIn });
+    const { container } = renderAt("/concept/3");
+    await screen.findByRole("heading", { level: 1, name: "165 days into your journey" });
+    const orbs = [...container.querySelectorAll<HTMLElement>(".sp-orb")];
+    expect(orbs).toHaveLength(7);
+    // One colour for all seven (it comes from the stylesheet, not from each day).
+    expect(orbs.every((o) => o.style.getPropertyValue("--c") === "")).toBe(true);
+    // Lit, quiet, and still-to-come days are different shapes, not only colours.
+    expect(container.querySelectorAll(".sp-orb--read")).toHaveLength(3);
+    expect(container.querySelectorAll(".sp-orb--none")).toHaveLength(3);
+    expect(container.querySelectorAll(".sp-orb--future")).toHaveLength(1);
+    expect(container.querySelectorAll(".sp-orb--today")).toHaveLength(1);
+    // A missed day says "–" under its ring.
+    const counts = [...container.querySelectorAll(".sp-weekday-count")].map((c) => c.textContent);
+    expect(counts.filter((c) => c === "–")).toHaveLength(3);
+  });
+
+  it("lets the season's petals, fireflies, leaves or snow drift inside the scene, not the deck", async () => {
+    fakeServer({ "GET /api/v1/session": signedIn });
+    const { container } = renderAt("/concept/3?scene=autumn-day");
+    await screen.findByRole("heading", { level: 1, name: "165 days into your journey" });
+    const motes = container.querySelector(".sp-motes");
+    expect(motes?.getAttribute("data-season")).toBe("autumn");
+    expect(motes?.querySelectorAll(".sp-mote").length).toBeGreaterThan(8);
+    expect(motes?.closest(".sp-top")).not.toBeNull();
+    expect(container.querySelector(".sp-deck .sp-motes")).toBeNull();
+  });
+
+  it("opens the Journey stand-in from the day number and returns, keeping the scene", async () => {
+    fakeServer({ "GET /api/v1/session": signedIn });
+    const router = open("/concept/3?scene=winter-night");
+    fireEvent.click(await screen.findByRole("link", { name: "165 days into your journey" }));
+    expect(await screen.findByRole("heading", { level: 1, name: "Your journey" })).toBeTruthy();
+    expect(router.state.location.pathname).toBe("/concept/3/journey");
+    expect(router.state.location.search).toEqual({ scene: "winter-night" });
+    expect(screen.getByText("Saturday, 12 Dec 2026")).toBeTruthy();
+    expect(screen.getByText(/A stand-in page/)).toBeTruthy();
+    fireEvent.click(screen.getByRole("link", { name: "← Back to Home" }));
+    expect(
+      await screen.findByRole("heading", { level: 1, name: "165 days into your journey" }),
+    ).toBeTruthy();
+    expect(router.state.location.search).toEqual({ scene: "winter-night" });
   });
 
   it("says the Log reading button is a stand-in", async () => {
@@ -218,7 +283,9 @@ describe("design concept 3: spirit lights through the year", () => {
     const [back] = screen.getAllByRole("link", { name: "← Back to the shelf" });
     if (back === undefined) throw new Error("no Back link");
     fireEvent.click(back);
-    expect(await screen.findByRole("heading", { level: 1, name: "Day 165" })).toBeTruthy();
+    expect(
+      await screen.findByRole("heading", { level: 1, name: "165 days into your journey" }),
+    ).toBeTruthy();
     expect(router.state.location.search).toEqual({ scene: "spring-day" });
   });
 

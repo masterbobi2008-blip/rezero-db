@@ -102,8 +102,8 @@ TypeScript and React in `web/`. Its introduction: `docs/typescript-react-intro.m
 - **Design concepts (phases 14 to 16):**
   - `/concept/1` (the atlas), `/concept/2` (the observatory) and `/concept/3` (spirit lights through the year) are clickable Homes with made-up data, for trying on the laptop and the phone. All three are linked from Home's last line, and each one's header links to the other two.
   - Their sample switch sets `?sample=well`, `?sample=fresh`, `?sample=quiet` or `?sample=volume`; no `?sample=` means Mid-journey. The samples are shared, in `web/src/pages/concepts/`.
-  - Concept 3 also has a **Scene** drop-down in its header, kept in the address as `?scene=` (for example `?scene=winter-night`; twelve scenes, no `?scene=` means summer evening). It isn't tied to the clock yet.
-  - After the pick, the concepts that weren't chosen are removed, and so is anything only they use: concept 2 brought its Space Grotesk font file; the Motion module is used by concepts 2 and 3, so it leaves only if neither is picked; concept 3 brought its Spectral and Atkinson Hyperlegible font files.
+  - Concept 3 (redesigned in phase 16.1) also has a **Scene** drop-down in its header, kept in the address as `?scene=` (for example `?scene=winter-night`; twelve scenes, no `?scene=` means summer evening). It isn't tied to the clock yet.
+  - After the pick, the concepts that weren't chosen are removed, and so is anything only they use: concept 2 brought its Space Grotesk font file; the Motion module is used by concepts 2 and 3, so it leaves only if neither is picked; concept 3 brought its Alegreya, Alegreya Sans and Bodoni Moda font files.
 
 ### Run it on the laptop
 Two PowerShell windows, both from `C:\dev\rezero-db`:

@@ -2,7 +2,7 @@ import { lazy, type ComponentType, type LazyExoticComponent } from "react";
 import type { HomeView } from "../../api/client";
 import { sampleFrom, type SampleKey, type SampleSearch } from "../concepts/sample";
 
-// The twelve scenes of design concept 3 (phase 16): four seasons, each with its
+// The twelve scenes of design concept 3 (phases 16 and 16.1): four seasons, each with its
 // own place, and a time of day in each. Every scene is its own module, loaded
 // only when it is shown (`lazy`), so the page carries one painting at a time.
 // All of them are pure nature: nothing from the story, no photo, no official art.
@@ -37,8 +37,6 @@ export interface SceneInfo {
   season: Season;
   /** What the picker says: the time of day. */
   label: string;
-  /** What the caption under the scene says it shows. */
-  caption: string;
   /** Which greeting the time of day gives (Home's own words, `pages/Home.tsx`). */
   greeting: HomeView["greeting"];
   /** The writing over the scene: light on dark skies, dark on bright ones. */
@@ -55,7 +53,6 @@ export const scenes: Record<SceneKey, SceneInfo> = {
   "spring-morning": {
     season: "spring",
     label: "Morning",
-    caption: "an orchard in blossom",
     greeting: "morning",
     ink: "dark",
     sky: "#9fc3dc",
@@ -65,7 +62,6 @@ export const scenes: Record<SceneKey, SceneInfo> = {
   "spring-day": {
     season: "spring",
     label: "Day",
-    caption: "a meltwater waterfall",
     greeting: "afternoon",
     ink: "dark",
     sky: "#6fb0e0",
@@ -75,7 +71,6 @@ export const scenes: Record<SceneKey, SceneInfo> = {
   "spring-evening": {
     season: "spring",
     label: "Evening",
-    caption: "rain clearing over the fields",
     greeting: "evening",
     ink: "light",
     sky: "#3b4780",
@@ -85,7 +80,6 @@ export const scenes: Record<SceneKey, SceneInfo> = {
   "summer-morning": {
     season: "summer",
     label: "Morning",
-    caption: "mist on the river",
     greeting: "morning",
     ink: "dark",
     sky: "#7f99be",
@@ -95,7 +89,6 @@ export const scenes: Record<SceneKey, SceneInfo> = {
   "summer-day": {
     season: "summer",
     label: "Day",
-    caption: "the full valley",
     greeting: "afternoon",
     ink: "dark",
     sky: "#3f8fd2",
@@ -105,7 +98,6 @@ export const scenes: Record<SceneKey, SceneInfo> = {
   "summer-evening": {
     season: "summer",
     label: "Evening",
-    caption: "fireflies at the riverbank",
     greeting: "evening",
     ink: "light",
     sky: "#1d2147",
@@ -115,7 +107,6 @@ export const scenes: Record<SceneKey, SceneInfo> = {
   "autumn-morning": {
     season: "autumn",
     label: "Morning",
-    caption: "a foggy beech forest",
     greeting: "morning",
     ink: "dark",
     sky: "#e1d9c8",
@@ -125,7 +116,6 @@ export const scenes: Record<SceneKey, SceneInfo> = {
   "autumn-day": {
     season: "autumn",
     label: "Day",
-    caption: "a mountain lake in full colour",
     greeting: "afternoon",
     ink: "dark",
     sky: "#4d94cf",
@@ -135,7 +125,6 @@ export const scenes: Record<SceneKey, SceneInfo> = {
   "autumn-evening": {
     season: "autumn",
     label: "Evening",
-    caption: "a harvest moon over the vineyards",
     greeting: "evening",
     ink: "light",
     sky: "#1d1430",
@@ -145,7 +134,6 @@ export const scenes: Record<SceneKey, SceneInfo> = {
   "winter-morning": {
     season: "winter",
     label: "Morning",
-    caption: "first snow on the pines",
     greeting: "morning",
     ink: "dark",
     sky: "#b6c6e2",
@@ -155,7 +143,6 @@ export const scenes: Record<SceneKey, SceneInfo> = {
   "winter-day": {
     season: "winter",
     label: "Day",
-    caption: "light snow over a frozen river",
     greeting: "afternoon",
     ink: "dark",
     sky: "#8db4dc",
@@ -165,7 +152,6 @@ export const scenes: Record<SceneKey, SceneInfo> = {
   "winter-night": {
     season: "winter",
     label: "Night",
-    caption: "under the northern stars",
     greeting: "late",
     ink: "light",
     sky: "#030814",
