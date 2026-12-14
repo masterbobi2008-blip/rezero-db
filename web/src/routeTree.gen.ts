@@ -14,6 +14,7 @@ import { Route as AccountRouteImport } from './routes/account'
 import { Route as SignInRouteImport } from './routes/sign-in'
 import { Route as WhatsNewRouteImport } from './routes/whats-new'
 import { Route as Concept3RouteImport } from './routes/concept.3'
+import { Route as DevComponentsRouteImport } from './routes/dev.components'
 import { Route as DevCrashRouteImport } from './routes/dev.crash'
 import { Route as DevTokensRouteImport } from './routes/dev.tokens'
 import { Route as Concept3IndexRouteImport } from './routes/concept.3.index'
@@ -43,6 +44,11 @@ const WhatsNewRoute = WhatsNewRouteImport.update({
 const Concept3Route = Concept3RouteImport.update({
   id: '/concept/3',
   path: '/concept/3',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const DevComponentsRoute = DevComponentsRouteImport.update({
+  id: '/dev/components',
+  path: '/dev/components',
   getParentRoute: () => rootRouteImport,
 } as any)
 const DevCrashRoute = DevCrashRouteImport.update({
@@ -77,6 +83,7 @@ export interface FileRoutesByFullPath {
   '/sign-in': typeof SignInRoute
   '/whats-new': typeof WhatsNewRoute
   '/concept/3': typeof Concept3RouteWithChildren
+  '/dev/components': typeof DevComponentsRoute
   '/dev/crash': typeof DevCrashRoute
   '/dev/tokens': typeof DevTokensRoute
   '/concept/3/journey': typeof Concept3JourneyRoute
@@ -88,6 +95,7 @@ export interface FileRoutesByTo {
   '/account': typeof AccountRoute
   '/sign-in': typeof SignInRoute
   '/whats-new': typeof WhatsNewRoute
+  '/dev/components': typeof DevComponentsRoute
   '/dev/crash': typeof DevCrashRoute
   '/dev/tokens': typeof DevTokensRoute
   '/concept/3/journey': typeof Concept3JourneyRoute
@@ -101,6 +109,7 @@ export interface FileRoutesById {
   '/sign-in': typeof SignInRoute
   '/whats-new': typeof WhatsNewRoute
   '/concept/3': typeof Concept3RouteWithChildren
+  '/dev/components': typeof DevComponentsRoute
   '/dev/crash': typeof DevCrashRoute
   '/dev/tokens': typeof DevTokensRoute
   '/concept/3/journey': typeof Concept3JourneyRoute
@@ -115,6 +124,7 @@ export interface FileRouteTypes {
     | '/sign-in'
     | '/whats-new'
     | '/concept/3'
+    | '/dev/components'
     | '/dev/crash'
     | '/dev/tokens'
     | '/concept/3/journey'
@@ -126,6 +136,7 @@ export interface FileRouteTypes {
     | '/account'
     | '/sign-in'
     | '/whats-new'
+    | '/dev/components'
     | '/dev/crash'
     | '/dev/tokens'
     | '/concept/3/journey'
@@ -138,6 +149,7 @@ export interface FileRouteTypes {
     | '/sign-in'
     | '/whats-new'
     | '/concept/3'
+    | '/dev/components'
     | '/dev/crash'
     | '/dev/tokens'
     | '/concept/3/journey'
@@ -151,6 +163,7 @@ export interface RootRouteChildren {
   SignInRoute: typeof SignInRoute
   WhatsNewRoute: typeof WhatsNewRoute
   Concept3Route: typeof Concept3RouteWithChildren
+  DevComponentsRoute: typeof DevComponentsRoute
   DevCrashRoute: typeof DevCrashRoute
   DevTokensRoute: typeof DevTokensRoute
 }
@@ -190,6 +203,13 @@ declare module '@tanstack/react-router' {
       path: '/concept/3'
       fullPath: '/concept/3'
       preLoaderRoute: typeof Concept3RouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/dev/components': {
+      id: '/dev/components'
+      path: '/dev/components'
+      fullPath: '/dev/components'
+      preLoaderRoute: typeof DevComponentsRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/dev/crash': {
@@ -252,6 +272,7 @@ const rootRouteChildren: RootRouteChildren = {
   SignInRoute: SignInRoute,
   WhatsNewRoute: WhatsNewRoute,
   Concept3Route: Concept3RouteWithChildren,
+  DevComponentsRoute: DevComponentsRoute,
   DevCrashRoute: DevCrashRoute,
   DevTokensRoute: DevTokensRoute,
 }

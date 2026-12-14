@@ -1,4 +1,5 @@
 import { ApiProblem } from "../api/client";
+import { Button } from "../components/Button";
 import { CrashPanel } from "../crash/CrashPanel";
 import { useCrash } from "../crash/useCrash";
 
@@ -23,13 +24,11 @@ export function LoadFailed({
   return (
     <section role="alert">
       <p className="text-lg">Couldn’t reach the server.</p>
-      <button
-        type="button"
-        onClick={retry}
-        className="mt-4 min-h-11 rounded-md bg-action border border-action-edge px-5 font-medium text-on-action"
-      >
-        Try again
-      </button>
+      <div className="mt-4">
+        <Button variant="primary" onPress={retry}>
+          Try again
+        </Button>
+      </div>
     </section>
   );
 }

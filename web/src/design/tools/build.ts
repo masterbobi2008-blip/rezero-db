@@ -152,10 +152,29 @@ function checksFor(theme: ThemeName, scene: string | null): Check[] {
     add("Outlines", `edge on ${surfaceName}`, t.edge, bg, nonTextNeed, true);
     add("Outlines", `focus ring on ${surfaceName}`, t.focus, bg, nonTextNeed, true);
     add("Outlines", `reading now outline on ${surfaceName}`, t.readingEdge, bg, nonTextNeed, true);
+    add("Danger", `danger text on ${surfaceName}`, t.dangerInk, bg, textNeed(theme), true);
+    add("Danger", `danger outline on ${surfaceName}`, t.danger, bg, nonTextNeed, true);
+    // The primary button's fill is deep on purpose; its outline (gated above) carries the 3:1.
+    add(
+      "Decoration",
+      `primary button fill on ${surfaceName}`,
+      t.actionDeep,
+      bg,
+      nonTextNeed,
+      false,
+    );
     // Decoration: shown so nobody mistakes it for something that carries meaning.
     add("Decoration", `line on ${surfaceName}`, s.line, bg, nonTextNeed, false);
   }
   add("Action", "action text on the action fill", t.onAction, t.action, textNeed(theme), true);
+  add(
+    "Action",
+    "primary button text on its fill",
+    t.onActionDeep,
+    t.actionDeep,
+    textNeed(theme),
+    true,
+  );
   t.bands.forEach((band, i) => {
     add(
       "Score bands",
@@ -273,6 +292,12 @@ function themeVars(t: Theme): string[] {
     ["--on-action", t.onAction],
     ["--action-ink", t.actionInk],
     ["--action-edge", t.actionEdge],
+    ["--action-deep", t.actionDeep],
+    ["--on-action-deep", t.onActionDeep],
+    ["--action-glow", t.actionGlow],
+    ["--action-edge-width", t.actionEdgeWidth],
+    ["--danger", t.danger],
+    ["--danger-ink", t.dangerInk],
     ["--focus", t.focus],
     ["--reading", t.reading],
     ["--reading-edge", t.readingEdge],
@@ -390,6 +415,10 @@ export function buildCss(): string {
     ["on-action", "on-action"],
     ["action-ink", "action-ink"],
     ["action-edge", "action-edge"],
+    ["action-deep", "action-deep"],
+    ["on-action-deep", "on-action-deep"],
+    ["danger", "danger"],
+    ["danger-ink", "danger-ink"],
     ["focus", "focus"],
     ["reading", "reading"],
     ["reading-edge", "reading-edge"],
@@ -407,6 +436,8 @@ export function buildCss(): string {
     decl("--color-*", "initial"),
     decl("--color-transparent", "transparent"),
     ...colourNames.map(([tw, v]) => decl(`--color-${tw}`, `var(--${v})`)),
+    // The primary button's glow (a layer behind it; only its opacity moves).
+    decl("--shadow-glow", "0 0 14px 2px var(--action-glow)"),
     ...Object.keys(typeSizes).flatMap((n) => [
       decl(`--text-${n}`, `var(--type-${n})`),
       decl(`--text-${n}--line-height`, typeSizes[n as keyof typeof typeSizes].line),

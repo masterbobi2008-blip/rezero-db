@@ -166,6 +166,7 @@ Left over for phase 1.1: Vercel's function region (Frankfurt, next to Neon).
 **Phase 18 · Design system 2: components** · Critical · 9/10
 - Builds: buttons, fields, chips (the score chip names its band for tooltips and screen readers), status icons, ribbons, list rows and phone cards, panels, empty, error and loading states, the snackbar rules; the headless accessible library (chosen in phase 11: React Aria Components); a components showcase page.
 - You check: the showcase on both devices, with the keyboard, and with the device's reduce-motion on.
+- *Note (14 Dec 2026, Bobi's picks, `GEN2-DECISIONS.md` D10 "Phase 18"):* built at `/dev/components`; buttons are deep fills with a cyan edge, never bright ("filled shapes are scores"); new danger tokens; Lucide plus our own symbols for icons; the band's new wording waits for a small phase 17.1 (Go side); the five older pages use the components.
 
 **Phase 19 · Design system 3: app shell and motion** · Critical · 9/10
 - Builds: the menu in a browser tab and the bottom bar in the installed app; the floating Log button; the Settings gear; skip link and landmarks; page titles; the 404 page; focus never hidden; page transitions; Motion with reduced motion; the motion switch (Full, Reduced, Off); the voice and tone sheet.

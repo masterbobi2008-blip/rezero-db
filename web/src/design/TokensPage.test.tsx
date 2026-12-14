@@ -1,4 +1,5 @@
-import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
+import { cleanup, render, screen, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import report from "./report.gen.json";
 import { validateTokensSearch } from "./search";
@@ -49,12 +50,15 @@ describe("TokensPage", () => {
     expect(root.getAttribute("data-scene")).toBe("summer-evening");
   });
 
-  it("asks for another theme or scene through the address", () => {
+  it("asks for another theme or scene through the address", async () => {
+    const user = userEvent.setup();
     const onSearch = vi.fn();
     render(<TokensPage search={{ theme: "dark", scene: "summer-evening" }} onSearch={onSearch} />);
-    fireEvent.change(screen.getByLabelText("Theme"), { target: { value: "mono" } });
+    await user.click(screen.getByRole("button", { name: /Theme/ }));
+    await user.click(await screen.findByRole("option", { name: "Black and white" }));
     expect(onSearch).toHaveBeenLastCalledWith({ theme: "mono", scene: "summer-evening" });
-    fireEvent.change(screen.getByLabelText("Scene"), { target: { value: "autumn-day" } });
+    await user.click(screen.getByRole("button", { name: /Scene/ }));
+    await user.click(await screen.findByRole("option", { name: "Autumn day" }));
     expect(onSearch).toHaveBeenLastCalledWith({ theme: "dark", scene: "autumn-day" });
   });
 
@@ -62,8 +66,15 @@ describe("TokensPage", () => {
     render(
       <TokensPage search={{ theme: "contrast", scene: "summer-evening" }} onSearch={vi.fn()} />,
     );
-    expect(screen.getByLabelText<HTMLSelectElement>("Scene").disabled).toBe(true);
+    expect(screen.getByRole("button", { name: /Scene/ }).hasAttribute("disabled")).toBe(true);
     expect(screen.getByText(/ignores the scene/)).toBeTruthy();
+  });
+
+  it("shows the button and danger colours the components use, with their uses", () => {
+    render(<TokensPage search={{ theme: "dark", scene: "summer-evening" }} onSearch={vi.fn()} />);
+    for (const name of ["primary button fill", "primary button text", "danger", "danger ink"]) {
+      expect(screen.getByText(name)).toBeTruthy();
+    }
   });
 
   it("shows seven score chips, each named by its range and never by a colour", () => {

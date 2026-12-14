@@ -120,6 +120,39 @@ describe("the tokens", () => {
     ]);
   });
 
+  it("keep Bobi's button picks (phase 18) and gate every pair they make", () => {
+    expect(themes.dark.actionDeep).toBe("#0f3440");
+    expect(themes.dark.onActionDeep).toBe("#c8f7ff");
+    expect(themes.dark.danger).toBe("#f27d86");
+    expect(themes.dark.dangerInk).toBe("#f27d86");
+    const report = buildReport();
+    for (const name of themeNames) {
+      const mine = report.checks.filter((c) => c.theme === name);
+      // One text check per scene (or one for a fixed theme), and each is gated.
+      const scenesOfTheme = new Set(mine.map((c) => c.scene));
+      for (const scene of scenesOfTheme) {
+        const here = mine.filter((c) => c.scene === scene);
+        for (const wanted of [
+          "primary button text on its fill",
+          "danger text on ground",
+          "danger text on raised",
+          "danger outline on ground",
+          "danger outline on raised",
+        ]) {
+          const found = here.find((c) => c.name === wanted);
+          expect(found?.gated, `${name}/${scene ?? "-"} ${wanted}`).toBe(true);
+        }
+      }
+    }
+    // "Filled shapes are scores": the primary fill is never as light as the lightest band's fill.
+    for (const name of ["dark", "contrast", "mono"] as const) {
+      const fill = themes[name].actionDeep;
+      expect(contrast(fill, "#000000")).toBeLessThan(
+        contrast(themes[name].bands[6].fill, "#000000"),
+      );
+    }
+  });
+
   it("have seven bands in every theme, named by range and never by a colour", () => {
     for (const name of themeNames) expect(themes[name].bands).toHaveLength(7);
     expect(bandRanges).toEqual([

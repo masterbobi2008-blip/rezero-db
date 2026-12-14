@@ -122,6 +122,22 @@ export interface Theme {
   actionInk: string;
   /** What outlines the action fill where the fill alone is under 3:1 on the surface. */
   actionEdge: string;
+  /**
+   * The primary button's fill (phase 18): deep, never a bright colour, so a button
+   * can't be mistaken for a score chip ("filled shapes are scores"). Its outline is
+   * `actionEdge`; the fill itself is decoration against the surfaces.
+   */
+  actionDeep: string;
+  /** The text on `actionDeep`. */
+  onActionDeep: string;
+  /** The primary button's glow: a colour with alpha, or `transparent` where there is none. */
+  actionGlow: string;
+  /** The width of the primary button's outline: thicker in High contrast. */
+  actionEdgeWidth: string;
+  /** Errors and destructive buttons (phase 18): the outline, 3:1 on the surfaces. */
+  danger: string;
+  /** Error text on the surfaces, 4.5:1 (7:1 in High contrast). */
+  dangerInk: string;
   /** The keyboard focus ring: 3:1 or more on every surface. */
   focus: string;
   /** "Reading now" (ember): the fill, and its outline where the fill alone is under 3:1. */
@@ -181,6 +197,12 @@ export const themes: Record<ThemeName, Theme> = {
     onAction: "#06202a",
     actionInk: "#2ef2ff",
     actionEdge: "#2ef2ff",
+    actionDeep: "#0f3440",
+    onActionDeep: "#c8f7ff",
+    actionGlow: "rgb(46 242 255 / 0.3)",
+    actionEdgeWidth: "1.5px",
+    danger: "#f27d86",
+    dangerInk: "#f27d86",
     focus: "#f0c86a",
     reading: "#f0c86a",
     readingEdge: "#f0c86a",
@@ -200,6 +222,12 @@ export const themes: Record<ThemeName, Theme> = {
     onAction: "#06202a",
     actionInk: "#00606b",
     actionEdge: "#00606b",
+    actionDeep: "#00606b",
+    onActionDeep: "#f4fdff",
+    actionGlow: "rgb(0 96 107 / 0.22)",
+    actionEdgeWidth: "1.5px",
+    danger: "#a3202c",
+    dangerInk: "#a3202c",
     focus: "#16202b",
     reading: "#f0c86a",
     readingEdge: "#7a5a00",
@@ -220,6 +248,12 @@ export const themes: Record<ThemeName, Theme> = {
     onAction: "#06202a",
     actionInk: "#2ef2ff",
     actionEdge: "#2ef2ff",
+    actionDeep: "#00262d",
+    onActionDeep: "#ffffff",
+    actionGlow: "transparent",
+    actionEdgeWidth: "2px",
+    danger: "#ff9aa1",
+    dangerInk: "#ff9aa1",
     focus: "#f0c86a",
     reading: "#f0c86a",
     readingEdge: "#f0c86a",
@@ -248,6 +282,13 @@ export const themes: Record<ThemeName, Theme> = {
     onAction: "#0b0b0b",
     actionInk: "#e8e8e8",
     actionEdge: "#e8e8e8",
+    actionDeep: "#2a2a2a",
+    onActionDeep: "#f2f2f2",
+    actionGlow: "transparent",
+    actionEdgeWidth: "1.5px",
+    // No colour at all: the alert icon and the words carry an error's meaning.
+    danger: "#e6e6e6",
+    dangerInk: "#f2f2f2",
     focus: "#ffffff",
     reading: "#d9d9d9",
     readingEdge: "#d9d9d9",

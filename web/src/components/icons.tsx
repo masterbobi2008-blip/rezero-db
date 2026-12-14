@@ -1,0 +1,126 @@
+import {
+  Check,
+  ChevronDown,
+  Clock,
+  Eye,
+  EyeOff,
+  Info,
+  Minus,
+  Plus,
+  Search,
+  TriangleAlert,
+  X,
+  type LucideIcon,
+} from "lucide-react";
+import type { ReactNode } from "react";
+import { cx } from "./cx";
+
+// The app's icons (phase 18, Bobi's decision). Lucide (ISC) gives the general
+// ones; the app's own symbols are drawn here. Both share one style: a 24 grid,
+// one thin stroke, round caps and joins, `currentColor`, shown at 20 to 22 px.
+// Pages never import Lucide: they use <Icon name=…>, so a swap is one file.
+
+/** The one stroke width, on the 24 grid. */
+const stroke = 1.5;
+
+const fromLucide = {
+  close: X,
+  "chevron-down": ChevronDown,
+  check: Check,
+  alert: TriangleAlert,
+  info: Info,
+  plus: Plus,
+  minus: Minus,
+  search: Search,
+  clock: Clock,
+  eye: Eye,
+  "eye-off": EyeOff,
+} as const satisfies Record<string, LucideIcon>;
+
+/** What the app draws itself: its statuses, the "to confirm" mark and the spinner. */
+const ownShapes = {
+  // A circle with a tick, a half filled, nothing, a dash and a cross: five shapes
+  // that differ without colour (status has no colour of its own, 05 section 5).
+  "status-completed": (
+    <>
+      <circle cx="12" cy="12" r="9" />
+      <path d="M8 12.5l2.8 2.8L16.2 9.6" />
+    </>
+  ),
+  "status-reading": (
+    <>
+      <circle cx="12" cy="12" r="9" />
+      <path d="M12 3a9 9 0 0 0 0 18z" fill="currentColor" />
+    </>
+  ),
+  "status-upcoming": <circle cx="12" cy="12" r="9" />,
+  "status-bypassed": (
+    <>
+      <circle cx="12" cy="12" r="9" />
+      <path d="M8 12h8" />
+    </>
+  ),
+  "status-dropped": (
+    <>
+      <circle cx="12" cy="12" r="9" />
+      <path d="M9 9l6 6M15 9l-6 6" />
+    </>
+  ),
+  "to-confirm": <circle cx="12" cy="12" r="9" strokeDasharray="3 3.2" />,
+  // Three quarters of a ring: it turns, and where motion is off it stays as it is.
+  spinner: <path d="M21 12a9 9 0 1 1-9-9" />,
+} as const satisfies Record<string, ReactNode>;
+
+export type IconName = keyof typeof fromLucide | keyof typeof ownShapes;
+
+/** Every icon with where it comes from, for the showcase. */
+export const iconList: readonly { name: IconName; source: "Lucide" | "Ours" }[] = [
+  ...(Object.keys(fromLucide) as (keyof typeof fromLucide)[]).map((name) => ({
+    name,
+    source: "Lucide" as const,
+  })),
+  ...(Object.keys(ownShapes) as (keyof typeof ownShapes)[]).map((name) => ({
+    name,
+    source: "Ours" as const,
+  })),
+];
+
+export interface IconProps {
+  name: IconName;
+  /** 20 to 22 px; 20 by default. */
+  size?: 16 | 20 | 22;
+  /**
+   * Only for an icon that carries meaning on its own (a status, an icon-only
+   * button): it gets this label. Without it the icon is hidden from screen readers.
+   */
+  label?: string;
+  className?: string;
+}
+
+export function Icon({ name, size = 20, label, className }: IconProps) {
+  const labelling =
+    label === undefined
+      ? ({ "aria-hidden": true } as const)
+      : ({ role: "img", "aria-label": label } as const);
+  if (name in fromLucide) {
+    const Glyph = fromLucide[name as keyof typeof fromLucide];
+    return <Glyph size={size} strokeWidth={stroke} className={className} {...labelling} />;
+  }
+  return (
+    <svg
+      viewBox="0 0 24 24"
+      width={size}
+      height={size}
+      fill="none"
+      stroke="currentColor"
+      strokeWidth={stroke}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      focusable="false"
+      className={cx(name === "spinner" && "motion-safe:animate-spin", className)}
+      {...labelling}
+    >
+      {ownShapes[name as keyof typeof ownShapes]}
+    </svg>
+  );
+}

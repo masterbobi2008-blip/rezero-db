@@ -1,13 +1,9 @@
-import { useEffect, useState, useSyncExternalStore, type CSSProperties } from "react";
+import { useState, type CSSProperties } from "react";
+import { ToggleButton } from "../components/ToggleButton";
 import { formatDecimal, formatWhole } from "../format/format";
+import { PreviewPickers, usePreview } from "./preview";
 import reportJson from "./report.gen.json";
-import {
-  sceneLabel,
-  themeChoices,
-  themeLabels,
-  type ThemeChoice,
-  type TokensSearch,
-} from "./search";
+import { sceneLabel, themeLabels, type TokensSearch } from "./search";
 import type { Report } from "./tools/build.ts";
 import {
   bandColourNames,
@@ -15,7 +11,6 @@ import {
   curves,
   durations,
   fontFamilies,
-  sceneThemes,
   scenes,
   themes,
   typeSizes,
@@ -36,45 +31,6 @@ const visionNames = {
   tritanopia: "Tritanopia (no blue cones)",
 } as const;
 
-/** True when the device prefers a light colour scheme (what Automatic follows). */
-function useDevicePrefersLight(): boolean {
-  const query = "(prefers-color-scheme: light)";
-  const list = () =>
-    typeof window.matchMedia === "function" ? window.matchMedia(query) : undefined;
-  return useSyncExternalStore(
-    (notify) => {
-      const l = list();
-      l?.addEventListener("change", notify);
-      return () => l?.removeEventListener("change", notify);
-    },
-    () => list()?.matches ?? false,
-    () => false,
-  );
-}
-
-/** Puts the chosen theme and scene on the page's root, as Settings will later. */
-function useRootAttributes(theme: ThemeChoice, scene: string) {
-  useEffect(() => {
-    const root = document.documentElement;
-    const before = {
-      theme: root.getAttribute("data-theme"),
-      scene: root.getAttribute("data-scene"),
-    };
-    if (theme === "auto") root.removeAttribute("data-theme");
-    else root.setAttribute("data-theme", theme);
-    root.setAttribute("data-scene", scene);
-    return () => {
-      for (const [name, value] of [
-        ["data-theme", before.theme],
-        ["data-scene", before.scene],
-      ] as const) {
-        if (value === null) root.removeAttribute(name);
-        else root.setAttribute(name, value);
-      }
-    };
-  }, [theme, scene]);
-}
-
 export function TokensPage({
   search,
   onSearch,
@@ -82,12 +38,8 @@ export function TokensPage({
   search: TokensSearch;
   onSearch: (next: TokensSearch) => void;
 }) {
-  const prefersLight = useDevicePrefersLight();
-  useRootAttributes(search.theme, search.scene);
-  const resolved: ThemeName =
-    search.theme === "auto" ? (prefersLight ? "light" : "dark") : search.theme;
-  const usesScene = sceneThemes.includes(resolved);
-  const theme = themes[resolved];
+  const preview = usePreview(search);
+  const { resolved, usesScene, theme } = preview;
   const scene = scenes.find((s) => s.name === search.scene) ?? scenes[0];
   if (scene === undefined) throw new Error("no scenes");
   const surfaces = theme.fixed ?? (resolved === "dark" ? scene.dark : scene.light);
@@ -106,52 +58,9 @@ export function TokensPage({
         colours change; both are kept in the address.
       </p>
 
-      <form
-        className="mt-4 flex flex-wrap items-end gap-4"
-        onSubmit={(e) => {
-          e.preventDefault();
-        }}
-      >
-        <label className="block text-label">
-          Theme
-          <select
-            className="mt-1 block min-h-11 rounded-md border border-edge bg-raised px-3 text-body"
-            value={search.theme}
-            onChange={(e) => {
-              const next = themeChoices.find((t) => t === e.target.value);
-              if (next !== undefined) onSearch({ ...search, theme: next });
-            }}
-          >
-            {themeChoices.map((t) => (
-              <option key={t} value={t}>
-                {themeLabels[t]}
-              </option>
-            ))}
-          </select>
-        </label>
-        <label className="block text-label">
-          Scene
-          <select
-            className="mt-1 block min-h-11 rounded-md border border-edge bg-raised px-3 text-body disabled:opacity-60"
-            value={search.scene}
-            disabled={!usesScene}
-            onChange={(e) => {
-              onSearch({ ...search, scene: e.target.value });
-            }}
-          >
-            {scenes.map((s) => (
-              <option key={s.name} value={s.name}>
-                {sceneLabel(s.name)}
-              </option>
-            ))}
-          </select>
-        </label>
-        {!usesScene && (
-          <p className="max-w-xs text-label text-muted">
-            {themeLabels[resolved]} ignores the scene: its surfaces are fixed.
-          </p>
-        )}
-      </form>
+      <div className="mt-4">
+        <PreviewPickers search={search} onSearch={onSearch} preview={preview} />
+      </div>
 
       <Summary resolved={resolved} />
       <Colours resolved={resolved} surfaces={surfaces} />
@@ -280,7 +189,31 @@ function Colours({
       name: "action",
       variable: "--action",
       hex: t.action,
-      use: "Log reading, primary buttons (bg-action)",
+      use: "The bright cyan: the Log button, concept 3 (bg-action)",
+    },
+    {
+      name: "primary button fill",
+      variable: "--action-deep",
+      hex: t.actionDeep,
+      use: "Primary buttons: deep, never bright (bg-action-deep)",
+    },
+    {
+      name: "primary button text",
+      variable: "--on-action-deep",
+      hex: t.onActionDeep,
+      use: "Text on the primary fill (text-on-action-deep)",
+    },
+    {
+      name: "danger",
+      variable: "--danger",
+      hex: t.danger,
+      use: "Outline of an error or destructive button, 3:1 (border-danger)",
+    },
+    {
+      name: "danger ink",
+      variable: "--danger-ink",
+      hex: t.dangerInk,
+      use: "Error text, 4.5:1 (text-danger-ink)",
     },
     {
       name: "action ink",
@@ -522,16 +455,11 @@ function Motion() {
         Durations and curves taken from concept 3. Only transform and opacity ever move. The
         device’s reduce-motion makes every duration 0, so Play jumps at once when it is on.
       </p>
-      <button
-        type="button"
-        aria-pressed={run}
-        onClick={() => {
-          setRun((r) => !r);
-        }}
-        className="mt-3 min-h-11 rounded-md border border-action-edge bg-action px-5 font-medium text-on-action"
-      >
-        Play
-      </button>
+      <div className="mt-3">
+        <ToggleButton isSelected={run} onChange={setRun}>
+          Play
+        </ToggleButton>
+      </div>
       <ul className="mt-4 space-y-3">
         {Object.entries(durations).map(([name, ms]) => (
           <li key={name} className="flex items-center gap-3 text-label">

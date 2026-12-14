@@ -11,10 +11,13 @@ export const Route = createRootRouteWithContext<RouterContext>()({ component: Ro
 function Root() {
   const crash = useGlobalCrash();
   const session = useQuery(sessionQuery);
-  // The design concepts (phase 14 to 16) and the token page (phase 17) draw their own full-width frame.
+  // The design concepts (phase 14 to 16), the token page (phase 17) and the components page
+  // (phase 18) draw their own full-width frame.
   const concept = useRouterState({
     select: (s) =>
-      s.location.pathname.startsWith("/concept/") || s.location.pathname === "/dev/tokens",
+      s.location.pathname.startsWith("/concept/") ||
+      s.location.pathname === "/dev/tokens" ||
+      s.location.pathname === "/dev/components",
   });
   if (concept) {
     return (

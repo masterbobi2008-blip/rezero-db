@@ -1,0 +1,113 @@
+import { Button } from "react-aria-components/Button";
+import { Text } from "react-aria-components/Text";
+import {
+  UNSTABLE_Toast as Toast,
+  UNSTABLE_ToastContent as ToastContent,
+  UNSTABLE_ToastQueue as ToastQueue,
+  UNSTABLE_ToastRegion as ToastRegion,
+} from "react-aria-components/Toast";
+import { Button as AppButton } from "./Button";
+import { cx } from "./cx";
+import { Icon } from "./icons";
+
+// The snackbar (FBK-2, A11Y-4). React Aria's toast is still marked UNSTABLE_ in
+// the version we pin (1.23.0), so every UNSTABLE_ name stays in this one file and
+// an upgrade touches one place. The rules:
+//  - one style, one message at a time (see `show`);
+//  - a success is short and goes away by itself after 5 seconds;
+//  - an error stays until it is closed, and says what to do;
+//  - announced politely to screen readers (the region is a labelled landmark;
+//    F6 reaches it from the keyboard, and the timer waits while it is hovered
+//    or focused);
+//  - an optional action ("Undo", FBK-1, later) sits beside the words;
+//  - on a phone it floats higher, leaving room for the round Log button (phase 19).
+
+export interface SnackbarContent {
+  kind: "success" | "error";
+  message: string;
+  action?: { label: string; onPress: () => void };
+}
+
+/** How long a success stays, in milliseconds. */
+export const successTime = 5000;
+
+const queue = new ToastQueue<SnackbarContent>({ maxVisibleToasts: 1 });
+
+/**
+ * One at a time: the newest message shows. A success it finds on screen is
+ * replaced (it is only a confirmation, and would be stale later); an error is
+ * kept, waits behind it and comes back when the newer one is closed.
+ */
+function show(content: SnackbarContent, timeout?: number): string {
+  for (const toast of [...queue.visibleToasts]) {
+    if (toast.content.kind === "success") queue.close(toast.key);
+  }
+  return queue.add(content, timeout === undefined ? undefined : { timeout });
+}
+
+export const snackbar = {
+  /** A short confirmation that goes away by itself. */
+  success(message: string, action?: SnackbarContent["action"]) {
+    return show({ kind: "success", message, action }, successTime);
+  },
+  /** Something went wrong: say what to do. It stays until it is closed. */
+  error(message: string, action?: SnackbarContent["action"]) {
+    return show({ kind: "error", message, action });
+  },
+  /** Closes one (for example after the action it offered was taken). */
+  close(key: string) {
+    queue.close(key);
+  },
+  /** Closes everything and forgets the waiting ones. */
+  clear() {
+    for (const toast of [...queue.visibleToasts]) queue.close(toast.key);
+  },
+};
+
+/** Put this once, near the root of the page that shows messages. */
+export function SnackbarRegion() {
+  return (
+    <ToastRegion
+      queue={queue}
+      aria-label="Notifications"
+      className="fixed inset-x-0 bottom-4 z-50 flex justify-center px-4 outline-none max-[700px]:bottom-24"
+    >
+      {({ toast }) => (
+        <Toast
+          toast={toast}
+          className={cx(
+            "flex w-full max-w-md items-center gap-3 rounded-xl border bg-raised py-2 pr-2 pl-4 text-body text-text shadow-lg transition-opacity duration-(--dur-enter) data-[animation=entering]:opacity-0 data-[animation=exiting]:opacity-0 data-[animation=queued]:opacity-0",
+            toast.content.kind === "error" ? "border-danger" : "border-edge",
+          )}
+        >
+          <Icon
+            name={toast.content.kind === "error" ? "alert" : "check"}
+            size={22}
+            className={toast.content.kind === "error" ? "shrink-0 text-danger-ink" : "shrink-0"}
+          />
+          <ToastContent className="min-w-0 flex-1">
+            <Text slot="title">{toast.content.message}</Text>
+          </ToastContent>
+          {toast.content.action !== undefined && (
+            <AppButton
+              variant="quiet"
+              onPress={() => {
+                toast.content.action?.onPress();
+                queue.close(toast.key);
+              }}
+            >
+              {toast.content.action.label}
+            </AppButton>
+          )}
+          <Button
+            slot="close"
+            aria-label="Close"
+            className="flex size-11 shrink-0 items-center justify-center rounded-xl text-muted outline-none data-hovered:text-text data-focus-visible:outline-3 data-focus-visible:outline-offset-[-3px] data-focus-visible:outline-focus"
+          >
+            <Icon name="close" />
+          </Button>
+        </Toast>
+      )}
+    </ToastRegion>
+  );
+}

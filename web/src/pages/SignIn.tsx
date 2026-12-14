@@ -1,5 +1,9 @@
 import { useId, useState } from "react";
 import type { SignInResult } from "../api/client";
+import { Button } from "../components/Button";
+import { Icon } from "../components/icons";
+import { TextField } from "../components/TextField";
+import { ToggleButton } from "../components/ToggleButton";
 
 // What each answer says (UX words are the page's, the waits are Go's).
 function sayWhy(result: Extract<SignInResult, { ok: false }>): string {
@@ -14,8 +18,6 @@ function sayWhy(result: Extract<SignInResult, { ok: false }>): string {
       return "Couldn’t reach the server.";
   }
 }
-
-const field = "mt-1 min-h-11 w-full rounded-md border border-edge bg-raised px-3 text-base";
 
 /**
  * The sign-in page (D8 A3, D11): a real form with a visible name field, so
@@ -71,67 +73,46 @@ export function SignIn({
         </p>
       )}
       <form onSubmit={(e) => void send(e)} className="mt-6 space-y-5" noValidate>
-        <div>
-          <label htmlFor={`${id}-name`} className="font-medium">
-            Name
-          </label>
-          <input
-            id={`${id}-name`}
-            name="username"
-            type="text"
-            autoComplete="username"
-            autoCapitalize="none"
-            autoCorrect="off"
-            spellCheck={false}
-            value={name}
-            onChange={(e) => {
-              setName(e.target.value);
-            }}
-            className={field}
-          />
-        </div>
-        <div>
-          <label htmlFor={`${id}-passphrase`} className="font-medium">
-            Passphrase
-          </label>
-          <div className="flex gap-2">
-            <input
-              id={`${id}-passphrase`}
-              name="password"
-              type={shown ? "text" : "password"}
-              autoComplete="current-password"
-              autoCapitalize="none"
-              autoCorrect="off"
-              spellCheck={false}
-              value={passphrase}
-              onChange={(e) => {
-                setPassphrase(e.target.value);
-              }}
-              className={field}
-            />
-            <button
-              type="button"
-              aria-pressed={shown}
-              onClick={() => {
-                setShown(!shown);
-              }}
-              className="mt-1 min-h-11 min-w-16 rounded-md border border-edge px-3"
-            >
+        <TextField
+          label="Name"
+          name="username"
+          autoComplete="username"
+          autoCapitalize="none"
+          autoCorrect="off"
+          spellCheck={false}
+          value={name}
+          onChange={setName}
+        />
+        <TextField
+          label="Passphrase"
+          name="password"
+          type={shown ? "text" : "password"}
+          autoComplete="current-password"
+          autoCapitalize="none"
+          autoCorrect="off"
+          spellCheck={false}
+          value={passphrase}
+          onChange={setPassphrase}
+          trailing={
+            <ToggleButton isSelected={shown} onChange={setShown}>
               {shown ? "Hide" : "Show"}
-            </button>
-          </div>
-        </div>
+            </ToggleButton>
+          }
+        />
         {/* Always in the page, so a screen reader announces what lands in it. */}
-        <div role="alert" className="min-h-6 text-base">
-          {problem}
+        <div role="alert" className="flex min-h-6 items-start gap-1.5 text-body text-danger-ink">
+          {problem !== "" && <Icon name="alert" className="mt-0.5 shrink-0" />}
+          <span>{problem}</span>
         </div>
-        <button
+        <Button
           type="submit"
-          disabled={busy}
-          className="min-h-11 w-full rounded-md bg-action border border-action-edge px-5 font-medium text-on-action disabled:opacity-60"
+          variant="primary"
+          fullWidth
+          isPending={busy}
+          pendingLabel="Signing in…"
         >
-          {busy ? "Signing in…" : "Sign in"}
-        </button>
+          Sign in
+        </Button>
       </form>
     </section>
   );

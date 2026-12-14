@@ -55,6 +55,10 @@ function AboutLine() {
       <a href="/dev/tokens" className="underline underline-offset-4">
         Design tokens
       </a>
+      {" · "}
+      <a href="/dev/components" className="underline underline-offset-4">
+        Components
+      </a>
     </p>
   );
 }

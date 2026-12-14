@@ -1,4 +1,5 @@
 import { useEffect, useRef } from "react";
+import { Button } from "../components/Button";
 import type { CrashState } from "./useCrash";
 
 const statusText: Record<CrashState["status"], string> = {
@@ -38,15 +39,16 @@ export function CrashPanel({ crash }: { crash: CrashState }) {
       <p className="mt-2 text-sm text-muted" aria-live="polite">
         {statusText[crash.status]}
       </p>
-      <button
-        type="button"
-        onClick={() => {
-          window.location.reload();
-        }}
-        className="mt-6 min-h-11 rounded-md bg-action border border-action-edge px-5 font-medium text-on-action"
-      >
-        Reload
-      </button>
+      <div className="mt-6">
+        <Button
+          variant="primary"
+          onPress={() => {
+            window.location.reload();
+          }}
+        >
+          Reload
+        </Button>
+      </div>
     </section>
   );
 }

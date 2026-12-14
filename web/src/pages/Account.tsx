@@ -1,5 +1,6 @@
 import { useState } from "react";
 import type { SessionView } from "../api/client";
+import { Button } from "../components/Button";
 import { formatTime } from "../format/format";
 
 /**
@@ -27,7 +28,6 @@ export function Account({
     }
   }
 
-  const button = "min-h-11 rounded-md border border-edge px-5 font-medium";
   return (
     <section aria-labelledby="account-heading" className="space-y-8">
       <div>
@@ -52,52 +52,47 @@ export function Account({
           ))}
         </ul>
       </div>
-      <div className="space-y-4">
-        <button
-          type="button"
-          className={button}
-          onClick={() => {
+      <div className="flex flex-wrap items-start gap-3">
+        <Button
+          onPress={() => {
             void run(signOut);
           }}
         >
           Sign out
-        </button>
+        </Button>
         {asking ? (
-          <div role="group" aria-label="Sign out everywhere" className="space-y-3">
+          <div role="group" aria-label="Sign out everywhere" className="w-full space-y-3">
             <p>This signs out every device, this one too. Sign out everywhere?</p>
             <div className="flex gap-3">
-              <button
-                type="button"
-                className="min-h-11 rounded-md bg-action border border-action-edge px-5 font-medium text-on-action"
-                onClick={() => {
+              <Button
+                variant="destructive"
+                onPress={() => {
                   void run(signOutEverywhere);
                 }}
               >
                 Yes, sign out everywhere
-              </button>
-              <button
-                type="button"
-                className={button}
-                onClick={() => {
+              </Button>
+              <Button
+                onPress={() => {
                   setAsking(false);
                 }}
               >
                 Cancel
-              </button>
+              </Button>
             </div>
           </div>
         ) : (
-          <button
-            type="button"
-            className={button}
-            onClick={() => {
+          <Button
+            onPress={() => {
               setAsking(true);
             }}
           >
             Sign out everywhere
-          </button>
+          </Button>
         )}
-        <div role="alert">{failed ? "Couldn’t sign out. Try again." : ""}</div>
+        <div role="alert" className="w-full">
+          {failed ? "Couldn’t sign out. Try again." : ""}
+        </div>
       </div>
     </section>
   );
