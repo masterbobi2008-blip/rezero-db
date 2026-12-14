@@ -27,27 +27,29 @@ func Show(score decimal.Decimal, decimals int32) Shown {
 
 // Band is one of the seven score bands (03, "Score bands"). The thresholds
 // are fixed for every rubric version; the colours belong to the theme
-// (D10), so only the gen-1 colour name is kept here, as the band's key.
+// (D10), so only the band's name in the scale (phase 17) is kept here, as its
+// key. The name is never put in the label (phase 18.1).
 type Band struct {
 	Number int    // 1 (lowest) to 7 (highest)
 	Range  string // "5–5.99", for the tooltip and screen-reader label
-	Name   string // gen 1's colour name: "red" … "emerald"
+	Name   string // the scale's name: "red", "orange", "yellow", "green", "teal", "ocean", "sapphire"
 }
 
-// Label is the tooltip and screen-reader text: "Score band 5–5.99 (yellow)".
+// Label is the tooltip and screen-reader text: "Score band 5–5.99". It is the
+// range only, so no theme changes the words (D10, phase 17).
 func (b Band) Label() string {
-	return "Score band " + b.Range + " (" + b.Name + ")"
+	return "Score band " + b.Range
 }
 
 // Bands lists the seven bands from the lowest up.
 var Bands = []Band{
 	{1, "0–1.99", "red"},
 	{2, "2–3.99", "orange"},
-	{3, "4–4.99", "amber"},
-	{4, "5–5.99", "yellow"},
-	{5, "6–7.99", "lime"},
-	{6, "8–8.99", "green"},
-	{7, "9–10", "emerald"},
+	{3, "4–4.99", "yellow"},
+	{4, "5–5.99", "green"},
+	{5, "6–7.99", "teal"},
+	{6, "8–8.99", "ocean"},
+	{7, "9–10", "sapphire"},
 }
 
 var bandFloors = []decimal.Decimal{

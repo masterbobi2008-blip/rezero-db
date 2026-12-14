@@ -210,29 +210,29 @@ func (e RubricRefStatus) Valid() bool {
 
 // Defines values for ScoreBandName.
 const (
-	Amber   ScoreBandName = "amber"
-	Emerald ScoreBandName = "emerald"
-	Green   ScoreBandName = "green"
-	Lime    ScoreBandName = "lime"
-	Orange  ScoreBandName = "orange"
-	Red     ScoreBandName = "red"
-	Yellow  ScoreBandName = "yellow"
+	Green    ScoreBandName = "green"
+	Ocean    ScoreBandName = "ocean"
+	Orange   ScoreBandName = "orange"
+	Red      ScoreBandName = "red"
+	Sapphire ScoreBandName = "sapphire"
+	Teal     ScoreBandName = "teal"
+	Yellow   ScoreBandName = "yellow"
 )
 
 // Valid indicates whether the value is a known member of the ScoreBandName enum.
 func (e ScoreBandName) Valid() bool {
 	switch e {
-	case Amber:
-		return true
-	case Emerald:
-		return true
 	case Green:
 		return true
-	case Lime:
+	case Ocean:
 		return true
 	case Orange:
 		return true
 	case Red:
+		return true
+	case Sapphire:
+		return true
+	case Teal:
 		return true
 	case Yellow:
 		return true
@@ -848,7 +848,7 @@ type Score struct {
 
 // ScoreBand One of the seven score bands, picked from the shown score (03).
 type ScoreBand struct {
-	// Label The tooltip and screen-reader label, "Score band 5–5.99 (yellow)".
+	// Label The tooltip and screen-reader label, "Score band 5–5.99" (the range only).
 	Label string        `json:"label"`
 	Name  ScoreBandName `json:"name"`
 

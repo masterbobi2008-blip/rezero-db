@@ -29,7 +29,7 @@
 openapi: 3.1.0
 info:
   title: Re:Zero DB API
-  version: "0.18"
+  version: "0.18.1"
   description: >-
     Bobi's reading journey and side-story ratings. Every answer is filtered
     to his reading position.
@@ -785,12 +785,12 @@ components:
           type: integer
         name:
           type: string
-          enum: [red, orange, amber, yellow, lime, green, emerald]
+          enum: [red, orange, yellow, green, teal, ocean, sapphire]
         range:
           description: '"5–5.99"'
           type: string
         label:
-          description: The tooltip and screen-reader label, "Score band 5–5.99 (yellow)".
+          description: The tooltip and screen-reader label, "Score band 5–5.99" (the range only).
           type: string
 
     Score:

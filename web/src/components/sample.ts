@@ -7,7 +7,7 @@ import { bandRanges } from "../design/tokens";
 // never read it (they use `number` and `label`, as the API sends them).
 
 type Band = Schemas["ScoreBand"];
-const names: Band["name"][] = ["red", "orange", "amber", "yellow", "lime", "green", "emerald"];
+const names: Band["name"][] = ["red", "orange", "yellow", "green", "teal", "ocean", "sapphire"];
 
 function score(shown: string, exact: string, number: number): Schemas["Score"] {
   return {

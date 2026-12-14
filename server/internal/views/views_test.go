@@ -246,7 +246,7 @@ func TestScorePreview(t *testing.T) {
 	t.Run("the Awkward Duo shows 5.08", func(t *testing.T) {
 		p := ScorePreview(rubrics, api.ScorePreviewRequest{Values: awkwardDuo()})
 		if !p.Complete || p.Line.Score.Exact.String() != "5.075" || p.Line.Score.Shown != "5.08" ||
-			p.Line.Score.Band.Name != api.Yellow || p.Yield.Exact.String() != "4.775" || *p.WorthIt != api.ScorePreviewWorthItYes ||
+			p.Line.Score.Band.Name != api.Green || p.Yield.Exact.String() != "4.775" || *p.WorthIt != api.ScorePreviewWorthItYes ||
 			p.Rubric.Code != "v3" {
 			t.Errorf("%+v", p)
 		}

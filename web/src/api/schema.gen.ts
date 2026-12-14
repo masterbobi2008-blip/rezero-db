@@ -450,10 +450,10 @@ export interface components {
             /** @description 1 (lowest) to 7. */
             number: number;
             /** @enum {string} */
-            name: "red" | "orange" | "amber" | "yellow" | "lime" | "green" | "emerald";
+            name: "red" | "orange" | "yellow" | "green" | "teal" | "ocean" | "sapphire";
             /** @description "5–5.99" */
             range: string;
-            /** @description The tooltip and screen-reader label, "Score band 5–5.99 (yellow)". */
+            /** @description The tooltip and screen-reader label, "Score band 5–5.99" (the range only). */
             label: string;
         };
         /** @description A score as the API sends every score (D7 R2) - exact, shown and band. */

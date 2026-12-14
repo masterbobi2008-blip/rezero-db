@@ -267,10 +267,10 @@ func scoringSections() ([]Section, error) {
 
 	// Bands come from the displayed score (03).
 	b := scoring.Show(rounding.MustParse("1.995"), v3Decimals)
-	add("Band of 1.995 (v3)", "2.00 · Score band 2–3.99 (orange)", b.Displayed+" · "+b.Band.Label(),
+	add("Band of 1.995 (v3)", "2.00 · Score band 2–3.99", b.Displayed+" · "+b.Band.Label(),
 		"picked from the displayed score, never coloured as 1.99")
 	b = scoring.Show(rounding.MustParse("1.95"), v2Decimals)
-	add("Band of 1.95 (v2)", "2.0 · Score band 2–3.99 (orange)", b.Displayed+" · "+b.Band.Label(), "v2 rounds to 1 decimal first")
+	add("Band of 1.95 (v2)", "2.0 · Score band 2–3.99", b.Displayed+" · "+b.Band.Label(), "v2 rounds to 1 decimal first")
 
 	return []Section{named, v3Section(v3, findV2), v2Section(v2)}, nil
 }

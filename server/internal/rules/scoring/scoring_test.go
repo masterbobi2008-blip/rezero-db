@@ -166,17 +166,17 @@ func TestBands(t *testing.T) {
 		band     int
 		label    string
 	}{
-		{"0", 2, "0.00", 1, "Score band 0–1.99 (red)"},
-		{"1.994", 2, "1.99", 1, "Score band 0–1.99 (red)"},
-		{"1.995", 2, "2.00", 2, "Score band 2–3.99 (orange)"},
-		{"3.999", 2, "4.00", 3, "Score band 4–4.99 (amber)"},
-		{"5.075", 2, "5.08", 4, "Score band 5–5.99 (yellow)"},
-		{"6", 2, "6.00", 5, "Score band 6–7.99 (lime)"},
-		{"8.994", 2, "8.99", 6, "Score band 8–8.99 (green)"},
-		{"8.995", 2, "9.00", 7, "Score band 9–10 (emerald)"},
-		{"10", 2, "10.00", 7, "Score band 9–10 (emerald)"},
-		{"1.95", 1, "2.0", 2, "Score band 2–3.99 (orange)"}, // v2 rounds to 1 decimal first
-		{"1.94", 1, "1.9", 1, "Score band 0–1.99 (red)"},
+		{"0", 2, "0.00", 1, "Score band 0–1.99"},
+		{"1.994", 2, "1.99", 1, "Score band 0–1.99"},
+		{"1.995", 2, "2.00", 2, "Score band 2–3.99"},
+		{"3.999", 2, "4.00", 3, "Score band 4–4.99"},
+		{"5.075", 2, "5.08", 4, "Score band 5–5.99"},
+		{"6", 2, "6.00", 5, "Score band 6–7.99"},
+		{"8.994", 2, "8.99", 6, "Score band 8–8.99"},
+		{"8.995", 2, "9.00", 7, "Score band 9–10"},
+		{"10", 2, "10.00", 7, "Score band 9–10"},
+		{"1.95", 1, "2.0", 2, "Score band 2–3.99"}, // v2 rounds to 1 decimal first
+		{"1.94", 1, "1.9", 1, "Score band 0–1.99"},
 	}
 	for _, tt := range tests {
 		s := Show(d(tt.score), tt.decimals)
