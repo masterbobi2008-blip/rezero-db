@@ -70,7 +70,7 @@ export function SnackbarRegion() {
     <ToastRegion
       queue={queue}
       aria-label="Notifications"
-      className="fixed inset-x-0 bottom-4 z-50 flex justify-center px-4 outline-none max-[700px]:bottom-24"
+      className="fixed inset-x-0 bottom-[calc(1rem+env(safe-area-inset-bottom,0px))] z-50 flex justify-center pr-[max(1rem,env(safe-area-inset-right,0px))] pl-[max(1rem,env(safe-area-inset-left,0px))] outline-none max-[700px]:bottom-[calc(6rem+env(safe-area-inset-bottom,0px))]"
     >
       {({ toast }) => (
         <Toast

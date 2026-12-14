@@ -145,6 +145,14 @@ jobs:
             echo "::error::A hidden value's marker (CANARY#) is in the built web app (above)."; exit 1
           fi
           echo "No canary in $(find dist -type f | wc -l) built files."
+      - name: The service worker is one plain script (phase 20)
+        # The browser runs /sw.js as it is: an import or export left in it would stop it.
+        run: |
+          test -f dist/sw.js
+          if grep -E -q "(^|[;}])\s*(import|export)[ {*]" dist/sw.js; then
+            echo "::error::dist/sw.js has an import or an export; it must be one plain script."; exit 1
+          fi
+          echo "dist/sw.js is one plain script ($(wc -c < dist/sw.js) bytes)."
       - name: Spoiler guard over the built web app, third-party code included
         working-directory: .
         env:

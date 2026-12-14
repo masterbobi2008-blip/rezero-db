@@ -103,7 +103,7 @@ describe("Snackbar (FBK-2, A11Y-4)", () => {
       snackbar.error("Something went wrong. Try again.");
     });
     expect(screen.getByRole("region", { name: "Notifications" }).className).toContain(
-      "max-[700px]:bottom-24",
+      "max-[700px]:bottom-[calc(6rem+env(safe-area-inset-bottom,0px))]",
     );
     expect(document.querySelector("svg")).toBeTruthy();
   });

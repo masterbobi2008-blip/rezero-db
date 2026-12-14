@@ -1,0 +1,59 @@
+import { readFileSync } from "node:fs";
+import { describe, expect, it } from "vitest";
+
+// PHONE-3 (phase 20): in the installed app the page runs edge to edge, so the camera
+// cut-out, the notch and the gesture bar must never cover the top bar, the bottom bar,
+// the Log button or the snackbar. These read the source: a browser can't be asked for a
+// safe area in a test, so the rule is that each fixed or sticky piece names its inset.
+
+const src = `${import.meta.dirname}/..`;
+const read = (path: string) => readFileSync(`${src}/${path}`, "utf8");
+
+describe("safe areas", () => {
+  it("adds the top and bottom insets to the room the bars take (scroll padding keeps focus clear)", () => {
+    const styles = read("styles.css");
+    expect(styles).toMatch(/--shell-top: calc\(3\.5rem \+ env\(safe-area-inset-top, 0px\)\)/);
+    expect(styles).toMatch(/--shell-bottom: calc\(6\.5rem \+ env\(safe-area-inset-bottom, 0px\)\)/);
+  });
+
+  it("keeps the top bar below the cut-out and clear of it in landscape", () => {
+    const shell = read("shell/AppShell.tsx");
+    const header = /<header[\s\S]*?>/.exec(shell)?.[0] ?? "";
+    for (const inset of ["top", "right", "left"]) {
+      expect(header, inset).toContain(`env(safe-area-inset-${inset}`);
+    }
+  });
+
+  it("keeps the page's text off the cut-out and leaves room under it for the bar and the gesture bar", () => {
+    const shell = read("shell/AppShell.tsx");
+    const main = /<main[\s\S]*?>/.exec(shell)?.[0] ?? "";
+    for (const inset of ["right", "bottom", "left"]) {
+      expect(main, inset).toContain(`env(safe-area-inset-${inset}`);
+    }
+  });
+
+  it("keeps the bottom bar above the gesture bar and clear of the cut-out", () => {
+    const bar = read("shell/BottomBar.tsx");
+    for (const inset of ["right", "bottom", "left"]) {
+      expect(bar, inset).toContain(`env(safe-area-inset-${inset}`);
+    }
+  });
+
+  it("keeps the floating Log button above the gesture bar and clear of the cut-out", () => {
+    const button = read("shell/LogButton.tsx");
+    expect(button).toContain("bottom-[calc(1.5rem+env(safe-area-inset-bottom");
+    expect(button).toContain("right-[max(1rem,env(safe-area-inset-right");
+  });
+
+  it("keeps the snackbar above the gesture bar, on a phone above the Log button too", () => {
+    const snackbar = read("components/Snackbar.tsx");
+    expect(snackbar).toContain("bottom-[calc(1rem+env(safe-area-inset-bottom");
+    expect(snackbar).toContain("max-[700px]:bottom-[calc(6rem+env(safe-area-inset-bottom");
+    expect(snackbar).toContain("env(safe-area-inset-left");
+    expect(snackbar).toContain("env(safe-area-inset-right");
+  });
+
+  it("keeps the skip link below the cut-out when it shows", () => {
+    expect(read("shell/SkipLink.tsx")).toContain("focus:top-[calc(0.5rem+env(safe-area-inset-top");
+  });
+});

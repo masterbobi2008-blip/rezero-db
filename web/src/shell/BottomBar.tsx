@@ -6,13 +6,13 @@ import { sections } from "./sections";
 /**
  * The installed app's bottom bar (D10 G4): Home, Reading, Log in the middle (round
  * and raised), Side content, Explore. It leaves the phone's gesture bar clear
- * (`env(safe-area-inset-bottom)`; the installable app comes in phase 20).
+ * (`env(safe-area-inset-bottom)`) and the cut-out at either side in landscape (phase 20).
  */
 export function BottomBar() {
   return (
     <nav
       aria-label="Sections"
-      className="shell-bottom fixed inset-x-0 bottom-0 z-40 border-t border-line bg-ground pb-[env(safe-area-inset-bottom)]"
+      className="shell-bottom fixed inset-x-0 bottom-0 z-40 border-t border-line bg-ground pr-[env(safe-area-inset-right,0px)] pb-[env(safe-area-inset-bottom,0px)] pl-[env(safe-area-inset-left,0px)]"
     >
       <ul className="mx-auto grid max-w-xl grid-cols-5 items-end px-2">
         {sections.map((section) =>

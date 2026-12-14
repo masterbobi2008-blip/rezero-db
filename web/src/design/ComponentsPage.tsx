@@ -23,6 +23,7 @@ import { TextField } from "../components/TextField";
 import { ToConfirmTag } from "../components/ToConfirmTag";
 import { ToggleButton } from "../components/ToggleButton";
 import { formatCount, formatWhole } from "../format/format";
+import { setInstalledPreview, useInstalledPreview } from "../shell/prefs";
 import { PreviewPickers, usePreview } from "./preview";
 import type { TokensSearch } from "./search";
 
@@ -87,6 +88,7 @@ export function ComponentsPage({
       <PanelsSection />
       <StatesSection />
       <SnackbarSection />
+      <ShellSection />
       <IconsSection />
       <SnackbarRegion />
     </div>
@@ -539,6 +541,24 @@ function SnackbarSection() {
           With an action
         </Button>
       </Row>
+    </Section>
+  );
+}
+
+// ------------------------------------------------------------------ the shell
+
+function ShellSection() {
+  const preview = useInstalledPreview();
+  return (
+    <Section id="shell" title="App shell">
+      <p className="max-w-prose text-body text-text-2">
+        A developer aid (phase 20). The installed app on a phone shows a bar along the bottom; a
+        browser tab shows a Menu button instead. This switch shows the bar in a tab, so it can be
+        looked at without installing. It is kept on this device only.
+      </p>
+      <Switch isSelected={preview} onChange={setInstalledPreview}>
+        Preview the installed app’s bottom bar
+      </Switch>
     </Section>
   );
 }

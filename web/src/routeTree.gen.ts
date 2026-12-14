@@ -11,6 +11,7 @@
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as AccountRouteImport } from './routes/account'
+import { Route as DailyLogRouteImport } from './routes/daily-log'
 import { Route as ExploreRouteImport } from './routes/explore'
 import { Route as LogRouteImport } from './routes/log'
 import { Route as ReadingRouteImport } from './routes/reading'
@@ -34,6 +35,11 @@ const IndexRoute = IndexRouteImport.update({
 const AccountRoute = AccountRouteImport.update({
   id: '/account',
   path: '/account',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const DailyLogRoute = DailyLogRouteImport.update({
+  id: '/daily-log',
+  path: '/daily-log',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ExploreRoute = ExploreRouteImport.update({
@@ -110,6 +116,7 @@ const Concept3VolumeNumberRoute = Concept3VolumeNumberRouteImport.update({
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/account': typeof AccountRoute
+  '/daily-log': typeof DailyLogRoute
   '/explore': typeof ExploreRoute
   '/log': typeof LogRoute
   '/reading': typeof ReadingRoute
@@ -128,6 +135,7 @@ export interface FileRoutesByFullPath {
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/account': typeof AccountRoute
+  '/daily-log': typeof DailyLogRoute
   '/explore': typeof ExploreRoute
   '/log': typeof LogRoute
   '/reading': typeof ReadingRoute
@@ -146,6 +154,7 @@ export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
   '/account': typeof AccountRoute
+  '/daily-log': typeof DailyLogRoute
   '/explore': typeof ExploreRoute
   '/log': typeof LogRoute
   '/reading': typeof ReadingRoute
@@ -166,6 +175,7 @@ export interface FileRouteTypes {
   fullPaths:
     | '/'
     | '/account'
+    | '/daily-log'
     | '/explore'
     | '/log'
     | '/reading'
@@ -184,6 +194,7 @@ export interface FileRouteTypes {
   to:
     | '/'
     | '/account'
+    | '/daily-log'
     | '/explore'
     | '/log'
     | '/reading'
@@ -201,6 +212,7 @@ export interface FileRouteTypes {
     | '__root__'
     | '/'
     | '/account'
+    | '/daily-log'
     | '/explore'
     | '/log'
     | '/reading'
@@ -220,6 +232,7 @@ export interface FileRouteTypes {
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   AccountRoute: typeof AccountRoute
+  DailyLogRoute: typeof DailyLogRoute
   ExploreRoute: typeof ExploreRoute
   LogRoute: typeof LogRoute
   ReadingRoute: typeof ReadingRoute
@@ -247,6 +260,13 @@ declare module '@tanstack/react-router' {
       path: '/account'
       fullPath: '/account'
       preLoaderRoute: typeof AccountRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/daily-log': {
+      id: '/daily-log'
+      path: '/daily-log'
+      fullPath: '/daily-log'
+      preLoaderRoute: typeof DailyLogRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/explore': {
@@ -369,6 +389,7 @@ const Concept3RouteWithChildren = Concept3Route._addFileChildren(
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   AccountRoute: AccountRoute,
+  DailyLogRoute: DailyLogRoute,
   ExploreRoute: ExploreRoute,
   LogRoute: LogRoute,
   ReadingRoute: ReadingRoute,

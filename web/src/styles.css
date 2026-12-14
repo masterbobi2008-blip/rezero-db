@@ -25,10 +25,13 @@
 
 /* The app shell's sizes (phase 19): the sticky top bar, and the room kept at the
    bottom for the bottom bar or the floating Log button. The same numbers keep a
-   focused element from sitting under them (A11Y-2, WCAG 2.4.11). */
+   focused element from sitting under them (A11Y-2, WCAG 2.4.11). Phase 20 adds the
+   device's safe areas (PHONE-3): in the installed app the page runs edge to edge
+   (viewport-fit=cover), so the camera cut-out, the notch and the gesture bar take
+   room too. Both are 0 in a browser tab. */
 :root {
-  --shell-top: 3.5rem;
-  --shell-bottom: 6.5rem;
+  --shell-top: calc(3.5rem + env(safe-area-inset-top, 0px));
+  --shell-bottom: calc(6.5rem + env(safe-area-inset-bottom, 0px));
 }
 
 html {

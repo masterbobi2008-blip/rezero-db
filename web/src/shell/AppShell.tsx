@@ -60,7 +60,7 @@ export function AppShell({ children, wide }: { children: ReactNode; wide: boolea
   return (
     <div className="min-h-dvh">
       <SkipLink />
-      <header className="shell-top sticky top-0 z-40 border-b border-line bg-ground">
+      <header className="shell-top sticky top-0 z-40 border-b border-line bg-ground pt-[env(safe-area-inset-top,0px)] pr-[env(safe-area-inset-right,0px)] pl-[env(safe-area-inset-left,0px)]">
         <div className={cx("mx-auto flex h-14 items-center gap-2 px-4", width)}>
           <Link
             to="/"
@@ -91,7 +91,12 @@ export function AppShell({ children, wide }: { children: ReactNode; wide: boolea
         className={cx(
           "page mx-auto outline-none",
           // The developer pages draw their own width and spacing.
-          wide ? "" : cx("px-4 pt-10 pb-28", width),
+          wide
+            ? ""
+            : cx(
+                "pt-10 pr-[max(1rem,env(safe-area-inset-right,0px))] pb-[calc(7rem+env(safe-area-inset-bottom,0px))] pl-[max(1rem,env(safe-area-inset-left,0px))]",
+                width,
+              ),
         )}
       >
         {children}

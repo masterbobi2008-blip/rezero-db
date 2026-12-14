@@ -282,6 +282,7 @@ describe("page titles (NAV-8)", () => {
     expect(titles).toEqual({
       "/": "Home",
       "/account": "Account",
+      "/daily-log": "Daily Log",
       "/explore": "Explore",
       "/log": "Log",
       "/reading": "Reading",
@@ -365,7 +366,7 @@ describe("the motion switch on the Settings page", () => {
   it("switches the installed-app preview on and off", async () => {
     fakeServer(signedIn);
     media([phone]);
-    open("/settings");
+    open("/dev/components"); // a developer aid there, not in Settings (phase 20)
     const user = userEvent.setup();
     const toggle = await screen.findByRole("switch", {
       name: "Preview the installed app’s bottom bar",

@@ -15,7 +15,7 @@ export function SkipLink() {
         event.preventDefault(); // the router would take a hash for a page change
         focusMain(true);
       }}
-      className="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-50 focus:flex focus:min-h-11 focus:items-center focus:rounded-xl focus:border focus:border-edge focus:bg-raised focus:px-4 focus:text-body focus:text-text focus:outline-3 focus:outline-offset-2 focus:outline-focus"
+      className="sr-only focus:not-sr-only focus:fixed focus:top-[calc(0.5rem+env(safe-area-inset-top,0px))] focus:left-[max(0.5rem,env(safe-area-inset-left,0px))] focus:z-50 focus:flex focus:min-h-11 focus:items-center focus:rounded-xl focus:border focus:border-edge focus:bg-raised focus:px-4 focus:text-body focus:text-text focus:outline-3 focus:outline-offset-2 focus:outline-focus"
     >
       Skip to main content
     </a>

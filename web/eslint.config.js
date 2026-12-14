@@ -31,7 +31,12 @@ export default defineConfig(
       parserOptions: {
         // The settings files are checked with tsconfig.node.json's options.
         projectService: {
-          allowDefaultProject: ["vite.config.ts", "eslint.config.js", "scripts/gen-tokens.ts"],
+          allowDefaultProject: [
+            "vite.config.ts",
+            "eslint.config.js",
+            "scripts/gen-tokens.ts",
+            "scripts/gen-icons.ts",
+          ],
           defaultProject: "tsconfig.node.json",
         },
         tsconfigRootDir: import.meta.dirname,
@@ -44,7 +49,7 @@ export default defineConfig(
     },
   },
   {
-    files: ["vite.config.ts", "eslint.config.js", "scripts/gen-tokens.ts"],
+    files: ["vite.config.ts", "eslint.config.js", "scripts/gen-tokens.ts", "scripts/gen-icons.ts"],
     languageOptions: { globals: globals.node },
   },
   {

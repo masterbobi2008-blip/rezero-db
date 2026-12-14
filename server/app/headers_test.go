@@ -11,8 +11,9 @@ import (
 // TestStaticFilesGetTheSameHeaders: vercel.json gives the files Vercel
 // serves (the web app, web/dist, phase 11) the same security headers Go gives
 // its answers (SEC-3); only the Content-Security-Policy differs (a page may
-// load its own files), and Go's answers are left to Go. A second rule may
-// only set how long the app's hashed files are cached.
+// load its own files), and Go's answers are left to Go. Further rules may
+// only set how long the app's own files are kept (phase 20 adds the worker,
+// the manifest and the icons).
 func TestStaticFilesGetTheSameHeaders(t *testing.T) {
 	b, err := os.ReadFile("../../vercel.json")
 	if err != nil {
@@ -30,9 +31,35 @@ func TestStaticFilesGetTheSameHeaders(t *testing.T) {
 	if len(cfg.Headers) == 0 || cfg.Headers[0].Source != "/((?!api/|golden|dev/views).*)" {
 		t.Fatalf("vercel.json's first header rule should cover everything but Go's routes: %+v", cfg.Headers)
 	}
+	// The installable app (phase 20): the service worker and the manifest are
+	// never kept for long (a new version must win), and the icons are kept a day.
+	// None of these rules may set anything but how long a file is kept, apart
+	// from the manifest's own content type.
+	extra := map[string]struct {
+		keys  []string
+		cache string // the exact Cache-Control, or "" for the immutable /assets/ rule
+	}{
+		"/assets/(.*)":          {[]string{"Cache-Control"}, "public, max-age=31536000, immutable"},
+		"/sw.js":                {[]string{"Cache-Control"}, "no-cache"},
+		"/manifest.webmanifest": {[]string{"Cache-Control", "Content-Type"}, "no-cache"},
+		"/icons/(.*)":           {[]string{"Cache-Control"}, "public, max-age=86400"},
+	}
 	for _, rule := range cfg.Headers[1:] {
-		if rule.Source != "/assets/(.*)" || len(rule.Headers) != 1 || rule.Headers[0].Key != "Cache-Control" {
-			t.Errorf("an extra header rule may only cache /assets/: %+v", rule)
+		want, ok := extra[rule.Source]
+		if !ok || len(rule.Headers) != len(want.keys) {
+			t.Errorf("an extra header rule may only set how long the app's own files are kept: %+v", rule)
+			continue
+		}
+		for i, h := range rule.Headers {
+			if h.Key != want.keys[i] {
+				t.Errorf("%s: header %q is not allowed here", rule.Source, h.Key)
+			}
+			if h.Key == "Cache-Control" && h.Value != want.cache {
+				t.Errorf("%s: Cache-Control is %q, want %q", rule.Source, h.Value, want.cache)
+			}
+			if h.Key == "Content-Type" && h.Value != "application/manifest+json" {
+				t.Errorf("%s: Content-Type is %q", rule.Source, h.Value)
+			}
 		}
 	}
 	static := http.Header{}

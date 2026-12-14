@@ -180,6 +180,7 @@ Left over for phase 1.1: Vercel's function region (Frankfurt, next to Neon).
 **Phase 20 · The installable app** · Notable · 5/10
 - Builds: the manifest, the full icon set, a service worker caching only the app's own files, long-press shortcuts (Log reading, Daily Log), safe areas.
 - You check: install it on the S26 and the laptop; long-press the icon; nothing hides under the camera cut-out or gesture bar.
+- *Note (14 Dec 2026, Bobi's picks, `GEN2-DECISIONS.md` D10 "Phase 20"):* the icon is "spirit lights" (seven small lights in a ring round a cyan glow, plain shapes made by `npm run gen:icons`); the service worker is TypeScript built by Vite to `/sw.js` and keeps only the app's own static files (never the API, `/golden`, `/dev/views`, another origin or a save); the theme colour follows the device; both shortcuts exist now ("Daily Log" opens a stand-in until phase 28); the installed-app preview switch moved to `/dev/components`; the manifest link is fetched with the cookie so a preview can be installed. Offline stays phase 26.
 
 ## Block D: gen 1's data moves in (Python joins)
 

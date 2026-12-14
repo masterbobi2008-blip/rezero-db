@@ -35,6 +35,14 @@ export default defineConfig({
     // No source maps are published: the source is on GitHub anyway, and the
     // built files are what the canary scan checks (D8).
     sourcemap: false,
+    // The service worker is a second entry (phase 20): built to /sw.js, with no hash in
+    // its name (the browser asks for that address) and no imports (src/sw/sw.test.ts).
+    rolldownOptions: {
+      input: { main: "index.html", sw: "src/sw/sw.ts" },
+      output: {
+        entryFileNames: (chunk) => (chunk.name === "sw" ? "sw.js" : "assets/[name]-[hash].js"),
+      },
+    },
   },
   test: {
     environment: "jsdom",
