@@ -364,6 +364,15 @@ export function buildCss(): string {
       "  ",
     )}}\n`,
   );
+  // The motion switch (phase 19, D10 G3): `data-motion` on the root. The shell sets
+  // "off" when the device's reduce-motion is on, so the media block above is only
+  // the safety net for the moment before the script runs.
+  parts.push(
+    `/* The motion switch: Off stops every duration; Reduced keeps the quick fades and drops the long reveals. */\n${block(
+      [`:root[data-motion="off"]`],
+      Object.keys(durations).map((n) => decl(`--dur-${n}`, "0ms")),
+    )}${block([`:root[data-motion="reduced"]`], [decl("--dur-reveal", "0ms"), decl("--dur-stagger", "0ms")])}`,
+  );
 
   // The scenes' raw colours. :root first, so a data-scene on the root wins by being later.
   parts.push(

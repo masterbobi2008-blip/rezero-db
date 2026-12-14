@@ -8,6 +8,7 @@ import { Account } from "../pages/Account";
 
 export const Route = createFileRoute("/account")({
   beforeLoad: requireSignIn,
+  staticData: { title: "Account" },
   component: AccountRoute,
 });
 

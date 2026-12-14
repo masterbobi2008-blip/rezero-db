@@ -1,0 +1,140 @@
+/* Page transitions and the motion switch (phase 19, D10 G3, F5). The browser's
+   View Transitions do the moving; the router starts one for every page change and
+   names it with a type (see transitions.ts):
+     page-forward / page-back  Full: the old page fades and settles back a little
+                               while the new one slides in from the side;
+     page-fade                 Reduced, or a move inside one section: fade only.
+   Off starts no transition at all. Only `transform` and `opacity` animate. The
+   shell's own parts (top bar, bottom bar, Log button) have names, so they stay
+   still while the page moves. The device's reduce-motion always wins: the router
+   starts no transition then, and the rules here are inside a media query. */
+
+.shell-top {
+  view-transition-name: shell-top;
+}
+
+.shell-bottom {
+  view-transition-name: shell-bottom;
+}
+
+.shell-log {
+  view-transition-name: shell-log;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  /* Full */
+  :root:active-view-transition-type(page-forward)::view-transition-old(root),
+  :root:active-view-transition-type(page-back)::view-transition-old(root) {
+    animation: page-out var(--dur-leave, 420ms) var(--ease-glide, cubic-bezier(0.2, 0.8, 0.2, 1))
+      both;
+  }
+
+  :root:active-view-transition-type(page-forward)::view-transition-new(root) {
+    animation: page-in-forward var(--dur-enter, 650ms)
+      var(--ease-glide, cubic-bezier(0.2, 0.8, 0.2, 1)) both;
+  }
+
+  :root:active-view-transition-type(page-back)::view-transition-new(root) {
+    animation: page-in-back var(--dur-enter, 650ms)
+      var(--ease-glide, cubic-bezier(0.2, 0.8, 0.2, 1)) both;
+  }
+
+  /* Reduced, or a move inside one section */
+  :root:active-view-transition-type(page-fade)::view-transition-old(root) {
+    animation: page-fade-out var(--dur-hover, 200ms) ease both;
+  }
+
+  :root:active-view-transition-type(page-fade)::view-transition-new(root) {
+    animation: page-fade-in var(--dur-leave, 420ms) ease both;
+  }
+
+  /* Full: the new page's sections come in one after another. Pages are not asked
+     to do anything: the page's own top-level boxes are the sections. */
+  :root:not([data-motion="reduced"], [data-motion="off"]) .page > * > * {
+    animation: section-in var(--dur-enter, 650ms) var(--ease-glide, cubic-bezier(0.2, 0.8, 0.2, 1))
+      backwards;
+  }
+
+  :root:not([data-motion="reduced"], [data-motion="off"]) .page > * > :nth-child(2) {
+    animation-delay: calc(var(--dur-stagger, 80ms) * 1);
+  }
+
+  :root:not([data-motion="reduced"], [data-motion="off"]) .page > * > :nth-child(3) {
+    animation-delay: calc(var(--dur-stagger, 80ms) * 2);
+  }
+
+  :root:not([data-motion="reduced"], [data-motion="off"]) .page > * > :nth-child(4) {
+    animation-delay: calc(var(--dur-stagger, 80ms) * 3);
+  }
+
+  :root:not([data-motion="reduced"], [data-motion="off"]) .page > * > :nth-child(5) {
+    animation-delay: calc(var(--dur-stagger, 80ms) * 4);
+  }
+
+  :root:not([data-motion="reduced"], [data-motion="off"]) .page > * > :nth-child(n + 6) {
+    animation-delay: calc(var(--dur-stagger, 80ms) * 5);
+  }
+}
+
+@keyframes page-out {
+  to {
+    opacity: 0;
+    transform: scale(0.98);
+  }
+}
+
+@keyframes page-in-forward {
+  from {
+    opacity: 0;
+    transform: translateX(24px);
+  }
+}
+
+@keyframes page-in-back {
+  from {
+    opacity: 0;
+    transform: translateX(-24px);
+  }
+}
+
+@keyframes page-fade-out {
+  to {
+    opacity: 0;
+  }
+}
+
+@keyframes page-fade-in {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes section-in {
+  from {
+    opacity: 0;
+    transform: translateY(14px);
+  }
+}
+
+/* Reduced: nothing travels. A page that names its own transition (concept 3's
+   spines) still only fades. */
+:root[data-motion="reduced"]::view-transition-group(*) {
+  animation: none !important;
+}
+
+:root[data-motion="reduced"]:active-view-transition-type(spirit-in)::view-transition-old(root),
+:root[data-motion="reduced"]:active-view-transition-type(spirit-out)::view-transition-old(root) {
+  animation: page-fade-out var(--dur-hover, 200ms) ease both;
+}
+
+:root[data-motion="reduced"]:active-view-transition-type(spirit-in)::view-transition-new(root),
+:root[data-motion="reduced"]:active-view-transition-type(spirit-out)::view-transition-new(root) {
+  animation: page-fade-in var(--dur-leave, 420ms) ease both;
+}
+
+/* Off: no transition of any kind, also for a page that asks for its own. */
+:root[data-motion="off"]::view-transition-group(*),
+:root[data-motion="off"]::view-transition-old(*),
+:root[data-motion="off"]::view-transition-new(*) {
+  animation: none !important;
+}

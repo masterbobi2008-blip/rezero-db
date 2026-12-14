@@ -8,6 +8,7 @@ import { validateTokensSearch } from "../design/search";
 // scene live in the address, as on /dev/tokens.
 export const Route = createFileRoute("/dev/components")({
   beforeLoad: requireSignIn,
+  staticData: { title: "Components" },
   validateSearch: validateTokensSearch,
   component: DevComponents,
 });

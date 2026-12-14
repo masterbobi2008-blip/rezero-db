@@ -175,6 +175,7 @@ Left over for phase 1.1: Vercel's function region (Frankfurt, next to Neon).
 **Phase 19 · Design system 3: app shell and motion** · Critical · 9/10
 - Builds: the menu in a browser tab and the bottom bar in the installed app; the floating Log button; the Settings gear; skip link and landmarks; page titles; the 404 page; focus never hidden; page transitions; Motion with reduced motion; the motion switch (Full, Reduced, Off); the voice and tone sheet.
 - You check: move around on both devices; the transitions; the motion switch changes what moves.
+- *Note (14 Dec 2026, Bobi's picks, `GEN2-DECISIONS.md` D10 "Phase 19"):* the Settings gear opens a small stand-in Settings page (`/settings`: the motion switch and a preview of the installed app's bottom bar, kept on the device; the real Settings page stays phase 68); Reading, Side content, Explore and Log are stand-in pages until their phases; transitions are a bolder Full (slide and settle, sections in one by one), a fade for Reduced, none for Off; the voice and tone sheet is `docs/voice-and-tone.md`; the shell also wraps the developer pages, but not concept 3.
 
 **Phase 20 · The installable app** · Notable · 5/10
 - Builds: the manifest, the full icon set, a service worker caching only the app's own files, long-press shortcuts (Log reading, Daily Log), safe areas.

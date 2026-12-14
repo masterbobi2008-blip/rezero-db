@@ -1,13 +1,20 @@
 import {
+  BookOpen,
   Check,
   ChevronDown,
   Clock,
+  Compass,
   Eye,
   EyeOff,
+  House,
   Info,
+  Library,
+  Menu,
   Minus,
+  NotebookPen,
   Plus,
   Search,
+  Settings,
   TriangleAlert,
   X,
   type LucideIcon,
@@ -35,6 +42,14 @@ const fromLucide = {
   clock: Clock,
   eye: Eye,
   "eye-off": EyeOff,
+  // The app shell (phase 19): the four sections, Log, the menu and Settings.
+  home: House,
+  reading: BookOpen,
+  "side-content": Library,
+  explore: Compass,
+  log: NotebookPen,
+  menu: Menu,
+  settings: Settings,
 } as const satisfies Record<string, LucideIcon>;
 
 /** What the app draws itself: its statuses, the "to confirm" mark and the spinner. */

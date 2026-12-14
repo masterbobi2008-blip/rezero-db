@@ -193,6 +193,11 @@ describe("the tokens", () => {
     expect(tokensCss).toMatch(
       /prefers-reduced-motion: reduce\) \{\s+:root \{[^}]*--dur-press: 0ms;/,
     );
+    // The motion switch (phase 19): Off stops every duration, Reduced the long ones.
+    expect(tokensCss).toMatch(/:root\[data-motion="off"\] \{\s+--dur-press: 0ms;/);
+    expect(tokensCss).toMatch(
+      /:root\[data-motion="reduced"\] \{\s+--dur-reveal: 0ms;\s+--dur-stagger: 0ms;\s+\}/,
+    );
     expect(tokensCss).not.toContain("--c-canvas");
   });
 });

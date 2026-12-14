@@ -8,8 +8,32 @@
 @import "tailwindcss";
 @import "./design/fonts.css";
 @import "./design/tokens.gen.css";
+@import "./shell/transitions.css";
+
+/* The motion switch (phase 19, D10 G3). Tailwind's `motion-safe:` means "the device
+   allows motion"; here it also means "the person's motion level is Full": the shell
+   writes the level that applies on the page's root as data-motion (the device's own
+   reduce-motion setting turns it to "off"). Every movement already behind
+   `motion-safe:` (a lift, a press, a spinner, a pulse) follows the switch. */
+@custom-variant motion-safe {
+  @media (prefers-reduced-motion: no-preference) {
+    :root:not([data-motion="reduced"], [data-motion="off"]) & {
+      @slot;
+    }
+  }
+}
+
+/* The app shell's sizes (phase 19): the sticky top bar, and the room kept at the
+   bottom for the bottom bar or the floating Log button. The same numbers keep a
+   focused element from sitting under them (A11Y-2, WCAG 2.4.11). */
+:root {
+  --shell-top: 3.5rem;
+  --shell-bottom: 6.5rem;
+}
 
 html {
+  scroll-padding-top: var(--shell-top);
+  scroll-padding-bottom: var(--shell-bottom);
   background: var(--ground);
   color: var(--text);
   font-family: var(--font-sans);

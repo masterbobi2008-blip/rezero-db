@@ -52,6 +52,19 @@
     --dur-stagger: 0ms;
   }
 }
+/* The motion switch: Off stops every duration; Reduced keeps the quick fades and drops the long reveals. */
+:root[data-motion="off"] {
+  --dur-press: 0ms;
+  --dur-hover: 0ms;
+  --dur-leave: 0ms;
+  --dur-enter: 0ms;
+  --dur-reveal: 0ms;
+  --dur-stagger: 0ms;
+}
+:root[data-motion="reduced"] {
+  --dur-reveal: 0ms;
+  --dur-stagger: 0ms;
+}
 
 /* The twelve scenes: each one's ground, raised and line, for Dark and for Light */
 :root {

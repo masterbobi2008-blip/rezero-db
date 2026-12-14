@@ -4,6 +4,7 @@ import { SpiritVolume } from "../pages/concept3/SpiritVolume";
 import { sceneFrom } from "../pages/concept3/scenes";
 
 export const Route = createFileRoute("/concept/3/volume/$number")({
+  staticData: { title: "Design concept 3 volume" },
   component: SpiritVolumeRoute,
 });
 

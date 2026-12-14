@@ -8,6 +8,7 @@ import { validateSpiritSearch } from "../pages/concept3/scenes";
 // routes are concept.3.index.tsx and concept.3.volume.$number.tsx.
 export const Route = createFileRoute("/concept/3")({
   beforeLoad: requireSignIn,
+  staticData: { title: "Design concept 3" },
   validateSearch: validateSpiritSearch,
   component: SpiritFrame,
 });

@@ -11,6 +11,11 @@
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as AccountRouteImport } from './routes/account'
+import { Route as ExploreRouteImport } from './routes/explore'
+import { Route as LogRouteImport } from './routes/log'
+import { Route as ReadingRouteImport } from './routes/reading'
+import { Route as SettingsRouteImport } from './routes/settings'
+import { Route as SideContentRouteImport } from './routes/side-content'
 import { Route as SignInRouteImport } from './routes/sign-in'
 import { Route as WhatsNewRouteImport } from './routes/whats-new'
 import { Route as Concept3RouteImport } from './routes/concept.3'
@@ -29,6 +34,31 @@ const IndexRoute = IndexRouteImport.update({
 const AccountRoute = AccountRouteImport.update({
   id: '/account',
   path: '/account',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ExploreRoute = ExploreRouteImport.update({
+  id: '/explore',
+  path: '/explore',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const LogRoute = LogRouteImport.update({
+  id: '/log',
+  path: '/log',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ReadingRoute = ReadingRouteImport.update({
+  id: '/reading',
+  path: '/reading',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const SettingsRoute = SettingsRouteImport.update({
+  id: '/settings',
+  path: '/settings',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const SideContentRoute = SideContentRouteImport.update({
+  id: '/side-content',
+  path: '/side-content',
   getParentRoute: () => rootRouteImport,
 } as any)
 const SignInRoute = SignInRouteImport.update({
@@ -80,6 +110,11 @@ const Concept3VolumeNumberRoute = Concept3VolumeNumberRouteImport.update({
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/account': typeof AccountRoute
+  '/explore': typeof ExploreRoute
+  '/log': typeof LogRoute
+  '/reading': typeof ReadingRoute
+  '/settings': typeof SettingsRoute
+  '/side-content': typeof SideContentRoute
   '/sign-in': typeof SignInRoute
   '/whats-new': typeof WhatsNewRoute
   '/concept/3': typeof Concept3RouteWithChildren
@@ -93,6 +128,11 @@ export interface FileRoutesByFullPath {
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/account': typeof AccountRoute
+  '/explore': typeof ExploreRoute
+  '/log': typeof LogRoute
+  '/reading': typeof ReadingRoute
+  '/settings': typeof SettingsRoute
+  '/side-content': typeof SideContentRoute
   '/sign-in': typeof SignInRoute
   '/whats-new': typeof WhatsNewRoute
   '/dev/components': typeof DevComponentsRoute
@@ -106,6 +146,11 @@ export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
   '/account': typeof AccountRoute
+  '/explore': typeof ExploreRoute
+  '/log': typeof LogRoute
+  '/reading': typeof ReadingRoute
+  '/settings': typeof SettingsRoute
+  '/side-content': typeof SideContentRoute
   '/sign-in': typeof SignInRoute
   '/whats-new': typeof WhatsNewRoute
   '/concept/3': typeof Concept3RouteWithChildren
@@ -121,6 +166,11 @@ export interface FileRouteTypes {
   fullPaths:
     | '/'
     | '/account'
+    | '/explore'
+    | '/log'
+    | '/reading'
+    | '/settings'
+    | '/side-content'
     | '/sign-in'
     | '/whats-new'
     | '/concept/3'
@@ -134,6 +184,11 @@ export interface FileRouteTypes {
   to:
     | '/'
     | '/account'
+    | '/explore'
+    | '/log'
+    | '/reading'
+    | '/settings'
+    | '/side-content'
     | '/sign-in'
     | '/whats-new'
     | '/dev/components'
@@ -146,6 +201,11 @@ export interface FileRouteTypes {
     | '__root__'
     | '/'
     | '/account'
+    | '/explore'
+    | '/log'
+    | '/reading'
+    | '/settings'
+    | '/side-content'
     | '/sign-in'
     | '/whats-new'
     | '/concept/3'
@@ -160,6 +220,11 @@ export interface FileRouteTypes {
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   AccountRoute: typeof AccountRoute
+  ExploreRoute: typeof ExploreRoute
+  LogRoute: typeof LogRoute
+  ReadingRoute: typeof ReadingRoute
+  SettingsRoute: typeof SettingsRoute
+  SideContentRoute: typeof SideContentRoute
   SignInRoute: typeof SignInRoute
   WhatsNewRoute: typeof WhatsNewRoute
   Concept3Route: typeof Concept3RouteWithChildren
@@ -182,6 +247,41 @@ declare module '@tanstack/react-router' {
       path: '/account'
       fullPath: '/account'
       preLoaderRoute: typeof AccountRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/explore': {
+      id: '/explore'
+      path: '/explore'
+      fullPath: '/explore'
+      preLoaderRoute: typeof ExploreRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/log': {
+      id: '/log'
+      path: '/log'
+      fullPath: '/log'
+      preLoaderRoute: typeof LogRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/reading': {
+      id: '/reading'
+      path: '/reading'
+      fullPath: '/reading'
+      preLoaderRoute: typeof ReadingRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/settings': {
+      id: '/settings'
+      path: '/settings'
+      fullPath: '/settings'
+      preLoaderRoute: typeof SettingsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/side-content': {
+      id: '/side-content'
+      path: '/side-content'
+      fullPath: '/side-content'
+      preLoaderRoute: typeof SideContentRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/sign-in': {
@@ -269,6 +369,11 @@ const Concept3RouteWithChildren = Concept3Route._addFileChildren(
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   AccountRoute: AccountRoute,
+  ExploreRoute: ExploreRoute,
+  LogRoute: LogRoute,
+  ReadingRoute: ReadingRoute,
+  SettingsRoute: SettingsRoute,
+  SideContentRoute: SideContentRoute,
   SignInRoute: SignInRoute,
   WhatsNewRoute: WhatsNewRoute,
   Concept3Route: Concept3RouteWithChildren,

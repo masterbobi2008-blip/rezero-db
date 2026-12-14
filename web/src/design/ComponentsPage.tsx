@@ -8,6 +8,7 @@ import { Icon, iconList } from "../components/icons";
 import { IconButton } from "../components/IconButton";
 import { ListRow, RowList, type Density } from "../components/ListRow";
 import { Panel } from "../components/Panel";
+import { RadioGroup } from "../components/RadioGroup";
 import { Ribbon } from "../components/Ribbon";
 import { sampleRows, sampleScores } from "../components/sample";
 import { ScoreChip } from "../components/ScoreChip";
@@ -174,6 +175,7 @@ function FieldsSection() {
   const [theme, setTheme] = useState<string | null>("dark");
   const [setAside, setSetAside] = useState(false);
   const [compact, setCompact] = useState(false);
+  const [choice, setChoice] = useState("one");
   const [invalid, setInvalid] = useState("");
   return (
     <Section id="fields" title="Fields">
@@ -260,6 +262,17 @@ function FieldsSection() {
             A disabled switch
           </Switch>
         </div>
+        <RadioGroup
+          label="Radio group (arrow keys choose)"
+          hint="One choice out of a few, applied at once."
+          options={[
+            { id: "one", label: "First choice", description: "What the first choice does." },
+            { id: "two", label: "Second choice", description: "What the second choice does." },
+            { id: "three", label: "Third choice" },
+          ]}
+          value={choice}
+          onChange={setChoice}
+        />
       </div>
     </Section>
   );

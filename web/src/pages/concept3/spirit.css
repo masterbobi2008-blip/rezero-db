@@ -1731,6 +1731,19 @@ input:focus-visible + .sp-choice {
   }
 }
 
+/* The motion switch (phase 19): Reduced and Off stop the deck's loops and entrances
+   the same way (the page transitions are handled in shell/transitions.css). */
+:root:is([data-motion="reduced"], [data-motion="off"]) .spirit *,
+:root:is([data-motion="reduced"], [data-motion="off"]) .spirit *::before,
+:root:is([data-motion="reduced"], [data-motion="off"]) .spirit *::after {
+  animation: none !important;
+  transition: none !important;
+}
+
+:root:is([data-motion="reduced"], [data-motion="off"]) .sp-motes {
+  display: none;
+}
+
 /* The volume page's links: the same chip, drawn as an outline on the dark. */
 .sp-chip--line {
   border: 1px solid var(--sp-edge);

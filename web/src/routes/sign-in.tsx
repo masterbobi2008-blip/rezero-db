@@ -7,6 +7,7 @@ import { flushHeldReports } from "../crash/report";
 import { SignIn } from "../pages/SignIn";
 
 export const Route = createFileRoute("/sign-in")({
+  staticData: { title: "Sign in" },
   // `next`: the page to return to; `why=ended`: a session ended mid-page.
   validateSearch: (search: Record<string, unknown>): { next?: string; why?: "ended" } => ({
     ...(typeof search.next === "string" ? { next: search.next } : {}),

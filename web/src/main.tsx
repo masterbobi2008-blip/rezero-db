@@ -6,8 +6,10 @@ import { followReadingPosition } from "./api/cache";
 import { watchForSignOut } from "./auth/watch";
 import { clearGlobalCrash, installCrashListeners } from "./crash/global";
 import { queryClient, router } from "./router";
+import { startPrefs } from "./shell/prefs";
 import "./styles.css";
 
+startPrefs(); // the motion level goes on the page's root before the first render
 installCrashListeners();
 router.subscribe("onResolved", clearGlobalCrash); // a new page clears the panel
 followReadingPosition(queryClient);
