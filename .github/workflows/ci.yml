@@ -265,7 +265,7 @@ jobs:
         run: bash .github/scripts/contract.sh canaries "$RUNNER_TEMP/schemathesis.har" "$RUNNER_TEMP/serve.log"
 
   python:
-    name: Python (move tool: lint, types, tests, database tests, vulnerabilities)
+    name: Python (move tool, lint, types, tests, database tests, vulnerabilities)
     runs-on: ubuntu-latest
     services:
       postgres:
