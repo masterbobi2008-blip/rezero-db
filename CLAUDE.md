@@ -2,7 +2,7 @@
 
 Bobi's personal app for his Re:Zero light-novel reading journey and his side-story ratings, rebuilt from scratch as generation 2: a learning project (TypeScript with React, Go, Python) that stays his everyday reading app. Gen 1 (Blazor Server, .NET 10, MySQL) is finished and lives in its own repository; gen 2 doesn't copy its code.
 
-Each language's code rules live in its folder's own `CLAUDE.md`, added when the language joins: `server/` (Go, phase 2), `web/` (TypeScript and React, phase 11), the Python parts (phase 21).
+Each language's code rules live in its folder's own `CLAUDE.md`, added when the language joins: `server/` (Go, phase 2), `web/` (TypeScript and React, phase 11), `tools/move/` (Python, phase 21).
 
 ## Where things are
 - `docs/GEN2-DECISIONS.md`: every decision. **It wins over every other file.**
@@ -17,6 +17,7 @@ Each language's code rules live in its folder's own `CLAUDE.md`, added when the 
 - `docs/go-intro.md`: Go's introduction (phase 2).
 - `web/`: the web app (TypeScript, React, Vite), with its code rules in `web/CLAUDE.md` (phase 11): the client generated from the contract, the one formatting module, the crash panel. Vercel builds it into `web/dist/` and serves it next to the Go API (`vercel.json`). `web/src/design/`: the design tokens (`tokens.ts`, the one source for colours, type and motion in four themes), the CSS and contrast report made from them (`npm run gen:tokens`), the app's fonts, and the token page at `/dev/tokens` (phase 17). `docs/typescript-react-intro.md`: its introduction.
 - `db/migrations/`: the database's tables, its logins and its seeds, as numbered goose migrations (phases 6 and 7); `server/cmd/migrate` runs them. `server/internal/store/`: the queries (sqlc, `server/sqlc.yaml`). `server/cmd/fakedata`: the made-up data generator. `.github/scripts/neon.sh`: CI's Neon branches (previews, restore points, clean-up); `.github/scripts/health.sh`: CI's health check after each deploy (phase 8).
+- `tools/move/`: the move tool (Python, phase 21): reads gen 1's Excel download and `backup.json` from `data/sealed/gen1/` and loads gen 2's database, with its code rules in `tools/move/CLAUDE.md` (it prints no value, ever; **never open `data/sealed/`**). `docs/move-translation.md`: what happens to each gen-1 table. `docs/python-intro.md`: its introduction. Bobi runs it in his own window (`docs/runbook.md`, "The move"); the login is `rezero_move` (migration 00013).
 - `tools/spoiler-guard/`: the spoiler guard (Go; `scan --dir` also checks the web app's build in CI). `.githooks/`: the hooks that run it.
 - `data/` (never committed): `sealed/` (later-volume names, see below), `assets/` (photos, fonts), `guard/` (the guard's salted hash list).
 

@@ -119,6 +119,42 @@ func TestTheMediaLoginStaysInItsArea(t *testing.T) {
 	})
 }
 
+// TestTheMoveLoginStaysInItsAreas: rezero_move (migration 00013, phase 21)
+// writes the story world, ratings and reading, and job runs; it can't touch
+// sign-in, media or the shape of a table, and it can empty and refill what the
+// move writes (it needs DELETE on the tables it reloads).
+func TestTheMoveLoginStaysInItsAreas(t *testing.T) {
+	pool := testPool(t)
+	inTx(t, pool, func(tx pgx.Tx) {
+		asLogin(t, tx, "rezero_move")
+
+		// What the move does: empty, fill in, insert, read the change counter.
+		allowed(t, tx, `DELETE FROM core.rating_value`)
+		allowed(t, tx, `DELETE FROM core.work WHERE kind <> 'main_volume'`)
+		allowed(t, tx, `DELETE FROM core.entity WHERE kind <> 'camp'`)
+		allowed(t, tx, `UPDATE core.arc SET name = 'Made-up arc' WHERE number = 1`)
+		allowed(t, tx, `UPDATE core.settings SET show_all_covers = true`)
+		allowed(t, tx, `INSERT INTO core.work (kind, title) VALUES ('other', 'Made-up notebook')`)
+		allowed(t, tx, `INSERT INTO ops.job_run (job) VALUES ('move')`)
+		allowed(t, tx, `DELETE FROM ops.job_run WHERE job LIKE 'gen1.sheet.%'`)
+		allowed(t, tx, `SELECT last_value FROM core.change_seq`)
+
+		// Nothing else: sign-in is the API's alone, media waits for phase 22,
+		// and no login changes a table's shape.
+		denied(t, tx, `SELECT password_hash FROM auth.account`)
+		denied(t, tx, `DELETE FROM auth.session`)
+		denied(t, tx, `SELECT id FROM media.file`)
+		denied(t, tx, `INSERT INTO auth.sign_in_try (source, succeeded) VALUES ('made-up', false)`)
+		denied(t, tx, `CREATE TABLE core.made_up (id int)`)
+		denied(t, tx, `DROP TABLE core.queue_entry`)
+		denied(t, tx, `TRUNCATE core.reading_session`)
+
+		// The change log is a record, as for the API.
+		denied(t, tx, `DELETE FROM core.change_log`)
+		denied(t, tx, `UPDATE core.change_log SET actor = 'job'`)
+	})
+}
+
 // TestTheGoldenPageSeesTheWalls: the golden page's login rows are all green
 // when it signs in as rezero_api, and say so when it doesn't.
 func TestTheGoldenPageSeesTheWalls(t *testing.T) {

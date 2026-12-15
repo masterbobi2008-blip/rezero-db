@@ -1,0 +1,53 @@
+[project]
+name = "rezero-move"
+version = "0.21.0"
+description = "Moves gen 1's data into gen 2 (phase 21)."
+requires-python = ">=3.15"
+# Exact versions only (tools/move/CLAUDE.md); uv.lock holds the rest.
+dependencies = ["openpyxl==3.1.5", "psycopg[binary]==3.3.10"]
+
+[dependency-groups]
+dev = [
+    "mypy==2.4.1",
+    "pytest==9.2.0",
+    "ruff==0.17.6",
+    "types-openpyxl==3.1.5.20261204",
+]
+
+[project.scripts]
+move = "rezero_move.cli:main"
+
+[build-system]
+requires = ["uv_build>=0.13.13,<0.14"]
+build-backend = "uv_build"
+
+[tool.uv]
+# A new release is installed only once it is 7 days old (like web/.npmrc).
+exclude-newer = "7 days"
+
+[tool.ruff]
+line-length = 100
+target-version = "py315"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP", "SIM", "RUF", "C4", "PT", "N", "A", "S", "T20", "BLE"]
+ignore = [
+    "RUF001", "RUF002", "RUF003",  # true minus signs and arrows in text are on purpose
+    "PT018",  # one assert with "and" reads better than two for these checks
+]
+
+[tool.ruff.lint.per-file-ignores]
+# Tests assert and build made-up passwords-free URLs; the printer is the one print.
+"tests/*" = ["S101", "S105", "S106"]
+# The made-up tables are written as one row per line.
+"src/rezero_move/fake.py" = ["E501"]
+
+[tool.mypy]
+strict = true
+python_version = "3.15"
+files = ["src", "tests"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+markers = ["db: needs a Postgres with the migrations applied (TEST_DATABASE_URL); CI only"]
+addopts = "-ra -p no:cacheprovider"
