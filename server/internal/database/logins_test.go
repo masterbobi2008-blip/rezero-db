@@ -143,7 +143,9 @@ func TestTheMoveLoginStaysInItsAreas(t *testing.T) {
 		// and no login changes a table's shape.
 		denied(t, tx, `SELECT password_hash FROM auth.account`)
 		denied(t, tx, `DELETE FROM auth.session`)
-		denied(t, tx, `SELECT id FROM media.file`)
+		denied(t, tx, `SELECT storage_key FROM media.file`) // a file's details only, like the API's
+		denied(t, tx, `INSERT INTO media.file (storage_key, purpose, original_name, content_type, size_bytes, sha256)
+			VALUES ('made-up/key', 'cover', 'x.png', 'image/png', 1, repeat('c', 64))`)
 		denied(t, tx, `INSERT INTO auth.sign_in_try (source, succeeded) VALUES ('made-up', false)`)
 		denied(t, tx, `CREATE TABLE core.made_up (id int)`)
 		denied(t, tx, `DROP TABLE core.queue_entry`)

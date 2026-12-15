@@ -98,9 +98,9 @@ def dump(conn: psycopg.Connection[tuple[Any, ...]]) -> dict[str, list[Any]]:
     )
     for table in tables:
         where = sql.SQL(" WHERE job LIKE 'gen1.sheet.%'" if table == "ops.job_run" else "")
-        query = sql.SQL("SELECT to_jsonb(t) - {} FROM {} t{} ORDER BY id").format(
-            dropped, sql.Identifier(*table.split(".")), where
-        )
+        query = sql.SQL(
+            "SELECT j FROM (SELECT to_jsonb(t) - {} AS j FROM {} t{}) s ORDER BY j::text"
+        ).format(dropped, sql.Identifier(*table.split(".")), where)
         out[table] = [row[0] for row in conn.execute(query).fetchall()]
     return out
 
