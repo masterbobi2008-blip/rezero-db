@@ -74,7 +74,7 @@ def choose_target(
             raise MoveError("guard.production_needs_flag")
         try:
             typed = ask(f"This is PRODUCTION. Type '{CONFIRMATION}' to go on: ")
-        except EOFError:
+        except EOFError, OSError:  # no terminal to ask on: not confirmed
             typed = ""
         if typed.strip() != CONFIRMATION:
             raise MoveError("guard.not_confirmed")

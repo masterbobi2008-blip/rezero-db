@@ -83,6 +83,7 @@ def run(
     *flags: str,
     capsys: pytest.CaptureFixture[str],
 ) -> tuple[int, str]:
+    cli._new_id = counter_ids()  # each run counts from 1, so two runs make the same IDs
     code = cli.main(["run", str(folder), "--report-dir", str(reports), *flags])
     seen = capsys.readouterr()
     return code, seen.out + seen.err
