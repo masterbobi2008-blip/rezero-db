@@ -94,10 +94,15 @@ def dump(conn: psycopg.Connection[tuple[Any, ...]]) -> dict[str, list[Any]]:
     out: dict[str, list[Any]] = {}
     tables = [*plan.INSERT_ORDER, "core.arc", "core.story_period", "core.source_type"]
     tables += ["core.main_volume", "core.settings"]
-    dropped = sql.SQL(
+    changing = sql.SQL(
         "ARRAY['created_at','updated_at','version','change_seq','started_at','finished_at']"
     )
+    # A job run's ID is made by the database (time-ordered), so it differs per run.
+    changing_job = sql.SQL(
+        "ARRAY['created_at','updated_at','version','change_seq','started_at','finished_at','id']"
+    )
     for table in tables:
+        dropped = changing_job if table == "ops.job_run" else changing
         where = sql.SQL(" WHERE job LIKE 'gen1.sheet.%'" if table == "ops.job_run" else "")
         query = sql.SQL(
             "SELECT j FROM (SELECT to_jsonb(t) - {} AS j FROM {} t{}) s ORDER BY j::text"
