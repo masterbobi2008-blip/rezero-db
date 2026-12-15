@@ -12,6 +12,7 @@ hidden, and the tests search every place the tool writes for it.
 
 from __future__ import annotations
 
+import hashlib
 import os
 from collections.abc import Iterator
 from pathlib import Path
@@ -21,9 +22,10 @@ import psycopg
 import pytest
 from psycopg import sql
 
-from rezero_move import cli, load, pipeline, plan, seeds
+from rezero_move import blob, cli, fake, load, pipeline, plan, seeds
 from rezero_move.safe import CANARY
-from tests.conftest import counter_ids
+from tests.conftest import counter_ids, write
+from tests.fakeblob import FakeBlob
 
 pytestmark = pytest.mark.db
 
@@ -62,6 +64,7 @@ def clean(
     url: str,
     monkeypatch: pytest.MonkeyPatch,
     tmp_path: Path,
+    store: FakeBlob,  # a made-up Blob store, and the environment that points the tool at it
 ) -> None:
     _empty_again(owner)
     monkeypatch.setenv("MOVE_DATABASE_URL", url)
@@ -306,6 +309,202 @@ def test_the_move_login_cannot_reach_what_it_must_not(
 ) -> None:
     owner.execute("SET ROLE rezero_move")
     try:
+        with pytest.raises(psycopg.errors.InsufficientPrivilege):
+            owner.execute("SELECT count(*) FROM auth.account")
+    finally:
+        owner.execute("RESET ROLE")
+
+
+# ---- the files (phase 22) ---------------------------------------------------------------
+
+
+def one(conn: psycopg.Connection[tuple[Any, ...]], query: str) -> Any:
+    row = conn.execute(sql.SQL(query)).fetchone()
+    assert row is not None
+    return row[0]
+
+
+def test_the_files_are_rows_links_and_blobs(
+    backup: Path,
+    tmp_path: Path,
+    owner: psycopg.Connection[tuple[Any, ...]],
+    store: FakeBlob,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    code, text = run(backup, tmp_path / "r", capsys=capsys)
+    assert code == 0, text
+    assert "uploaded now: 4" in text
+    keys = {r[0] for r in owner.execute("SELECT storage_key FROM media.file").fetchall()}
+    assert keys == set(store.blobs)
+    assert all(k.startswith("gen1/") for k in keys)
+    for key, sha in owner.execute("SELECT storage_key, sha256 FROM media.file").fetchall():
+        assert hashlib.sha256(store.blobs[key]).hexdigest() == sha  # the bytes are the row's
+    # Volume 1's seeded book has its cover; its pixel size came from the file.
+    sized = owner.execute(
+        "SELECT f.width, f.height FROM core.publication p "
+        "JOIN media.file f ON f.id = p.cover_file_id "
+        "JOIN core.work w ON w.publication_id = p.id "
+        "JOIN core.main_volume v ON v.work_id = w.id WHERE v.number = 1"
+    ).fetchone()
+    assert sized == (300, 400)
+    assert one(owner, "SELECT count(*) FROM core.side_story WHERE cover_file_id IS NOT NULL") == 2
+    assert one(owner, "SELECT count(*) FROM core.work_attachment") == 1
+    assert one(owner, "SELECT count(*) FROM media.file WHERE purpose = 'attachment'") == 1
+    assert CANARY not in text
+
+
+def test_a_second_run_uploads_nothing_and_rebuilds_the_same_rows(
+    backup: Path,
+    tmp_path: Path,
+    owner: psycopg.Connection[tuple[Any, ...]],
+    store: FakeBlob,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    code, text = run(backup, tmp_path / "r1", capsys=capsys)
+    assert code == 0, text
+    first = dump(owner)
+    assert first["media.file"] and first["core.work_attachment"]
+    assert store.puts == 4
+    code, text = run(backup, tmp_path / "r2", capsys=capsys)
+    assert code == 0, text
+    assert "already in Blob: 4" in text
+    assert "uploaded now: 0" in text
+    assert store.puts == 4  # nothing new went to Blob
+    assert dump(owner) == first
+
+
+def test_a_rehearsal_uploads_nothing(
+    backup: Path,
+    tmp_path: Path,
+    owner: psycopg.Connection[tuple[Any, ...]],
+    store: FakeBlob,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    code, text = run(backup, tmp_path / "r", "--check", capsys=capsys)
+    assert code == 0, text
+    assert "would upload: 4" in text
+    assert store.puts == 0
+    assert one(owner, "SELECT count(*) FROM media.file") == 0
+
+
+def test_a_cover_dropped_in_gen_1_is_let_go_on_the_next_run(
+    tmp_path: Path,
+    world: fake.World,
+    owner: psycopg.Connection[tuple[Any, ...]],
+    store: FakeBlob,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    code, text = run(write(tmp_path, world, "first"), tmp_path / "r1", capsys=capsys)
+    assert code == 0, text
+    with_covers = one(
+        owner, "SELECT count(*) FROM core.publication WHERE cover_file_id IS NOT NULL"
+    )
+    assert with_covers == 2  # Volumes 1 and 2
+    world["Volume"][0]["CoverFile"] = None
+    world["SourceBook"][0]["CoverFile"] = None
+    code, text = run(write(tmp_path, world, "second"), tmp_path / "r2", capsys=capsys)
+    assert code == 0, text
+    assert one(owner, "SELECT count(*) FROM core.publication WHERE cover_file_id IS NOT NULL") == 1
+    assert one(owner, "SELECT count(*) FROM media.file") == 3  # the cover nobody names is gone
+    assert len(store.blobs) == 4  # the move never deletes a blob
+
+
+def test_a_file_added_in_gen_2_is_a_foreign_row(
+    backup: Path,
+    tmp_path: Path,
+    owner: psycopg.Connection[tuple[Any, ...]],
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    code, text = run(backup, tmp_path / "r1", capsys=capsys)
+    assert code == 0, text
+    owner.execute(
+        "INSERT INTO media.file "
+        "(storage_key, purpose, original_name, content_type, size_bytes, sha256) "
+        "VALUES ('uploads/made-up', 'cover', 'cover.png', 'image/png', 10, repeat('a', 64))"
+    )
+    code, text = run(backup, tmp_path / "r2", capsys=capsys)
+    assert code == 2
+    assert "guard.foreign_rows" in text
+    assert "media.file: 1 rows" in text
+
+
+def test_a_blob_problem_stops_the_run_before_anything_is_written(
+    backup: Path,
+    tmp_path: Path,
+    owner: psycopg.Connection[tuple[Any, ...]],
+    store: FakeBlob,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    before = dump(owner)
+    jobs = owner.execute("SELECT count(*) FROM ops.job_run").fetchone()
+    store.failures.append(
+        (403, '{"error": {"code": "store_suspended", "message": "CANARY#1"}}', {})
+    )
+    code, text = run(backup, tmp_path / "r", capsys=capsys)
+    assert code == 2
+    assert "blob.http_403.store_suspended" in text
+    assert CANARY not in text
+    assert dump(owner) == before
+    assert owner.execute("SELECT count(*) FROM ops.job_run").fetchone() == jobs
+
+
+def test_without_a_token_the_run_is_refused_and_nothing_is_written(
+    backup: Path,
+    tmp_path: Path,
+    owner: psycopg.Connection[tuple[Any, ...]],
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    monkeypatch.delenv(blob.TOKEN_VARIABLE)
+    before = dump(owner)
+    code, text = run(backup, tmp_path / "r", capsys=capsys)
+    assert code == 2
+    assert "blob.no_token" in text
+    assert dump(owner) == before
+
+
+def test_a_database_failure_after_the_upload_keeps_the_blobs_for_the_next_run(
+    backup: Path,
+    tmp_path: Path,
+    owner: psycopg.Connection[tuple[Any, ...]],
+    store: FakeBlob,
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    real = pipeline.plan_and_report
+
+    def tampered(*args: Any, **kwargs: Any) -> Any:
+        made, report = real(*args, **kwargs)
+        assert made is not None
+        made.inserts["core.work"].append(dict(made.inserts["core.work"][0]))  # the key twice
+        return made, report
+
+    monkeypatch.setattr(pipeline, "plan_and_report", tampered)
+    code, text = run(backup, tmp_path / "r1", capsys=capsys)
+    assert code == 2, text
+    assert store.puts == 4
+    assert one(owner, "SELECT count(*) FROM media.file") == 0  # the transaction rolled back
+    monkeypatch.undo()
+    code, text = run(backup, tmp_path / "r2", capsys=capsys)
+    assert code == 0, text
+    assert store.puts == 4  # found by checksum: not sent again
+
+
+def test_the_move_login_may_write_files_and_still_not_sign_in_data(
+    owner: psycopg.Connection[tuple[Any, ...]],
+) -> None:
+    owner.execute("SET ROLE rezero_move")
+    try:
+        with owner.transaction(force_rollback=True):
+            owner.execute(
+                "INSERT INTO media.file (storage_key, purpose, original_name, content_type, "
+                "size_bytes, sha256) VALUES ('gen1/cover/x', 'cover', 'cover.png', 'image/png', "
+                "10, repeat('b', 64))"
+            )
+            assert (
+                one(owner, "SELECT count(*) FROM media.file WHERE storage_key = 'gen1/cover/x'")
+                == 1
+            )
         with pytest.raises(psycopg.errors.InsufficientPrivilege):
             owner.execute("SELECT count(*) FROM auth.account")
     finally:

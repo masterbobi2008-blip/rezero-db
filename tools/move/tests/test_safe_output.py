@@ -15,7 +15,7 @@ import pytest
 from rezero_move import cli, fake, pipeline, report, safe, seeds, workbook
 from rezero_move.safe import MoveError
 
-from .conftest import counter_ids, write
+from .conftest import counter_ids, replace_in_zip, write
 
 BAD = "CANARY#777 junk"
 
@@ -216,3 +216,76 @@ def test_nothing_in_the_fake_world_is_a_real_date_in_the_future() -> None:
         isinstance(row["StartedAt"], datetime) and row["StartedAt"].year == 2026
         for row in world["SyncRun"]
     )
+
+
+@pytest.mark.parametrize(
+    ("entry", "data", "code", "where"),
+    [
+        ("covers/cover-0001.webp", None, "files.missing", "table=Volume row=2 column=CoverFile"),
+        ("covers/cover-0001.webp", b"", "files.empty", "table=Volume row=2 column=CoverFile"),
+        (
+            "files/abc.pdf",
+            f"{BAD} not a document".encode(),
+            "files.type_not_allowed",
+            "table=StoryFile row=2 column=StoredName",
+        ),
+    ],
+)
+def test_a_file_problem_is_a_code_a_row_and_never_a_name(
+    tmp_path: Path,
+    capsys: pytest.CaptureFixture[str],
+    backup: Path,
+    entry: str,
+    data: bytes | None,
+    code: str,
+    where: str,
+) -> None:
+    replace_in_zip(next(backup.glob("*.zip")), entry, data)
+    status, output = run_cli(capsys, backup, tmp_path)
+    assert status == 2
+    assert f"move: {code} {where}" in output
+    assert "cover-0001" not in output
+    assert "abc.pdf" not in output
+    nothing_leaked(tmp_path, output)
+
+
+def test_a_cell_naming_a_file_with_a_canary_is_never_echoed(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str], world: fake.World
+) -> None:
+    world["SideStory"][0]["CoverFile"] = f"{BAD}.webp"
+    folder = tmp_path / "named"
+    archive, _ = fake.write_backup(folder, world)
+    replace_in_zip(archive, f"covers/{BAD}.webp", None)
+    status, output = run_cli(capsys, folder, tmp_path)
+    assert status == 2
+    assert "move: files.missing table=SideStory row=2 column=CoverFile" in output
+    nothing_leaked(tmp_path, output)
+
+
+def test_a_crash_in_the_file_step_prints_a_stage_and_a_class(
+    tmp_path: Path,
+    capsys: pytest.CaptureFixture[str],
+    backup: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    from rezero_move import files
+
+    def boom(*_args: object, **_kwargs: object) -> None:
+        raise KeyError(f"{BAD} is a file name")
+
+    monkeypatch.setattr(files, "read_files", boom)
+    status, output = run_cli(capsys, backup, tmp_path)
+    assert status == 3
+    assert output.strip() == "error.unexpected stage=files type=KeyError"
+
+
+def test_the_inspection_says_how_many_files_the_rows_name_and_none_of_their_names(
+    backup: Path,
+) -> None:
+    from rezero_move import survey
+
+    inspection = survey.inspect(backup)
+    assert "files the rows name: 5 (each found in the zip" in inspection
+    assert "entries no row names: 1" in inspection
+    assert safe.CANARY not in inspection
+    assert "cover-0001" not in inspection

@@ -15,13 +15,16 @@ the tool prints or writes for the marker.
 from __future__ import annotations
 
 import json
+import struct
 import zipfile
+import zlib
 from datetime import UTC, datetime
 from decimal import Decimal
 from pathlib import Path
 
 from openpyxl import Workbook
 
+from rezero_move import shape
 from rezero_move.safe import CANARY
 from rezero_move.seeds import SOURCE_TYPES, arc_of_volume
 
@@ -145,7 +148,7 @@ def make_world() -> tuple[World, list[str]]:
             "RatingNote": "Waiting for the full text" if i == 7 else None,
             "Notes": "Made-up long note\nwith a second line" if i == 2 else None,
             "ConfirmedAt": datetime(2026, 12, 1, 9, 30) if i % 3 else None,
-            "CoverFile": None,
+            "CoverFile": {2: "cover-0002-copy.webp", 8: "cover-0008.webp"}.get(i),
             "ReadAroundVolumeId": 4 if i == 5 else None,
             "CreatedAt": datetime(2026, 11, 20, 10, i),
             "UpdatedAt": datetime(2026, 12, 2, 10, i),
@@ -326,6 +329,52 @@ def make_world() -> tuple[World, list[str]]:
     return world, mark.used
 
 
+SMALL_COVER = "cover-0002.webp"
+"""The made-up cover that is under 200 px on a side (the report counts it)."""
+DUPLICATE_COVER = "cover-0002-copy.webp"
+"""A second name for the same bytes as ``SMALL_COVER``."""
+UNNAMED_COVER = "cover-0099.png"
+"""A cover in the zip that no row names."""
+
+
+def png(width: int, height: int, shade: int = 90) -> bytes:
+    """A solid-colour PNG that decodes: a made-up picture."""
+
+    def chunk(kind: bytes, data: bytes) -> bytes:
+        body = kind + data
+        return struct.pack(">I", len(data)) + body + struct.pack(">I", zlib.crc32(body))
+
+    row = b"\x00" + bytes([shade, shade, shade]) * width
+    return (
+        b"\x89PNG\r\n\x1a\n"
+        + chunk(b"IHDR", struct.pack(">IIBBBBB", width, height, 8, 2, 0, 0, 0))
+        + chunk(b"IDAT", zlib.compress(row * height))
+        + chunk(b"IEND", b"")
+    )
+
+
+def webp(width: int, height: int, seed: int = 0) -> bytes:
+    """A WebP with a real header (lossless, with its size) and a made-up payload."""
+    bits = (width - 1) | ((height - 1) << 14)
+    payload = b"\x2f" + struct.pack("<I", bits) + bytes([seed % 256]) * 31
+    chunk = b"VP8L" + struct.pack("<I", len(payload)) + payload
+    return b"RIFF" + struct.pack("<I", 4 + len(chunk)) + b"WEBP" + chunk
+
+
+def pdf(line: str) -> bytes:
+    """A made-up one-line PDF (not for a viewer: the tool only looks at its first bytes)."""
+    return f"%PDF-1.4\n% {line}\n%%EOF\n".encode()
+
+
+def cover_bytes(name: str) -> bytes:
+    """The made-up picture a cover name stands for (the same name, the same bytes)."""
+    if name.endswith(".png"):
+        return png(220, 220)
+    if name in (SMALL_COVER, DUPLICATE_COVER):
+        return webp(150, 150, seed=2)
+    return webp(300, 400, seed=sum(name.encode()))
+
+
 def _cell(value: object) -> object:
     if isinstance(value, Decimal):
         return float(value)
@@ -342,7 +391,9 @@ def write_backup(folder: Path, world: World | None = None) -> tuple[Path, Path]:
     counts: dict[str, int] = {}
     for table, rows in world.items():
         sheet = book.create_sheet(table)
-        columns: list[str] = []
+        columns: list[str] = (
+            [c.name for c in shape.columns(table)] if not rows and table in shape.TABLES else []
+        )
         for row in rows:
             columns += [c for c in row if c not in columns]
         sheet.append(columns)
@@ -351,7 +402,7 @@ def write_backup(folder: Path, world: World | None = None) -> tuple[Path, Path]:
         counts[table] = len(rows)
     xlsx = folder / "rezerodb-2026-12-14.xlsx"
     book.save(xlsx)
-    document = {
+    document: dict[str, object] = {
         "kind": "manual",
         "lastMigration": "20261206200143_Phase29_ChapterMaps",
         "createdAtUtc": datetime(2026, 12, 14, 12, 0, tzinfo=UTC).isoformat(),
@@ -359,10 +410,31 @@ def write_backup(folder: Path, world: World | None = None) -> tuple[Path, Path]:
         "files": 0,
         "covers": 0,
     }
+    covers = sorted(
+        {
+            str(row[column])
+            for table, column in (
+                ("Volume", "CoverFile"),
+                ("SourceBook", "CoverFile"),
+                ("SideStory", "CoverFile"),
+            )
+            for row in world.get(table, [])
+            if row.get(column)
+        }
+        | {UNNAMED_COVER}
+    )
+    attached = [row for row in world.get("StoryFile", []) if row.get("StoredName")]
+    document["covers"] = len(covers)
+    document["files"] = len(attached)
     archive = folder / "rezerodb-2026-12-14-120000-manual.zip"
     with zipfile.ZipFile(archive, "w") as bundle:
         bundle.writestr("backup.json", json.dumps(document, indent=2))
         bundle.writestr("database.sql", "-- a made-up dump, never read by the move\n")
         bundle.writestr("covers/", "")
         bundle.writestr("files/", "")
+        for name in covers:
+            bundle.writestr(f"covers/{name}", cover_bytes(name))
+        for stored in sorted({str(row["StoredName"]) for row in attached}):
+            first = next(r for r in attached if r["StoredName"] == stored)
+            bundle.writestr(f"files/{stored}", pdf(str(first.get("OriginalName"))))
     return archive, xlsx

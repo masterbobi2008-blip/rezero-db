@@ -23,7 +23,7 @@ import psycopg
 from psycopg import sql
 
 from rezero_move.guard import end_of_last_move
-from rezero_move.plan import INSERT_ORDER, Plan, Update
+from rezero_move.plan import FILES_TABLE, INSERT_ORDER, Plan, Update
 from rezero_move.report import Check
 from rezero_move.safe import MoveError
 from rezero_move.seeds import (
@@ -67,11 +67,15 @@ _SYNCED = (
     "settings",
 )
 
+# Files the move wrote are named under the prefix gen1/ in media.file (and in Blob).
+_MOVED_FILES: LiteralString = "starts_with(storage_key, 'gen1/')"
+
 # Rows a database with no earlier move may hold (the seeds), per table. A
 # row outside this is foreign. (Seeded rows that the move fills in are not.)
 _NOT_SEEDS: dict[str, LiteralString] = {
     "core.work": "kind <> 'main_volume'",
     "core.side_story": "true",
+    "core.work_attachment": "true",
     "core.entity": "NOT (kind = 'camp' AND lower(name) = ANY(%(camps)s))",
     "core.entity_alias": "true",
     "core.publication": "name !~ '^Re:Zero Volume [0-9]+$'",
@@ -226,6 +230,11 @@ def foreign_rows(conn: Conn) -> dict[str, int]:
                 count = _scalar(cur)
                 if count:
                     found[f"core.{table}"] = count
+        # A file the move didn't write (a cover or attachment added in gen 2).
+        cur.execute("SELECT count(*) FROM media.file WHERE NOT starts_with(storage_key, 'gen1/')")
+        count = _scalar(cur)
+        if count:
+            found["media.file"] = count
     return found
 
 
@@ -260,6 +269,7 @@ def fail_job(conn: Conn, job: uuid.UUID, report: str) -> None:
 # ---- empty and reload -------------------------------------------------------------------------
 
 _EMPTY: tuple[LiteralString, ...] = (
+    "DELETE FROM core.work_attachment",
     "DELETE FROM core.rating_value",
     "DELETE FROM core.rating",
     "DELETE FROM core.chapter_part",
@@ -285,6 +295,9 @@ def _empty(cur: Cur, seeds: Seeds) -> None:
         "DELETE FROM core.publication WHERE id <> ALL(%s)",
         ([v.publication_id for v in seeds.volumes.values()],),
     )
+    # The seeded books stay, so their covers are let go before the files are.
+    cur.execute("UPDATE core.publication SET cover_file_id = NULL WHERE cover_file_id IS NOT NULL")
+    cur.execute("DELETE FROM media.file WHERE starts_with(storage_key, 'gen1/')")
     cur.execute(
         "DELETE FROM core.rubric_component WHERE id <> ALL(%s)",
         ([c.id for c in seeds.components.values()],),
@@ -300,6 +313,8 @@ def _count(cur: Cur, table: str) -> int:
     query = sql.SQL("SELECT count(*) FROM {}").format(_ident(table))
     if table == "ops.job_run":
         query += sql.SQL(" WHERE job LIKE 'gen1.sheet.%'")
+    elif table == FILES_TABLE:
+        query += sql.SQL(" WHERE ") + sql.SQL(_MOVED_FILES)
     cur.execute(query)
     row = cur.fetchone()
     return int(row[0]) if row else 0
@@ -355,6 +370,9 @@ def reload(
     with guarded(), conn.transaction(), conn.cursor() as cur:
         _empty(cur, seeds)
         before = {table: _count(cur, table) for table in INSERT_ORDER}
+        # The files go in first: a seeded book's cover (filled in next) points at one.
+        if plan.inserts[FILES_TABLE]:
+            _insert(cur, FILES_TABLE, plan.inserts[FILES_TABLE])
         # A Current rubric version goes last: only one may be current at a time.
         updates = sorted(
             plan.updates,
@@ -363,7 +381,7 @@ def reload(
         for update in updates:
             _apply(cur, update)
         for table in INSERT_ORDER:
-            if plan.inserts[table]:
+            if table != FILES_TABLE and plan.inserts[table]:
                 _insert(cur, table, plan.inserts[table])
         checks = [
             Check(table, before[table] + len(plan.inserts[table]), _count(cur, table))

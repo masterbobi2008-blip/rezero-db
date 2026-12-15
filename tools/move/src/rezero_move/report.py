@@ -14,7 +14,6 @@ from rezero_move import shape
 from rezero_move.plan import Outcome, Plan
 
 NOT_MOVED = {
-    "StoryFile": "not moved: the file's bytes come with phase 22",
     "SheetLink": "not moved: no home until the sheet link (phase 69)",
     "SheetPullMemory": "not moved: Pull's memory, rebuilt with the sheet link",
     "__EFMigrationsHistory": "not moved: EF Core's own bookkeeping",
@@ -57,6 +56,7 @@ class Report:
     checks: list[Check] = field(default_factory=list)
     zip_counts: dict[str, int] = field(default_factory=dict)
     covers_named: dict[str, int] = field(default_factory=dict)
+    files: dict[str, int] = field(default_factory=dict)  # counts and a byte total, never a name
     mode: str = "run"  # run, check
     change_seq_end: int | None = None
     error: str = ""
@@ -147,13 +147,15 @@ def render(report: Report) -> str:
         out.append(
             "Backup zip: "
             + ", ".join(f"{name} {count}" for name, count in sorted(report.zip_counts.items()))
-            + " (their files wait for phase 22)"
         )
     if report.covers_named:
         out.append(
-            "Cover files named in the rows (phase 22): "
+            "Cover files named in the rows: "
             + ", ".join(f"{name} {count}" for name, count in report.covers_named.items())
         )
+    if report.files:
+        out.append("Files (counts and bytes in all, never a name):")
+        out.extend(f"  {name}: {count}" for name, count in report.files.items())
     if report.counters:
         out.append("")
         out.append("Made from the rows:")

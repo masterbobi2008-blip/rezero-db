@@ -71,6 +71,44 @@
   </details>
   {{end}}
   <details open>
+    <summary>App data{{if .AppData.SignedIn}}{{if not .AppData.Problem}} <small>· {{.AppData.Passed}} of {{.AppData.Total}} green, your real data against gen 1’s numbers; not part of the count above</small>{{end}}{{else}} <small>· your data against gen 1’s numbers; signed-in only</small>{{end}}</summary>
+    {{with .AppData}}
+    {{if not .SignedIn}}
+    <p class="source">Sign in to see the app-data checks.</p>
+    {{else if .Problem}}
+    <p class="source">{{.Problem}}</p>
+    {{else}}
+    <p class="source">{{.Section.Source}}</p>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th></th><th>Check</th><th>Expected</th><th>Actual</th></tr></thead>
+        <tbody>
+        {{range .Section.Checks}}
+          <tr class="{{if .OK}}ok{{else}}bad{{end}}">
+            <td class="mark" aria-label="{{if .OK}}green{{else}}red{{end}}">{{if .OK}}✓{{else}}✗{{end}}</td>
+            <td>{{.Name}}{{if .Note}}<span class="note">{{.Note}}</span>{{end}}</td>
+            <td class="exp">{{.Expected}}</td>
+            <td class="act">{{.Actual}}</td>
+          </tr>
+        {{end}}
+        </tbody>
+      </table>
+    </div>
+    <p class="source">To hold against gen 1’s pages on the same day (no number to compare):</p>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>What</th><th>Gen 2 says</th></tr></thead>
+        <tbody>
+        {{range .Looks}}
+          <tr><td>{{.Name}}</td><td>{{.Value}}</td></tr>
+        {{end}}
+        </tbody>
+      </table>
+    </div>
+    {{end}}
+    {{end}}
+  </details>
+  <details open>
     <summary>Database <small>· this deploy’s own database: structure, seed counts and its login, not part of the count above</small></summary>
     {{with .Database}}
     {{if not .Configured}}

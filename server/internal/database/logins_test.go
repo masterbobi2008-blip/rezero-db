@@ -119,10 +119,11 @@ func TestTheMediaLoginStaysInItsArea(t *testing.T) {
 	})
 }
 
-// TestTheMoveLoginStaysInItsAreas: rezero_move (migration 00013, phase 21)
-// writes the story world, ratings and reading, and job runs; it can't touch
-// sign-in, media or the shape of a table, and it can empty and refill what the
-// move writes (it needs DELETE on the tables it reloads).
+// TestTheMoveLoginStaysInItsAreas: rezero_move (migration 00013, phase 21;
+// 00014, phase 22) writes the story world, ratings and reading, job runs and
+// files (media); it can't touch sign-in or the shape of a table, and it can
+// empty and refill what the move writes (it needs DELETE on the tables it
+// reloads).
 func TestTheMoveLoginStaysInItsAreas(t *testing.T) {
 	pool := testPool(t)
 	inTx(t, pool, func(tx pgx.Tx) {
@@ -139,13 +140,20 @@ func TestTheMoveLoginStaysInItsAreas(t *testing.T) {
 		allowed(t, tx, `DELETE FROM ops.job_run WHERE job LIKE 'gen1.sheet.%'`)
 		allowed(t, tx, `SELECT last_value FROM core.change_seq`)
 
-		// Nothing else: sign-in is the API's alone, media waits for phase 22,
-		// and no login changes a table's shape.
+		// The files (phase 22): the rows, the links to them, and letting them go.
+		allowed(t, tx, `INSERT INTO media.file (storage_key, purpose, original_name, content_type, size_bytes, sha256)
+			VALUES ('gen1/cover/made-up', 'cover', 'cover.png', 'image/png', 1, repeat('c', 64))`)
+		allowed(t, tx, `SELECT storage_key FROM media.file`)
+		allowed(t, tx, `UPDATE core.publication SET cover_file_id = (SELECT id FROM media.file LIMIT 1)
+			WHERE id = (SELECT id FROM core.publication LIMIT 1)`)
+		allowed(t, tx, `UPDATE core.publication SET cover_file_id = NULL WHERE cover_file_id IS NOT NULL`)
+		allowed(t, tx, `DELETE FROM core.work_attachment`)
+		allowed(t, tx, `DELETE FROM media.file WHERE starts_with(storage_key, 'gen1/')`)
+
+		// Nothing else: sign-in is the API's alone, and no login changes a
+		// table's shape.
 		denied(t, tx, `SELECT password_hash FROM auth.account`)
 		denied(t, tx, `DELETE FROM auth.session`)
-		denied(t, tx, `SELECT storage_key FROM media.file`) // a file's details only, like the API's
-		denied(t, tx, `INSERT INTO media.file (storage_key, purpose, original_name, content_type, size_bytes, sha256)
-			VALUES ('made-up/key', 'cover', 'x.png', 'image/png', 1, repeat('c', 64))`)
 		denied(t, tx, `INSERT INTO auth.sign_in_try (source, succeeded) VALUES ('made-up', false)`)
 		denied(t, tx, `CREATE TABLE core.made_up (id int)`)
 		denied(t, tx, `DROP TABLE core.queue_entry`)

@@ -21,7 +21,8 @@ from collections.abc import Sequence
 from datetime import datetime
 from pathlib import Path
 
-from rezero_move import fake, guard, load, pipeline, report, shape, survey
+from rezero_move import blob, fake, files, guard, load, pipeline, report, shape, survey
+from rezero_move.plan import Plan
 from rezero_move.report import Report
 from rezero_move.safe import (
     MoveError,
@@ -87,6 +88,30 @@ def _show(rep: Report, folder: str) -> int:
     return 0 if rep.passed else 1
 
 
+def _store_files(plan: Plan, inputs: pipeline.Inputs, *, rehearsal: bool) -> dict[str, int]:
+    """Puts the files the store lacks into Blob; a rehearsal only counts them.
+
+    Needs the token only when there is a file to place. It runs before the
+    database transaction, so a Blob problem stops the run with nothing written
+    (and what was uploaded is kept: the next run finds it by checksum).
+    """
+    if not plan.uploads:
+        return {}
+    store = blob.from_environment(os.environ)
+    stored = blob.sync(
+        store,
+        plan.uploads,
+        lambda info: files.read_entry(inputs.zip_path, info),
+        rehearsal=rehearsal,
+    )
+    return {
+        "already in Blob": stored.already,
+        "would upload" if rehearsal else "uploaded now": stored.sent,
+        "bytes " + ("it would add" if rehearsal else "added"): stored.bytes_sent,
+        "bytes in the store before": stored.store_bytes,
+    }
+
+
 def _inspect(args: argparse.Namespace) -> int:
     stage("inspect")
     say(survey.inspect(Path(args.folder), args.zip_name, args.xlsx_name).rstrip("\n"))
@@ -96,7 +121,9 @@ def _inspect(args: argparse.Namespace) -> int:
 def _run(args: argparse.Namespace) -> int:
     mode = "check" if args.check else "run"
     stage("read")
-    inputs = pipeline.read_inputs(Path(args.folder), args.zip_name, args.xlsx_name)
+    inputs = pipeline.read_inputs(
+        Path(args.folder), args.zip_name, args.xlsx_name, with_files=False
+    )
     if pipeline.counts_disagree(inputs):
         rep = Report(
             lines=report.table_lines(inputs.json_counts, inputs.excel_counts, None),
@@ -106,6 +133,8 @@ def _run(args: argparse.Namespace) -> int:
             error="the Excel download and backup.json disagree: take both again",
         )
         return _show(rep, args.report_dir)
+    stage("files")
+    inputs = pipeline.add_files(inputs)
     stage("connect")
     target = guard.choose_target(
         os.environ, production_flag=args.production, discard_flag=args.discard_gen2_changes
@@ -125,6 +154,9 @@ def _run(args: argparse.Namespace) -> int:
         plan, rep = pipeline.plan_and_report(inputs, seeds, new_id=lambda: _new_id(), mode=mode)
         if plan is None or not all(line.ok for line in rep.lines):
             return _show(rep, args.report_dir)
+        stage("blob")
+        stored = _store_files(plan, inputs, rehearsal=args.check)
+        rep = dataclasses.replace(rep, files={**rep.files, **stored})
         stage("load")
         job = None if args.check else load.start_job(conn)
         rows_read = sum(o.read for o in plan.outcomes.values())

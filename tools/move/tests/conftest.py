@@ -5,15 +5,18 @@ from __future__ import annotations
 import copy
 import itertools
 import uuid
-from collections.abc import Callable
+import zipfile
+from collections.abc import Callable, Iterator
 from pathlib import Path
 
 import pytest
 
-from rezero_move import fake, pipeline, seeds
+from rezero_move import blob, fake, pipeline, seeds
 from rezero_move.plan import Plan
 from rezero_move.report import Report
 from rezero_move.seeds import Seeds
+
+from . import fakeblob
 
 
 def counter_ids() -> Callable[[], uuid.UUID]:
@@ -60,3 +63,23 @@ def translate_folder(
     )
     assert plan is not None, report.error
     return plan, report, given
+
+
+@pytest.fixture
+def store(monkeypatch: pytest.MonkeyPatch) -> Iterator[fakeblob.FakeBlob]:
+    """A made-up Blob store, and the environment that points the tool at it."""
+    with fakeblob.serving() as served:
+        monkeypatch.setenv(blob.TOKEN_VARIABLE, served.token)
+        monkeypatch.setattr(blob, "BASE_URL", served.url)
+        yield served
+
+
+def replace_in_zip(path: Path, entry: str, data: bytes | None) -> None:
+    """Rewrites a zip with one entry changed (None takes it out)."""
+    with zipfile.ZipFile(path) as old:
+        kept = {n: old.read(n) for n in old.namelist() if n != entry}
+    if data is not None:
+        kept[entry] = data
+    with zipfile.ZipFile(path, "w") as new:
+        for name, content in kept.items():
+            new.writestr(name, content)

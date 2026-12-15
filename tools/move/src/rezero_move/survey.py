@@ -10,7 +10,7 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from rezero_move import shape, workbook
+from rezero_move import files, shape, workbook
 from rezero_move.safe import MoveError
 
 
@@ -104,6 +104,17 @@ def inspect(folder: Path, zip_name: str | None = None, xlsx_name: str | None = N
                 out.append(f"  in backup.json only: {key} ({count})")
     entries = workbook.zip_entry_counts(zip_path)
     out.append(f"  zip entries: covers {entries['covers']}, files {entries['files']}")
+    if not problems:  # the files can be looked at only when the rows can be read
+        try:
+            gen1, _ = workbook.read_gen1(xlsx_path)
+            named = files.read_files(zip_path, gen1)
+            out.append(
+                f"  files the rows name: {len(named.by_name)} (each found in the zip and an "
+                f"allowed type); entries no row names: {named.unnamed}"
+            )
+        except MoveError as exc:
+            out.append(f"  files the rows name: PROBLEM {exc}")
+            problems += 1
     out.append("")
     out.append(
         "Shape OK: the move can read these files."

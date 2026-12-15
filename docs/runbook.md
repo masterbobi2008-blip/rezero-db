@@ -372,6 +372,19 @@ The move tool copies gen 1's data into gen 2. It reads gen 1's Excel download an
 5. If `dev` still holds the made-up data (`fakedata fill`), take it out: `go run ./server/cmd/fakedata reset` (with `.env` loaded).
 6. Load `.env` into the window (above), so the tool sees `MOVE_DATABASE_URL` and `MOVE_PRODUCTION_HOST`.
 
+### The files: a private Blob store (phase 22, once)
+Covers and the attached file go to a private Vercel Blob store. Free on Hobby (1 GB; the whole move is about 6 MB and roughly 50 operations of the 2,000 a month). You do this in the dashboard; Claude changes no Vercel setting.
+1. In Vercel: **Storage → Create → Blob**, access **Private**, any name. Don't connect it to a project yet (the media service does that later).
+2. Open the store, copy its **read-write token**, and put it in `.env` without showing it. In PowerShell from `C:\dev\rezero-db`:
+   ```powershell
+   $t = Read-Host "Blob token" -AsSecureString
+   $p = [Runtime.InteropServices.Marshal]::PtrToStringBSTR([Runtime.InteropServices.Marshal]::SecureStringToBSTR($t))
+   Add-Content -Path .env -Value "BLOB_READ_WRITE_TOKEN=$p" -Encoding utf8
+   Remove-Variable t, p
+   ```
+   Then load `.env` in the window like for the move's other settings. Never paste the token anywhere.
+3. A run reads the files from the zip first (a missing or wrong file stops everything before any upload), then uploads what the store doesn't hold by checksum. **A second run uploads 0.** The move never deletes a blob; one left behind is harmless.
+
 ### Every time
 1. **Look at the files' shape.** It prints sheet and column names, row counts and what kind of value each column holds (numbers, text, dates, empty), never a value:
    ```powershell
@@ -389,6 +402,7 @@ The move tool copies gen 1's data into gen 2. It reads gen 1's Excel download an
 4. **Read the report.** It prints, and saves to `data\move\report-<date>-<time>.txt` (gitignored; counts only, so Claude may read it if you ask).
    - **One line per gen-1 table:** the count in `backup.json`, in the Excel file, how many rows were read, and where they went (`core.work 106 · core.side_story 106`, `filled 46 seeded`, or `not moved` with the reason). A row is only `ok` when the three counts agree.
    - **"Made from the rows":** counts worked out from the rows a second way (aliases, typed titles, typed camps, dropped alias pieces). They are facts, not errors.
+   - **"Files" block** (phase 22, counts and bytes only): covers named per table, distinct files, duplicates, attachments, already in Blob, uploaded now (or "would upload" with `--check`), bytes added.
    - **The last line** is `PASS: every count matches backup.json`, or `FAIL:` with the tables that don't. After a successful run, a section lists gen 2's counts per table.
    - **Your numbers to look for** (from the roadmap): 106 side stories, 128 sessions, 204 ratings, 714 values.
 5. **What the exit code says** (`$LASTEXITCODE`): 0 fine; 1 the report failed (counts differ; nothing was written); 2 a refusal or a bad file (the message is a short code like `guard.foreign_rows` or `cell.not_a_number table=Rating row=17 column=Value`: row numbers are the spreadsheet's own); 3 something unexpected (it prints the step and the kind of error only).
@@ -401,5 +415,8 @@ The move tool copies gen 1's data into gen 2. It reads gen 1's Excel download an
 - The report says the Excel file and `backup.json` **disagree**: the two files were taken at different moments. Take both again, together.
 - Anything with a row and a column: look at that cell in gen 1's Excel file yourself, or tell Claude the code, table, row and column (no value).
 
+### The app-data checks (phase 22)
+After `move run` on `dev`, open the preview or local app on that branch, **sign in**, then open `/golden`. The "App data" section (only for a signed-in visitor; signed out it says "Sign in to see the app-data checks.") has green rows with doc 10's numbers (106 entries, 9/60/37, 102 rated, six at 10.00, 46 queue items, covers for Volumes 1–7, 19 stories showing a book's cover, 82 characters, 19 places) and "look" rows (today's position, queue dates, chapter rows) to compare with gen 1's pages **on the same day**. If you've read since 5–7 Dec, add your progress by hand first; the green rows assume none.
+
 ### Production (not in this phase)
-Phase 22 adds the files; after its checks pass on `dev`, you decide when the real data goes to production. Then: set `MOVE_DATABASE_URL` to production's `rezero_move` (reset its password on the `production` branch, the same command), run `move run --production`, type the words, and set it back (reset the password again, so the wall closes). Previews then copy real data and the made-up data stops by itself.
+Phase 22 adds the files; after its checks pass on `dev`, you decide when the real data goes to production. The Blob store is shared (keys start `gen1/`), so a production run uploads nothing new. Then: set `MOVE_DATABASE_URL` to production's `rezero_move` (reset its password on the `production` branch, the same command), run `move run --production`, type the words, and set it back (reset the password again, so the wall closes). Previews then copy real data and the made-up data stops by itself.

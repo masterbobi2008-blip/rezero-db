@@ -110,12 +110,13 @@ TABLES: dict[str, str] = {
         "Id:id Direction:enum(direction) StartedAt:ts FinishedAt:ts? Status:enum(run_status) "
         "RowsRead:int? RowsWritten:int?"
     ),
+    # The attached file (phase 22). Its size and date are worked out from the file, not read.
+    "StoryFile": "Id:id SideStoryId:ref(SideStory) OriginalName:text? StoredName:text",
 }
 
-# Counted, never read: StoryFile and the covers wait for phase 22; the sheet's
-# memory has no home yet (docs/move-translation.md); EF's own bookkeeping.
+# Counted, never read: the sheet's memory has no home yet
+# (docs/move-translation.md); EF's own bookkeeping.
 COUNT_ONLY: tuple[str, ...] = (
-    "StoryFile",
     "SheetLink",
     "SheetPullMemory",
     "__EFMigrationsHistory",
