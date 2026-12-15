@@ -264,6 +264,51 @@ jobs:
         if: ${{ !cancelled() }}
         run: bash .github/scripts/contract.sh canaries "$RUNNER_TEMP/schemathesis.har" "$RUNNER_TEMP/serve.log"
 
+  python:
+    name: Python (move tool, lint, types, tests, database tests, vulnerabilities)
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:18 # throwaway, like the Database job's
+        env:
+          POSTGRES_HOST_AUTH_METHOD: trust
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 2s --health-timeout 5s --health-retries 30
+    env:
+      TEST_DATABASE_URL: postgres://postgres@localhost:5432/postgres?sslmode=disable
+      REQUIRE_DATABASE: "1" # the database tests must run here, never skip
+    defaults:
+      run:
+        working-directory: tools/move
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-go@v7 # for the migrations
+        with:
+          go-version-file: go.work
+          cache-dependency-path: "**/go.sum"
+      - uses: astral-sh/setup-uv@v10.4.2 # (no short v10 tag is published)
+      - name: Install exactly the lock file (Python 3.15 from .python-version)
+        run: uv sync --locked
+      - name: Lint (ruff)
+        run: uv run ruff check .
+      - name: Format (ruff)
+        run: uv run ruff format --check .
+      - name: Types (mypy, strict)
+        run: uv run mypy
+      - name: Known vulnerabilities (pip-audit, on the locked versions)
+        run: |
+          uv export --locked --no-dev --no-emit-project -o "$RUNNER_TEMP/requirements.txt" >/dev/null
+          uvx pip-audit@2.10.1 -r "$RUNNER_TEMP/requirements.txt" --disable-pip
+      - name: Tests that need no database
+        run: uv run pytest -q -m "not db"
+      - name: The database, migrated
+        working-directory: .
+        run: go run ./server/cmd/migrate -env TEST_DATABASE_URL up
+      - name: Tests against the database (the move, its locks, its walls)
+        run: uv run pytest -q -m db
+
   preview:
     name: Preview (with its own database branch)
     # Only phase branches get a preview and a Neon branch (Neon Free allows
@@ -335,7 +380,7 @@ jobs:
     # Only main, only after every check is green (vercel.json turns off
     # Vercel's own automatic deploys of main).
     if: github.ref == 'refs/heads/main' && github.event_name == 'push'
-    needs: [spoiler-guard, go, database, contract, web]
+    needs: [spoiler-guard, go, database, contract, web, python]
     runs-on: ubuntu-latest
     concurrency:
       group: production

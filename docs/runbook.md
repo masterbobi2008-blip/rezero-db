@@ -341,3 +341,65 @@ Revoke the old key in Neon.
 
 ### If the branch limit is reached
 CI's preview job fails with a branch-limit error. List the branches (above), then delete old `preview/…` or `restore/…` ones: `npx neonctl@9.15.3 branches delete <name> --project-id cold-truth-38825327`. Never delete `production`, `dev` or `test`.
+
+## The move (phase 21)
+
+The move tool copies gen 1's data into gen 2. It reads gen 1's Excel download and the backup's `backup.json` (`tools/move/`, Python: `docs/python-intro.md`), and **empties and reloads** gen 2's moved data on every run. The list of what happens to each table is `docs/move-translation.md`. **You run it in your own window; Claude never opens `data/sealed/`.** The tool prints only counts, table and column names, row numbers and short codes, never a value.
+
+### What it does to a database, and what keeps it off production
+- It empties everything it moved (stories, people and places, sessions, ratings, the queue, chapter maps, gen 1's sync runs) and loads it again. **The seeded rows stay**: it fills them in (volumes' pages, arc and period names, rubric texts, settings) and never makes them twice.
+- **It signs in as `rezero_move`** (migration `00013`), which may change only the `core` and `ops` areas: never sign-in, sessions or files. Every branch starts with a password nobody knows, so a branch you didn't prepare refuses it.
+- **Three locks:** (1) the password above; (2) `MOVE_PRODUCTION_HOST` in `.env` is production's address: a run aimed at it is refused unless you add `--production` **and** type `move to production` when asked; with the setting missing, every run is refused; (3) **foreign rows:** a database holding anything the last move didn't write (made-up data, or your own gen-2 edits after a move) is refused, so a re-run can't wipe your work. `--discard-gen2-changes` overrides this lock on a branch that isn't production, when you really want those rows gone.
+- **A move is one transaction:** it counts again inside it and commits only if every count matches. Any error undoes all of it. `ops.job_run` gets a `move` row ("succeeded" or "failed", with the counts) and nothing else is logged.
+- **Nothing is written to `core.change_log`** by the move.
+
+### Set up (once)
+1. Put a **fresh backup zip and a fresh Excel download** from gen 1 in `data\sealed\gen1\`, taken at the same time (one from each, as the report compares them). Older files can stay; give a name with `--zip` / `--xlsx` if there are several.
+2. Install the Python modules: `cd tools\move; uv sync --locked; cd ..\..` (the first time it also downloads Python 3.15 if uv doesn't have it).
+3. Bring `dev` up to the newest migration (the move's login is migration 13), with `.env` loaded (above):
+   ```powershell
+   go run ./server/cmd/migrate -env MIGRATE_DATABASE_URL up
+   ```
+4. Give `dev`'s `rezero_move` a password, and write both settings into `.env` (nothing is printed). `MOVE_PRODUCTION_HOST` is only production's address, so the tool can recognise it:
+   ```powershell
+   npx --yes neonctl@9.15.3 roles reset-password rezero_move --branch dev --project-id cold-truth-38825327 -o json > $null
+   $move = npx --yes neonctl@9.15.3 connection-string dev --role-name rezero_move --project-id cold-truth-38825327
+   $prod = npx --yes neonctl@9.15.3 connection-string production --project-id cold-truth-38825327
+   $prodHost = $prod -replace '^.*@([^/:?]+).*$', '$1'
+   $lines = @(Get-Content .env | Where-Object { $_ -notmatch '^MOVE_' })
+   [IO.File]::WriteAllLines("$PWD\.env", [string[]]($lines + "MOVE_DATABASE_URL=$move" + "MOVE_PRODUCTION_HOST=$prodHost"), (New-Object Text.UTF8Encoding $false)); Remove-Variable move, prod, prodHost, lines
+   ```
+5. If `dev` still holds the made-up data (`fakedata fill`), take it out: `go run ./server/cmd/fakedata reset` (with `.env` loaded).
+6. Load `.env` into the window (above), so the tool sees `MOVE_DATABASE_URL` and `MOVE_PRODUCTION_HOST`.
+
+### Every time
+1. **Look at the files' shape.** It prints sheet and column names, row counts and what kind of value each column holds (numbers, text, dates, empty), never a value:
+   ```powershell
+   uv run --project tools/move move inspect
+   ```
+   The first time, **paste its output to Claude**: gen 1's exact column names are guessed until then, and the list says "missing column" or "unexpected column" wherever the guess is off (a fix is one line in `tools/move/src/rezero_move/shape.py` and `docs/move-translation.md`). Nothing in it is a spoiler: sheet names, column names and numbers.
+2. **Rehearse.** Does everything and then rolls back, so nothing changes:
+   ```powershell
+   uv run --project tools/move move run --check
+   ```
+3. **Move** (on `dev`):
+   ```powershell
+   uv run --project tools/move move run
+   ```
+4. **Read the report.** It prints, and saves to `data\move\report-<date>-<time>.txt` (gitignored; counts only, so Claude may read it if you ask).
+   - **One line per gen-1 table:** the count in `backup.json`, in the Excel file, how many rows were read, and where they went (`core.work 106 · core.side_story 106`, `filled 46 seeded`, or `not moved` with the reason). A row is only `ok` when the three counts agree.
+   - **"Made from the rows":** counts worked out from the rows a second way (aliases, typed titles, typed camps, dropped alias pieces). They are facts, not errors.
+   - **The last line** is `PASS: every count matches backup.json`, or `FAIL:` with the tables that don't. After a successful run, a section lists gen 2's counts per table.
+   - **Your numbers to look for** (from the roadmap): 106 side stories, 128 sessions, 204 ratings, 714 values.
+5. **What the exit code says** (`$LASTEXITCODE`): 0 fine; 1 the report failed (counts differ; nothing was written); 2 a refusal or a bad file (the message is a short code like `guard.foreign_rows` or `cell.not_a_number table=Rating row=17 column=Value`: row numbers are the spreadsheet's own); 3 something unexpected (it prints the step and the kind of error only).
+
+### If it refuses or fails
+- `guard.no_database_url` or `guard.no_production_host`: `.env` isn't loaded in this window, or step 4 wasn't done.
+- `db.connect_failed…`: the login has no password on this branch (step 4), or the branch is asleep (run it again).
+- `guard.foreign_rows` (with the tables and counts above it): the branch holds rows the last move didn't write. Made-up data: `fakedata reset`. Your own gen-2 edits: they are about to be replaced, so only add `--discard-gen2-changes` if you mean it.
+- `guard.production_needs_flag`: the address in `MOVE_DATABASE_URL` is production's. Don't, until you decide to (below).
+- The report says the Excel file and `backup.json` **disagree**: the two files were taken at different moments. Take both again, together.
+- Anything with a row and a column: look at that cell in gen 1's Excel file yourself, or tell Claude the code, table, row and column (no value).
+
+### Production (not in this phase)
+Phase 22 adds the files; after its checks pass on `dev`, you decide when the real data goes to production. Then: set `MOVE_DATABASE_URL` to production's `rezero_move` (reset its password on the `production` branch, the same command), run `move run --production`, type the words, and set it back (reset the password again, so the wall closes). Previews then copy real data and the made-up data stops by itself.

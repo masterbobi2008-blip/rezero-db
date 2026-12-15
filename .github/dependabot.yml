@@ -28,3 +28,11 @@ updates:
       web-minor-and-patch:
         patterns: ["*"]
         update-types: [minor, patch]
+  - package-ecosystem: uv
+    # The move tool (phase 21). New releases wait 7 days, as uv's
+    # exclude-newer does for installs on the laptop.
+    directory: /tools/move
+    schedule:
+      interval: weekly
+    cooldown:
+      default-days: 7
