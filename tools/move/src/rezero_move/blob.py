@@ -76,6 +76,15 @@ def _error_code(exc: urllib.error.HTTPError) -> str:
     return code if isinstance(code, str) and re.fullmatch(r"[a-z_]{1,40}", code) else "unknown"
 
 
+def _kind(exc: OSError) -> str:
+    """The failure's class name (and its cause's), never its text: ``TimeoutError``."""
+    reason = getattr(exc, "reason", None)
+    names = [type(exc).__name__] + (
+        [type(reason).__name__] if isinstance(reason, Exception) else []
+    )
+    return ".".join(n for n in names if re.fullmatch(r"[A-Za-z]{1,40}", n)) or "unknown"
+
+
 class Blob:
     """One private store, reached with its read-write token."""
 
@@ -115,9 +124,9 @@ class Blob:
                     self._sleep(min(float(wait), 30.0) if wait.isdigit() else 5.0)
                     continue
                 raise MoveError(f"blob.http_{exc.code}.{_error_code(exc)}") from None
-            except OSError:  # no network, a timeout, a refused connection
-                raise MoveError("blob.unreachable") from None
-        raise MoveError("blob.unreachable")  # unreachable: the loop returns or raises
+            except OSError as exc:  # no network, a timeout, a refused or dropped connection
+                raise MoveError(f"blob.unreachable.{_kind(exc)}") from None
+        raise MoveError("blob.unreachable.unknown")  # not reached: the loop returns or raises
 
     def sizes(self) -> dict[str, int]:
         """Every blob in the store with its size (one call per 1,000 blobs)."""
