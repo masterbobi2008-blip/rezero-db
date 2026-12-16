@@ -19,6 +19,7 @@ from datetime import UTC, datetime, time, timedelta
 from decimal import Decimal
 
 from rezero_move.cells import normal
+from rezero_move.files import FileInfo, Files
 from rezero_move.plan import Plan
 from rezero_move.safe import MoveError
 from rezero_move.seeds import Seeds, SeedVolume
@@ -55,11 +56,15 @@ def _id_order(row: Row) -> int:
 
 
 class _Translator:
-    def __init__(self, gen1: Gen1, seeds: Seeds, new_id: NewId) -> None:
+    def __init__(self, gen1: Gen1, seeds: Seeds, new_id: NewId, files: Files) -> None:
         self.gen1 = gen1
         self.seeds = seeds
         self.new_id = new_id
+        self.files = files
         self.plan = Plan()
+        # Blob key → its media.file row; publication → the cover it was given
+        self.media: dict[str, uuid.UUID] = {}
+        self.publication_cover: dict[uuid.UUID, uuid.UUID] = {}
         # gen-1 ID → row, per table
         self.by_id: dict[str, dict[str, Row]] = {}
         # gen-1 ID → what it became
@@ -130,6 +135,52 @@ class _Translator:
     def seeded_volume(self, number: int) -> SeedVolume:
         return self.seeds.volumes[number]
 
+    # ---- files (phase 22) ------------------------------------------------------------
+
+    def media_file(self, info: FileInfo, original_name: str) -> uuid.UUID:
+        """The ``media.file`` row for a file: one per Blob key, so the same bytes
+        named twice share it (the first name given is the one kept)."""
+        found = self.media.get(info.key)
+        if found is not None:
+            return found
+        media = self.new_id()
+        self.media[info.key] = media
+        self.plan.uploads[info.key] = info
+        self.plan.add(
+            "media.file",
+            {
+                "id": media,
+                "storage_key": info.key,
+                "purpose": info.purpose,
+                "original_name": original_name,
+                "content_type": info.content_type,
+                "size_bytes": info.size,
+                "sha256": info.sha256,
+                "width": info.width,
+                "height": info.height,
+            },
+        )
+        return media
+
+    def cover_of(self, row: Row) -> uuid.UUID | None:
+        """The media row of the cover a row names, or None for no cover."""
+        name = row.text("CoverFile")
+        if name is None:
+            return None
+        info = self.files.get("cover", name, row, "CoverFile")
+        return self.media_file(info, f"cover.{info.extension}")
+
+    def set_publication_cover(
+        self, publication: uuid.UUID, cover: uuid.UUID, row: Row
+    ) -> dict[str, object]:
+        """A seeded book's cover, from its volume or from its source book. Both may
+        name one; they must name the same file."""
+        have = self.publication_cover.get(publication)
+        if have is not None and have != cover:
+            raise MoveError("files.cover_conflict", row.table, row.number, "CoverFile")
+        self.publication_cover[publication] = cover
+        return {"cover_file_id": cover}
+
     # ---- the story world: seeds filled in -----------------------------------------
 
     def arcs(self) -> None:
@@ -196,9 +247,12 @@ class _Translator:
                 if first != seeded.first_text_page:
                     self.plan.count("volume_first_text_page_differs")
             self.plan.fill("core.work", "id", seeded.work_id, changes)
-            self.plan.fill(
-                "core.publication", "id", seeded.publication_id, {"edition": row.text("Edition")}
-            )
+            book: dict[str, object] = {"edition": row.text("Edition")}
+            cover = self.cover_of(row)
+            if cover is not None:
+                book.update(self.set_publication_cover(seeded.publication_id, cover, row))
+                self.plan.count("covers_on_volumes")
+            self.plan.fill("core.publication", "id", seeded.publication_id, book)
             self.volume_number[row.need_ref("Id")] = number
             outcome.read += 1
             outcome.filled += 1
@@ -233,12 +287,14 @@ class _Translator:
                 merged_volumes.add(number)
                 seeded = self.seeded_volume(number)
                 self.book[row.need_ref("Id")] = seeded.publication_id
-                self.plan.fill(
-                    "core.publication",
-                    "id",
-                    seeded.publication_id,
-                    {"release_date": row.day("ReleaseDate")},
-                )
+                merged: dict[str, object] = {"release_date": row.day("ReleaseDate")}
+                merged_cover = self.cover_of(row)
+                if merged_cover is not None:
+                    merged.update(
+                        self.set_publication_cover(seeded.publication_id, merged_cover, row)
+                    )
+                    self.plan.count("covers_on_merged_books")
+                self.plan.fill("core.publication", "id", seeded.publication_id, merged)
                 outcome.merged += 1
                 self.plan.count("books_merged_into_seeded")
                 continue
@@ -259,6 +315,9 @@ class _Translator:
             publication = self.new_id()
             self.book[row.need_ref("Id")] = publication
             came_with = self.volume(row, "VolumeId")
+            book_cover = self.cover_of(row)
+            if book_cover is not None:
+                self.plan.count("covers_on_books")
             self.plan.add(
                 "core.publication",
                 {
@@ -269,7 +328,7 @@ class _Translator:
                     "came_with_volume": came_with,
                     "release_date": row.day("ReleaseDate"),
                     "edition": None,
-                    "cover_file_id": None,
+                    "cover_file_id": book_cover,
                 },
             )
         outcome.to["core.publication"] = len(self.plan.inserts["core.publication"])
@@ -379,6 +438,9 @@ class _Translator:
             arc = self.arc_number.get(self.need_target(row, "SectionArcId", "Arc").need_ref("Id"))
             period = self.target(row, "StoryPeriodId", "StoryPeriod")
             source = self.target(row, "SourceTypeId", "SourceType")
+            own_cover = self.cover_of(row)
+            if own_cover is not None:
+                self.plan.count("covers_on_side_stories")
             self.plan.add(
                 "core.work",
                 {
@@ -409,6 +471,7 @@ class _Translator:
                     "focus_note": row.text("FocusNote"),
                     "rating_note": row.text("RatingNote"),
                     "confirmed_at": row.ts("ConfirmedAt"),
+                    "cover_file_id": own_cover,
                     "created_at": created,
                     "updated_at": updated,
                 },
@@ -416,6 +479,33 @@ class _Translator:
         count = len(self.gen1["SideStory"])
         outcome.to["core.work"] = count
         outcome.to["core.side_story"] = count
+
+    def attachments(self) -> None:
+        """StoryFile → a media file and a link from the story's work (phase 22)."""
+        outcome = self.plan.outcome("StoryFile")
+        rows = sorted(self.gen1["StoryFile"], key=lambda r: (_id_order(r), r.number))
+        per_work: Counter[uuid.UUID] = Counter()
+        for row in rows:
+            outcome.read += 1
+            story = self.need_target(row, "SideStoryId", "SideStory")
+            work = self.story_work[story.need_ref("Id")]
+            info = self.files.get("attachment", row.need_text("StoredName"), row, "StoredName")
+            original = row.text("FileName")  # a name: it goes to the file's row, never out
+            media = self.media_file(
+                info, original if original and original.strip() else f"file.{info.extension}"
+            )
+            self.plan.claim("work_attachment", (work, media), "StoryFile", row.number, "StoredName")
+            self.plan.add(
+                "core.work_attachment",
+                {
+                    "id": self.new_id(),
+                    "work_id": work,
+                    "file_id": media,
+                    "position": per_work[work],
+                },
+            )
+            per_work[work] += 1
+        outcome.to["core.work_attachment"] = len(rows)
 
     def links(self, table: str, column: str, kind: str, people: dict[str, uuid.UUID]) -> None:
         outcome = self.plan.outcome(table)
@@ -851,6 +941,7 @@ class _Translator:
         self.entities("Location", "location", self.locations)
         self.books()
         self.stories()
+        self.attachments()
         self.links("SideStoryCharacter", "CharacterId", "character", self.characters)
         self.links("SideStoryLocation", "LocationId", "location", self.locations)
         self.rubrics()
@@ -866,6 +957,13 @@ class _Translator:
         return self.plan
 
 
-def translate(gen1: Gen1, seeds: Seeds, new_id: NewId = uuid.uuid4) -> Plan:
-    """Translates gen 1's rows into a plan (docs/move-translation.md)."""
-    return _Translator(gen1, seeds, new_id).run()
+def translate(
+    gen1: Gen1, seeds: Seeds, new_id: NewId = uuid.uuid4, files: Files | None = None
+) -> Plan:
+    """Translates gen 1's rows into a plan (docs/move-translation.md).
+
+    ``files`` is what ``files.read_files`` made of the covers and attached files
+    the rows name (checked, with their checksums); with none given, a row that
+    names a file is an error.
+    """
+    return _Translator(gen1, seeds, new_id, files or Files()).run()

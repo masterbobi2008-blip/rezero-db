@@ -35,7 +35,8 @@ type World struct {
 	storyByWork map[string]Story
 	entities    map[string]Entity
 	rubrics     map[string]*Rubric
-	readAfter   map[string]int // story work ID → the volume it was read after
+	readAfter   map[string]int   // story work ID → the volume it was read after
+	readOrder   map[int][]string // volume → the stories read after it, in order
 }
 
 // Build works the data out at the moment now.
@@ -43,7 +44,7 @@ func Build(d *Data, now time.Time) *World {
 	w := &World{
 		d: d, today: calendar.InSofia(now), hour: calendar.HourInSofia(now), start: d.Settings.JourneyStart,
 		volByWork: map[string]Volume{}, storyByWork: map[string]Story{}, entities: map[string]Entity{},
-		rubrics: map[string]*Rubric{}, readAfter: map[string]int{},
+		rubrics: map[string]*Rubric{}, readAfter: map[string]int{}, readOrder: map[int][]string{},
 	}
 	for _, v := range d.Volumes {
 		w.volByWork[v.Work] = v
@@ -77,6 +78,7 @@ func Build(d *Data, now time.Time) *World {
 		stories = append(stories, journey.Story{Work: s.Work, ReadAround: s.ReadAfter})
 	}
 	for volume, works := range journey.ReadAround(w.volumes, stories, w.sessions) {
+		w.readOrder[volume] = works
 		for _, work := range works {
 			w.readAfter[work] = volume
 		}

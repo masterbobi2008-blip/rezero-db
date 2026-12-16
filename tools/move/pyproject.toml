@@ -1,6 +1,6 @@
 [project]
 name = "rezero-move"
-version = "0.21.0"
+version = "0.22.0"
 description = "Moves gen 1's data into gen 2 (phase 21)."
 requires-python = ">=3.15"
 # Exact versions only (tools/move/CLAUDE.md); uv.lock holds the rest.

@@ -8,18 +8,24 @@ from __future__ import annotations
 
 from dataclasses import dataclass, field
 
+from rezero_move.files import FileInfo
 from rezero_move.safe import MoveError
 
 Values = dict[str, object]
 
+FILES_TABLE = "media.file"
+"""Goes in before the seeded rows are filled in: a publication's cover points at it."""
+
 # Tables in the order rows go in (parents first).
 INSERT_ORDER: tuple[str, ...] = (
+    FILES_TABLE,
     "core.rubric_version",
     "core.rubric_component",
     "core.entity",
     "core.publication",
     "core.work",
     "core.side_story",
+    "core.work_attachment",
     "core.entity_alias",
     "core.work_entity",
     "core.rating",
@@ -67,6 +73,7 @@ class Plan:
     updates: list[Update] = field(default_factory=list)
     outcomes: dict[str, Outcome] = field(default_factory=dict)
     counters: dict[str, int] = field(default_factory=dict)
+    uploads: dict[str, FileInfo] = field(default_factory=dict)  # Blob key → the file to put there
     _claims: set[tuple[str, object]] = field(default_factory=set)
     _filled: dict[tuple[str, object], Update] = field(default_factory=dict)
 

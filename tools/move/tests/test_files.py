@@ -17,7 +17,7 @@ def test_the_made_up_backup_is_in_the_real_shape(backup: Path) -> None:
     _, excel = workbook.read_gen1(xlsx)
     assert counts == excel  # backup.json and the Excel download agree
     assert counts["sidestory"] == 12
-    assert workbook.zip_entry_counts(archive) == {"covers": 0, "files": 0}
+    assert workbook.zip_entry_counts(archive) == {"covers": 5, "files": 1}
 
 
 def test_every_table_in_the_made_up_world_is_a_sheet() -> None:

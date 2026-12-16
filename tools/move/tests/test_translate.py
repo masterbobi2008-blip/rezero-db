@@ -39,7 +39,7 @@ def test_every_gen1_table_is_accounted_for(
     assert [line.table for line in rep.lines if not line.ok] == []
     by_name = {line.table: line for line in rep.lines}
     assert by_name["SideStory"].goes_to == "core.work 12 · core.side_story 12"
-    assert by_name["StoryFile"].read is None  # counted, never read
+    assert by_name["StoryFile"].goes_to == "core.work_attachment 1"
     assert by_name["Arc"].goes_to == "filled 10 seeded"
 
 
