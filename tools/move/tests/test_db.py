@@ -486,7 +486,7 @@ def test_a_database_failure_after_the_upload_keeps_the_blobs_for_the_next_run(
     assert code == 2, text
     assert store.puts == 4
     assert one(owner, "SELECT count(*) FROM media.file") == 0  # the transaction rolled back
-    monkeypatch.undo()
+    monkeypatch.setattr(pipeline, "plan_and_report", real)  # only this one, not the set-up
     code, text = run(backup, tmp_path / "r2", capsys=capsys)
     assert code == 0, text
     assert store.puts == 4  # found by checksum: not sent again
