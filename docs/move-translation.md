@@ -55,7 +55,7 @@ Recognised the way the golden page counts them: arcs and volumes by number, stor
 | ChapterMap | `core.chapter_map` | Volume or story → work; neither → **parked** (no work); both stops the run. `IsOn` → `track_chapters`; `ResearchKey` (unique ignoring case); `ResearchName`; `CreatedAt`. |
 | ChapterEntry | `core.chapter_part` | `Position`, `Kind`, `Title`, `StartPage`. A number only on a chapter and a label only on an "other" part, or the run stops. |
 | SyncRun | `ops.job_run` | `job` = `gen1.sheet.import`, `.push`, `.pull` or `.cutover`; start, finish, status, rows read and written. **The report text is never read** (T6): it becomes "Moved from gen 1 (sync run N)". A run still "Running" in gen 1 becomes failed with its finish set to its start. |
-| StoryFile | `media.file` (purpose `attachment`) + `core.work_attachment` | The story → its work; `StoredName` names the file in `files/`; `OriginalName` (if any) is the file's `original_name`, else `file.<ext>`; size, type and checksum come from the bytes (`SizeBytes` and the date are not read). Position by gen-1 ID. A story may not carry the same file twice. |
+| StoryFile | `media.file` (purpose `attachment`) + `core.work_attachment` | The story → its work; `StoredName` names the file in `files/`; `FileName` (gen 1's own column, confirmed by `move inspect` on 16 Dec 2026; `OriginalName` also accepted) is the file's `original_name`, else `file.<ext>`; size, type and checksum come from the bytes (`SizeBytes` and `AddedAt` are not read). Position by gen-1 ID. A story may not carry the same file twice. |
 | SheetLink, SheetPullMemory | not moved | No home until the sheet link (phase 69); they stay in the gen-1 backup. Pull's memory holds names in its keys. |
 | `__EFMigrationsHistory` | not moved | EF Core's own bookkeeping. |
 
@@ -102,6 +102,6 @@ ChapterMap: Id:id VolumeId:ref(Volume)? SideStoryId:ref(SideStory)? IsOn:bool Re
 ChapterEntry: ChapterMapId:ref(ChapterMap) Position:int Kind:enum(part_kind) Number:int? Label:text? Title:text? StartPage:int?
 AppSettings: StartDate:date PlanningPace:dec? StatsFromDay:int ListDensity:enum(density) DateFormat:text ShowAllCovers:bool EnglishVolumesReleased:int CurrentRubricVersionId:ref(RubricVersion)?
 SyncRun: Id:id Direction:enum(direction) StartedAt:ts FinishedAt:ts? Status:enum(run_status) RowsRead:int? RowsWritten:int?
-StoryFile: Id:id SideStoryId:ref(SideStory) OriginalName:text? StoredName:text
+StoryFile: Id:id SideStoryId:ref(SideStory) FileName|OriginalName:text? StoredName:text
 Counted only: SheetLink SheetPullMemory __EFMigrationsHistory
 ```

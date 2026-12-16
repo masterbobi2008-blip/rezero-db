@@ -315,7 +315,7 @@ def make_world() -> tuple[World, list[str]]:
         {
             "Id": 1,
             "SideStoryId": 1,
-            "OriginalName": mark("File name") + ".pdf",
+            "FileName": mark("File name") + ".pdf",
             "StoredName": "abc.pdf",
         }
     ]
@@ -436,5 +436,5 @@ def write_backup(folder: Path, world: World | None = None) -> tuple[Path, Path]:
             bundle.writestr(f"covers/{name}", cover_bytes(name))
         for stored in sorted({str(row["StoredName"]) for row in attached}):
             first = next(r for r in attached if r["StoredName"] == stored)
-            bundle.writestr(f"files/{stored}", pdf(str(first.get("OriginalName"))))
+            bundle.writestr(f"files/{stored}", pdf(str(first.get("FileName"))))
     return archive, xlsx

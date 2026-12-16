@@ -139,7 +139,7 @@ def test_the_attached_file_is_linked_to_its_storys_work(
 
 def test_two_attached_files_keep_their_gen_1_order(tmp_path: Path, world: fake.World) -> None:
     world["StoryFile"].append(
-        {"Id": 0, "SideStoryId": 1, "OriginalName": "second.pdf", "StoredName": "second.pdf"}
+        {"Id": 0, "SideStoryId": 1, "FileName": "second.pdf", "StoredName": "second.pdf"}
     )
     plan, _, _ = translate_folder(write(tmp_path, world))
     links = rows(plan, "core.work_attachment")
@@ -160,7 +160,7 @@ def test_the_same_file_twice_on_one_story_is_a_duplicate_key(
 def test_an_attachment_without_a_file_name_gets_a_plain_one(
     tmp_path: Path, world: fake.World
 ) -> None:
-    world["StoryFile"][0]["OriginalName"] = None
+    world["StoryFile"][0]["FileName"] = None
     plan, _, _ = translate_folder(write(tmp_path, world))
     pdf = next(m for m in rows(plan, FILES_TABLE) if m["purpose"] == "attachment")
     assert pdf["original_name"] == "file.pdf"

@@ -348,7 +348,7 @@ The move tool copies gen 1's data into gen 2. It reads gen 1's Excel download an
 
 ### What it does to a database, and what keeps it off production
 - It empties everything it moved (stories, people and places, sessions, ratings, the queue, chapter maps, gen 1's sync runs) and loads it again. **The seeded rows stay**: it fills them in (volumes' pages, arc and period names, rubric texts, settings) and never makes them twice.
-- **It signs in as `rezero_move`** (migration `00013`), which may change only the `core` and `ops` areas: never sign-in, sessions or files. Every branch starts with a password nobody knows, so a branch you didn't prepare refuses it.
+- **It signs in as `rezero_move`** (migration `00013`), which may change only the `core`, `ops` and (from migration `00014`, phase 22) `media` areas: never sign-in or sessions. Every branch starts with a password nobody knows, so a branch you didn't prepare refuses it.
 - **Three locks:** (1) the password above; (2) `MOVE_PRODUCTION_HOST` in `.env` is production's address: a run aimed at it is refused unless you add `--production` **and** type `move to production` when asked; with the setting missing, every run is refused; (3) **foreign rows:** a database holding anything the last move didn't write (made-up data, or your own gen-2 edits after a move) is refused, so a re-run can't wipe your work. `--discard-gen2-changes` overrides this lock on a branch that isn't production, when you really want those rows gone.
 - **A move is one transaction:** it counts again inside it and commits only if every count matches. Any error undoes all of it. `ops.job_run` gets a `move` row ("succeeded" or "failed", with the counts) and nothing else is logged.
 - **Nothing is written to `core.change_log`** by the move.
@@ -356,7 +356,7 @@ The move tool copies gen 1's data into gen 2. It reads gen 1's Excel download an
 ### Set up (once)
 1. Put a **fresh backup zip and a fresh Excel download** from gen 1 in `data\sealed\gen1\`, taken at the same time (one from each, as the report compares them). Older files can stay; give a name with `--zip` / `--xlsx` if there are several.
 2. Install the Python modules: `cd tools\move; uv sync --locked; cd ..\..` (the first time it also downloads Python 3.15 if uv doesn't have it).
-3. Bring `dev` up to the newest migration (the move's login is migration 13), with `.env` loaded (above):
+3. Bring `dev` up to the newest migration (the move's login is migration 13; its right to write files is migration 14), with `.env` loaded (above):
    ```powershell
    go run ./server/cmd/migrate -env MIGRATE_DATABASE_URL up
    ```
@@ -379,10 +379,10 @@ Covers and the attached file go to a private Vercel Blob store. Free on Hobby (1
    ```powershell
    $t = Read-Host "Blob token" -AsSecureString
    $p = [Runtime.InteropServices.Marshal]::PtrToStringBSTR([Runtime.InteropServices.Marshal]::SecureStringToBSTR($t))
-   Add-Content -Path .env -Value "BLOB_READ_WRITE_TOKEN=$p" -Encoding utf8
-   Remove-Variable t, p
+   $lines = @(Get-Content .env | Where-Object { $_ -notmatch '^BLOB_READ_WRITE_TOKEN=' })
+   [IO.File]::WriteAllLines("$PWD\.env", [string[]]($lines + "BLOB_READ_WRITE_TOKEN=$p"), (New-Object Text.UTF8Encoding $false)); Remove-Variable t, p, lines
    ```
-   Then load `.env` in the window like for the move's other settings. Never paste the token anywhere.
+   Then load `.env` in the window ("Load `.env` into PowerShell", above). Never paste the token anywhere.
 3. A run reads the files from the zip first (a missing or wrong file stops everything before any upload), then uploads what the store doesn't hold by checksum. **A second run uploads 0.** The move never deletes a blob; one left behind is harmless.
 
 ### Every time

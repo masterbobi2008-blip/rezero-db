@@ -111,7 +111,7 @@ TABLES: dict[str, str] = {
         "RowsRead:int? RowsWritten:int?"
     ),
     # The attached file (phase 22). Its size and date are worked out from the file, not read.
-    "StoryFile": "Id:id SideStoryId:ref(SideStory) OriginalName:text? StoredName:text",
+    "StoryFile": "Id:id SideStoryId:ref(SideStory) FileName|OriginalName:text? StoredName:text",
 }
 
 # Counted, never read: the sheet's memory has no home yet

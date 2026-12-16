@@ -490,7 +490,7 @@ class _Translator:
             story = self.need_target(row, "SideStoryId", "SideStory")
             work = self.story_work[story.need_ref("Id")]
             info = self.files.get("attachment", row.need_text("StoredName"), row, "StoredName")
-            original = row.text("OriginalName")  # a name: it goes to the file's row, never out
+            original = row.text("FileName")  # a name: it goes to the file's row, never out
             media = self.media_file(
                 info, original if original and original.strip() else f"file.{info.extension}"
             )
