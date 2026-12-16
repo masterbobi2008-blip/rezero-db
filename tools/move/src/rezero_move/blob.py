@@ -163,7 +163,8 @@ class Blob:
 
 def from_environment(env: Mapping[str, str], base_url: str | None = None) -> Blob:
     """The store the token in the environment opens (never printed)."""
-    token = env.get(TOKEN_VARIABLE, "").strip()
+    # Vercel's .env.local snippet wraps the value in quotes, and a copy may keep them.
+    token = env.get(TOKEN_VARIABLE, "").strip().strip("\"'").strip()
     if not token:
         raise MoveError("blob.no_token")
     return Blob(token, base_url)

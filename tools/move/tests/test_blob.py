@@ -219,6 +219,14 @@ def test_the_token_comes_from_the_environment_only(
     assert caught.value.code == "blob.no_token"
 
 
+def test_quote_marks_around_the_token_are_ignored(store: FakeBlob) -> None:
+    for wrapped in (f'"{store.token}"', f"'{store.token}'", f' "{store.token}" '):
+        assert blob.from_environment({blob.TOKEN_VARIABLE: wrapped}).sizes() == {}
+    with pytest.raises(MoveError) as caught:
+        blob.from_environment({blob.TOKEN_VARIABLE: '""'})
+    assert caught.value.code == "blob.no_token"
+
+
 # ---- the command line's own step ----------------------------------------------------------
 
 
