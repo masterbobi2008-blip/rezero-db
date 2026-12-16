@@ -56,6 +56,8 @@ def _empty_again(owner: psycopg.Connection[tuple[Any, ...]]) -> None:
     with owner.transaction(), owner.cursor() as cur:
         load._empty(cur, given)
         cur.execute("DELETE FROM ops.job_run WHERE job = 'move'")
+        # a test's own made-up file (the move leaves rows it didn't write alone, by design)
+        cur.execute("DELETE FROM media.file WHERE NOT starts_with(storage_key, 'gen1/')")
 
 
 @pytest.fixture(autouse=True)
