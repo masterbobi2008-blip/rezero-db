@@ -162,7 +162,7 @@ def test_a_store_that_cannot_be_reached_names_only_the_kind_of_failure() -> None
     nobody = blob.Blob(fakeblob.TOKEN, f"http://127.0.0.1:{port}/api/blob")
     with pytest.raises(MoveError) as caught:
         nobody.sizes()
-    assert caught.value.code == "blob.unreachable.URLError.ConnectionRefusedError"
+    assert caught.value.code == "blob.unreachable.ConnectionRefusedError"
 
 
 def test_an_answer_that_is_not_what_was_asked_for_is_one_code(store: FakeBlob) -> None:

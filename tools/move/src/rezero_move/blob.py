@@ -19,16 +19,13 @@ working, this is the one file to look at (the answer's code is in the error).
 
 from __future__ import annotations
 
+import http.client
 import json
 import re
 import time
-import urllib.error
 import urllib.parse
-import urllib.request
 from collections.abc import Callable, Mapping
 from dataclasses import dataclass
-from http.client import HTTPMessage
-from typing import IO
 
 from rezero_move.files import FileInfo
 from rezero_move.safe import MoveError
@@ -42,22 +39,6 @@ _TIMEOUT_SECONDS = 120
 _PAGES_AT_MOST = 1000
 
 
-class _NoRedirect(urllib.request.HTTPRedirectHandler):
-    def redirect_request(
-        self,
-        req: urllib.request.Request,
-        fp: IO[bytes],
-        code: int,
-        msg: str,
-        headers: HTTPMessage,
-        newurl: str,
-    ) -> None:
-        return None
-
-
-_OPENER = urllib.request.build_opener(_NoRedirect)
-
-
 def _store_id(token: str) -> str:
     """The store's ID: the token's fourth word (``vercel_blob_rw_<store>_<secret>``)."""
     parts = token.split("_")
@@ -66,17 +47,16 @@ def _store_id(token: str) -> str:
     return parts[3]
 
 
-def _error_code(exc: urllib.error.HTTPError) -> str:
+def _error_code(raw: bytes) -> str:
     """Vercel's short error word, or "unknown". Never its message."""
     try:
-        document = json.loads(exc.read(4096))
-        code = document["error"]["code"]
+        code = json.loads(raw)["error"]["code"]
     except Exception:  # noqa: BLE001 - the answer's own text is never repeated
         return "unknown"
     return code if isinstance(code, str) and re.fullmatch(r"[a-z_]{1,40}", code) else "unknown"
 
 
-def _kind(exc: OSError) -> str:
+def _kind(exc: Exception) -> str:
     """The failure's class name (and its cause's), never its text: ``TimeoutError``."""
     reason = getattr(exc, "reason", None)
     names = [type(exc).__name__] + (
@@ -107,25 +87,45 @@ class Blob:
         return "Blob(...)"
 
     def _call(self, method: str, url: str, headers: Mapping[str, str], body: bytes | None) -> bytes:
+        parts = urllib.parse.urlsplit(url)
+        target = (parts.path or "/") + (f"?{parts.query}" if parts.query else "")
+        sent = {
+            "authorization": f"Bearer {self._token}",
+            "x-api-version": API_VERSION,
+            "x-vercel-blob-store-id": self._store,
+            **headers,
+        }
         for attempt in range(2):
-            request = urllib.request.Request(url, data=body, method=method)  # noqa: S310
-            request.add_header("authorization", f"Bearer {self._token}")
-            request.add_header("x-api-version", API_VERSION)
-            request.add_header("x-vercel-blob-store-id", self._store)
-            for name, value in headers.items():
-                request.add_header(name, value)
+            # http.client does not follow redirects, so the token stays with this host.
+            connect = (
+                http.client.HTTPSConnection
+                if parts.scheme == "https"
+                else http.client.HTTPConnection
+            )
+            connection = connect(parts.hostname or "", parts.port, timeout=_TIMEOUT_SECONDS)
             try:
-                with _OPENER.open(request, timeout=_TIMEOUT_SECONDS) as answer:
-                    body_read: bytes = answer.read()
-                    return body_read
-            except urllib.error.HTTPError as exc:
-                if exc.code == 429 and attempt == 0:  # rate limited: wait once, then try again
-                    wait = exc.headers.get("retry-after", "") if exc.headers else ""
-                    self._sleep(min(float(wait), 30.0) if wait.isdigit() else 5.0)
-                    continue
-                raise MoveError(f"blob.http_{exc.code}.{_error_code(exc)}") from None
-            except OSError as exc:  # no network, a timeout, a refused or dropped connection
-                raise MoveError(f"blob.unreachable.{_kind(exc)}") from None
+                dropped: Exception | None = None
+                try:
+                    connection.request(method, target, body=body, headers=sent)
+                except OSError as exc:  # the server may have answered before we finished
+                    if connection.sock is None:  # it never connected: nothing to read
+                        raise MoveError(f"blob.unreachable.{_kind(exc)}") from None
+                    dropped = exc
+                try:
+                    answer = connection.getresponse()
+                    data = answer.read()
+                except (OSError, http.client.HTTPException) as exc:
+                    raise MoveError(f"blob.unreachable.{_kind(dropped or exc)}") from None
+                status = answer.status
+                retry_after = answer.getheader("retry-after", "") or ""
+            finally:
+                connection.close()
+            if 200 <= status < 300:
+                return data
+            if status == 429 and attempt == 0:  # rate limited: wait once, then try again
+                self._sleep(min(float(retry_after), 30.0) if retry_after.isdigit() else 5.0)
+                continue
+            raise MoveError(f"blob.http_{status}.{_error_code(data[:4096])}")
         raise MoveError("blob.unreachable.unknown")  # not reached: the loop returns or raises
 
     def sizes(self) -> dict[str, int]:
