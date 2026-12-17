@@ -30,6 +30,7 @@ type buildStats struct {
 	records, hiddenRows, metRows, noVolume  int
 	hiddenPhrases, droppedShort, droppedMet int
 	tooLong, maxWords                       int
+	namesHidden, namesShown                 int // from a --names file
 }
 
 // normKey reduces a field name to lowercase letters and digits: "First Volume",
@@ -200,6 +201,14 @@ func readRecords(file string, sections []string) ([]record, error) {
 // first volume is after the position (or unknown, when noVolumeHidden), minus
 // any phrase that is also the name of a met row. The canary is always added.
 func hiddenPhrases(recs []record, position int, noVolumeHidden bool) (map[string]bool, buildStats) {
+	return hiddenPhrasesWith(recs, position, noVolumeHidden, nil)
+}
+
+// hiddenPhrasesWith is hiddenPhrases plus the names the app's reveal rules
+// hide and show (a names file, phase 23): its hidden names are guarded, its
+// shown names count as met, so a name met through a side story, or a chapter
+// title that is already visible, is never guarded.
+func hiddenPhrasesWith(recs []record, position int, noVolumeHidden bool, names *namesFile) (map[string]bool, buildStats) {
 	var st buildStats
 	hidden, met := map[string]bool{}, map[string]bool{}
 	for _, r := range recs {
@@ -222,6 +231,20 @@ func hiddenPhrases(recs []record, position int, noVolumeHidden bool) (map[string
 				hidden[p] = true
 			} else {
 				met[p] = true
+			}
+		}
+	}
+	if names != nil {
+		for _, n := range names.Hidden {
+			if p := phrase(n); p != "" {
+				hidden[p] = true
+				st.namesHidden++
+			}
+		}
+		for _, n := range names.Shown {
+			if p := phrase(n); p != "" {
+				met[p] = true
+				st.namesShown++
 			}
 		}
 	}
@@ -257,6 +280,7 @@ func runBuild(args []string) error {
 	position := fs.Int("position", 0, "the last volume Bobi has finished (1-46)")
 	noVolume := fs.String("no-volume", "hidden", "rows without a first volume count as: hidden or met")
 	sectionList := fs.String("sections", "", "JSON files: read only these top-level keys (comma-separated)")
+	namesPath := fs.String("names", "", "a names file made by the reference loader's guard-names command")
 	if err := fs.Parse(args); err != nil {
 		return err
 	}
@@ -266,8 +290,8 @@ func runBuild(args []string) error {
 	if *noVolume != "hidden" && *noVolume != "met" {
 		return errors.New("--no-volume must be hidden or met")
 	}
-	if fs.NArg() == 0 {
-		return errors.New("give the master list files to read")
+	if fs.NArg() == 0 && *namesPath == "" {
+		return errors.New("give the master list files to read, or a --names file")
 	}
 	root, err := repoRoot()
 	if err != nil {
@@ -287,7 +311,15 @@ func runBuild(args []string) error {
 		fmt.Printf("  %s: %d rows with names\n", filepath.Base(f), len(r))
 		recs = append(recs, r...)
 	}
-	hidden, st := hiddenPhrases(recs, *position, *noVolume == "hidden")
+	var names *namesFile
+	if *namesPath != "" {
+		n, err := readNamesFile(*namesPath, *position)
+		if err != nil {
+			return err
+		}
+		names = n
+	}
+	hidden, st := hiddenPhrasesWith(recs, *position, *noVolume == "hidden", names)
 
 	dir := filepath.Join(root, "data", "guard")
 	if err := os.MkdirAll(dir, 0o700); err != nil {
@@ -333,6 +365,10 @@ func runBuild(args []string) error {
 	if st.tooLong > 0 {
 		fmt.Printf(", %d longer than %d words (only their first %d words are matched)", st.tooLong, maxWordsCap, maxWordsCap)
 	}
-	fmt.Printf(".\n  Written to data/guard/hidden.txt (%d bytes).\n", b.Len())
+	fmt.Println(".")
+	if names != nil {
+		fmt.Printf("  names file: %d hidden and %d shown phrases merged in.\n", st.namesHidden, st.namesShown)
+	}
+	fmt.Printf("  Written to data/guard/hidden.txt (%d bytes).\n", b.Len())
 	return nil
 }

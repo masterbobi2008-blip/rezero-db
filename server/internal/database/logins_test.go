@@ -165,6 +165,72 @@ func TestTheMoveLoginStaysInItsAreas(t *testing.T) {
 	})
 }
 
+// TestTheReferenceLoginOnlyAdds: rezero_ref (migration 00015, phase 23) reads
+// the story world and adds the rows the reference loader makes, plus its one
+// job-run record. It can never change or remove a row, so "never overwrites,
+// never deletes" is the database's rule, not only the loader's.
+func TestTheReferenceLoginOnlyAdds(t *testing.T) {
+	pool := testPool(t)
+	inTx(t, pool, func(tx pgx.Tx) {
+		file := aFile(t, tx)
+		asLogin(t, tx, "rezero_ref")
+
+		// Reading: everything in core the views are built from, a file's
+		// details and the change counter's sequence.
+		allowed(t, tx, `SELECT id, kind, name, first_volume, visibility, from_master_list FROM core.entity`)
+		allowed(t, tx, `SELECT alias FROM core.entity_alias`)
+		allowed(t, tx, `SELECT research_key, research_name FROM core.chapter_map`)
+		allowed(t, tx, `SELECT title FROM core.chapter_part`)
+		allowed(t, tx, `SELECT number, name FROM core.arc`)
+		allowed(t, tx, `SELECT original_name, size_bytes FROM media.file WHERE id = '`+file+`'`)
+		allowed(t, tx, `SELECT id FROM ops.job_run`)
+
+		// Adding: what the loader makes. An insert runs track_change, which
+		// takes the next change counter as the caller.
+		allowed(t, tx, `INSERT INTO core.entity (kind, name, first_volume, from_master_list)
+			VALUES ('character', 'Made-up person', 3, true)`)
+		allowed(t, tx, `INSERT INTO core.entity_alias (entity_id, alias, position)
+			VALUES ((SELECT id FROM core.entity WHERE kind = 'camp' LIMIT 1), 'Made-up alias', 0)`)
+		allowed(t, tx, `INSERT INTO core.chapter_map (research_key, research_name) VALUES ('made-up-key', 'Made-up map')`)
+		allowed(t, tx, `WITH m AS (INSERT INTO core.chapter_map (research_key) VALUES ('made-up-key-2') RETURNING id)
+			INSERT INTO core.chapter_part (chapter_map_id, position, kind, title)
+			SELECT id, 0, 'prologue', 'Made-up title' FROM m`)
+		allowed(t, tx, `INSERT INTO ops.job_run (job, status, started_at, finished_at, rows_written, report)
+			VALUES ('reference', 'succeeded', now(), now(), 0, 'made-up counts')`)
+
+		// Never: changing or removing a row, anywhere.
+		denied(t, tx, `UPDATE core.entity SET name = 'Renamed'`)
+		denied(t, tx, `UPDATE core.entity SET visibility = 'hidden'`)
+		denied(t, tx, `UPDATE core.entity_alias SET alias = 'Renamed'`)
+		denied(t, tx, `UPDATE core.chapter_map SET research_name = 'Renamed'`)
+		denied(t, tx, `UPDATE core.chapter_part SET title = 'Renamed'`)
+		denied(t, tx, `UPDATE ops.job_run SET status = 'failed'`)
+		denied(t, tx, `DELETE FROM core.entity`)
+		denied(t, tx, `DELETE FROM core.entity_alias`)
+		denied(t, tx, `DELETE FROM core.chapter_map`)
+		denied(t, tx, `DELETE FROM core.chapter_part`)
+		denied(t, tx, `DELETE FROM ops.job_run`)
+
+		// Nothing outside the loader's tables: no stories, sessions or
+		// settings written; no change log; no sign-in; no storage key.
+		denied(t, tx, `INSERT INTO core.work (kind, title) VALUES ('other', 'Made-up notebook')`)
+		denied(t, tx, `UPDATE core.settings SET show_all_covers = true`)
+		denied(t, tx, `INSERT INTO core.change_log (save_id, table_name, row_id, action, actor)
+			VALUES (uuidv7(), 'work', uuidv4(), 'insert', 'job')`)
+		denied(t, tx, `SELECT password_hash FROM auth.account`)
+		denied(t, tx, `SELECT id FROM auth.session`)
+		denied(t, tx, `SELECT storage_key FROM media.file`)
+		denied(t, tx, `INSERT INTO media.file (storage_key, purpose, original_name, content_type, size_bytes, sha256)
+			VALUES ('other/key', 'cover', 'x.png', 'image/png', 1, repeat('b', 64))`)
+		denied(t, tx, `INSERT INTO ops.log (level, event) VALUES ('info', 'made.up')`)
+
+		// No changes to the database's shape.
+		denied(t, tx, `CREATE TABLE core.made_up (id int)`)
+		denied(t, tx, `DROP TABLE core.queue_entry`)
+		denied(t, tx, `TRUNCATE core.entity`)
+	})
+}
+
 // TestTheGoldenPageSeesTheWalls: the golden page's login rows are all green
 // when it signs in as rezero_api, and say so when it doesn't.
 func TestTheGoldenPageSeesTheWalls(t *testing.T) {

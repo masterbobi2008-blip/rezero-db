@@ -197,6 +197,7 @@ Left over for phase 1.1: Vercel's function region (Frankfurt, next to Neon).
 **Phase 23 · The reference loader** (laptop) · Major · 8/10
 - Builds: the loader for the master lists and research files (adds only missing names, as gen 1 did); it regenerates the spoiler guard's hashed list.
 - You check: the met-name counts match gen 1; the leak suite also passes on your real data.
+- *Note (17 Dec 2026, Bobi's picks, `GEN2-DECISIONS.md` DB4 "Phase 23"):* the loader is Go (`server/cmd/reference`, commands `load`, `guard-names`, `leakcheck`) with its own insert-only login `rezero_ref` (migration 00015); it adds only missing names (master lists) and missing chapter maps (research file) and never touches a row that is there; the guard's `build --names` takes the names reveal hides and shows from the database. Run on `dev` only in this phase. First-chapter data is not in it: reveal has no such rule yet.
 
 ## Block E: logging pages and Home
 
