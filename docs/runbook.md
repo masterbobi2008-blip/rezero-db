@@ -11,17 +11,22 @@ git config core.hooksPath .githooks
 
 ### Rebuild the hidden-name list (when you finish a volume)
 Claude Code can't read `data/sealed/`, so you run these yourself.
-1. Build the list. Change `--position` to the last volume you have finished:
+1. Make the names file from the database's own reveal rule (phase 23; `.env` loaded, `REF_DATABASE_URL` set, see "The reference loader" below). It needs your reading log to be up to date: its position is the one the app computes, and the build refuses a file made for another position.
    ```powershell
-   go run ./tools/spoiler-guard build --position 6 --sections characters,locations data/sealed/data/research/rezero-entries-research.json data/sealed/data/spoiler-guarded/characters.tsv data/sealed/data/spoiler-guarded/locations.tsv
+   go run ./server/cmd/reference guard-names
    ```
-   It prints only counts. On 9 Dec 2026 (position 6): 348 rows read, 170 phrases guarded.
-2. Upload it to GitHub without printing it:
+   It prints counts only ("Reading position: Volume 6 finished").
+2. Build the list. Change `--position` to the same number:
+   ```powershell
+   go run ./tools/spoiler-guard build --position 6 --names data/sealed/reference/guard-names.json --sections characters,locations data/sealed/data/research/rezero-entries-research.json data/sealed/data/spoiler-guarded/characters.tsv data/sealed/data/spoiler-guarded/locations.tsv
+   ```
+   It prints only counts. On 9 Dec 2026 (position 6, without a names file): 348 rows read, 170 phrases guarded.
+3. Upload it to GitHub without printing it:
    ```powershell
    Get-Content data/guard/hidden.txt -Raw | gh secret set GUARD_HASHES
    Get-Content data/guard/hidden.txt -Raw | gh secret set GUARD_HASHES --app dependabot
    ```
-3. Check it: `go run ./tools/spoiler-guard selftest`, then update the reading position in `CLAUDE.md`.
+4. Check it: `go run ./tools/spoiler-guard selftest`, then `go run ./tools/spoiler-guard scan --all --messages` (a title that is an ordinary word can be a new false alarm: see the guard's README), then update the reading position in `CLAUDE.md`.
 
 The salt (`data/guard/salt`) is made once. It's uploaded once too, as `GUARD_SALT` (for Actions and for Dependabot):
 ```powershell
@@ -420,3 +425,61 @@ After `move run` on `dev`, open the preview or local app on that branch, **sign 
 
 ### Production (not in this phase)
 Phase 22 adds the files; after its checks pass on `dev`, you decide when the real data goes to production. The Blob store is shared (keys start `gen1/`), so a production run uploads nothing new. Then: set `MOVE_DATABASE_URL` to production's `rezero_move` (reset its password on the `production` branch, the same command), run `move run --production`, type the words, and set it back (reset the password again, so the wall closes). Previews then copy real data and the made-up data stops by itself.
+
+## The reference loader (phase 23)
+
+The loader adds the master lists' and research files' missing names and chapter maps to the database, builds the spoiler guard's names file from the app's own reveal rule, and searches every view built from your real data for hidden names (`server/cmd/reference/`, Go; code rules in `server/CLAUDE.md`). **You run it in your own window; Claude never opens `data/sealed/`.** It prints only counts, codes and row numbers, never a name.
+
+### What it does to a database, and what keeps it off production
+- **It only adds.** A name is "there" if any row of its kind, deleted ones too, has it as a name or an alias (case ignored). A missing name is added with its first volume and aliases; a row that is there is never changed, and where the list differs (a first volume, an alias) the report only counts it. Missing chapter maps are added by research key (afterwords are left out, as gen 1's import did); a `volume-N` map is attached to that volume if it has no map, every other is parked.
+- **It signs in as `rezero_ref`** (migration `00015`): read `core`, insert names, aliases, maps, parts and one `ops.job_run` record, nothing else. It can't update or delete a row. Every branch starts with a password nobody knows.
+- **A load is one transaction** that proves its own work before it commits: a second plan must add nothing, the row counts must be the old plus the planned, and reveal must list exactly the new names whose first volume is finished. Any miss undoes everything. `--check` does all of it and rolls back.
+- **Production is guarded.** A load whose `REF_DATABASE_URL` points at production's address is refused unless you add `--production` and type `load to production`; `--production` on any other branch is refused too; with `MOVE_PRODUCTION_HOST` missing from `.env` every load is refused.
+
+### Set up (once, on `dev`)
+1. Load `.env` into the window ("Load `.env` into PowerShell"). Bring `dev` to migration 15 and give `rezero_ref` a password; both lines write into `.env` and print nothing:
+   ```powershell
+   go run ./server/cmd/migrate -env MIGRATE_DATABASE_URL up
+   npx --yes neonctl@9.15.3 roles reset-password rezero_ref --branch dev --project-id cold-truth-38825327 -o json > $null
+   $ref = npx --yes neonctl@9.15.3 connection-string dev --role-name rezero_ref --project-id cold-truth-38825327
+   $lines = @(Get-Content .env | Where-Object { $_ -notmatch '^REF_DATABASE_URL=' })
+   [IO.File]::WriteAllLines("$PWD\.env", [string[]]($lines + "REF_DATABASE_URL=$ref"), (New-Object Text.UTF8Encoding $false)); Remove-Variable ref, lines
+   ```
+2. `MOVE_PRODUCTION_HOST` is already in `.env` from the move's set-up. Load `.env` again in the window.
+3. The files: the loader reads `data/sealed/data/spoiler-guarded/characters.tsv` and `locations.tsv`, `data/sealed/data/research/rezero-entries-research.json` and `rezero-chapter-maps.json` (the defaults; `--characters`, `--locations`, `--research` and `--maps` name others).
+
+### Every time
+1. **Rehearse.** Does everything and rolls back:
+   ```powershell
+   go run ./server/cmd/reference load --check
+   ```
+2. **Load:**
+   ```powershell
+   go run ./server/cmd/reference load
+   ```
+3. **Read the report** (printed, and saved to `data\reference\report-<date>-<time>.txt`, counts only):
+   - **Characters and Locations:** the rows in the database before, the list's rows, how many were already there, repeats, added; aliases added and dropped; the differences left alone; "listed now" before and after (your 82 characters and 19 places must not move unless you add a name whose volume you have finished); "rows the list puts later that reveal lists anyway" (names met through side stories); and the research file's names that are in neither the database nor the list.
+   - **Chapter maps:** the rows before, research maps already there (and how many have a different number of parts), added (attached, parked), parts added. "Chapter research" says how many parts the file holds and how many were left out. "Parts by kind" sets the file's counts beside the database's (kinds are structural words, never names). The file writes an afterword as an Other part labelled with the word; the loader leaves those out, as gen 1's import did (on your data of 17 Dec 2026: 38 left out, and no map with a different number of parts).
+   - **The last line** is `PASS` (committed) or `CHECK DONE`. Run the load a second time: 0 added.
+4. **What the exit code says** (`$LASTEXITCODE`): 0 fine; 1 a check failed (a leak, or the result didn't hold: nothing was written); 2 a refusal or a bad file (a short code such as `master.bad_volume file=characters row=12 column=first_volume`: the row is the file's own line); 3 something unexpected.
+5. **Search the real views for hidden names:**
+   ```powershell
+   go run ./server/cmd/reference leakcheck
+   ```
+   `PASS: 0 hidden phrases found on their own`. A hit says the route, the field it sat in, the kind of name and the phrase's size in words and letters (never the name). A phrase that appears only inside a longer name you are shown, or in a note you typed yourself, is listed as "excused" and doesn't fail. The titles and books of your stories, and the words Chapter, Prologue, Interlude and Epilogue, count as shown. A hit can be an ordinary word that is also a name: tell Claude the route, field, kind and size.
+6. **The guard's list:** "Rebuild the hidden-name list" above (`guard-names`, then the build with `--names`).
+
+### If it refuses or fails
+- `lock.no_database_url` / `lock.no_production_host`: `.env` isn't loaded in this window, or set-up step 1 or 2 wasn't done.
+- `db.28P01` (or `db.28000`): the login has no password on this branch (step 1). A branch that was asleep: run it again.
+- `lock.production_needs_flag`: `REF_DATABASE_URL` is production's address. Don't, until you decide to (below).
+- `master.bad_volume`, `master.no_name_column`, `research.bad_part_kind`…: the code names the file's role, the row and the column. Look at that row in your own file, or tell Claude the code, row and column (no value).
+- `research.bad_part_kind file=research.maps row=N column=items.J.kind`: a part's kind isn't one the loader knows (prologue, chapter, interlude, epilogue, other; afterwords, whether their kind or an Other labelled with the word, are left out). Kinds are structural words, never names, so you may list the kinds the file uses and tell Claude:
+  ```powershell
+  (Get-Content data/sealed/data/research/rezero-chapter-maps.json -Raw | ConvertFrom-Json).books.items.kind | Group-Object | Select-Object Name, Count
+  ```
+- `verify.not_stable` or `verify.listed_changed`: nothing was written; tell Claude the code.
+- After a new move on `dev`, the move refuses because of "foreign rows" (the loader's rows): run it with `--discard-gen2-changes`, then the loader again.
+
+### Production (not in this phase)
+After the real data is on production (the move's "Production"), set `REF_DATABASE_URL` to production's `rezero_ref` (reset its password on the `production` branch, the same command with `--branch production` and `connection-string production`), run `load --check --production`, then `load --production`, type the words, and reset the password again so the wall closes.

@@ -16,8 +16,10 @@ const usage = `spoiler-guard: blocks commits that contain names from volumes not
 Commands:
   inspect <dir>                  show the structure of the files in <dir>: file names,
                                  field names, row counts, number ranges; never a value
-  build --position N <file>...   build the hashed list from master lists (N = last
-                                 finished volume); prints counts only
+  build --position N [--names F] <file>...
+                                 build the hashed list from master lists (N = last
+                                 finished volume) and, with --names, the names the
+                                 app's reveal rules hide; prints counts only
   scan --staged                  check staged files and their paths (pre-commit hook)
   scan --message <file>          check a commit message (commit-msg hook)
   scan --all [--messages]        check every tracked file (and every commit message)

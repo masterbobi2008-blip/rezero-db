@@ -12,3 +12,20 @@
 # Met: words from the title of a side story Bobi has read and rated (golden files).
 10ac7d24 *
 ccea77fc *
+
+# Phase 23 (17 Dec 2026): the names file added what reveal hides, and these
+# ordinary English words, used in their ordinary senses, are now among it.
+# A word used for a page's top section, in design notes and styles.
+3bd383c9 *
+# A word for a yearly recap.
+be1d8e96 *
+# The word for a book's closing note, as the chapter-map file and the loader use it.
+ef9a0516 *
+# Plain words in technical prose or a test's name, one file each.
+aa5a8887 docs/go-intro.md
+f5bb714e docs/spec/CATALOGUE.md
+2c4c7ce3 tools/move/tests/test_safe_output.py
+b7d951f8 web/src/pages/concept3/shared.tsx
+# The same plain word, inside the third-party libraries of the built web app
+# (focus, popover and menu code): CI scans web/dist, library code included.
+f5bb714e web/dist/assets/*

@@ -186,3 +186,66 @@ func TestDirFilesFindsEveryFile(t *testing.T) {
 		t.Errorf("%d matches; want the canary's one", hits)
 	}
 }
+
+func TestNamesFileJoinsTheHiddenSetAndShownNamesAreMet(t *testing.T) {
+	names := &namesFile{
+		Version: namesFileVersion, Position: 6,
+		Hidden: []string{"Larkspur Wend", "The Glass Orchard", "Orvin Kettlecorn", "Ab", "Fen Tower"},
+		// Larkspur Wend is met through a side story; "Fen Tower" is also shown;
+		// a title that is visible stays unguarded.
+		Shown: []string{"larkspur WEND", "Fen Tower", "A Visible Title"},
+	}
+	hidden, st := hiddenPhrasesWith(loadTestRecords(t), 6, true, names)
+	for _, p := range []string{"the glass orchard", "orvin kettlecorn", canaryPhrase()} {
+		if !hidden[p] {
+			t.Errorf("%q should be hidden", p)
+		}
+	}
+	for _, p := range []string{"larkspur wend", "fen tower", "ab", "a visible title"} {
+		if hidden[p] {
+			t.Errorf("%q should not be hidden", p)
+		}
+	}
+	if st.namesHidden != 5 || st.namesShown != 3 {
+		t.Errorf("stats: %+v", st)
+	}
+	// Without a names file the answer is what it always was.
+	plain, _ := hiddenPhrases(loadTestRecords(t), 6, true)
+	if plain["the glass orchard"] || !plain["fen tower"] {
+		t.Error("hiddenPhrases changed")
+	}
+}
+
+func TestNamesFileIsCheckedBeforeItIsUsed(t *testing.T) {
+	dir := t.TempDir()
+	write := func(name, body string) string {
+		p := filepath.Join(dir, name)
+		if err := os.WriteFile(p, []byte(body), 0o600); err != nil {
+			t.Fatal(err)
+		}
+		return p
+	}
+	good := write("good.json", `{"version":1,"position":6,"hidden":["a b"],"shown":[]}`)
+	if n, err := readNamesFile(good, 6); err != nil || len(n.Hidden) != 1 {
+		t.Fatalf("a good file: %v", err)
+	}
+	for name, p := range map[string]string{
+		"another position": good,
+		"junk":             write("junk.json", `{`),
+		"future version":   write("v2.json", `{"version":2,"position":6}`),
+		"missing":          filepath.Join(dir, "nope.json"),
+	} {
+		position := 6
+		if name == "another position" {
+			position = 7
+		}
+		_, err := readNamesFile(p, position)
+		if err == nil {
+			t.Errorf("%s: accepted", name)
+			continue
+		}
+		if strings.Contains(err.Error(), "a b") || strings.Contains(err.Error(), dir) {
+			t.Errorf("%s: the error quotes a name or a path: %q", name, err)
+		}
+	}
+}

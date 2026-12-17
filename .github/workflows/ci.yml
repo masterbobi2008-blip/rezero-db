@@ -195,9 +195,9 @@ jobs:
           go run ./server/cmd/fakedata -env TEST_DATABASE_URL fill
           go run ./server/cmd/fakedata -env TEST_DATABASE_URL reset
           go run ./server/cmd/fakedata -env TEST_DATABASE_URL check
-      - name: The database's own checks, the logins' walls, the generator, the log, sign-in's sessions and slow-down, the views and the saves
+      - name: The database's own checks, the logins' walls, the generator, the log, sign-in's sessions and slow-down, the views, the saves and the reference loader
         # One package at a time: they share this database.
-        run: go test -race -v -p 1 ./server/internal/database/... ./server/internal/fakedata/... ./server/internal/oplog/... ./server/internal/auth/... ./server/internal/views/... ./server/internal/saves/...
+        run: go test -race -v -p 1 ./server/internal/database/... ./server/internal/fakedata/... ./server/internal/oplog/... ./server/internal/auth/... ./server/internal/views/... ./server/internal/saves/... ./server/internal/reference/...
       - name: The leak tests (canaries, the differential test, "not found") and the sign-in tests
         # Phase 10 (D8): every route through the real handlers on the made-up
         # journey; server/app/leak_test.go says what each check does. Phase
