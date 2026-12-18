@@ -68,7 +68,7 @@ func RememberOp(ctx context.Context, s *Save, opID, fingerprint string, status i
 		return oplog.Coded("op.marshal", err)
 	}
 	if err := s.q.InsertProcessedOp(ctx, store.InsertProcessedOpParams{
-		OpID: opID, ResultStatus: int16(status), Result: b,
+		OpID: opID, ResultStatus: int16(status), Result: string(b),
 	}); err != nil {
 		return oplog.Coded("op.insert", err)
 	}

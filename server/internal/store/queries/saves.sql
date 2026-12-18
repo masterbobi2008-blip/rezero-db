@@ -67,4 +67,4 @@ SELECT result_status, result
 
 -- name: InsertProcessedOp :exec
 INSERT INTO core.processed_ops (op_id, result_status, result)
-VALUES (sqlc.arg(op_id)::uuid, sqlc.arg(result_status)::smallint, sqlc.arg(result)::jsonb);
+VALUES (sqlc.arg(op_id)::uuid, sqlc.arg(result_status)::smallint, sqlc.arg(result)::text::jsonb);

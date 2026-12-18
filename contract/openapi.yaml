@@ -1657,6 +1657,7 @@ components:
         What `work` holds in the log's requests: a volume's or story's work ID,
         or the one word "other" for something typed ("Something else").
       type: string
+      minLength: 1
       maxLength: 64
 
     DateMode:

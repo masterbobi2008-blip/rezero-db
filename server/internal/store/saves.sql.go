@@ -31,13 +31,13 @@ func (q *Queries) GetProcessedOp(ctx context.Context, opID string) (GetProcessed
 
 const insertProcessedOp = `-- name: InsertProcessedOp :exec
 INSERT INTO core.processed_ops (op_id, result_status, result)
-VALUES ($1::uuid, $2::smallint, $3::jsonb)
+VALUES ($1::uuid, $2::smallint, $3::text::jsonb)
 `
 
 type InsertProcessedOpParams struct {
 	OpID         string
 	ResultStatus int16
-	Result       []byte
+	Result       string
 }
 
 func (q *Queries) InsertProcessedOp(ctx context.Context, arg InsertProcessedOpParams) error {

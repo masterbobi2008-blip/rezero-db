@@ -33,6 +33,15 @@ expected-statuses = ["2xx", "404", "409", "413", "5xx"]
 include-operation-id = ["checkForm", "changeSettings"]
 checks.positive_data_acceptance.expected-statuses = ["2xx", "404", "409", "413", "422", "5xx"]
 
+# Saving a session (phase 25): the form's pages, date and title are text, so
+# their rules (digits only, to not before from, inside the item's pages, a date
+# from day 1 to today, a title and a page count for "Something else") can't be
+# written in JSON Schema. The preview answers every such form with 200 and
+# messages; a save of a form that isn't good answers 422 and writes nothing.
+[[operations]]
+include-operation-id = ["logSession", "changeReadingSession"]
+checks.positive_data_acceptance.expected-statuses = ["2xx", "404", "409", "413", "422", "5xx"]
+
 
 # Signing in (phase 12): the one account is made up on the throwaway
 # Postgres by `serve -ci-session FILE` (no passphrase exists), which writes a
