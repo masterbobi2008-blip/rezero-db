@@ -1,7 +1,9 @@
 package saves
 
 import (
+	"bytes"
 	"context"
+	"encoding/json"
 	"errors"
 	"testing"
 
@@ -129,7 +131,9 @@ func TestARepeatedOperationWritesNothing(t *testing.T) {
 			t.Fatalf("the first time: found %v, %v", found, err)
 		}
 		r, found, err := run("one", true)
-		if err != nil || !found || r.Status != 201 || string(r.Answer) != `{"id":"x"}` {
+		var compact bytes.Buffer
+		_ = json.Compact(&compact, r.Answer) // the database keeps JSON with its own spacing
+		if err != nil || !found || r.Status != 201 || compact.String() != `{"id":"x"}` {
 			t.Fatalf("a repeat: %+v %v %v; want the stored answer", r, found, err)
 		}
 		if _, _, err := run("two", false); !errors.Is(err, ErrOpReused) {
