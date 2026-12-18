@@ -18,12 +18,14 @@ export interface ItemRowProps {
   lines: ItemLines;
   phone: boolean;
   currentId: string;
+  /** An edit keeps its item: the Change button is left out. */
+  canChange?: boolean;
   /** The list for what is typed in the search box (the server's answer). */
   list: (search: string) => readonly ListGroup[];
   onPick: (id: string) => void;
 }
 
-export function ItemRow({ lines, phone, currentId, list, onPick }: ItemRowProps) {
+export function ItemRow({ lines, phone, currentId, canChange = true, list, onPick }: ItemRowProps) {
   const [open, setOpen] = useState(false);
   const [search, setSearch] = useState("");
   const groups = list(search);
@@ -66,7 +68,7 @@ export function ItemRow({ lines, phone, currentId, list, onPick }: ItemRowProps)
           </div>
           {!phone && <Lines lines={lines} />}
         </div>
-        {phone ? (
+        {!canChange ? null : phone ? (
           <Button
             variant="secondary"
             aria-haspopup="dialog"
@@ -110,10 +112,10 @@ export function ItemRow({ lines, phone, currentId, list, onPick }: ItemRowProps)
 function Lines({ lines }: { lines: ItemLines }) {
   return (
     <>
-      {lines.ribbon !== null && (
+      {lines.ribbon !== undefined && (
         <p className="mt-1.5 text-text-2 max-[700px]:text-[0.9375rem]">{lines.ribbon}</p>
       )}
-      {lines.chapter !== null && (
+      {lines.chapter !== undefined && (
         <p className="mt-0.5 text-[1rem] text-muted max-[700px]:text-label">{lines.chapter}</p>
       )}
     </>
@@ -143,6 +145,8 @@ interface PickerBodyProps {
   search: string;
   onSearch: (value: string) => void;
   currentId: string;
+  /** An edit keeps its item: the Change button is left out. */
+  canChange?: boolean;
   onPick: (id: string) => void;
   /** On the laptop the cursor goes to the search at once; on the phone it would raise the keyboard over the list. */
   focusSearch: boolean;

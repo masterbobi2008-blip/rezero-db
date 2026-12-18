@@ -45,9 +45,9 @@ export interface SaveBarProps {
 export function SaveBar({ preview, onSave, onCancel, onShow }: SaveBarProps) {
   const inset = useKeyboardInset();
   const problem = preview.problemLine;
-  const overlap = preview.warning !== null;
+  const overlap = preview.warning !== undefined;
   const alert =
-    problem !== null
+    problem !== undefined
       ? { text: problem, danger: true }
       : overlap
         ? { text: "Some of these pages are already logged today.", danger: false }

@@ -139,3 +139,84 @@ export async function signOutEverywhere(): Promise<void> {
   const { response, error } = await api.DELETE("/sessions");
   if (!response.ok && response.status !== 401) throw problemFrom(response.status, error);
 }
+
+// --- Log reading (phase 25) ------------------------------------------------------------------
+
+export type LogView = Schemas["LogView"];
+export type LogPreview = Schemas["LogPreview"];
+export type LogPreviewRequest = Schemas["LogPreviewRequest"];
+export type ReadingSessionSave = Schemas["ReadingSessionSave"];
+export type ReadingSessionSaved = Schemas["ReadingSessionSaved"];
+export type ReadingSessionView = Schemas["ReadingSessionView"];
+export type ReadingSessionChange = Schemas["ReadingSessionChange"];
+export type ReadingSessionChanged = Schemas["ReadingSessionChanged"];
+export type StoryStatusNow = Schemas["StoryStatusNow"];
+
+/** The log's opening view; `story` or `volume` (the address's choice) says which item. A 404 is `ApiProblem` with status 404: "not there". */
+export async function fetchLogView(story?: string, volume?: string): Promise<LogView> {
+  const { data, error, response } = await api.GET("/views/log", {
+    params: { query: { story, volume } },
+  });
+  if (data !== undefined) return data;
+  throw problemFrom(response.status, error);
+}
+
+/** The answer to the form as it stands (every change, and on opening). */
+export async function previewLog(body: LogPreviewRequest): Promise<LogPreview> {
+  const { data, error, response } = await api.POST("/previews/log", { body });
+  if (data !== undefined) return data;
+  throw problemFrom(response.status, error);
+}
+
+/** What became of a save. `invalid` and `conflict` are answers, not crashes; the page says so in words. */
+export type SaveResult<T> = { kind: "saved"; data: T } | { kind: "invalid" } | { kind: "conflict" };
+
+/** Logs a session. The same `opId` sent again gets the first answer and writes nothing (D15 N1). */
+export async function saveSession(
+  body: ReadingSessionSave,
+): Promise<SaveResult<ReadingSessionSaved>> {
+  const { data, error, response } = await api.POST("/reading-sessions", { body });
+  if (data !== undefined) return { kind: "saved", data };
+  if (response.status === 422) return { kind: "invalid" };
+  if (response.status === 409) return { kind: "conflict" };
+  throw problemFrom(response.status, error);
+}
+
+/** A saved session, as the edit page opens it. A 404 is "not there". */
+export async function fetchReadingSession(id: string): Promise<ReadingSessionView> {
+  const { data, error, response } = await api.GET("/reading-sessions/{id}", {
+    params: { path: { id } },
+  });
+  if (data !== undefined) return data;
+  throw problemFrom(response.status, error);
+}
+
+/** Saves a change to a logged session. `conflict` means it changed elsewhere. */
+export async function changeReadingSession(
+  id: string,
+  body: ReadingSessionChange,
+): Promise<SaveResult<ReadingSessionChanged>> {
+  const { data, error, response } = await api.PATCH("/reading-sessions/{id}", {
+    params: { path: { id } },
+    body,
+  });
+  if (data !== undefined) return { kind: "saved", data };
+  if (response.status === 422) return { kind: "invalid" };
+  if (response.status === 409) return { kind: "conflict" };
+  throw problemFrom(response.status, error);
+}
+
+/** The answer to "Set Completed?": the story's status, saved. */
+export async function changeStoryStatus(
+  id: string,
+  baseVersion: number,
+  status: Schemas["StoryStatus"],
+): Promise<SaveResult<StoryStatusNow>> {
+  const { data, error, response } = await api.PATCH("/side-stories/{id}/status", {
+    params: { path: { id } },
+    body: { baseVersion, status },
+  });
+  if (data !== undefined) return { kind: "saved", data };
+  if (response.status === 409) return { kind: "conflict" };
+  throw problemFrom(response.status, error);
+}

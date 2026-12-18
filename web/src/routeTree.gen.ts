@@ -25,6 +25,7 @@ import { Route as DevCrashRouteImport } from './routes/dev.crash'
 import { Route as DevTokensRouteImport } from './routes/dev.tokens'
 import { Route as Concept3IndexRouteImport } from './routes/concept.3.index'
 import { Route as Concept3JourneyRouteImport } from './routes/concept.3.journey'
+import { Route as LogIdEditRouteImport } from './routes/log_.$id.edit'
 import { Route as Concept3VolumeNumberRouteImport } from './routes/concept.3.volume.$number'
 
 const IndexRoute = IndexRouteImport.update({
@@ -107,6 +108,11 @@ const Concept3JourneyRoute = Concept3JourneyRouteImport.update({
   path: '/journey',
   getParentRoute: () => Concept3Route,
 } as any)
+const LogIdEditRoute = LogIdEditRouteImport.update({
+  id: '/log_/$id/edit',
+  path: '/log/$id/edit',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const Concept3VolumeNumberRoute = Concept3VolumeNumberRouteImport.update({
   id: '/volume/$number',
   path: '/volume/$number',
@@ -129,6 +135,7 @@ export interface FileRoutesByFullPath {
   '/dev/crash': typeof DevCrashRoute
   '/dev/tokens': typeof DevTokensRoute
   '/concept/3/journey': typeof Concept3JourneyRoute
+  '/log/$id/edit': typeof LogIdEditRoute
   '/concept/3/': typeof Concept3IndexRoute
   '/concept/3/volume/$number': typeof Concept3VolumeNumberRoute
 }
@@ -147,6 +154,7 @@ export interface FileRoutesByTo {
   '/dev/crash': typeof DevCrashRoute
   '/dev/tokens': typeof DevTokensRoute
   '/concept/3/journey': typeof Concept3JourneyRoute
+  '/log/$id/edit': typeof LogIdEditRoute
   '/concept/3': typeof Concept3IndexRoute
   '/concept/3/volume/$number': typeof Concept3VolumeNumberRoute
 }
@@ -167,6 +175,7 @@ export interface FileRoutesById {
   '/dev/crash': typeof DevCrashRoute
   '/dev/tokens': typeof DevTokensRoute
   '/concept/3/journey': typeof Concept3JourneyRoute
+  '/log_/$id/edit': typeof LogIdEditRoute
   '/concept/3/': typeof Concept3IndexRoute
   '/concept/3/volume/$number': typeof Concept3VolumeNumberRoute
 }
@@ -188,6 +197,7 @@ export interface FileRouteTypes {
     | '/dev/crash'
     | '/dev/tokens'
     | '/concept/3/journey'
+    | '/log/$id/edit'
     | '/concept/3/'
     | '/concept/3/volume/$number'
   fileRoutesByTo: FileRoutesByTo
@@ -206,6 +216,7 @@ export interface FileRouteTypes {
     | '/dev/crash'
     | '/dev/tokens'
     | '/concept/3/journey'
+    | '/log/$id/edit'
     | '/concept/3'
     | '/concept/3/volume/$number'
   id:
@@ -225,6 +236,7 @@ export interface FileRouteTypes {
     | '/dev/crash'
     | '/dev/tokens'
     | '/concept/3/journey'
+    | '/log_/$id/edit'
     | '/concept/3/'
     | '/concept/3/volume/$number'
   fileRoutesById: FileRoutesById
@@ -244,6 +256,7 @@ export interface RootRouteChildren {
   DevComponentsRoute: typeof DevComponentsRoute
   DevCrashRoute: typeof DevCrashRoute
   DevTokensRoute: typeof DevTokensRoute
+  LogIdEditRoute: typeof LogIdEditRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -360,6 +373,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof Concept3JourneyRouteImport
       parentRoute: typeof Concept3Route
     }
+    '/log_/$id/edit': {
+      id: '/log_/$id/edit'
+      path: '/log/$id/edit'
+      fullPath: '/log/$id/edit'
+      preLoaderRoute: typeof LogIdEditRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/concept/3/volume/$number': {
       id: '/concept/3/volume/$number'
       path: '/volume/$number'
@@ -401,6 +421,7 @@ const rootRouteChildren: RootRouteChildren = {
   DevComponentsRoute: DevComponentsRoute,
   DevCrashRoute: DevCrashRoute,
   DevTokensRoute: DevTokensRoute,
+  LogIdEditRoute: LogIdEditRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

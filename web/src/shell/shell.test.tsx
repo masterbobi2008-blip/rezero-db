@@ -4,6 +4,7 @@ import { cleanup, render, screen, waitFor, within } from "@testing-library/react
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { RouteCrash } from "../crash/RouteCrash";
+import { day, groups, previewFor } from "../pages/log/fixture";
 import { NotFound } from "../pages/NotFound";
 import { routeTree } from "../routeTree.gen";
 import { fakeServer } from "../test-server";
@@ -234,7 +235,18 @@ describe("the installed app's bottom bar (the preview switch)", () => {
   });
 
   it("gives the log page its own Save bar instead of the bottom bar and top bar", async () => {
-    fakeServer(signedIn);
+    fakeServer({
+      ...signedIn,
+      "GET /api/v1/views/log": {
+        status: 200,
+        body: {
+          day,
+          groups,
+          opening: { work: "work-v5", from: "121", reread: false },
+          preview: previewFor({ work: "work-v5", from: "121", to: "", dateMode: "today" }),
+        },
+      },
+    });
     media([phone]);
     localStorage.setItem("rezero.installed-preview", "1");
     open("/log");
@@ -297,6 +309,7 @@ describe("page titles (NAV-8)", () => {
       "/daily-log": "Daily Log",
       "/explore": "Explore",
       "/log": "Log reading",
+      "/log_/$id/edit": "Edit session",
       "/reading": "Reading",
       "/settings": "Settings",
       "/side-content": "Side content",

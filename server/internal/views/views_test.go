@@ -76,7 +76,7 @@ func checkMadeUpViews(t *testing.T, d *Data) {
 			t.Errorf("position %d, day %d, greeting %s; want 6, 164 (11 Dec 2026), afternoon",
 				home.ReadingPosition, home.JourneyDay, home.Greeting)
 		}
-		if home.Current == nil || home.Current.Title != titleOf(10) || home.Current.Kind != api.Story {
+		if home.Current == nil || home.Current.Title != titleOf(10) || home.Current.Kind != api.WorkKindStory {
 			t.Errorf("currently reading %+v; want the made-up story being read", home.Current)
 		} else if p := home.Current.Progress; p.PagesDone != 15 || p.TextPages != 30 || p.NextPage != 16 {
 			t.Errorf("its progress %d / %d, next %d; want 15 / 30, next 16", p.PagesDone, p.TextPages, p.NextPage)

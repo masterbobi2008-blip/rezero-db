@@ -2,7 +2,7 @@ import { useEffect, useRef, useState, type CSSProperties, type KeyboardEvent } f
 import { Slider, SliderThumb, SliderTrack } from "react-aria-components/Slider";
 import { formatWhole } from "../../format/format";
 import type { Thread as ThreadData } from "./model";
-import { settle } from "./stand-in";
+import { settle } from "./snap";
 
 // The thread (Bobi's pick): the item's progress bar, which is also the control for
 // "Pages to". The track is the seven spirit colours with a cover over the unread part;
@@ -79,7 +79,7 @@ export function Thread({ thread: t, phone, onPage }: ThreadProps) {
         <div className="lg-track">
           <div className="lg-cover" />
           <div className="lg-stretch" />
-          {t.overlap !== null && (
+          {t.overlap !== undefined && (
             <div
               className="lg-hatch"
               data-testid="overlap-hatch"

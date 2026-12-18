@@ -88,6 +88,7 @@ jobs:
           go test ./server/internal/rules/chapters -run '^$' -fuzz '^FuzzParts$' -fuzztime 20s
           go test ./server/internal/auth/password -run '^$' -fuzz '^FuzzParse$' -fuzztime 20s
           go test ./server/internal/rules/reveal -run '^$' -fuzz '^FuzzRevealsOnlyGrow$' -fuzztime 20s
+          go test ./server/internal/views -run '^$' -fuzz '^FuzzLogCheck$' -fuzztime 20s
       - name: Known vulnerabilities
         # govulncheck needs a module folder, not the workspace root
         run: |
