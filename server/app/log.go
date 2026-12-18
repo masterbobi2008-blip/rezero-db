@@ -7,11 +7,13 @@ import (
 	"encoding/json"
 	"errors"
 	"strings"
+	"time"
 	"unicode/utf8"
 
 	"github.com/masterbobi2008-blip/rezero-db/server/internal/api"
 	"github.com/masterbobi2008-blip/rezero-db/server/internal/database"
 	"github.com/masterbobi2008-blip/rezero-db/server/internal/oplog"
+	"github.com/masterbobi2008-blip/rezero-db/server/internal/rules/calendar"
 	"github.com/masterbobi2008-blip/rezero-db/server/internal/saves"
 	"github.com/masterbobi2008-blip/rezero-db/server/internal/views"
 	"github.com/masterbobi2008-blip/rezero-db/server/internal/wire"
@@ -196,6 +198,25 @@ func fingerprint(v any) (string, error) {
 	return hex.EncodeToString(sum[:]), nil
 }
 
+// loggedAtSlack is how far ahead of the server's clock a device's "logged at"
+// may be (clocks differ a little).
+const loggedAtSlack = 10 * time.Minute
+
+// checkLoggedAt reads the time a device says it logged a session (D15 N1) and
+// returns it as UTC text for the database, or the field error's code and
+// message. It may not be after the server's time plus ten minutes, and not
+// before the journey began (in Sofia's calendar).
+func checkLoggedAt(raw string, at time.Time, start calendar.Date) (text, code, message string) {
+	t, err := time.Parse(time.RFC3339Nano, raw)
+	if err != nil {
+		return "", "bad_format", `Send the time as the device read it, such as "2026-12-19T21:50:03Z".`
+	}
+	if t.After(at.Add(loggedAtSlack)) || calendar.InSofia(t).Before(start) {
+		return "", "out_of_range", "Send the time this was logged on the device."
+	}
+	return t.UTC().Format(time.RFC3339Nano), "", ""
+}
+
 // errNotSaved stops a save's transaction when the form needs fixing.
 var errNotSaved = errors.New("app: the form needs fixing")
 
@@ -249,9 +270,19 @@ func (server) LogSession(ctx context.Context, req api.LogSessionRequestObject) (
 			invalid = invalidFields(form, preview)
 			return errNotSaved
 		}
+		var loggedAt *string
+		if b.LoggedAt != nil {
+			text, code, message := checkLoggedAt(*b.LoggedAt, now(), w.JourneyStart())
+			if code != "" {
+				invalid = []api.FieldError{{Field: "loggedAt", Code: code, Message: message}}
+				return errNotSaved
+			}
+			loggedAt = &text
+		}
 		done, err := saves.LogSession(ctx, s, saves.SessionParams{
 			Work: draft.Work, OtherTitle: draft.OtherTitle, OtherPages: draft.OtherPages, Date: draft.Date,
 			From: draft.From, To: draft.To, Reread: draft.Reread, Estimated: draft.Estimated, Note: note,
+			LoggedAt: loggedAt,
 		})
 		if err != nil {
 			return err

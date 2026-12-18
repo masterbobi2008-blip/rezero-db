@@ -758,3 +758,7 @@ func (d LogDraft) SavedWords() (message string, completed string) {
 
 // ChangedWords is the snackbar's words after a session is changed.
 const ChangedWords = "Session updated"
+
+// JourneyStart is the first day of the journey (Settings): a session can't be
+// logged before it, and a device's "logged at" time can't be either (D15 N1).
+func (w *World) JourneyStart() calendar.Date { return w.start }

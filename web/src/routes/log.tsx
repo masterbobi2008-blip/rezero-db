@@ -9,6 +9,8 @@ interface LogSearch {
   volume?: string;
   scene?: Exclude<SceneKey, "summer-evening">;
   from?: string;
+  /** A session the server refused, opened again to fix (phase 26). */
+  fix?: string;
 }
 
 // Log reading (phase 24 built the page, phase 25 gave it the API): it opens on the item logged
@@ -28,6 +30,7 @@ export const Route = createFileRoute("/log")({
           : undefined,
       scene: scene === defaultScene ? undefined : scene,
       from: typeof search.from === "string" ? search.from : undefined,
+      fix: typeof search.fix === "string" && search.fix !== "" ? search.fix : undefined,
     };
   },
   component: LogRoute,
@@ -41,6 +44,7 @@ function LogRoute() {
       from={search.from}
       story={search.story}
       volume={search.volume}
+      fix={search.fix}
     />
   );
 }

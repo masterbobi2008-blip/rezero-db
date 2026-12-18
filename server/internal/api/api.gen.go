@@ -1327,6 +1327,11 @@ type ReadingSessionSave struct {
 	// From "Pages from", as typed.
 	From *string `json:"from,omitempty"`
 
+	// LoggedAt When the session was logged, as the device's clock said (an RFC 3339 time, D6 and D15 N1). A session saved offline and sent later keeps the order it was logged in. Left out, the server's own time is used. Not after the server's time plus ten minutes, and not before the journey began (a 422 says so).
+	//
+	// Examples: 2026-12-19T21:50:03.512Z
+	LoggedAt *string `json:"loggedAt,omitempty"`
+
 	// Notes The session's note; at most 2000 characters, and no zero byte.
 	Notes NullableText `json:"notes"`
 

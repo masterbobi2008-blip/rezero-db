@@ -9,6 +9,7 @@ import { Loading, Skeleton } from "../../components/Skeleton";
 import { useDocumentTitle } from "../../shell/title";
 import type { SceneKey } from "../concept3/scenes";
 import { LoadFailed } from "../LoadFailed";
+import { useFixing } from "./fix";
 import { LogPage } from "./LogPage";
 import type { LogForm } from "./model";
 
@@ -23,39 +24,48 @@ export interface LogReadingProps {
   /** `?story=` or `?volume=`: the item to open on. */
   story?: string;
   volume?: string;
+  /** `?fix=`: a session the server refused, opened again with its details (phase 26). */
+  fix?: string;
 }
 
-export function LogReading({ scene, from, story, volume }: LogReadingProps) {
+export function LogReading({ scene, from, story, volume, fix }: LogReadingProps) {
   // The scene's palette colours the whole page, as it will once Settings picks the scene.
   useSceneOnRoot(scene);
-  const view = useQuery(logViewQuery(story, volume));
-  if (view.isPending) return <Opening />;
+  const query = logViewQuery(story, volume);
+  const view = useQuery(query);
+  const fixing = useFixing(fix);
+  if (view.isPending || fixing.state === "loading") return <Opening />;
   if (view.isError)
     return (
       <Unavailable error={view.error} retry={() => void view.refetch()} route="/log" from={from} />
     );
-  const start: LogForm = {
-    work: view.data.opening.work,
-    from: view.data.opening.from,
-    to: "",
-    dateMode: "today",
-    otherDate: "",
-    reread: view.data.opening.reread,
-    estimated: false,
-    notes: "",
-    otherTitle: "",
-    otherPages: "",
-  };
+  const start: LogForm =
+    fixing.state === "found"
+      ? fixing.form
+      : {
+          work: view.data.opening.work,
+          from: view.data.opening.from,
+          to: "",
+          dateMode: "today",
+          otherDate: "",
+          reread: view.data.opening.reread,
+          estimated: false,
+          notes: "",
+          otherTitle: "",
+          otherPages: "",
+        };
   return (
     <LogPage
       // A different opening item starts the page over.
-      key={`${story ?? ""}|${volume ?? ""}`}
+      key={`${story ?? ""}|${volume ?? ""}|${fix ?? ""}`}
       scene={scene}
       from={from}
       day={view.data.day}
       start={start}
       startPreview={view.data.preview}
       groups={view.data.groups}
+      fixing={fixing.state === "found" ? fix : undefined}
+      asOfKey={query.queryKey}
     />
   );
 }

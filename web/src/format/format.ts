@@ -111,6 +111,11 @@ export function formatTime(instant: string): string {
   return `${d.day} ${monthName(d)} ${d.year}, ${part("hour")}:${part("minute")}`;
 }
 
+/** "As of 28 Nov 2026, 14:05": when the answer a page shows was made, for a copy kept offline (phase 26). */
+export function formatAsOf(instant: string): string {
+  return `As of ${formatTime(instant)}`;
+}
+
 // --- Numbers ----------------------------------------------------------------
 
 /** Thousands commas on the whole part of a number written as text. */

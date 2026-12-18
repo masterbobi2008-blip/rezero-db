@@ -29,7 +29,7 @@
 openapi: 3.1.0
 info:
   title: Re:Zero DB API
-  version: "0.25"
+  version: "0.26"
   description: >-
     Bobi's reading journey and side-story ratings. Every answer is filtered
     to his reading position.
@@ -2047,6 +2047,17 @@ components:
               $ref: "#/components/schemas/NullableText"
               maxLength: 2000
               pattern: "^[^\\u0000]*$"
+            loggedAt:
+              description: >-
+                When the session was logged, as the device's clock said (an
+                RFC 3339 time, D6 and D15 N1). A session saved offline and sent
+                later keeps the order it was logged in. Left out, the server's
+                own time is used. Not after the server's time plus ten minutes,
+                and not before the journey began (a 422 says so).
+              type: string
+              maxLength: 40
+              pattern: '^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}(\.[0-9]{1,9})?(Z|[+-][0-9]{2}:[0-9]{2})$'
+              examples: ["2026-12-19T21:50:03.512Z"]
 
     LogStoryState:
       description: A story's status after the save, with its version (for "Set Completed?").

@@ -18,6 +18,7 @@ import { Route as ReadingRouteImport } from './routes/reading'
 import { Route as SettingsRouteImport } from './routes/settings'
 import { Route as SideContentRouteImport } from './routes/side-content'
 import { Route as SignInRouteImport } from './routes/sign-in'
+import { Route as WaitingRouteImport } from './routes/waiting'
 import { Route as WhatsNewRouteImport } from './routes/whats-new'
 import { Route as Concept3RouteImport } from './routes/concept.3'
 import { Route as DevComponentsRouteImport } from './routes/dev.components'
@@ -71,6 +72,11 @@ const SideContentRoute = SideContentRouteImport.update({
 const SignInRoute = SignInRouteImport.update({
   id: '/sign-in',
   path: '/sign-in',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const WaitingRoute = WaitingRouteImport.update({
+  id: '/waiting',
+  path: '/waiting',
   getParentRoute: () => rootRouteImport,
 } as any)
 const WhatsNewRoute = WhatsNewRouteImport.update({
@@ -129,6 +135,7 @@ export interface FileRoutesByFullPath {
   '/settings': typeof SettingsRoute
   '/side-content': typeof SideContentRoute
   '/sign-in': typeof SignInRoute
+  '/waiting': typeof WaitingRoute
   '/whats-new': typeof WhatsNewRoute
   '/concept/3': typeof Concept3RouteWithChildren
   '/dev/components': typeof DevComponentsRoute
@@ -149,6 +156,7 @@ export interface FileRoutesByTo {
   '/settings': typeof SettingsRoute
   '/side-content': typeof SideContentRoute
   '/sign-in': typeof SignInRoute
+  '/waiting': typeof WaitingRoute
   '/whats-new': typeof WhatsNewRoute
   '/dev/components': typeof DevComponentsRoute
   '/dev/crash': typeof DevCrashRoute
@@ -169,6 +177,7 @@ export interface FileRoutesById {
   '/settings': typeof SettingsRoute
   '/side-content': typeof SideContentRoute
   '/sign-in': typeof SignInRoute
+  '/waiting': typeof WaitingRoute
   '/whats-new': typeof WhatsNewRoute
   '/concept/3': typeof Concept3RouteWithChildren
   '/dev/components': typeof DevComponentsRoute
@@ -191,6 +200,7 @@ export interface FileRouteTypes {
     | '/settings'
     | '/side-content'
     | '/sign-in'
+    | '/waiting'
     | '/whats-new'
     | '/concept/3'
     | '/dev/components'
@@ -211,6 +221,7 @@ export interface FileRouteTypes {
     | '/settings'
     | '/side-content'
     | '/sign-in'
+    | '/waiting'
     | '/whats-new'
     | '/dev/components'
     | '/dev/crash'
@@ -230,6 +241,7 @@ export interface FileRouteTypes {
     | '/settings'
     | '/side-content'
     | '/sign-in'
+    | '/waiting'
     | '/whats-new'
     | '/concept/3'
     | '/dev/components'
@@ -251,6 +263,7 @@ export interface RootRouteChildren {
   SettingsRoute: typeof SettingsRoute
   SideContentRoute: typeof SideContentRoute
   SignInRoute: typeof SignInRoute
+  WaitingRoute: typeof WaitingRoute
   WhatsNewRoute: typeof WhatsNewRoute
   Concept3Route: typeof Concept3RouteWithChildren
   DevComponentsRoute: typeof DevComponentsRoute
@@ -322,6 +335,13 @@ declare module '@tanstack/react-router' {
       path: '/sign-in'
       fullPath: '/sign-in'
       preLoaderRoute: typeof SignInRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/waiting': {
+      id: '/waiting'
+      path: '/waiting'
+      fullPath: '/waiting'
+      preLoaderRoute: typeof WaitingRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/whats-new': {
@@ -416,6 +436,7 @@ const rootRouteChildren: RootRouteChildren = {
   SettingsRoute: SettingsRoute,
   SideContentRoute: SideContentRoute,
   SignInRoute: SignInRoute,
+  WaitingRoute: WaitingRoute,
   WhatsNewRoute: WhatsNewRoute,
   Concept3Route: Concept3RouteWithChildren,
   DevComponentsRoute: DevComponentsRoute,

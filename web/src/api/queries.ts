@@ -8,10 +8,19 @@ import {
   fetchVersion,
   fetchWhatsNew,
 } from "./client";
+import { dropAllViews, kept } from "./kept";
 
 // Query keys start with "views" for anything filtered to the reading
 // position (cache.ts drops them when it moves).
-export const homeQuery = queryOptions({ queryKey: ["views", "home"], queryFn: fetchHome });
+// Home, the session check and Log reading's opening view keep a copy of their last answer, shown
+// "as of…" when the server can't be reached (phase 26, D15 N5); `networkMode: "always"` lets them
+// ask even when the browser says it is offline, so the copy can take over.
+const homeKey = ["views", "home"] as const;
+export const homeQuery = queryOptions({
+  queryKey: homeKey,
+  queryFn: () => kept(homeKey, fetchHome),
+  networkMode: "always",
+});
 export const versionQuery = queryOptions({
   queryKey: ["health", "version"],
   queryFn: fetchVersion,
@@ -22,8 +31,14 @@ export const versionQuery = queryOptions({
 // sign-out says so; the API itself decides on every other request.
 export const sessionQuery = queryOptions({
   queryKey: ["session"],
-  queryFn: fetchSession,
+  queryFn: async () => {
+    const session = await kept(["session"], fetchSession, { keep: (s) => s !== null });
+    // The server says nobody is signed in: nothing of the last session may open offline.
+    if (session === null) await dropAllViews();
+    return session;
+  },
   staleTime: 5 * 60 * 1000,
+  networkMode: "always",
 });
 
 // The release notes (phase 13): built into the program, so they don't depend
@@ -38,9 +53,11 @@ export const whatsNewQuery = queryOptions({
 // form from then on), so it is never refetched by itself; "views" keys are still dropped when
 // the reading position moves. A story or volume that isn't there is a 404: no retry.
 export function logViewQuery(story: string | undefined, volume: string | undefined) {
+  const key = ["views", "log", story ?? "", volume ?? ""] as const;
   return queryOptions({
-    queryKey: ["views", "log", story ?? "", volume ?? ""],
-    queryFn: () => fetchLogView(story, volume),
+    queryKey: key,
+    queryFn: () => kept(key, () => fetchLogView(story, volume)),
+    networkMode: "always",
     staleTime: Infinity,
     gcTime: 0,
     retry: (count, error) => !(error instanceof ApiProblem) && count < 2,

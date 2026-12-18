@@ -332,6 +332,9 @@ func everyCall(x ids) []call {
 			api("LogSession", http.MethodPost, "/reading-sessions", `{"work":"`+w+`","from":"1","to":"2"}`),
 			api("LogSession", http.MethodPost, "/reading-sessions", `{"opId":"0192f3a8-5b1c-7c3e-9a4d-2f6e8b1d0c5a","work":"other","from":"1","to":"5","dateMode":"today","otherTitle":"A made-up book","otherPages":"50"}`),
 			api("LogSession", http.MethodPost, "/reading-sessions", `{"opId":"0192f3a8-5b1c-7c3e-9a4d-2f6e8b1d0c5b","work":"`+w+`","notes":5}`),
+			api("LogSession", http.MethodPost, "/reading-sessions", `{"opId":"0192f3a8-5b1c-7c3e-9a4d-2f6e8b1d0c5d","work":"`+w+`","from":"1","to":"2","dateMode":"other","otherDate":"2026-12-10","loggedAt":"2026-12-10T21:50:03.512Z"}`),
+			api("LogSession", http.MethodPost, "/reading-sessions", `{"opId":"0192f3a8-5b1c-7c3e-9a4d-2f6e8b1d0c5e","work":"`+w+`","from":"1","to":"2","loggedAt":"2099-01-01T00:00:00Z"}`),
+			api("LogSession", http.MethodPost, "/reading-sessions", `{"opId":"0192f3a8-5b1c-7c3e-9a4d-2f6e8b1d0c5f","work":"`+w+`","from":"1","to":"2","loggedAt":"last night"}`),
 		)
 	}
 	for _, id := range append(slices.Clone(x.hidden), notThere...) {

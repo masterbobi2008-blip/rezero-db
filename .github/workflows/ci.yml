@@ -153,7 +153,12 @@ jobs:
           if grep -E -q "(^|[;}])\s*(import|export)[ {*]" dist/sw.js; then
             echo "::error::dist/sw.js has an import or an export; it must be one plain script."; exit 1
           fi
-          echo "dist/sw.js is one plain script ($(wc -c < dist/sw.js) bytes)."
+          # It also names this build's own files (phase 26), which it keeps at install so a page
+          # opens offline right after a deploy: every file in dist/assets/ must be in the list.
+          for f in $(ls dist/assets); do
+            grep -q -F "/assets/$f" dist/sw.js || { echo "::error::dist/sw.js doesn't name /assets/$f"; exit 1; }
+          done
+          echo "dist/sw.js is one plain script ($(wc -c < dist/sw.js) bytes) and names all $(ls dist/assets | wc -l) built files."
       - name: Spoiler guard over the built web app, third-party code included
         working-directory: .
         env:

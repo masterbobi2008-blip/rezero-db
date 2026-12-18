@@ -85,6 +85,7 @@ type SessionParams struct {
 	Reread     bool
 	Estimated  bool
 	Note       *string
+	LoggedAt   *string // when the device logged it, as UTC text; nil = now (D15 N1)
 }
 
 // StoryState is a story's status and version after a save.
@@ -165,7 +166,7 @@ func LogSession(ctx context.Context, s *Save, p SessionParams) (SessionSaved, er
 	}
 	added, err := s.q.AddSession(ctx, store.AddSessionParams{
 		SessionDate: store.PgDate(p.Date), WorkID: work, PageFrom: int32(p.From), PageTo: int32(p.To),
-		IsReread: p.Reread, IsEstimated: p.Estimated, Note: p.Note,
+		IsReread: p.Reread, IsEstimated: p.Estimated, Note: p.Note, LoggedAt: p.LoggedAt,
 	})
 	if err != nil {
 		return SessionSaved{}, oplog.Coded("session.insert", err)

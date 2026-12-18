@@ -5,6 +5,8 @@ import { sessionQuery } from "../api/queries";
 import { requireSignIn } from "../auth/guard";
 import { forgetEverything } from "../auth/watch";
 import { Account } from "../pages/Account";
+import { useOnline } from "../outbox/connection";
+import { clearOutbox, sendWaiting, useOutbox } from "../outbox/queue";
 
 export const Route = createFileRoute("/account")({
   beforeLoad: requireSignIn,
@@ -16,6 +18,8 @@ function AccountRoute() {
   const session = useQuery({ ...sessionQuery, staleTime: 0 });
   const client = useQueryClient();
   const navigate = useNavigate();
+  const outbox = useOutbox();
+  const online = useOnline();
 
   // Both end with the sign-in page and an empty memory.
   async function leave(end: () => Promise<void>) {
@@ -32,6 +36,15 @@ function AccountRoute() {
       session={session.data}
       signOut={() => leave(signOut)}
       signOutEverywhere={() => leave(signOutEverywhere)}
+      waiting={{
+        // Sessions the server hasn't taken, kept or refused: signing out deletes both kinds.
+        count: outbox.filter((e) => e.status !== "sent").length,
+        online,
+        sendNow: async () => {
+          await sendWaiting();
+        },
+        discard: clearOutbox,
+      }}
     />
   );
 }

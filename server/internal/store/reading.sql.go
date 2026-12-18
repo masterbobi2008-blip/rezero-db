@@ -13,9 +13,10 @@ import (
 
 const addSession = `-- name: AddSession :one
 
-INSERT INTO core.reading_session (session_date, work_id, page_from, page_to, is_reread, is_estimated, note)
+INSERT INTO core.reading_session (session_date, work_id, page_from, page_to, is_reread, is_estimated, note, logged_at)
 VALUES ($1, $2::uuid, $3, $4,
-        $5, $6, $7)
+        $5, $6, $7,
+        COALESCE($8::text::timestamptz, now()))
 RETURNING id, version
 `
 
@@ -27,6 +28,7 @@ type AddSessionParams struct {
 	IsReread    bool
 	IsEstimated bool
 	Note        *string
+	LoggedAt    *string
 }
 
 type AddSessionRow struct {
@@ -45,6 +47,7 @@ func (q *Queries) AddSession(ctx context.Context, arg AddSessionParams) (AddSess
 		arg.IsReread,
 		arg.IsEstimated,
 		arg.Note,
+		arg.LoggedAt,
 	)
 	var i AddSessionRow
 	err := row.Scan(&i.ID, &i.Version)
