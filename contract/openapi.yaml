@@ -1659,6 +1659,7 @@ components:
       type: string
       minLength: 1
       maxLength: 64
+      pattern: "^[^\\u0000]*$"
 
     DateMode:
       type: string
@@ -1677,15 +1678,18 @@ components:
           description: '"Pages from", as typed.'
           type: string
           maxLength: 20
+          pattern: "^[^\\u0000]*$"
         to:
           description: '"Pages to", as typed.'
           type: string
           maxLength: 20
+          pattern: "^[^\\u0000]*$"
         dateMode: { $ref: "#/components/schemas/DateMode" }
         otherDate:
           description: The date picked with "Other date" (2026-11-28), or empty.
           type: string
           maxLength: 10
+          pattern: "^[^\\u0000]*$"
         reread: { type: boolean }
         estimated: { type: boolean }
         otherTitle:
@@ -1697,6 +1701,7 @@ components:
           description: '"Something else" only: how many pages it has, as typed.'
           type: string
           maxLength: 20
+          pattern: "^[^\\u0000]*$"
 
     LogPreviewRequest:
       allOf:
@@ -1715,6 +1720,7 @@ components:
                 count as logged (a malformed or unknown ID is "not found").
               type: string
               maxLength: 64
+              pattern: "^[^\\u0000]*$"
 
     LogDay:
       type: object
