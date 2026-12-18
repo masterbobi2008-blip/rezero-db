@@ -3,12 +3,13 @@ import { createMemoryHistory, createRouter, RouterProvider } from "@tanstack/rea
 import { cleanup, configure, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { routeTree } from "../../routeTree.gen";
-import { fakeServer } from "../../test-server";
+import type { Schemas } from "../../api/client";
 import { snackbar } from "../../components/Snackbar";
-import { stateKeys, type StateKey } from "./sample";
+import { routeTree } from "../../routeTree.gen";
+import { day, groups, previewFor } from "./fixture";
 
-// The log page, as Bobi's picks describe it, on made-up samples (phase 24).
+// The log page, as Bobi's picks describe it, on a made-up stand-in for the API (phase 25):
+// the page shows what the server sends and works nothing out.
 configure({ asyncUtilTimeout: 5000 });
 
 beforeEach(() => {
@@ -23,9 +24,6 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-const signedIn = {
-  "GET /api/v1/session": { status: 200, body: { name: "someone", devices: [] } },
-};
 const phoneQuery = "(max-width: 700px)";
 
 /** A browser whose media queries say what the test says (the rest are false). */
@@ -36,6 +34,70 @@ function media(matching: string[]) {
     addEventListener: () => undefined,
     removeEventListener: () => undefined,
   }));
+}
+
+interface Sent {
+  method: string;
+  path: string;
+  query: string;
+  body: Record<string, unknown> | undefined;
+}
+
+type Reply = { status: number; body?: unknown } | "offline";
+type Handler = (sent: Sent, count: number) => Reply | undefined;
+
+/** The API, made up: the session, the log's views and previews, and what a test adds. */
+function serve(extra: Handler = () => undefined, opening = "work-v5"): Sent[] {
+  const sent: Sent[] = [];
+  const counts = new Map<string, number>();
+  vi.stubGlobal("fetch", async (request: Request) => {
+    const url = new URL(request.url);
+    const text = await request.text();
+    const s: Sent = {
+      method: request.method,
+      path: url.pathname,
+      query: url.search,
+      body: text === "" ? undefined : (JSON.parse(text) as Record<string, unknown>),
+    };
+    sent.push(s);
+    const key = `${s.method} ${s.path}`;
+    const count = (counts.get(key) ?? 0) + 1;
+    counts.set(key, count);
+    const reply = extra(s, count) ?? standard(s, opening);
+    if (reply === "offline") throw new TypeError("Failed to fetch");
+    const problem = reply.status >= 400;
+    return new Response(reply.body === undefined ? null : JSON.stringify(reply.body), {
+      status: reply.status,
+      headers: { "Content-Type": problem ? "application/problem+json" : "application/json" },
+    });
+  });
+  return sent;
+}
+
+function standard(s: Sent, opening: string): Reply {
+  const key = `${s.method} ${s.path}`;
+  if (key === "GET /api/v1/session") return { status: 200, body: { name: "someone", devices: [] } };
+  if (key === "GET /api/v1/views/log") {
+    if (s.query.includes("story=nothing")) return { status: 404 };
+    const entry = groups.flatMap((g) => g.entries).find((e) => e.id === opening);
+    const view: Schemas["LogView"] = {
+      day,
+      groups,
+      opening: { work: opening, from: entry?.from ?? "1", reread: entry?.reread ?? false },
+      preview: previewFor({
+        work: opening,
+        from: entry?.from ?? "1",
+        to: "",
+        dateMode: "today",
+        reread: entry?.reread,
+      }),
+    };
+    return { status: 200, body: view };
+  }
+  if (key === "POST /api/v1/previews/log") {
+    return { status: 200, body: previewFor(s.body as Parameters<typeof previewFor>[0]) };
+  }
+  return { status: 404 };
 }
 
 function open(path: string) {
@@ -53,187 +115,191 @@ function open(path: string) {
   return router;
 }
 
-async function show(state: StateKey | "", extra = "") {
-  fakeServer(signedIn);
-  const query = [state === "" || state === "opening" ? "" : `state=${state}`, extra]
-    .filter((s) => s !== "")
-    .join("&");
-  const router = open(query === "" ? "/log" : `/log?${query}`);
+async function show(path = "/log") {
+  const router = open(path);
   await screen.findByRole("heading", { level: 1, name: "Log reading" });
   return router;
 }
 
 const box = (name: string) => screen.getByRole<HTMLInputElement>("textbox", { name });
 const panel = () => screen.getByRole("complementary", { name: "This session" });
+const previews = (sent: Sent[]) => sent.filter((s) => s.path === "/api/v1/previews/log");
+const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/;
 
 describe("the log page", { timeout: 20000 }, () => {
-  it("has one level-1 heading, the landmarks and the sample-data line", async () => {
-    await show("");
+  it("has one level-1 heading, the landmarks and no sample strip", async () => {
+    serve();
+    await show();
     expect(screen.getAllByRole("heading", { level: 1 })).toHaveLength(1);
-    expect(screen.getByText("Thursday, 17 Dec 2026")).toBeTruthy();
-    expect(screen.getAllByRole("banner").length).toBeGreaterThan(0);
+    expect(screen.getByText("Friday, 11 Dec 2026")).toBeTruthy();
     expect(screen.getByRole("main")).toBeTruthy();
-    expect(screen.getByRole("region", { name: "Sample data" })).toBeTruthy();
-    expect(screen.getByText(/Sample data: nothing is saved/)).toBeTruthy();
+    expect(screen.queryByRole("region", { name: "Sample data" })).toBeNull();
+    expect(screen.queryByText(/Sample data/)).toBeNull();
     expect(within(panel()).getByRole("heading", { level: 2, name: "This session" })).toBeTruthy();
-    // The floating Log button is not drawn on this page.
     expect(screen.queryByRole("link", { name: "Log" })).toBeNull();
   });
 
-  it("opens on Volume 5 with the next page filled in and Save not yet allowed", async () => {
-    await show("");
+  it("opens on the server's item with its next page filled in and Save not yet allowed", async () => {
+    const sent = serve();
+    await show();
     expect(screen.getByRole("heading", { name: "Volume 5" })).toBeTruthy();
     expect(box("Pages from").value).toBe("121");
     expect(box("Pages to").value).toBe("");
     const save = within(panel()).getByRole("button", { name: "Save session" });
     expect(save.getAttribute("aria-disabled")).toBe("true");
+    // The opening answer came with the view: nothing else was asked.
+    expect(previews(sent)).toHaveLength(0);
   });
 
-  it("shows something for every state", async () => {
-    for (const key of stateKeys) {
-      await show(key);
-      expect(screen.getByRole("heading", { level: 1, name: "Log reading" })).toBeTruthy();
-      expect(within(panel()).getByRole("button", { name: /^Save/ })).toBeTruthy();
-      cleanup();
-    }
-  });
-
-  it("an unknown ?state= is the opening state", async () => {
-    fakeServer(signedIn);
-    open("/log?state=nonsense");
+  it("asks the server for ?story= and ?volume=, and says not found for a 404", async () => {
+    const sent = serve();
+    open("/log?story=abc&volume=7");
     await screen.findByRole("heading", { level: 1, name: "Log reading" });
-    expect(box("Pages from").value).toBe("121");
-  });
-
-  it("the overlap state warns, offers Change pages and says Save anyway", async () => {
-    const user = userEvent.setup();
-    await show("overlap");
-    const alert = screen.getByRole("alert");
-    expect(alert.textContent).toMatch(/115/);
-    expect(within(panel()).getByRole("button", { name: "Save anyway" })).toBeTruthy();
-    expect(screen.getByTestId("overlap-hatch")).toBeTruthy();
-    await user.click(within(alert).getByRole("button", { name: "Change pages" }));
-    expect(box("Pages from").value).toBe("121");
+    const view = sent.find((s) => s.path === "/api/v1/views/log");
+    expect(view?.query).toContain("story=abc");
+    expect(view?.query).toContain("volume=7");
+    cleanup();
+    serve();
+    open("/log?story=nothing");
+    expect(await screen.findByRole("heading", { name: "Not found" })).toBeTruthy();
     expect(screen.queryByRole("alert")).toBeNull();
-    expect(within(panel()).getByRole("button", { name: "Save session" })).toBeTruthy();
   });
 
-  it("the problems state marks the fields and keeps Save looking unavailable", async () => {
+  it("sets the scene's colours on the page's root", async () => {
+    serve();
+    await show("/log?scene=winter-night");
+    expect(document.documentElement.getAttribute("data-scene")).toBe("winter-night");
+  });
+
+  it("shows the server's lines for what is typed, and sends what was typed as text", async () => {
     const user = userEvent.setup();
-    await show("problems");
-    expect(box("Pages to").getAttribute("aria-invalid")).toBe("true");
+    const sent = serve();
+    await show();
+    await user.type(box("Pages to"), "140");
+    expect(await within(panel()).findByText("20 pages read · pages 121–140")).toBeTruthy();
+    const last = previews(sent).at(-1)?.body;
+    expect(last).toMatchObject({ work: "work-v5", from: "121", to: "140", dateMode: "today" });
+    const slider = screen.getByRole("slider", { name: "Pages to, on the thread" });
+    expect((slider as HTMLInputElement).value).toBe("140");
+  });
+
+  it("marks the fields the server complains about and doesn't save", async () => {
+    const user = userEvent.setup();
+    const sent = serve();
+    await show();
+    await user.type(box("Pages to"), "300");
+    await waitFor(() => {
+      expect(box("Pages to").getAttribute("aria-invalid")).toBe("true");
+    });
+    expect(screen.getAllByText(/ends on page 258/).length).toBeGreaterThan(0);
     const save = within(panel()).getByRole("button", { name: /^Save/ });
     expect(save.getAttribute("aria-disabled")).toBe("true");
     await user.click(save);
-    // Nothing is saved and the page stays.
-    expect(screen.getByRole("heading", { level: 1, name: "Log reading" })).toBeTruthy();
+    expect(sent.some((s) => s.path === "/api/v1/reading-sessions")).toBe(false);
   });
 
-  it("the unknown-last-page state has no slider but an explanation", async () => {
-    await show("unknown");
+  it("shows the server's overlap warning, Change pages and Save anyway", async () => {
+    const user = userEvent.setup();
+    serve();
+    await show();
+    await user.clear(box("Pages from"));
+    await user.type(box("Pages from"), "115");
+    await user.type(box("Pages to"), "130");
+    const alert = await screen.findByRole("alert");
+    expect(alert.textContent).toMatch(/115–130/);
+    expect(within(panel()).getByRole("button", { name: "Save anyway" })).toBeTruthy();
+    expect(screen.getByTestId("overlap-hatch")).toBeTruthy();
+    await user.click(within(alert).getByRole("button", { name: "Change pages" }));
+    expect(box("Pages from").value).toBe("131");
+  });
+
+  it("a last page that isn't known has no slider and an explanation", async () => {
+    serve(() => undefined, "work-open");
+    await show();
     expect(screen.queryByRole("slider")).toBeNull();
-    expect(screen.getByText("The Glass Orchard")).toBeTruthy();
-  });
-
-  it("the offline state says so and keeps working", async () => {
-    await show("offline");
-    expect(screen.getAllByText(/You're offline/).length).toBeGreaterThan(0);
-  });
-
-  it("sets the scene's colours on the page's root, then puts them back", async () => {
-    await show("", "scene=winter-night");
-    expect(document.documentElement.getAttribute("data-scene")).toBe("winter-night");
+    expect(screen.getByText(/The last page isn't known yet/)).toBeTruthy();
+    const group = screen.getByRole("group", { name: "Set pages to" });
+    expect(
+      within(group)
+        .getByRole("button", { name: /To the end/ })
+        .hasAttribute("disabled"),
+    ).toBe(true);
   });
 });
 
-describe("the thread", { timeout: 20000 }, () => {
-  it("is a slider named for Pages to, with the page as its value text", async () => {
+describe("the thread and the quick buttons", { timeout: 20000 }, () => {
+  it("the slider's keys move one page, and Shift moves where the server says", async () => {
     const user = userEvent.setup();
-    await show("overlap");
-    const slider = screen.getByRole("slider", { name: "Pages to, on the thread" });
-    expect((slider as HTMLInputElement).value).toBe("130");
-    expect(slider.getAttribute("aria-valuetext")).toBeTruthy();
+    serve();
+    await show();
+    await user.type(box("Pages to"), "140");
+    const slider = await screen.findByRole("slider", { name: "Pages to, on the thread" });
+    await waitFor(() => {
+      expect(slider.getAttribute("aria-valuetext")).toBe("Page 140");
+    });
     slider.focus();
     await user.keyboard("{ArrowRight}");
-    expect(box("Pages to").value).toBe("131");
-    await user.keyboard("{ArrowLeft}{ArrowLeft}");
-    expect(box("Pages to").value).toBe("129");
-  });
-
-  it("Shift with an arrow moves ten pages and Home and End go to the ends", async () => {
-    const user = userEvent.setup();
-    await show("overlap");
-    const slider = screen.getByRole("slider", { name: "Pages to, on the thread" });
-    slider.focus();
+    expect(box("Pages to").value).toBe("141");
+    await waitFor(() => {
+      expect(slider.getAttribute("aria-valuetext")).toBe("Page 141");
+    });
     await user.keyboard("{Shift>}{ArrowRight}{/Shift}");
-    expect(box("Pages to").value).toBe("140");
-    await user.keyboard("{Shift>}{ArrowLeft}{/Shift}");
-    expect(box("Pages to").value).toBe("130");
-    await user.keyboard("{End}");
-    expect(box("Pages to").value).toBe("258");
-    await user.keyboard("{Home}");
-    expect(box("Pages to").value).toBe("115");
+    // The answer for 141 says forward10 is 151.
+    await waitFor(() => {
+      expect(box("Pages to").value).toBe("151");
+    });
   });
 
-  it("typing in Pages to moves the thread", async () => {
+  it("the quick buttons set Pages to the server's targets", async () => {
     const user = userEvent.setup();
-    await show("");
-    await user.type(box("Pages to"), "140");
-    const slider = screen.getByRole("slider", { name: "Pages to, on the thread" });
-    expect((slider as HTMLInputElement).value).toBe("140");
-    expect(within(panel()).getByText(/20 pages/)).toBeTruthy();
-  });
-
-  it("the quick buttons set Pages to, and To the end is off without a last page", async () => {
-    const user = userEvent.setup();
-    await show("");
+    serve();
+    await show();
     const group = screen.getByRole("group", { name: "Set pages to" });
     await user.click(within(group).getByRole("button", { name: /To the end/ }));
     expect(box("Pages to").value).toBe("258");
-    cleanup();
-    await show("unknown");
-    const unknown = screen.getByRole("group", { name: "Set pages to" });
-    const end = within(unknown).getByRole("button", { name: /To the end/ });
-    expect(end.hasAttribute("disabled")).toBe(true);
+    await user.click(within(group).getByRole("button", { name: /\+10/ }));
+    expect(box("Pages to").value).toBe("130");
   });
 });
 
 describe("Change", { timeout: 20000 }, () => {
-  it("lists the items in groups, filters them and says when nothing matches", async () => {
+  it("lists the server's groups, filters them and says when nothing matches", async () => {
     const user = userEvent.setup();
-    await show("");
+    serve();
+    await show();
     await user.click(screen.getByRole("button", { name: "Change" }));
     const search = await screen.findByRole("searchbox", { name: "Search volumes and stories" });
     expect(document.activeElement).toBe(search);
-    expect(screen.getByRole("option", { name: /Volume 4/ })).toBeTruthy();
+    expect(screen.getAllByRole("option")).toHaveLength(5);
     await user.type(search, "mill");
-    expect(screen.getAllByRole("option")).toHaveLength(1);
+    expect(screen.getAllByRole("option")).toHaveLength(2);
     await user.clear(search);
     await user.type(search, "zzzz");
     expect(screen.getByText("Nothing matches “zzzz”.")).toBeTruthy();
   });
 
-  it("picking an item starts the form over; a finished item turns Re-read on", async () => {
+  it("picking an item takes its first page and Re-read from the list", async () => {
     const user = userEvent.setup();
-    await show("");
+    serve();
+    await show();
     await user.click(screen.getByRole("button", { name: "Change" }));
     await user.click(await screen.findByRole("option", { name: /A Quiet Week at the Mill/ }));
     await waitFor(() => {
       expect(screen.getByRole("heading", { name: "A Quiet Week at the Mill" })).toBeTruthy();
     });
-    expect(screen.getByRole("button", { name: "Change" })).toBeTruthy();
+    expect(box("Pages from").value).toBe("1");
     await user.click(screen.getByRole("button", { name: "More options" }));
     expect(screen.getByRole<HTMLInputElement>("checkbox", { name: /Re-read/ }).checked).toBe(true);
   });
 
-  it("on a phone it is a sheet with a close button, and the focus returns to Change", async () => {
+  it("on a phone it is a sheet, and the focus returns to Change", async () => {
     media([phoneQuery]);
     const user = userEvent.setup();
-    await show("");
+    serve();
+    await show();
     const change = screen.getByRole("button", { name: "Change" });
     await user.click(change);
     const sheet = await screen.findByRole("dialog", { name: "Pick what you read" });
-    expect(within(sheet).getByRole("searchbox")).toBeTruthy();
     await user.click(within(sheet).getByRole("button", { name: "Close the list" }));
     await waitFor(() => {
       expect(screen.queryByRole("dialog")).toBeNull();
@@ -243,59 +309,113 @@ describe("Change", { timeout: 20000 }, () => {
 });
 
 describe("Save and Cancel", { timeout: 20000 }, () => {
-  async function openWithSnackbar(path: string) {
-    fakeServer(signedIn);
-    const router = open(path);
-    await screen.findByRole("heading", { level: 1, name: "Log reading" });
-    return router;
-  }
+  const saved = (over: Partial<Schemas["ReadingSessionSaved"]> = {}): Reply => ({
+    status: 201,
+    body: { id: "s1", version: 1, message: "Session logged", askCompleted: false, ...over },
+  });
 
-  it("saving a good session goes back to ?from= and says so", async () => {
+  it("saves with an operation ID, goes back to ?from= and shows the server's words", async () => {
     const user = userEvent.setup();
-    const router = await openWithSnackbar("/log?from=/reading");
+    const sent = serve((s) => (s.path === "/api/v1/reading-sessions" ? saved() : undefined));
+    const router = await show("/log?from=/reading");
     await user.type(box("Pages to"), "130");
+    await waitFor(() => {
+      expect(
+        within(panel()).getByRole("button", { name: "Save session" }).getAttribute("aria-disabled"),
+      ).not.toBe("true");
+    });
     await user.click(within(panel()).getByRole("button", { name: "Save session" }));
     await waitFor(() => {
       expect(router.state.location.pathname).toBe("/reading");
     });
     expect(await screen.findByText("Session logged")).toBeTruthy();
+    const post = sent.find((s) => s.path === "/api/v1/reading-sessions");
+    expect(post?.body).toMatchObject({
+      work: "work-v5",
+      from: "121",
+      to: "130",
+      dateMode: "today",
+    });
+    expect(String(post?.body?.opId)).toMatch(uuid);
   });
 
-  it("refuses to go back to an address outside the app", async () => {
+  it("a failed save can be tried again with the same operation ID", async () => {
     const user = userEvent.setup();
-    const router = await openWithSnackbar("/log?from=https://example.com/x");
+    const sent = serve((s, count) =>
+      s.path === "/api/v1/reading-sessions" ? (count === 1 ? "offline" : saved()) : undefined,
+    );
+    const router = await show("/log?from=/reading");
+    await user.type(box("Pages to"), "130");
+    const save = () => within(panel()).getByRole("button", { name: "Save session" });
+    await waitFor(() => {
+      expect(save().getAttribute("aria-disabled")).not.toBe("true");
+    });
+    await user.click(save());
+    expect(await screen.findByText(/Couldn’t save/)).toBeTruthy();
+    expect(router.state.location.pathname).toBe("/log");
+    await user.click(save());
+    await waitFor(() => {
+      expect(router.state.location.pathname).toBe("/reading");
+    });
+    const ids = sent.filter((s) => s.path === "/api/v1/reading-sessions").map((s) => s.body?.opId);
+    expect(ids).toHaveLength(2);
+    expect(ids[0]).toBe(ids[1]);
+  });
+
+  it("changing the details makes a new operation ID", async () => {
+    const user = userEvent.setup();
+    const sent = serve((s, count) =>
+      s.path === "/api/v1/reading-sessions" ? (count === 1 ? "offline" : saved()) : undefined,
+    );
+    await show("/log?from=/reading");
+    await user.type(box("Pages to"), "130");
+    const save = () => within(panel()).getByRole("button", { name: "Save session" });
+    await waitFor(() => {
+      expect(save().getAttribute("aria-disabled")).not.toBe("true");
+    });
+    await user.click(save());
+    await screen.findByText(/Couldn’t save/);
+    await user.type(box("Pages to"), "1");
+    await waitFor(() => {
+      expect(save().getAttribute("aria-disabled")).not.toBe("true");
+    });
+    await user.click(save());
+    await waitFor(() => {
+      expect(sent.filter((s) => s.path === "/api/v1/reading-sessions")).toHaveLength(2);
+    });
+    const ids = sent.filter((s) => s.path === "/api/v1/reading-sessions").map((s) => s.body?.opId);
+    expect(ids[0]).not.toBe(ids[1]);
+  });
+
+  it("refuses to go back to an address outside the app, and Cancel says nothing", async () => {
+    const user = userEvent.setup();
+    serve();
+    const router = await show("/log?from=https://example.com/x");
     await user.click(within(panel()).getByRole("button", { name: "Cancel" }));
     await waitFor(() => {
       expect(router.state.location.pathname).toBe("/");
     });
-  });
-
-  it("Cancel goes back without a message", async () => {
-    const user = userEvent.setup();
-    const router = await openWithSnackbar("/log?from=/explore");
-    await user.click(within(panel()).getByRole("button", { name: "Cancel" }));
-    await waitFor(() => {
-      expect(router.state.location.pathname).toBe("/explore");
-    });
     expect(screen.queryByText(/Session logged/)).toBeNull();
   });
 
-  it("a session that logs the first page of an unstarted item says it is now Reading", async () => {
+  it("the last page asks Set Completed?; Escape is Not now and keeps the session's words", async () => {
     const user = userEvent.setup();
-    const router = await openWithSnackbar("/log?state=first&from=/reading");
-    await user.click(within(panel()).getByRole("button", { name: "Save session" }));
+    serve((s) =>
+      s.path === "/api/v1/reading-sessions"
+        ? saved({
+            askCompleted: true,
+            story: { id: "work-v5", version: 4, status: "reading" },
+            completedMessage: "Session logged. Volume 5 is now Completed.",
+          })
+        : undefined,
+    );
+    const router = await show("/log?from=/reading");
+    await user.type(box("Pages to"), "258");
+    const save = () => within(panel()).getByRole("button", { name: "Save session" });
     await waitFor(() => {
-      expect(router.state.location.pathname).toBe("/reading");
+      expect(save().getAttribute("aria-disabled")).not.toBe("true");
     });
-    expect(
-      await screen.findByText("Session logged. The Lantern Keeper's Wager is now Reading."),
-    ).toBeTruthy();
-  });
-
-  it("the last page asks Set as completed?; Escape is Not now", async () => {
-    const user = userEvent.setup();
-    const router = await openWithSnackbar("/log?state=last&from=/reading");
-    await user.click(within(panel()).getByRole("button", { name: "Save session" }));
+    await user.click(save());
     const dialog = await screen.findByRole("dialog", { name: /Set as completed\?/ });
     expect(within(dialog).getByRole("button", { name: "Set completed" })).toBeTruthy();
     await user.keyboard("{Escape}");
@@ -305,31 +425,142 @@ describe("Save and Cancel", { timeout: 20000 }, () => {
     expect(await screen.findByText("Session logged")).toBeTruthy();
   });
 
-  it("Set completed says the item is now Completed", async () => {
+  it("Set completed saves the status with the story's version and shows the server's words", async () => {
     const user = userEvent.setup();
-    const router = await openWithSnackbar("/log?state=last&from=/reading");
-    await user.click(within(panel()).getByRole("button", { name: "Save session" }));
+    const sent = serve((s) => {
+      if (s.path === "/api/v1/reading-sessions") {
+        return saved({
+          askCompleted: true,
+          story: { id: "work-v5", version: 4, status: "reading" },
+          completedMessage: "Session logged. Volume 5 is now Completed.",
+        });
+      }
+      if (s.path === "/api/v1/side-stories/work-v5/status") {
+        return { status: 200, body: { id: "work-v5", version: 5, status: "completed" } };
+      }
+      return undefined;
+    });
+    const router = await show("/log?from=/reading");
+    await user.type(box("Pages to"), "258");
+    const save = () => within(panel()).getByRole("button", { name: "Save session" });
+    await waitFor(() => {
+      expect(save().getAttribute("aria-disabled")).not.toBe("true");
+    });
+    await user.click(save());
     const dialog = await screen.findByRole("dialog", { name: /Set as completed\?/ });
     await user.click(within(dialog).getByRole("button", { name: "Set completed" }));
     await waitFor(() => {
       expect(router.state.location.pathname).toBe("/reading");
     });
-    expect(
-      await screen.findByText("Session logged. Ashes on the Northern Road is now Completed."),
-    ).toBeTruthy();
+    expect(await screen.findByText("Session logged. Volume 5 is now Completed.")).toBeTruthy();
+    const status = sent.find((s) => s.path === "/api/v1/side-stories/work-v5/status");
+    expect(status?.body).toEqual({ baseVersion: 4, status: "completed" });
   });
 });
 
-describe("the phone", () => {
-  it("shows the Save bar and −1 / +1 under the pages, and no panel buttons", async () => {
+describe("Edit session", { timeout: 20000 }, () => {
+  const session: Schemas["ReadingSessionView"] = {
+    id: "s1",
+    version: 3,
+    day,
+    form: {
+      work: "work-v5",
+      from: "121",
+      to: "130",
+      dateMode: "yesterday",
+      otherDate: "",
+      reread: false,
+      estimated: true,
+      notes: "A made-up note",
+      otherTitle: "",
+      otherPages: "",
+    },
+    preview: {
+      ...previewFor({
+        work: "work-v5",
+        from: "121",
+        to: "130",
+        dateMode: "yesterday",
+        editing: "s1",
+      }),
+    },
+    heading: "Edit session",
+    saveLabel: "Save changes",
+  };
+  const handler: Handler = (s) =>
+    s.path === "/api/v1/reading-sessions/s1" && s.method === "GET"
+      ? { status: 200, body: session }
+      : undefined;
+
+  it("opens the saved values with Save changes, and its item can't change", async () => {
+    serve(handler);
+    open("/log/s1/edit");
+    await screen.findByRole("heading", { level: 1, name: "Edit session" });
+    expect(box("Pages from").value).toBe("121");
+    expect(box("Pages to").value).toBe("130");
+    expect(within(panel()).getByRole("button", { name: "Save changes" })).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Change" })).toBeNull();
+    expect(screen.getByText(/Deleting a session comes with the Daily Log/)).toBeTruthy();
+  });
+
+  it("saves a change with the version it opened on", async () => {
+    const user = userEvent.setup();
+    const sent = serve((s) => {
+      if (s.method === "PATCH" && s.path === "/api/v1/reading-sessions/s1") {
+        return { status: 200, body: { id: "s1", version: 4, message: "Session updated" } };
+      }
+      return handler(s, 1);
+    });
+    const router = open("/log/s1/edit?from=/reading");
+    await screen.findByRole("heading", { level: 1, name: "Edit session" });
+    await user.clear(box("Pages to"));
+    await user.type(box("Pages to"), "135");
+    await waitFor(() => {
+      expect(previews(sent).at(-1)?.body).toMatchObject({ to: "135" });
+    });
+    await waitFor(() => {
+      expect(
+        within(panel()).getByRole("button", { name: "Save changes" }).getAttribute("aria-disabled"),
+      ).not.toBe("true");
+    });
+    await user.click(within(panel()).getByRole("button", { name: "Save changes" }));
+    await waitFor(() => {
+      expect(router.state.location.pathname).toBe("/reading");
+    });
+    expect(await screen.findByText("Session updated")).toBeTruthy();
+    const patch = sent.find((s) => s.method === "PATCH");
+    expect(patch?.body).toMatchObject({
+      baseVersion: 3,
+      work: "work-v5",
+      from: "121",
+      to: "135",
+      notes: "A made-up note",
+    });
+    // The preview asked while editing names the session, so its own pages aren't counted twice.
+    expect(previews(sent).at(-1)?.body).toMatchObject({ editing: "s1" });
+  });
+
+  it("a session that isn't there says not found", async () => {
+    serve();
+    open("/log/missing/edit");
+    expect(await screen.findByRole("heading", { name: "Not found" })).toBeTruthy();
+  });
+});
+
+describe("the phone", { timeout: 20000 }, () => {
+  it("shows the Save bar and the server's −1 / +1 targets, and no panel buttons", async () => {
     media([phoneQuery]);
     const user = userEvent.setup();
-    await show("overlap");
+    serve();
+    await show();
     expect(screen.getByRole("button", { name: "One page less" })).toBeTruthy();
     expect(within(panel()).queryByRole("button", { name: /^Save/ })).toBeNull();
-    const save = screen.getByRole("button", { name: /^Save/ });
-    expect(save).toBeTruthy();
+    expect(screen.getByRole("button", { name: /^Save/ })).toBeTruthy();
+    await user.type(box("Pages to"), "130");
+    await screen.findByText("10 pages read · pages 121–130");
     await user.click(screen.getByRole("button", { name: "One page more" }));
-    expect(box("Pages to").value).toBe("131");
+    await waitFor(() => {
+      expect(box("Pages to").value).toBe("131");
+    });
   });
 });

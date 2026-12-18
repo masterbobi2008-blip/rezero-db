@@ -2,8 +2,10 @@ package views
 
 import (
 	"encoding/json"
+	"errors"
 	"fmt"
 	"sort"
+	"strconv"
 
 	"github.com/masterbobi2008-blip/rezero-db/server/internal/api"
 )
@@ -145,6 +147,49 @@ func (w *World) EveryView() ([]ViewAnswer, error) {
 				return nil, fmt.Errorf("views.pages: %w", err)
 			}
 			if err := add("POST /previews/pages", p); err != nil {
+				return nil, err
+			}
+		}
+	}
+	// Log reading (phase 25): the opening view on every listed item, and a
+	// preview of a typical form for each, so a hidden name or a later
+	// chapter title in either is found.
+	logOpen := func(story, volume string) error {
+		v, err := w.LogView(story, volume)
+		if errors.Is(err, ErrNotFound) {
+			return nil // a volume past the position + 1 isn't listed
+		}
+		if err != nil {
+			return fmt.Errorf("views.log: %w", err)
+		}
+		return add("GET /views/log", v)
+	}
+	if err := logOpen("", ""); err != nil {
+		return nil, err
+	}
+	for _, v := range w.d.Volumes {
+		if err := logOpen("", strconv.Itoa(v.Number)); err != nil {
+			return nil, err
+		}
+	}
+	for _, row := range side.Stories {
+		if err := logOpen(row.Id, ""); err != nil {
+			return nil, err
+		}
+	}
+	for _, work := range append(works, OtherWork) {
+		for _, f := range []LogForm{
+			{Work: work, From: "1", To: "40", DateMode: "today", OtherTitle: "A made-up book", OtherPages: "100"},
+			{Work: work, From: "1", To: "9999", DateMode: "yesterday", Reread: true, Estimated: true, Offline: true, Tried: true},
+		} {
+			p, _, err := w.LogCheck(f, false)
+			if errors.Is(err, ErrNotFound) {
+				continue
+			}
+			if err != nil {
+				return nil, fmt.Errorf("views.log: %w", err)
+			}
+			if err := add("POST /previews/log", p); err != nil {
 				return nil, err
 			}
 		}

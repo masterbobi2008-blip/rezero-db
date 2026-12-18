@@ -11,6 +11,82 @@ import (
 	"github.com/jackc/pgx/v5/pgtype"
 )
 
+const addSession = `-- name: AddSession :one
+
+INSERT INTO core.reading_session (session_date, work_id, page_from, page_to, is_reread, is_estimated, note)
+VALUES ($1, $2::uuid, $3, $4,
+        $5, $6, $7)
+RETURNING id, version
+`
+
+type AddSessionParams struct {
+	SessionDate pgtype.Date
+	WorkID      string
+	PageFrom    int32
+	PageTo      int32
+	IsReread    bool
+	IsEstimated bool
+	Note        *string
+}
+
+type AddSessionRow struct {
+	ID      string
+	Version int32
+}
+
+// Phase 25: logging and editing a session (D8). Every one runs inside a
+// save's transaction (internal/saves).
+func (q *Queries) AddSession(ctx context.Context, arg AddSessionParams) (AddSessionRow, error) {
+	row := q.db.QueryRow(ctx, addSession,
+		arg.SessionDate,
+		arg.WorkID,
+		arg.PageFrom,
+		arg.PageTo,
+		arg.IsReread,
+		arg.IsEstimated,
+		arg.Note,
+	)
+	var i AddSessionRow
+	err := row.Scan(&i.ID, &i.Version)
+	return i, err
+}
+
+const findOtherWork = `-- name: FindOtherWork :one
+SELECT id
+  FROM core.work
+ WHERE kind = 'other' AND lower(title) = lower($1::text) AND deleted_at IS NULL
+`
+
+// "Something else": one work per typed title, ignoring case (the unique
+// index work_title_key); the title is stored without its outer spaces.
+func (q *Queries) FindOtherWork(ctx context.Context, title string) (string, error) {
+	row := q.db.QueryRow(ctx, findOtherWork, title)
+	var id string
+	err := row.Scan(&id)
+	return id, err
+}
+
+const insertOtherWork = `-- name: InsertOtherWork :one
+INSERT INTO core.work (kind, title, pages)
+VALUES ('other', $1::text, $2::integer)
+ON CONFLICT (kind, lower(title)) WHERE deleted_at IS NULL AND title IS NOT NULL DO NOTHING
+RETURNING id
+`
+
+type InsertOtherWorkParams struct {
+	Title string
+	Pages int32
+}
+
+// Nothing comes back when the title was taken a moment ago: the caller
+// looks it up again.
+func (q *Queries) InsertOtherWork(ctx context.Context, arg InsertOtherWorkParams) (string, error) {
+	row := q.db.QueryRow(ctx, insertOtherWork, arg.Title, arg.Pages)
+	var id string
+	err := row.Scan(&id)
+	return id, err
+}
+
 const listChapterMaps = `-- name: ListChapterMaps :many
 SELECT id, work_id, track_chapters, research_key, research_name
   FROM core.chapter_map
@@ -144,7 +220,7 @@ func (q *Queries) ListQueue(ctx context.Context) ([]ListQueueRow, error) {
 
 const listSessions = `-- name: ListSessions :many
 
-SELECT id, session_date, work_id, page_from, page_to, is_reread, is_estimated, note, logged_at
+SELECT id, session_date, work_id, page_from, page_to, is_reread, is_estimated, note, logged_at, version
   FROM core.reading_session
  WHERE deleted_at IS NULL
  ORDER BY session_date, logged_at, id
@@ -160,6 +236,7 @@ type ListSessionsRow struct {
 	IsEstimated bool
 	Note        *string
 	LoggedAt    pgtype.Timestamptz
+	Version     int32
 }
 
 // The reading log, the queue and chapter maps.
@@ -184,6 +261,7 @@ func (q *Queries) ListSessions(ctx context.Context) ([]ListSessionsRow, error) {
 			&i.IsEstimated,
 			&i.Note,
 			&i.LoggedAt,
+			&i.Version,
 		); err != nil {
 			return nil, err
 		}
@@ -193,4 +271,79 @@ func (q *Queries) ListSessions(ctx context.Context) ([]ListSessionsRow, error) {
 		return nil, err
 	}
 	return items, nil
+}
+
+const lockSession = `-- name: LockSession :one
+SELECT id, version, session_date, work_id, page_from, page_to, is_reread, is_estimated, note
+  FROM core.reading_session
+ WHERE id = $1::uuid AND deleted_at IS NULL
+   FOR UPDATE
+`
+
+type LockSessionRow struct {
+	ID          string
+	Version     int32
+	SessionDate pgtype.Date
+	WorkID      string
+	PageFrom    int32
+	PageTo      int32
+	IsReread    bool
+	IsEstimated bool
+	Note        *string
+}
+
+// A malformed ID is the caller's "not found", checked before this runs.
+func (q *Queries) LockSession(ctx context.Context, id string) (LockSessionRow, error) {
+	row := q.db.QueryRow(ctx, lockSession, id)
+	var i LockSessionRow
+	err := row.Scan(
+		&i.ID,
+		&i.Version,
+		&i.SessionDate,
+		&i.WorkID,
+		&i.PageFrom,
+		&i.PageTo,
+		&i.IsReread,
+		&i.IsEstimated,
+		&i.Note,
+	)
+	return i, err
+}
+
+const updateSession = `-- name: UpdateSession :one
+UPDATE core.reading_session
+   SET session_date = $1, work_id = $2::uuid,
+       page_from = $3, page_to = $4,
+       is_reread = $5, is_estimated = $6, note = $7
+ WHERE id = $8::uuid
+RETURNING version
+`
+
+type UpdateSessionParams struct {
+	SessionDate pgtype.Date
+	WorkID      string
+	PageFrom    int32
+	PageTo      int32
+	IsReread    bool
+	IsEstimated bool
+	Note        *string
+	ID          string
+}
+
+// The track_change trigger raises the version only when a value really
+// changes.
+func (q *Queries) UpdateSession(ctx context.Context, arg UpdateSessionParams) (int32, error) {
+	row := q.db.QueryRow(ctx, updateSession,
+		arg.SessionDate,
+		arg.WorkID,
+		arg.PageFrom,
+		arg.PageTo,
+		arg.IsReread,
+		arg.IsEstimated,
+		arg.Note,
+		arg.ID,
+	)
+	var version int32
+	err := row.Scan(&version)
+	return version, err
 }

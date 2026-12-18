@@ -9,6 +9,7 @@ import { Checkbox } from "../../components/Checkbox";
 import { cx } from "../../components/cx";
 import { FilterChip } from "../../components/FilterChip";
 import { Icon } from "../../components/icons";
+import { formatLongDate } from "../../format/format";
 import type { DateMode, LogForm, QuickButton, SessionPreview } from "./model";
 
 // The page's fields. React Aria's text field gives the label, the invalid state and
@@ -134,7 +135,9 @@ export function DateChips({ form, preview, today, firstDay, onChange }: DateChip
           className="mt-3.5 max-w-[16.25rem]"
         />
       )}
-      {preview.dateLong !== "" && <p className="mt-2.5 text-muted">{preview.dateLong}</p>}
+      {form.dateMode !== "today" && preview.sessionDate !== undefined && (
+        <p className="mt-2.5 text-muted">{formatLongDate(preview.sessionDate)}</p>
+      )}
     </div>
   );
 }
@@ -233,9 +236,9 @@ export function QuickButtons({
             key={b.label}
             className="lg-quick"
             isSelected={b.on}
-            isDisabled={b.to === null}
+            isDisabled={b.to === undefined}
             onChange={() => {
-              if (b.to !== null) onPick(b.to);
+              if (b.to !== undefined) onPick(b.to);
             }}
           >
             {b.on && <Icon name="check" size={16} className="text-action-ink" />}

@@ -39,10 +39,10 @@ export function ThisSession({
       >
         This session
       </h2>
-      {preview.complete && preview.liveLine !== null ? (
+      {preview.complete && preview.liveLine !== undefined ? (
         <>
           <p>{preview.liveLine}</p>
-          {preview.chapterLine !== null && (
+          {preview.chapterLine !== undefined && (
             <p className="mt-1.5 text-text-2">{preview.chapterLine}</p>
           )}
         </>
@@ -62,7 +62,7 @@ export function ThisSession({
           })}
         </ul>
       )}
-      {preview.warning !== null && (
+      {preview.warning !== undefined && (
         <div role="alert" className="lg-warn mt-[1.125rem]" data-kind={preview.warning.kind}>
           <p className="flex items-start gap-2.5">
             <Icon name="alert" size={20} className="mt-0.5 shrink-0 text-reading" />
@@ -72,7 +72,7 @@ export function ThisSession({
             <Button
               variant="secondary"
               onPress={() => {
-                if (preview.warning !== null) onChangePages(preview.warning.changeFrom);
+                if (preview.warning !== undefined) onChangePages(preview.warning.changeFrom);
               }}
             >
               Change pages
@@ -80,7 +80,7 @@ export function ThisSession({
           </div>
         </div>
       )}
-      {!phone && preview.problemLine !== null && (
+      {!phone && preview.problemLine !== undefined && (
         <div className="mt-[1.125rem]">
           <Problem>{preview.problemLine}</Problem>
         </div>

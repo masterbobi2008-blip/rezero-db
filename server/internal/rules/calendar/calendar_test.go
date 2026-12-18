@@ -133,3 +133,19 @@ func FuzzDays(f *testing.F) {
 		}
 	})
 }
+
+func TestDisplayWritesTheDateTheWayTheAppDoes(t *testing.T) {
+	cases := map[string]string{
+		"2026-07-01": "1 Jul 2026",
+		"2026-09-03": "3 Sep 2026", // "Sep", never the browser's "Sept"
+		"2026-11-28": "28 Nov 2026",
+	}
+	for in, want := range cases {
+		if got := MustParse(in).Display(); got != want {
+			t.Errorf("Display(%s) = %q, want %q", in, got, want)
+		}
+	}
+	if got := (Date{}).Display(); got != "" {
+		t.Errorf("a zero date shows %q, want nothing", got)
+	}
+}

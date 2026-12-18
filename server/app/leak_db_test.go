@@ -100,6 +100,9 @@ func inJourney(t *testing.T, withSession bool, fn func(ctx context.Context, tx p
 			x.storyVersion = s.Version
 		}
 	}
+	for _, ses := range d.Sessions {
+		x.session, x.sessionVersion, x.sessionWork = ses.ID, ses.Version, ses.Work
+	}
 	if len(x.stories) != 16 || len(x.hidden) != 10 {
 		t.Fatalf("%d stories and %d hidden names in the made-up journey; want 16 and 10", len(x.stories), len(x.hidden))
 	}

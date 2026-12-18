@@ -11,6 +11,51 @@ import (
 	"github.com/jackc/pgx/v5/pgtype"
 )
 
+const getProcessedOp = `-- name: GetProcessedOp :one
+SELECT result_status, result
+  FROM core.processed_ops
+ WHERE op_id = $1::uuid
+`
+
+type GetProcessedOpRow struct {
+	ResultStatus int16
+	Result       []byte
+}
+
+func (q *Queries) GetProcessedOp(ctx context.Context, opID string) (GetProcessedOpRow, error) {
+	row := q.db.QueryRow(ctx, getProcessedOp, opID)
+	var i GetProcessedOpRow
+	err := row.Scan(&i.ResultStatus, &i.Result)
+	return i, err
+}
+
+const insertProcessedOp = `-- name: InsertProcessedOp :exec
+INSERT INTO core.processed_ops (op_id, result_status, result)
+VALUES ($1::uuid, $2::smallint, $3::jsonb)
+`
+
+type InsertProcessedOpParams struct {
+	OpID         string
+	ResultStatus int16
+	Result       []byte
+}
+
+func (q *Queries) InsertProcessedOp(ctx context.Context, arg InsertProcessedOpParams) error {
+	_, err := q.db.Exec(ctx, insertProcessedOp, arg.OpID, arg.ResultStatus, arg.Result)
+	return err
+}
+
+const lockOperation = `-- name: LockOperation :exec
+SELECT pg_advisory_xact_lock(hashtextextended($1::text, 0))
+`
+
+// Two requests with the same operation ID wait for each other, so the
+// second one finds the first one's answer.
+func (q *Queries) LockOperation(ctx context.Context, opID string) error {
+	_, err := q.db.Exec(ctx, lockOperation, opID)
+	return err
+}
+
 const lockSettings = `-- name: LockSettings :one
 SELECT id, version, planning_pace, list_density
   FROM core.settings
@@ -62,6 +107,29 @@ func (q *Queries) LockSideStoryNotes(ctx context.Context, workID string) (LockSi
 		&i.FocusNote,
 		&i.RatingNote,
 	)
+	return i, err
+}
+
+const lockSideStoryStatus = `-- name: LockSideStoryStatus :one
+
+SELECT s.work_id, s.version, s.status
+  FROM core.side_story s
+  JOIN core.work w ON w.id = s.work_id
+ WHERE s.work_id = $1::uuid AND s.deleted_at IS NULL AND w.deleted_at IS NULL
+   FOR UPDATE OF s
+`
+
+type LockSideStoryStatusRow struct {
+	WorkID  string
+	Version int32
+	Status  string
+}
+
+// Phase 25: the status automation and the repeat-safe operations (D8, D15 N1).
+func (q *Queries) LockSideStoryStatus(ctx context.Context, workID string) (LockSideStoryStatusRow, error) {
+	row := q.db.QueryRow(ctx, lockSideStoryStatus, workID)
+	var i LockSideStoryStatusRow
+	err := row.Scan(&i.WorkID, &i.Version, &i.Status)
 	return i, err
 }
 
@@ -152,6 +220,25 @@ type UpdateSideStoryNotesParams struct {
 
 func (q *Queries) UpdateSideStoryNotes(ctx context.Context, arg UpdateSideStoryNotesParams) (int32, error) {
 	row := q.db.QueryRow(ctx, updateSideStoryNotes, arg.FocusNote, arg.RatingNote, arg.WorkID)
+	var version int32
+	err := row.Scan(&version)
+	return version, err
+}
+
+const updateSideStoryStatus = `-- name: UpdateSideStoryStatus :one
+UPDATE core.side_story
+   SET status = $1
+ WHERE work_id = $2::uuid
+RETURNING version
+`
+
+type UpdateSideStoryStatusParams struct {
+	Status string
+	WorkID string
+}
+
+func (q *Queries) UpdateSideStoryStatus(ctx context.Context, arg UpdateSideStoryStatusParams) (int32, error) {
+	row := q.db.QueryRow(ctx, updateSideStoryStatus, arg.Status, arg.WorkID)
 	var version int32
 	err := row.Scan(&version)
 	return version, err

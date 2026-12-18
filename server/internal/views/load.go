@@ -139,6 +139,8 @@ type Session struct {
 	Work            string
 	From, To        int
 	Reread, Guessed bool
+	Note            string
+	Version         int
 }
 
 // QueueEntry is one queue item.

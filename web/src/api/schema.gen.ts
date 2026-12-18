@@ -189,6 +189,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/views/log": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Log reading, opened
+         * @description Everything Log reading needs to open (phase 25, D8): today in Sofia, the item list in its fixed order, and the item to open on with its next page filled in and the answer for that form. The item is the one being read that was logged most recently, or the story or volume the address names. A story or volume that doesn't exist, isn't listed or has a malformed ID gets the same plain "not found" answer.
+         */
+        get: operations["getLogView"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/previews/score": {
         parameters: {
             query?: never;
@@ -227,6 +247,70 @@ export interface paths {
         options?: never;
         head?: never;
         patch?: never;
+        trace?: never;
+    };
+    "/previews/log": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Log reading's answer to the form as it stands
+         * @description Phase 25 (D8). Works out everything the page shows for the form as typed: the item's lines, the field messages, the live line and the chapter line, the notes, the overlap or duplicate warning, the Save label, the thread's geometry, the quick buttons' targets and the other small words. Writes nothing; half-typed input answers 200 (phase 9, pick 4a). Only a value longer than the contract allows answers 422, and an unknown item gets "not found".
+         */
+        post: operations["previewLog"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/reading-sessions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Log a reading session
+         * @description Phase 25 (D8). Checks the form again with the same rules and words as the preview, then, in one transaction: finds or makes the typed work ("Something else"), adds the session, moves an Upcoming, Bypassed or Dropped story to Reading (03, "Status automation"), and writes the change log. The answer carries the snackbar's words and whether to ask "Set Completed?"; the app never sets Completed itself. **Safe to repeat:** every save carries opId, made on the device (UUIDv7). A second request with the same opId and the same body gets the first answer back and writes nothing; the same opId with a different body answers 409 and writes nothing (phase 26's outbox sends it again until it is confirmed, D15 N1).
+         */
+        post: operations["logSession"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/reading-sessions/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * A logged session, opened for editing
+         * @description What `/log/{id}/edit` opens on: the session as saved, its version and the answer for it, with the words of the edit page. A session that doesn't exist, is in the Trash or has a malformed ID gets the same "not found" answer.
+         */
+        get: operations["getReadingSession"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /**
+         * Save changes to a logged session
+         * @description Phase 25 (D8). The same checks and words as logging. The item can't be changed; the pages, the date, Re-read, Estimated and the note can. Editing never moves a story's status. Every changed field goes into the change log, under one save. Send the version the page started from. Deleting a session comes with the Daily Log (phase 28).
+         */
+        patch: operations["changeReadingSession"];
         trace?: never;
     };
     "/settings": {
@@ -268,6 +352,26 @@ export interface paths {
          * @description Phase 9's story save: the two notes only (the full editor is phase 36). Send only the fields that changed, and the version the page started from. An empty note or null clears it.
          */
         patch: operations["changeSideStory"];
+        trace?: never;
+    };
+    "/side-stories/{id}/status": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /**
+         * Change a story's status
+         * @description Phase 25 (D8): the answer to "Set Completed?" (and later the status control, phase 36). Send the status and the version the page started from (the logged session's answer gives it). Asking for the status the story already has changes nothing and answers 200 whatever the version (a retry is harmless). Every change goes into the change log.
+         */
+        patch: operations["changeSideStoryStatus"];
         trace?: never;
     };
 }
@@ -831,6 +935,300 @@ export interface components {
         StoryNotesChangedElsewhere: components["schemas"]["ChangedElsewhere"] & {
             current: components["schemas"]["StoryNotes"];
         };
+        /** @description What `work` holds in the log's requests: a volume's or story's work ID, or the one word "other" for something typed ("Something else"). */
+        WorkRef: string;
+        /** @enum {string} */
+        DateMode: "today" | "yesterday" | "other";
+        /** @description The form as typed. Pages stay text, so half-typed input (a letter, an empty box) is a message in the answer, not an error of the request. Left-out fields are empty text or false. */
+        LogForm: {
+            work: components["schemas"]["WorkRef"];
+            /** @description "Pages from", as typed. */
+            from?: string;
+            /** @description "Pages to", as typed. */
+            to?: string;
+            dateMode?: components["schemas"]["DateMode"];
+            /** @description The date picked with "Other date" (2026-11-28), or empty. */
+            otherDate?: string;
+            reread?: boolean;
+            estimated?: boolean;
+            /** @description "Something else" only: what was read, as typed. */
+            otherTitle?: string;
+            /** @description "Something else" only: how many pages it has, as typed. */
+            otherPages?: string;
+        };
+        LogPreviewRequest: components["schemas"]["LogForm"] & {
+            /** @description The device says it is offline (phase 26 makes this real). */
+            offline?: boolean;
+            /** @description Save was pressed once, so empty required fields now say so. */
+            tried?: boolean;
+            /** @description The ID of the session being edited, so its own pages don't count as logged (a malformed or unknown ID is "not found"). */
+            editing?: string;
+        };
+        LogDay: {
+            /** @description Today in Sofia. */
+            today: components["schemas"]["Date"];
+            yesterday: components["schemas"]["Date"];
+            /** @description Day 1 of the journey, so no session before it. */
+            firstDay: components["schemas"]["Date"];
+        };
+        /** @description One row of the item list. */
+        LogEntry: {
+            id: components["schemas"]["WorkRef"];
+            kind: components["schemas"]["WorkKind"];
+            title: string;
+            /** @description At the right of the row: "110 / 248", "Last page not known", "Upcoming", "Not started", "Completed" or "Type a title". */
+            meta: string;
+            /** @description The ember dot: the item is being read. */
+            reading: boolean;
+            /** @description What "Pages from" starts at once this item is picked. */
+            from: string;
+            /** @description Picking this item turns Re-read on (it is finished). */
+            reread: boolean;
+        };
+        LogGroup: {
+            /** @description Being read, Not finished, Finished or Something else. */
+            name: string;
+            entries: components["schemas"]["LogEntry"][];
+        };
+        /** @description The form the page opens with. */
+        LogOpening: {
+            work: components["schemas"]["WorkRef"];
+            from: string;
+            reread: boolean;
+        };
+        LogView: {
+            day: components["schemas"]["LogDay"];
+            /** @description In the fixed order; a group with no item is left out. */
+            groups: components["schemas"]["LogGroup"][];
+            opening: components["schemas"]["LogOpening"];
+            /** @description The answer for the opening form. */
+            preview: components["schemas"]["LogPreview"];
+        };
+        /** @description What the page says about the item at the top. */
+        LogItemLines: {
+            title: string;
+            /** @description The status word (Reading, Upcoming…) or "Moves no progress". */
+            statusText: string;
+            reading: boolean;
+            /** @description "110 / 248 pages · next page 121 · last page 258". Left out for "Something else". */
+            ribbon?: string;
+            /** @description "Chapter 3 of 6, 21 pages to its end". Left out with no chapter map or when finished. */
+            chapter?: string;
+            /** @description What "Pages from" becomes when Re-read is turned on. */
+            firstPage: number;
+            /** @description What "Pages from" becomes when Re-read is turned off. */
+            nextPage: number;
+        };
+        /** @description The messages by their fields; a field with no problem is left out. */
+        LogFieldErrors: {
+            from?: string;
+            to?: string;
+            date?: string;
+            title?: string;
+            pages?: string;
+        };
+        LogNote: {
+            /**
+             * @description The icon (info in cyan, flag in ember, wifi-off).
+             * @enum {string}
+             */
+            kind: "info" | "flag" | "offline";
+            text: string;
+        };
+        LogWarning: {
+            /** @enum {string} */
+            kind: "overlap" | "duplicate";
+            text: string;
+            /** @description What "Change pages" sets "Pages from" to: the next page. */
+            changeFrom: number;
+        };
+        LogQuick: {
+            /** @description +5, +10, +20 or To the end. */
+            label: string;
+            /** @description The page it sets "Pages to" to; left out when it can't (no last page). */
+            to?: number;
+            /** @description It matches the "Pages to" typed. */
+            on: boolean;
+        };
+        /** @description What −1 and +1 settle "Pages to" on; always inside the range. */
+        LogSteps: {
+            back: number;
+            forward: number;
+        };
+        /** @description A drag that ends from `from` to `to` lands on `page` (a chapter end). */
+        LogSnap: {
+            from: number;
+            to: number;
+            page: number;
+        };
+        LogThreadLabel: {
+            name: string;
+            /** @description Where its centre sits along the track, in percent. */
+            centre: components["schemas"]["Decimal"];
+            current: boolean;
+        };
+        /** @description The thread's geometry, in percent of the track (rounded to three decimals by Go), and where each key lands. */
+        LogThread: {
+            min: number;
+            max: number;
+            value: number;
+            /** @description Read up to here; the unread part is covered from this point. */
+            progress: components["schemas"]["Decimal"];
+            stretchStart: components["schemas"]["Decimal"];
+            /** @description How much of the track this session's stretch fills, 0 to 1. */
+            stretchScale: components["schemas"]["Decimal"];
+            /** @description 1, or 0.45 for a re-read. */
+            stretchOpacity: components["schemas"]["Decimal"];
+            light: components["schemas"]["Decimal"];
+            /** @description "Pages to" is set (an unset light is pale). */
+            lightSet: boolean;
+            overlap?: {
+                start: components["schemas"]["Decimal"];
+                width: components["schemas"]["Decimal"];
+            };
+            ticks: components["schemas"]["Decimal"][];
+            /** @description The parts at least 9.5% of the track, which get a name under it. */
+            labels: components["schemas"]["LogThreadLabel"][];
+            sliderStart: components["schemas"]["Decimal"];
+            sliderWidth: components["schemas"]["Decimal"];
+            /** @description "page 130", or "not set yet, starts at page 121". */
+            valueText: string;
+            /** @description What Shift with a left or down arrow settles on. */
+            back10: number;
+            forward10: number;
+            snap: components["schemas"]["LogSnap"][];
+            bubbleChapter: string;
+            /** @description How far the phone's bubble shifts, in percent of its own width. */
+            bubbleShift: components["schemas"]["Decimal"];
+            hint: string;
+        };
+        /** @description No thread to drag (no last page yet), and why, in words. */
+        LogOpenEnded: {
+            text: string;
+            /** @description Draw this session's stretch on the open-ended line. */
+            stretch: boolean;
+        };
+        /** @description What "Set Completed?" says. */
+        LogCompletion: {
+            /** @description "156 / 156 pages", or empty. */
+            pagesLine: string;
+            text: string;
+        };
+        /** @description The server's answer to the form as it stands (the picks' "What the server sends ready-made"). */
+        LogPreview: {
+            item: components["schemas"]["LogItemLines"];
+            /** @description "of 258", or empty when the last page isn't known. */
+            ofLast: string;
+            errors: components["schemas"]["LogFieldErrors"];
+            problemCount: number;
+            /** @description "Fix the problem above to save." Left out with no problem. */
+            problemLine?: string;
+            /** @description Both pages are good, so the live line, the thread and the notes show. */
+            complete: boolean;
+            /** @description The line shown in "This session" before the session is complete. */
+            hint: string;
+            /** @description "10 pages read · pages 121–130 · 120 / 248 after this". */
+            liveLine?: string;
+            /** @description "Chapter 3 · 11 pages to its end". */
+            chapterLine?: string;
+            notes: components["schemas"]["LogNote"][];
+            warning?: components["schemas"]["LogWarning"];
+            /** @description Save session, Save anyway or Save changes. */
+            saveLabel: string;
+            saveAllowed: boolean;
+            /** @description Saving logs the last page (never a re-read or "Something else"). */
+            reachesEnd: boolean;
+            /** @description Saving moves the item to Reading. */
+            autoReading: boolean;
+            thread?: components["schemas"]["LogThread"];
+            openEnded?: components["schemas"]["LogOpenEnded"];
+            quick: components["schemas"]["LogQuick"][];
+            steps: components["schemas"]["LogSteps"];
+            /** @description Why To the end is off, or empty. */
+            endReason: string;
+            /** @description The date the form means, when it is a good one. */
+            sessionDate?: components["schemas"]["Date"];
+            completion: components["schemas"]["LogCompletion"];
+            /** @description The item's title ("Something else" until one is typed). */
+            title: string;
+            isOther: boolean;
+        };
+        /**
+         * @description An operation's ID, made on the device (UUIDv7, D6 and D15): a save sent twice counts once.
+         * @example 0192f3a8-5b1c-7c3e-9a4d-2f6e8b1d0c57
+         */
+        OpId: string;
+        ReadingSessionSave: components["schemas"]["LogForm"] & {
+            opId: components["schemas"]["OpId"];
+            /** @description The session's note; at most 2000 characters, and no zero byte. */
+            notes?: components["schemas"]["NullableText"];
+        };
+        /** @description A story's status after the save, with its version (for "Set Completed?"). */
+        LogStoryState: {
+            id: string;
+            version: number;
+            status: components["schemas"]["StoryStatus"];
+        };
+        ReadingSessionSaved: {
+            id: string;
+            version: number;
+            /** @description The snackbar's words: "Session logged", "Session logged. X is now Reading." */
+            message: string;
+            /** @description The session logged the last page: ask "Set Completed?". */
+            askCompleted: boolean;
+            /** @description The snackbar's words if the person sets Completed. Only with askCompleted. */
+            completedMessage?: string;
+            story?: components["schemas"]["LogStoryState"];
+            /** @description The item's bar before this session, in percent (Home fills it in phase 29). */
+            barFrom?: components["schemas"]["Decimal"];
+            /** @description The item's bar after this session, in percent. */
+            barTo?: components["schemas"]["Decimal"];
+        };
+        /** @description A logged session as the form holds it. */
+        LogSavedForm: {
+            work: components["schemas"]["WorkRef"];
+            from: string;
+            to: string;
+            dateMode: components["schemas"]["DateMode"];
+            otherDate: string;
+            reread: boolean;
+            estimated: boolean;
+            notes: string;
+            otherTitle: string;
+            otherPages: string;
+        };
+        ReadingSessionView: {
+            id: string;
+            version: number;
+            day: components["schemas"]["LogDay"];
+            form: components["schemas"]["LogSavedForm"];
+            /** @description The answer for the saved form, with the session's own pages not counted twice. */
+            preview: components["schemas"]["LogPreview"];
+            /** @description The page's heading. */
+            heading: string;
+            /** @description The Save button's words. */
+            saveLabel: string;
+        };
+        ReadingSessionChange: components["schemas"]["LogForm"] & {
+            baseVersion: components["schemas"]["BaseVersion"];
+            /** @description The session's note; at most 2000 characters, and no zero byte. null or "" clears it. */
+            notes?: components["schemas"]["NullableText"];
+        };
+        ReadingSessionChanged: {
+            id: string;
+            version: number;
+            /** @description The snackbar's words. */
+            message: string;
+        };
+        StoryStatusChange: {
+            baseVersion: components["schemas"]["BaseVersion"];
+            status: components["schemas"]["StoryStatus"];
+        };
+        StoryStatusNow: {
+            id: string;
+            version: number;
+            status: components["schemas"]["StoryStatus"];
+        };
     };
     responses: {
         /** @description No valid session: sign in first. The same answer from every locked route, before anything is looked up, with no error ID and no log line. */
@@ -875,6 +1273,8 @@ export interface components {
     parameters: {
         /** @description The story's ID. Plain text on purpose: a malformed ID gets the same "not found" as a missing story. */
         StoryId: string;
+        /** @description A logged session's ID. Plain text on purpose: a malformed ID gets the same "not found" as a missing session. */
+        ReadingSessionId: string;
     };
     requestBodies: never;
     headers: never;
@@ -1164,6 +1564,33 @@ export interface operations {
             default: components["responses"]["Problem"];
         };
     };
+    getLogView: {
+        parameters: {
+            query?: {
+                /** @description A story's ID to open on. Plain text on purpose, like every ID. If both story and volume are sent, the story wins. */
+                story?: string;
+                /** @description A volume's number to open on, as text. Anything but a listed volume's number is "not found". */
+                volume?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The page's opening answer. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LogView"];
+                };
+            };
+            401: components["responses"]["SignedOut"];
+            default: components["responses"]["Problem"];
+        };
+    };
     previewScore: {
         parameters: {
             query?: never;
@@ -1215,6 +1642,136 @@ export interface operations {
             };
             401: components["responses"]["SignedOut"];
             403: components["responses"]["CrossSite"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    previewLog: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["LogPreviewRequest"];
+            };
+        };
+        responses: {
+            /** @description The page's answer, or what's still missing. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LogPreview"];
+                };
+            };
+            401: components["responses"]["SignedOut"];
+            403: components["responses"]["CrossSite"];
+            422: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    logSession: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReadingSessionSave"];
+            };
+        };
+        responses: {
+            /** @description Logged (or logged before, and then the first answer again). */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReadingSessionSaved"];
+                };
+            };
+            401: components["responses"]["SignedOut"];
+            403: components["responses"]["CrossSite"];
+            /** @description This opId was used for a different session; nothing was saved. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            422: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    getReadingSession: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description A logged session's ID. Plain text on purpose: a malformed ID gets the same "not found" as a missing session. */
+                id: components["parameters"]["ReadingSessionId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The session. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReadingSessionView"];
+                };
+            };
+            401: components["responses"]["SignedOut"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    changeReadingSession: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description A logged session's ID. Plain text on purpose: a malformed ID gets the same "not found" as a missing session. */
+                id: components["parameters"]["ReadingSessionId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReadingSessionChange"];
+            };
+        };
+        responses: {
+            /** @description Saved (or nothing to change). */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReadingSessionChanged"];
+                };
+            };
+            401: components["responses"]["SignedOut"];
+            403: components["responses"]["CrossSite"];
+            /** @description Changed elsewhere since baseVersion; nothing was saved. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ChangedElsewhere"];
+                };
+            };
+            422: components["responses"]["Problem"];
             default: components["responses"]["Problem"];
         };
     };
@@ -1311,6 +1868,46 @@ export interface operations {
                 };
                 content: {
                     "application/problem+json": components["schemas"]["StoryNotesChangedElsewhere"];
+                };
+            };
+            422: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    changeSideStoryStatus: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The story's ID. Plain text on purpose: a malformed ID gets the same "not found" as a missing story. */
+                id: components["parameters"]["StoryId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StoryStatusChange"];
+            };
+        };
+        responses: {
+            /** @description Saved (or nothing to change); the story's status as it is now. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StoryStatusNow"];
+                };
+            };
+            401: components["responses"]["SignedOut"];
+            403: components["responses"]["CrossSite"];
+            /** @description Changed elsewhere since baseVersion; nothing was saved. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ChangedElsewhere"];
                 };
             };
             422: components["responses"]["Problem"];

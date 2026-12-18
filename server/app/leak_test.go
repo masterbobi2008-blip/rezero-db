@@ -180,6 +180,9 @@ type ids struct {
 	story           string   // the story whose notes are saved
 	storyVersion    int
 	settingsVersion int
+	session         string // a logged session (the edit page's)
+	sessionVersion  int
+	sessionWork     string // the work that session belongs to
 }
 
 // notThere are IDs no row has: a well-formed one and malformed ones.
@@ -270,6 +273,83 @@ func everyCall(x ids) []call {
 		add(missing(api("ChangeSideStory", http.MethodPatch, "/side-stories/"+id, `{"baseVersion":1,"focusNote":"x"}`)))
 	}
 
+	// Log reading (phase 25): the opening view, the preview, the save, the
+	// edit page's session and the status change.
+	add(
+		api("GetLogView", http.MethodGet, "/views/log", ""),
+		api("GetLogView", http.MethodGet, "/views/log?volume=1", ""),
+		api("GetLogView", http.MethodGet, "/views/log?volume=999", ""),
+		api("GetLogView", http.MethodGet, "/views/log?volume=x", ""),
+	)
+	for _, id := range x.stories {
+		add(api("GetLogView", http.MethodGet, "/views/log?story="+id, ""))
+	}
+	for _, id := range append(slices.Clone(x.hidden), notThere...) {
+		add(missing(api("GetLogView", http.MethodGet, "/views/log?story="+url.QueryEscape(id), "")))
+	}
+	for _, id := range x.works {
+		add(api("PreviewLog", http.MethodPost, "/previews/log", `{"work":"`+id+`","from":"1","to":"20","dateMode":"today"}`))
+	}
+	if len(x.works) > 0 {
+		w := x.works[0]
+		add(
+			api("PreviewLog", http.MethodPost, "/previews/log", `{"work":"`+w+`","from":"3","to":"","dateMode":"yesterday","tried":true}`),
+			api("PreviewLog", http.MethodPost, "/previews/log", `{"work":"`+w+`","from":"x","to":"99999","dateMode":"other","otherDate":"2099-01-01"}`),
+			api("PreviewLog", http.MethodPost, "/previews/log", `{"work":"`+w+`","from":"1","to":"2","reread":true,"estimated":true,"offline":true}`),
+			api("PreviewLog", http.MethodPost, "/previews/log", `{"work":"`+w+`","from":5}`),
+		)
+		add(missing(api("PreviewLog", http.MethodPost, "/previews/log", `{"work":"`+w+`","from":"1","to":"2","editing":"`+notThere[0]+`"}`)))
+	}
+	add(
+		api("PreviewLog", http.MethodPost, "/previews/log", `{"work":"other","from":"1","to":"9","otherTitle":"A made-up book","otherPages":"120"}`),
+		api("PreviewLog", http.MethodPost, "/previews/log", `{"work":"other","from":"","to":"","otherTitle":"","otherPages":"x"}`),
+	)
+	for _, id := range append(slices.Clone(x.hidden), notThere...) {
+		add(missing(api("PreviewLog", http.MethodPost, "/previews/log", `{"work":"`+id+`","from":"1","to":"2"}`)))
+	}
+	if len(x.works) > 0 {
+		w := x.works[0]
+		add(
+			api("LogSession", http.MethodPost, "/reading-sessions", `{"opId":"0192f3a8-5b1c-7c3e-9a4d-2f6e8b1d0c57","work":"`+w+`","from":"1","to":"2","dateMode":"today","notes":"A made-up note"}`),
+			api("LogSession", http.MethodPost, "/reading-sessions", `{"opId":"0192f3a8-5b1c-7c3e-9a4d-2f6e8b1d0c58","work":"`+w+`","from":"9","to":"3","dateMode":"yesterday"}`),
+			api("LogSession", http.MethodPost, "/reading-sessions", `{"opId":"0192f3a8-5b1c-7c3e-9a4d-2f6e8b1d0c59","work":"`+w+`","from":"1","to":"2","dateMode":"other","otherDate":"2099-01-01"}`),
+			api("LogSession", http.MethodPost, "/reading-sessions", `{"opId":"not-an-op","work":"`+w+`","from":"1","to":"2"}`),
+			api("LogSession", http.MethodPost, "/reading-sessions", `{"work":"`+w+`","from":"1","to":"2"}`),
+			api("LogSession", http.MethodPost, "/reading-sessions", `{"opId":"0192f3a8-5b1c-7c3e-9a4d-2f6e8b1d0c5a","work":"other","from":"1","to":"5","dateMode":"today","otherTitle":"A made-up book","otherPages":"50"}`),
+			api("LogSession", http.MethodPost, "/reading-sessions", `{"opId":"0192f3a8-5b1c-7c3e-9a4d-2f6e8b1d0c5b","work":"`+w+`","notes":5}`),
+		)
+	}
+	for _, id := range append(slices.Clone(x.hidden), notThere...) {
+		add(missing(api("LogSession", http.MethodPost, "/reading-sessions", `{"opId":"0192f3a8-5b1c-7c3e-9a4d-2f6e8b1d0c5c","work":"`+id+`","from":"1","to":"2"}`)))
+	}
+	if x.session != "" {
+		ssv := strconv.Itoa(x.sessionVersion)
+		add(
+			api("GetReadingSession", http.MethodGet, "/reading-sessions/"+x.session, ""),
+			api("ChangeReadingSession", http.MethodPatch, "/reading-sessions/"+x.session, `{"baseVersion":`+ssv+`,"work":"`+x.sessionWork+`","from":"1","to":"3","dateMode":"yesterday","notes":"Changed"}`),
+			api("ChangeReadingSession", http.MethodPatch, "/reading-sessions/"+x.session, `{"baseVersion":-1,"work":"`+x.sessionWork+`","from":"1","to":"3"}`),
+			api("ChangeReadingSession", http.MethodPatch, "/reading-sessions/"+x.session, `{"baseVersion":1,"work":"`+x.sessionWork+`","from":"9","to":"2"}`),
+			api("ChangeReadingSession", http.MethodPatch, "/reading-sessions/"+x.session, `{"work":"`+x.sessionWork+`"}`),
+		)
+	}
+	for _, id := range append(slices.Clone(x.hidden), notThere...) {
+		add(
+			missing(api("GetReadingSession", http.MethodGet, "/reading-sessions/"+id, "")),
+			missing(api("ChangeReadingSession", http.MethodPatch, "/reading-sessions/"+id, `{"baseVersion":1,"work":"other","from":"1","to":"2"}`)),
+		)
+	}
+	if x.story != "" {
+		add(
+			api("ChangeSideStoryStatus", http.MethodPatch, "/side-stories/"+x.story+"/status", `{"baseVersion":`+sv+`,"status":"completed"}`),
+			api("ChangeSideStoryStatus", http.MethodPatch, "/side-stories/"+x.story+"/status", `{"baseVersion":-1,"status":"reading"}`),
+			api("ChangeSideStoryStatus", http.MethodPatch, "/side-stories/"+x.story+"/status", `{"baseVersion":1,"status":"finished"}`),
+			api("ChangeSideStoryStatus", http.MethodPatch, "/side-stories/"+x.story+"/status", `{"status":"reading"}`),
+		)
+	}
+	for _, id := range append(slices.Clone(x.hidden), notThere...) {
+		add(missing(api("ChangeSideStoryStatus", http.MethodPatch, "/side-stories/"+id+"/status", `{"baseVersion":1,"status":"reading"}`)))
+	}
+
 	// Go's pages outside the contract: the golden page (public for good) and
 	// the dev page, with each story picked and each form sent.
 	page := func(method, path, body string) call {
@@ -350,6 +430,7 @@ var someIDs = ids{
 	stories: []string{"6f1d2c3b-4a59-4e8f-9d7c-1b2a3c4d5e6f"}, works: []string{"7a1d2c3b-4a59-4e8f-9d7c-1b2a3c4d5e6f"},
 	hidden: []string{"8b1d2c3b-4a59-4e8f-9d7c-1b2a3c4d5e6f"}, story: "6f1d2c3b-4a59-4e8f-9d7c-1b2a3c4d5e6f",
 	storyVersion: 1, settingsVersion: 1,
+	session: "9c1d2c3b-4a59-4e8f-9d7c-1b2a3c4d5e6f", sessionVersion: 1, sessionWork: "7a1d2c3b-4a59-4e8f-9d7c-1b2a3c4d5e6f",
 }
 
 // plantLeaks is true when the planted leaks join the real checks (the

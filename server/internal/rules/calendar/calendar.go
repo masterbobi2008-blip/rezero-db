@@ -9,6 +9,7 @@ package calendar
 
 import (
 	"fmt"
+	"strconv"
 	"time"
 
 	// The time-zone data is built into the program (D7): a serverless
@@ -146,4 +147,18 @@ func (d Date) String() string {
 		return ""
 	}
 	return d.time().Format(time.DateOnly)
+}
+
+// months are the three-letter names the app writes ("Sep", never the
+// browser's "Sept"): the web app's formatting module uses the same ones.
+var months = [...]string{"Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"}
+
+// Display writes the date inside a sentence the server composes ("1 Jul
+// 2026", phase 25): the few sentences of Log reading that hold a date. The
+// web app's formatting module writes every other date the same way.
+func (d Date) Display() string {
+	if d.IsZero() {
+		return ""
+	}
+	return strconv.Itoa(d.day) + " " + months[d.month-1] + " " + strconv.Itoa(d.year)
 }

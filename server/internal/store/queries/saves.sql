@@ -39,3 +39,32 @@ UPDATE core.side_story
    SET focus_note = sqlc.narg(focus_note), rating_note = sqlc.narg(rating_note)
  WHERE work_id = sqlc.arg(work_id)::uuid
 RETURNING version;
+
+-- Phase 25: the status automation and the repeat-safe operations (D8, D15 N1).
+
+-- name: LockSideStoryStatus :one
+SELECT s.work_id, s.version, s.status
+  FROM core.side_story s
+  JOIN core.work w ON w.id = s.work_id
+ WHERE s.work_id = sqlc.arg(work_id)::uuid AND s.deleted_at IS NULL AND w.deleted_at IS NULL
+   FOR UPDATE OF s;
+
+-- name: UpdateSideStoryStatus :one
+UPDATE core.side_story
+   SET status = sqlc.arg(status)
+ WHERE work_id = sqlc.arg(work_id)::uuid
+RETURNING version;
+
+-- name: LockOperation :exec
+-- Two requests with the same operation ID wait for each other, so the
+-- second one finds the first one's answer.
+SELECT pg_advisory_xact_lock(hashtextextended(sqlc.arg(op_id)::text, 0));
+
+-- name: GetProcessedOp :one
+SELECT result_status, result
+  FROM core.processed_ops
+ WHERE op_id = sqlc.arg(op_id)::uuid;
+
+-- name: InsertProcessedOp :exec
+INSERT INTO core.processed_ops (op_id, result_status, result)
+VALUES (sqlc.arg(op_id)::uuid, sqlc.arg(result_status)::smallint, sqlc.arg(result)::jsonb);

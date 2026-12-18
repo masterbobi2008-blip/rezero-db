@@ -29,7 +29,7 @@
 openapi: 3.1.0
 info:
   title: Re:Zero DB API
-  version: "0.24"
+  version: "0.25"
   description: >-
     Bobi's reading journey and side-story ratings. Every answer is filtered
     to his reading position.
@@ -275,6 +275,41 @@ paths:
         "401": { $ref: "#/components/responses/SignedOut" }
         default: { $ref: "#/components/responses/Problem" }
 
+  /views/log:
+    get:
+      operationId: getLogView
+      summary: Log reading, opened
+      description: >-
+        Everything Log reading needs to open (phase 25, D8): today in Sofia,
+        the item list in its fixed order, and the item to open on with its
+        next page filled in and the answer for that form. The item is the one
+        being read that was logged most recently, or the story or volume the
+        address names. A story or volume that doesn't exist, isn't listed or
+        has a malformed ID gets the same plain "not found" answer.
+      parameters:
+        - name: story
+          in: query
+          required: false
+          description: >-
+            A story's ID to open on. Plain text on purpose, like every ID. If
+            both story and volume are sent, the story wins.
+          schema: { type: string, maxLength: 64 }
+        - name: volume
+          in: query
+          required: false
+          description: >-
+            A volume's number to open on, as text. Anything but a listed
+            volume's number is "not found".
+          schema: { type: string, maxLength: 8 }
+      responses:
+        "200":
+          description: The page's opening answer.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/LogView" }
+        "401": { $ref: "#/components/responses/SignedOut" }
+        default: { $ref: "#/components/responses/Problem" }
+
   # --- Previews (phase 9): live lines while typing, nothing stored --------
 
   /previews/score:
@@ -325,7 +360,123 @@ paths:
         "403": { $ref: "#/components/responses/CrossSite" }
         default: { $ref: "#/components/responses/Problem" }
 
+  /previews/log:
+    post:
+      operationId: previewLog
+      summary: Log reading's answer to the form as it stands
+      description: >-
+        Phase 25 (D8). Works out everything the page shows for the form as
+        typed: the item's lines, the field messages, the live line and the
+        chapter line, the notes, the overlap or duplicate warning, the Save
+        label, the thread's geometry, the quick buttons' targets and the
+        other small words. Writes nothing; half-typed input answers 200
+        (phase 9, pick 4a). Only a value longer than the contract allows
+        answers 422, and an unknown item gets "not found".
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/LogPreviewRequest" }
+      responses:
+        "200":
+          description: The page's answer, or what's still missing.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/LogPreview" }
+        "422": { $ref: "#/components/responses/Problem" }
+        "401": { $ref: "#/components/responses/SignedOut" }
+        "403": { $ref: "#/components/responses/CrossSite" }
+        default: { $ref: "#/components/responses/Problem" }
+
   # --- Resources (phase 9): the first saves ---------------------------------
+
+  /reading-sessions:
+    post:
+      operationId: logSession
+      summary: Log a reading session
+      description: >-
+        Phase 25 (D8). Checks the form again with the same rules and words as
+        the preview, then, in one transaction: finds or makes the typed work
+        ("Something else"), adds the session, moves an Upcoming, Bypassed or
+        Dropped story to Reading (03, "Status automation"), and writes the
+        change log. The answer carries the snackbar's words and whether to ask
+        "Set Completed?"; the app never sets Completed itself.
+        **Safe to repeat:** every save carries opId, made on the device
+        (UUIDv7). A second request with the same opId and the same body gets
+        the first answer back and writes nothing; the same opId with a
+        different body answers 409 and writes nothing (phase 26's outbox
+        sends it again until it is confirmed, D15 N1).
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/ReadingSessionSave" }
+      responses:
+        "201":
+          description: "Logged (or logged before, and then the first answer again)."
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ReadingSessionSaved" }
+        "409":
+          description: This opId was used for a different session; nothing was saved.
+          content:
+            application/problem+json:
+              schema: { $ref: "#/components/schemas/Problem" }
+        "422": { $ref: "#/components/responses/Problem" }
+        "401": { $ref: "#/components/responses/SignedOut" }
+        "403": { $ref: "#/components/responses/CrossSite" }
+        default: { $ref: "#/components/responses/Problem" }
+
+  /reading-sessions/{id}:
+    get:
+      operationId: getReadingSession
+      summary: A logged session, opened for editing
+      description: >-
+        What `/log/{id}/edit` opens on: the session as saved, its version and
+        the answer for it, with the words of the edit page. A session that
+        doesn't exist, is in the Trash or has a malformed ID gets the same
+        "not found" answer.
+      parameters:
+        - { $ref: "#/components/parameters/ReadingSessionId" }
+      responses:
+        "200":
+          description: The session.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ReadingSessionView" }
+        "401": { $ref: "#/components/responses/SignedOut" }
+        default: { $ref: "#/components/responses/Problem" }
+    patch:
+      operationId: changeReadingSession
+      summary: Save changes to a logged session
+      description: >-
+        Phase 25 (D8). The same checks and words as logging. The item can't be
+        changed; the pages, the date, Re-read, Estimated and the note can.
+        Editing never moves a story's status. Every changed field goes into
+        the change log, under one save. Send the version the page started
+        from. Deleting a session comes with the Daily Log (phase 28).
+      parameters:
+        - { $ref: "#/components/parameters/ReadingSessionId" }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/ReadingSessionChange" }
+      responses:
+        "200":
+          description: Saved (or nothing to change).
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ReadingSessionChanged" }
+        "409":
+          description: Changed elsewhere since baseVersion; nothing was saved.
+          content:
+            application/problem+json:
+              schema: { $ref: "#/components/schemas/ChangedElsewhere" }
+        "422": { $ref: "#/components/responses/Problem" }
+        "401": { $ref: "#/components/responses/SignedOut" }
+        "403": { $ref: "#/components/responses/CrossSite" }
+        default: { $ref: "#/components/responses/Problem" }
 
   /settings:
     get:
@@ -398,6 +549,39 @@ paths:
         "403": { $ref: "#/components/responses/CrossSite" }
         default: { $ref: "#/components/responses/Problem" }
 
+  /side-stories/{id}/status:
+    patch:
+      operationId: changeSideStoryStatus
+      summary: Change a story's status
+      description: >-
+        Phase 25 (D8): the answer to "Set Completed?" (and later the status
+        control, phase 36). Send the status and the version the page started
+        from (the logged session's answer gives it). Asking for the status the
+        story already has changes nothing and answers 200 whatever the version
+        (a retry is harmless). Every change goes into the change log.
+      parameters:
+        - { $ref: "#/components/parameters/StoryId" }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/StoryStatusChange" }
+      responses:
+        "200":
+          description: Saved (or nothing to change); the story's status as it is now.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/StoryStatusNow" }
+        "409":
+          description: Changed elsewhere since baseVersion; nothing was saved.
+          content:
+            application/problem+json:
+              schema: { $ref: "#/components/schemas/ChangedElsewhere" }
+        "422": { $ref: "#/components/responses/Problem" }
+        "401": { $ref: "#/components/responses/SignedOut" }
+        "403": { $ref: "#/components/responses/CrossSite" }
+        default: { $ref: "#/components/responses/Problem" }
+
 components:
   securitySchemes:
     session:
@@ -417,6 +601,15 @@ components:
       description: >-
         The story's ID. Plain text on purpose: a malformed ID gets the same
         "not found" as a missing story.
+      schema:
+        type: string
+    ReadingSessionId:
+      name: id
+      in: path
+      required: true
+      description: >-
+        A logged session's ID. Plain text on purpose: a malformed ID gets the
+        same "not found" as a missing session.
       schema:
         type: string
 
@@ -1450,3 +1643,506 @@ components:
           required: [current]
           properties:
             current: { $ref: "#/components/schemas/StoryNotes" }
+
+    # --- Phase 25: Log reading ----------------------------------------------------
+    # Everything the page shows comes ready-made (the picks' "What the server
+    # sends ready-made", docs/design/log-reading-picks.md): the page works
+    # nothing out. Percentages along the thread are drawing coordinates, as
+    # text, rounded to three decimals by Go. Sentences that hold a number or a
+    # date are written by Go in the web app's formatting module's way ("2,032",
+    # "1 Jul 2026", "1 page").
+
+    WorkRef:
+      description: >-
+        What `work` holds in the log's requests: a volume's or story's work ID,
+        or the one word "other" for something typed ("Something else").
+      type: string
+      maxLength: 64
+
+    DateMode:
+      type: string
+      enum: [today, yesterday, other]
+
+    LogForm:
+      description: >-
+        The form as typed. Pages stay text, so half-typed input (a letter, an
+        empty box) is a message in the answer, not an error of the request.
+        Left-out fields are empty text or false.
+      type: object
+      required: [work]
+      properties:
+        work: { $ref: "#/components/schemas/WorkRef" }
+        from:
+          description: '"Pages from", as typed.'
+          type: string
+          maxLength: 20
+        to:
+          description: '"Pages to", as typed.'
+          type: string
+          maxLength: 20
+        dateMode: { $ref: "#/components/schemas/DateMode" }
+        otherDate:
+          description: The date picked with "Other date" (2026-11-28), or empty.
+          type: string
+          maxLength: 10
+        reread: { type: boolean }
+        estimated: { type: boolean }
+        otherTitle:
+          description: '"Something else" only: what was read, as typed.'
+          type: string
+          maxLength: 200
+          pattern: "^[^\\u0000]*$"
+        otherPages:
+          description: '"Something else" only: how many pages it has, as typed.'
+          type: string
+          maxLength: 20
+
+    LogPreviewRequest:
+      allOf:
+        - $ref: "#/components/schemas/LogForm"
+        - type: object
+          properties:
+            offline:
+              description: The device says it is offline (phase 26 makes this real).
+              type: boolean
+            tried:
+              description: Save was pressed once, so empty required fields now say so.
+              type: boolean
+            editing:
+              description: >-
+                The ID of the session being edited, so its own pages don't
+                count as logged (a malformed or unknown ID is "not found").
+              type: string
+              maxLength: 64
+
+    LogDay:
+      type: object
+      required: [today, yesterday, firstDay]
+      properties:
+        today:
+          description: Today in Sofia.
+          $ref: "#/components/schemas/Date"
+        yesterday: { $ref: "#/components/schemas/Date" }
+        firstDay:
+          description: "Day 1 of the journey, so no session before it."
+          $ref: "#/components/schemas/Date"
+
+    LogEntry:
+      description: One row of the item list.
+      type: object
+      required: [id, kind, title, meta, reading, from, reread]
+      properties:
+        id: { $ref: "#/components/schemas/WorkRef" }
+        kind: { $ref: "#/components/schemas/WorkKind" }
+        title: { type: string }
+        meta:
+          description: >-
+            At the right of the row: "110 / 248", "Last page not known",
+            "Upcoming", "Not started", "Completed" or "Type a title".
+          type: string
+        reading:
+          description: "The ember dot: the item is being read."
+          type: boolean
+        from:
+          description: What "Pages from" starts at once this item is picked.
+          type: string
+        reread:
+          description: Picking this item turns Re-read on (it is finished).
+          type: boolean
+
+    LogGroup:
+      type: object
+      required: [name, entries]
+      properties:
+        name:
+          description: Being read, Not finished, Finished or Something else.
+          type: string
+        entries:
+          type: array
+          items: { $ref: "#/components/schemas/LogEntry" }
+
+    LogOpening:
+      description: The form the page opens with.
+      type: object
+      required: [work, from, reread]
+      properties:
+        work: { $ref: "#/components/schemas/WorkRef" }
+        from: { type: string }
+        reread: { type: boolean }
+
+    LogView:
+      type: object
+      required: [day, groups, opening, preview]
+      properties:
+        day: { $ref: "#/components/schemas/LogDay" }
+        groups:
+          description: In the fixed order; a group with no item is left out.
+          type: array
+          items: { $ref: "#/components/schemas/LogGroup" }
+        opening: { $ref: "#/components/schemas/LogOpening" }
+        preview:
+          description: The answer for the opening form.
+          $ref: "#/components/schemas/LogPreview"
+
+    LogItemLines:
+      description: What the page says about the item at the top.
+      type: object
+      required: [title, statusText, reading, firstPage, nextPage]
+      properties:
+        title: { type: string }
+        statusText:
+          description: The status word (Reading, Upcoming…) or "Moves no progress".
+          type: string
+        reading: { type: boolean }
+        ribbon:
+          description: '"110 / 248 pages · next page 121 · last page 258". Left out for "Something else".'
+          type: string
+        chapter:
+          description: '"Chapter 3 of 6, 21 pages to its end". Left out with no chapter map or when finished.'
+          type: string
+        firstPage:
+          description: What "Pages from" becomes when Re-read is turned on.
+          type: integer
+        nextPage:
+          description: What "Pages from" becomes when Re-read is turned off.
+          type: integer
+
+    LogFieldErrors:
+      description: The messages by their fields; a field with no problem is left out.
+      type: object
+      properties:
+        from: { type: string }
+        to: { type: string }
+        date: { type: string }
+        title: { type: string }
+        pages: { type: string }
+
+    LogNote:
+      type: object
+      required: [kind, text]
+      properties:
+        kind:
+          description: The icon (info in cyan, flag in ember, wifi-off).
+          type: string
+          enum: [info, flag, offline]
+        text: { type: string }
+
+    LogWarning:
+      type: object
+      required: [kind, text, changeFrom]
+      properties:
+        kind:
+          type: string
+          enum: [overlap, duplicate]
+        text: { type: string }
+        changeFrom:
+          description: 'What "Change pages" sets "Pages from" to: the next page.'
+          type: integer
+
+    LogQuick:
+      type: object
+      required: [label, on]
+      properties:
+        label:
+          description: +5, +10, +20 or To the end.
+          type: string
+        to:
+          description: The page it sets "Pages to" to; left out when it can't (no last page).
+          type: integer
+        on:
+          description: It matches the "Pages to" typed.
+          type: boolean
+
+    LogSteps:
+      description: What −1 and +1 settle "Pages to" on; always inside the range.
+      type: object
+      required: [back, forward]
+      properties:
+        back: { type: integer }
+        forward: { type: integer }
+
+    LogSnap:
+      description: A drag that ends from `from` to `to` lands on `page` (a chapter end).
+      type: object
+      required: [from, to, page]
+      properties:
+        from: { type: integer }
+        to: { type: integer }
+        page: { type: integer }
+
+    LogThreadLabel:
+      type: object
+      required: [name, centre, current]
+      properties:
+        name: { type: string }
+        centre:
+          description: Where its centre sits along the track, in percent.
+          $ref: "#/components/schemas/Decimal"
+        current: { type: boolean }
+
+    LogThread:
+      description: >-
+        The thread's geometry, in percent of the track (rounded to three
+        decimals by Go), and where each key lands.
+      type: object
+      required:
+        [min, max, value, progress, stretchStart, stretchScale, stretchOpacity, light, lightSet,
+         ticks, labels, sliderStart, sliderWidth, valueText, back10, forward10, snap,
+         bubbleChapter, bubbleShift, hint]
+      properties:
+        min: { type: integer }
+        max: { type: integer }
+        value: { type: integer }
+        progress:
+          description: Read up to here; the unread part is covered from this point.
+          $ref: "#/components/schemas/Decimal"
+        stretchStart: { $ref: "#/components/schemas/Decimal" }
+        stretchScale:
+          description: How much of the track this session's stretch fills, 0 to 1.
+          $ref: "#/components/schemas/Decimal"
+        stretchOpacity:
+          description: "1, or 0.45 for a re-read."
+          $ref: "#/components/schemas/Decimal"
+        light: { $ref: "#/components/schemas/Decimal" }
+        lightSet:
+          description: '"Pages to" is set (an unset light is pale).'
+          type: boolean
+        overlap:
+          type: object
+          required: [start, width]
+          properties:
+            start: { $ref: "#/components/schemas/Decimal" }
+            width: { $ref: "#/components/schemas/Decimal" }
+        ticks:
+          type: array
+          items: { $ref: "#/components/schemas/Decimal" }
+        labels:
+          description: The parts at least 9.5% of the track, which get a name under it.
+          type: array
+          items: { $ref: "#/components/schemas/LogThreadLabel" }
+        sliderStart: { $ref: "#/components/schemas/Decimal" }
+        sliderWidth: { $ref: "#/components/schemas/Decimal" }
+        valueText:
+          description: '"page 130", or "not set yet, starts at page 121".'
+          type: string
+        back10:
+          description: What Shift with a left or down arrow settles on.
+          type: integer
+        forward10: { type: integer }
+        snap:
+          type: array
+          items: { $ref: "#/components/schemas/LogSnap" }
+        bubbleChapter: { type: string }
+        bubbleShift:
+          description: How far the phone's bubble shifts, in percent of its own width.
+          $ref: "#/components/schemas/Decimal"
+        hint: { type: string }
+
+    LogOpenEnded:
+      description: "No thread to drag (no last page yet), and why, in words."
+      type: object
+      required: [text, stretch]
+      properties:
+        text: { type: string }
+        stretch:
+          description: Draw this session's stretch on the open-ended line.
+          type: boolean
+
+    LogCompletion:
+      description: What "Set Completed?" says.
+      type: object
+      required: [pagesLine, text]
+      properties:
+        pagesLine:
+          description: '"156 / 156 pages", or empty.'
+          type: string
+        text: { type: string }
+
+    LogPreview:
+      description: >-
+        The server's answer to the form as it stands (the picks' "What the
+        server sends ready-made").
+      type: object
+      required:
+        [item, ofLast, errors, problemCount, complete, hint, notes, saveLabel, saveAllowed,
+         reachesEnd, autoReading, quick, steps, endReason, completion, title, isOther]
+      properties:
+        item: { $ref: "#/components/schemas/LogItemLines" }
+        ofLast:
+          description: '"of 258", or empty when the last page isn''t known.'
+          type: string
+        errors: { $ref: "#/components/schemas/LogFieldErrors" }
+        problemCount: { type: integer }
+        problemLine:
+          description: '"Fix the problem above to save." Left out with no problem.'
+          type: string
+        complete:
+          description: "Both pages are good, so the live line, the thread and the notes show."
+          type: boolean
+        hint:
+          description: The line shown in "This session" before the session is complete.
+          type: string
+        liveLine:
+          description: '"10 pages read · pages 121–130 · 120 / 248 after this".'
+          type: string
+        chapterLine:
+          description: '"Chapter 3 · 11 pages to its end".'
+          type: string
+        notes:
+          type: array
+          items: { $ref: "#/components/schemas/LogNote" }
+        warning: { $ref: "#/components/schemas/LogWarning" }
+        saveLabel:
+          description: Save session, Save anyway or Save changes.
+          type: string
+        saveAllowed: { type: boolean }
+        reachesEnd:
+          description: Saving logs the last page (never a re-read or "Something else").
+          type: boolean
+        autoReading:
+          description: Saving moves the item to Reading.
+          type: boolean
+        thread: { $ref: "#/components/schemas/LogThread" }
+        openEnded: { $ref: "#/components/schemas/LogOpenEnded" }
+        quick:
+          type: array
+          items: { $ref: "#/components/schemas/LogQuick" }
+        steps: { $ref: "#/components/schemas/LogSteps" }
+        endReason:
+          description: Why To the end is off, or empty.
+          type: string
+        sessionDate:
+          description: The date the form means, when it is a good one.
+          $ref: "#/components/schemas/Date"
+        completion: { $ref: "#/components/schemas/LogCompletion" }
+        title:
+          description: The item's title ("Something else" until one is typed).
+          type: string
+        isOther: { type: boolean }
+
+    OpId:
+      description: >-
+        An operation's ID, made on the device (UUIDv7, D6 and D15): a save
+        sent twice counts once.
+      type: string
+      pattern: '^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$'
+      examples: ["0192f3a8-5b1c-7c3e-9a4d-2f6e8b1d0c57"]
+
+    ReadingSessionSave:
+      allOf:
+        - $ref: "#/components/schemas/LogForm"
+        - type: object
+          required: [opId]
+          properties:
+            opId: { $ref: "#/components/schemas/OpId" }
+            notes:
+              description: The session's note; at most 2000 characters, and no zero byte.
+              $ref: "#/components/schemas/NullableText"
+              maxLength: 2000
+              pattern: "^[^\\u0000]*$"
+
+    LogStoryState:
+      description: A story's status after the save, with its version (for "Set Completed?").
+      type: object
+      required: [id, version, status]
+      properties:
+        id: { type: string }
+        version: { type: integer }
+        status: { $ref: "#/components/schemas/StoryStatus" }
+
+    ReadingSessionSaved:
+      type: object
+      required: [id, version, message, askCompleted]
+      properties:
+        id: { type: string }
+        version: { type: integer }
+        message:
+          description: >-
+            The snackbar's words: "Session logged", "Session logged. X is now
+            Reading."
+          type: string
+        askCompleted:
+          description: 'The session logged the last page: ask "Set Completed?".'
+          type: boolean
+        completedMessage:
+          description: The snackbar's words if the person sets Completed. Only with askCompleted.
+          type: string
+        story: { $ref: "#/components/schemas/LogStoryState" }
+        barFrom:
+          description: The item's bar before this session, in percent (Home fills it in phase 29).
+          $ref: "#/components/schemas/Decimal"
+        barTo:
+          description: The item's bar after this session, in percent.
+          $ref: "#/components/schemas/Decimal"
+
+    LogSavedForm:
+      description: A logged session as the form holds it.
+      type: object
+      required: [work, from, to, dateMode, otherDate, reread, estimated, notes, otherTitle, otherPages]
+      properties:
+        work: { $ref: "#/components/schemas/WorkRef" }
+        from: { type: string }
+        to: { type: string }
+        dateMode: { $ref: "#/components/schemas/DateMode" }
+        otherDate: { type: string }
+        reread: { type: boolean }
+        estimated: { type: boolean }
+        notes: { type: string }
+        otherTitle: { type: string }
+        otherPages: { type: string }
+
+    ReadingSessionView:
+      type: object
+      required: [id, version, day, form, preview, heading, saveLabel]
+      properties:
+        id: { type: string }
+        version: { type: integer }
+        day: { $ref: "#/components/schemas/LogDay" }
+        form: { $ref: "#/components/schemas/LogSavedForm" }
+        preview:
+          description: The answer for the saved form, with the session's own pages not counted twice.
+          $ref: "#/components/schemas/LogPreview"
+        heading:
+          description: The page's heading.
+          type: string
+        saveLabel:
+          description: The Save button's words.
+          type: string
+
+    ReadingSessionChange:
+      allOf:
+        - $ref: "#/components/schemas/LogForm"
+        - type: object
+          required: [baseVersion]
+          properties:
+            baseVersion: { $ref: "#/components/schemas/BaseVersion" }
+            notes:
+              description: The session's note; at most 2000 characters, and no zero byte. null or "" clears it.
+              $ref: "#/components/schemas/NullableText"
+              maxLength: 2000
+              pattern: "^[^\\u0000]*$"
+
+    ReadingSessionChanged:
+      type: object
+      required: [id, version, message]
+      properties:
+        id: { type: string }
+        version: { type: integer }
+        message:
+          description: The snackbar's words.
+          type: string
+
+    StoryStatusChange:
+      type: object
+      required: [baseVersion, status]
+      properties:
+        baseVersion: { $ref: "#/components/schemas/BaseVersion" }
+        status: { $ref: "#/components/schemas/StoryStatus" }
+
+    StoryStatusNow:
+      type: object
+      required: [id, version, status]
+      properties:
+        id: { type: string }
+        version: { type: integer }
+        status: { $ref: "#/components/schemas/StoryStatus" }

@@ -8,6 +8,7 @@ package api
 import (
 	"bytes"
 	"context"
+	"errors"
 	"fmt"
 	"net/http"
 	"time"
@@ -109,6 +110,27 @@ func (e DatabaseHealthStatus) Valid() bool {
 	}
 }
 
+// Defines values for DateMode.
+const (
+	DateModeOther     DateMode = "other"
+	DateModeToday     DateMode = "today"
+	DateModeYesterday DateMode = "yesterday"
+)
+
+// Valid indicates whether the value is a known member of the DateMode enum.
+func (e DateMode) Valid() bool {
+	switch e {
+	case DateModeOther:
+		return true
+	case DateModeToday:
+		return true
+	case DateModeYesterday:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for HealthStatus.
 const (
 	HealthStatusOk        HealthStatus = "ok"
@@ -163,6 +185,45 @@ func (e ListDensity) Valid() bool {
 	case Comfortable:
 		return true
 	case Compact:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for LogNoteKind.
+const (
+	Flag    LogNoteKind = "flag"
+	Info    LogNoteKind = "info"
+	Offline LogNoteKind = "offline"
+)
+
+// Valid indicates whether the value is a known member of the LogNoteKind enum.
+func (e LogNoteKind) Valid() bool {
+	switch e {
+	case Flag:
+		return true
+	case Info:
+		return true
+	case Offline:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for LogWarningKind.
+const (
+	Duplicate LogWarningKind = "duplicate"
+	Overlap   LogWarningKind = "overlap"
+)
+
+// Valid indicates whether the value is a known member of the LogWarningKind enum.
+func (e LogWarningKind) Valid() bool {
+	switch e {
+	case Duplicate:
+		return true
+	case Overlap:
 		return true
 	default:
 		return false
@@ -375,19 +436,19 @@ func (e WhatsNewSpanStyle) Valid() bool {
 
 // Defines values for WorkKind.
 const (
-	Other  WorkKind = "other"
-	Story  WorkKind = "story"
-	Volume WorkKind = "volume"
+	WorkKindOther  WorkKind = "other"
+	WorkKindStory  WorkKind = "story"
+	WorkKindVolume WorkKind = "volume"
 )
 
 // Valid indicates whether the value is a known member of the WorkKind enum.
 func (e WorkKind) Valid() bool {
 	switch e {
-	case Other:
+	case WorkKindOther:
 		return true
-	case Story:
+	case WorkKindStory:
 		return true
-	case Volume:
+	case WorkKindVolume:
 		return true
 	default:
 		return false
@@ -515,6 +576,9 @@ type DatabaseHealthStatus string
 //
 // Examples: 2026-11-28
 type Date = wire.Date
+
+// DateMode defines model for DateMode.
+type DateMode string
 
 // Decimal An exact decimal as text, such as "5.075" (D8). Never a JSON number.
 //
@@ -667,6 +731,395 @@ type HomeViewGreeting string
 // ListDensity defines model for ListDensity.
 type ListDensity string
 
+// LogCompletion What "Set Completed?" says.
+type LogCompletion struct {
+	// PagesLine "156 / 156 pages", or empty.
+	PagesLine string `json:"pagesLine"`
+	Text      string `json:"text"`
+}
+
+// LogDay defines model for LogDay.
+type LogDay struct {
+	// FirstDay Day 1 of the journey, so no session before it.
+	//
+	// Examples: 2026-11-28
+	FirstDay Date `json:"firstDay"`
+
+	// Today Today in Sofia.
+	//
+	// Examples: 2026-11-28
+	Today Date `json:"today"`
+
+	// Yesterday A plain date, such as "2026-11-28".
+	//
+	// Examples: 2026-11-28
+	Yesterday Date `json:"yesterday"`
+}
+
+// LogEntry One row of the item list.
+type LogEntry struct {
+	// From What "Pages from" starts at once this item is picked.
+	From string `json:"from"`
+
+	// Id What `work` holds in the log's requests: a volume's or story's work ID, or the one word "other" for something typed ("Something else").
+	Id   WorkRef  `json:"id"`
+	Kind WorkKind `json:"kind"`
+
+	// Meta At the right of the row: "110 / 248", "Last page not known", "Upcoming", "Not started", "Completed" or "Type a title".
+	Meta string `json:"meta"`
+
+	// Reading The ember dot: the item is being read.
+	Reading bool `json:"reading"`
+
+	// Reread Picking this item turns Re-read on (it is finished).
+	Reread bool   `json:"reread"`
+	Title  string `json:"title"`
+}
+
+// LogFieldErrors The messages by their fields; a field with no problem is left out.
+type LogFieldErrors struct {
+	Date  *string `json:"date,omitempty"`
+	From  *string `json:"from,omitempty"`
+	Pages *string `json:"pages,omitempty"`
+	Title *string `json:"title,omitempty"`
+	To    *string `json:"to,omitempty"`
+}
+
+// LogForm The form as typed. Pages stay text, so half-typed input (a letter, an empty box) is a message in the answer, not an error of the request. Left-out fields are empty text or false.
+type LogForm struct {
+	DateMode  *DateMode `json:"dateMode,omitempty"`
+	Estimated *bool     `json:"estimated,omitempty"`
+
+	// From "Pages from", as typed.
+	From *string `json:"from,omitempty"`
+
+	// OtherDate The date picked with "Other date" (2026-11-28), or empty.
+	OtherDate *string `json:"otherDate,omitempty"`
+
+	// OtherPages "Something else" only: how many pages it has, as typed.
+	OtherPages *string `json:"otherPages,omitempty"`
+
+	// OtherTitle "Something else" only: what was read, as typed.
+	OtherTitle *string `json:"otherTitle,omitempty"`
+	Reread     *bool   `json:"reread,omitempty"`
+
+	// To "Pages to", as typed.
+	To *string `json:"to,omitempty"`
+
+	// Work What `work` holds in the log's requests: a volume's or story's work ID, or the one word "other" for something typed ("Something else").
+	Work WorkRef `json:"work"`
+}
+
+// LogGroup defines model for LogGroup.
+type LogGroup struct {
+	Entries []LogEntry `json:"entries"`
+
+	// Name Being read, Not finished, Finished or Something else.
+	Name string `json:"name"`
+}
+
+// LogItemLines What the page says about the item at the top.
+type LogItemLines struct {
+	// Chapter "Chapter 3 of 6, 21 pages to its end". Left out with no chapter map or when finished.
+	Chapter *string `json:"chapter,omitempty"`
+
+	// FirstPage What "Pages from" becomes when Re-read is turned on.
+	FirstPage int `json:"firstPage"`
+
+	// NextPage What "Pages from" becomes when Re-read is turned off.
+	NextPage int  `json:"nextPage"`
+	Reading  bool `json:"reading"`
+
+	// Ribbon "110 / 248 pages · next page 121 · last page 258". Left out for "Something else".
+	Ribbon *string `json:"ribbon,omitempty"`
+
+	// StatusText The status word (Reading, Upcoming…) or "Moves no progress".
+	StatusText string `json:"statusText"`
+	Title      string `json:"title"`
+}
+
+// LogNote defines model for LogNote.
+type LogNote struct {
+	// Kind The icon (info in cyan, flag in ember, wifi-off).
+	Kind LogNoteKind `json:"kind"`
+	Text string      `json:"text"`
+}
+
+// LogNoteKind The icon (info in cyan, flag in ember, wifi-off).
+type LogNoteKind string
+
+// LogOpenEnded No thread to drag (no last page yet), and why, in words.
+type LogOpenEnded struct {
+	// Stretch Draw this session's stretch on the open-ended line.
+	Stretch bool   `json:"stretch"`
+	Text    string `json:"text"`
+}
+
+// LogOpening The form the page opens with.
+type LogOpening struct {
+	From   string `json:"from"`
+	Reread bool   `json:"reread"`
+
+	// Work What `work` holds in the log's requests: a volume's or story's work ID, or the one word "other" for something typed ("Something else").
+	Work WorkRef `json:"work"`
+}
+
+// LogPreview The server's answer to the form as it stands (the picks' "What the server sends ready-made").
+type LogPreview struct {
+	// AutoReading Saving moves the item to Reading.
+	AutoReading bool `json:"autoReading"`
+
+	// ChapterLine "Chapter 3 · 11 pages to its end".
+	ChapterLine *string `json:"chapterLine,omitempty"`
+
+	// Complete Both pages are good, so the live line, the thread and the notes show.
+	Complete bool `json:"complete"`
+
+	// Completion What "Set Completed?" says.
+	Completion LogCompletion `json:"completion"`
+
+	// EndReason Why To the end is off, or empty.
+	EndReason string `json:"endReason"`
+
+	// Errors The messages by their fields; a field with no problem is left out.
+	Errors LogFieldErrors `json:"errors"`
+
+	// Hint The line shown in "This session" before the session is complete.
+	Hint    string `json:"hint"`
+	IsOther bool   `json:"isOther"`
+
+	// Item What the page says about the item at the top.
+	Item LogItemLines `json:"item"`
+
+	// LiveLine "10 pages read · pages 121–130 · 120 / 248 after this".
+	LiveLine *string   `json:"liveLine,omitempty"`
+	Notes    []LogNote `json:"notes"`
+
+	// OfLast "of 258", or empty when the last page isn't known.
+	OfLast string `json:"ofLast"`
+
+	// OpenEnded No thread to drag (no last page yet), and why, in words.
+	OpenEnded    *LogOpenEnded `json:"openEnded,omitempty"`
+	ProblemCount int           `json:"problemCount"`
+
+	// ProblemLine "Fix the problem above to save." Left out with no problem.
+	ProblemLine *string    `json:"problemLine,omitempty"`
+	Quick       []LogQuick `json:"quick"`
+
+	// ReachesEnd Saving logs the last page (never a re-read or "Something else").
+	ReachesEnd  bool `json:"reachesEnd"`
+	SaveAllowed bool `json:"saveAllowed"`
+
+	// SaveLabel Save session, Save anyway or Save changes.
+	SaveLabel string `json:"saveLabel"`
+
+	// SessionDate The date the form means, when it is a good one.
+	//
+	// Examples: 2026-11-28
+	SessionDate *Date `json:"sessionDate,omitempty"`
+
+	// Steps What −1 and +1 settle "Pages to" on; always inside the range.
+	Steps LogSteps `json:"steps"`
+
+	// Thread The thread's geometry, in percent of the track (rounded to three decimals by Go), and where each key lands.
+	Thread *LogThread `json:"thread,omitempty"`
+
+	// Title The item's title ("Something else" until one is typed).
+	Title   string      `json:"title"`
+	Warning *LogWarning `json:"warning,omitempty"`
+}
+
+// LogPreviewRequest defines model for LogPreviewRequest.
+type LogPreviewRequest struct {
+	DateMode *DateMode `json:"dateMode,omitempty"`
+
+	// Editing The ID of the session being edited, so its own pages don't count as logged (a malformed or unknown ID is "not found").
+	Editing   *string `json:"editing,omitempty"`
+	Estimated *bool   `json:"estimated,omitempty"`
+
+	// From "Pages from", as typed.
+	From *string `json:"from,omitempty"`
+
+	// Offline The device says it is offline (phase 26 makes this real).
+	Offline *bool `json:"offline,omitempty"`
+
+	// OtherDate The date picked with "Other date" (2026-11-28), or empty.
+	OtherDate *string `json:"otherDate,omitempty"`
+
+	// OtherPages "Something else" only: how many pages it has, as typed.
+	OtherPages *string `json:"otherPages,omitempty"`
+
+	// OtherTitle "Something else" only: what was read, as typed.
+	OtherTitle *string `json:"otherTitle,omitempty"`
+	Reread     *bool   `json:"reread,omitempty"`
+
+	// To "Pages to", as typed.
+	To *string `json:"to,omitempty"`
+
+	// Tried Save was pressed once, so empty required fields now say so.
+	Tried *bool `json:"tried,omitempty"`
+
+	// Work What `work` holds in the log's requests: a volume's or story's work ID, or the one word "other" for something typed ("Something else").
+	Work WorkRef `json:"work"`
+}
+
+// LogQuick defines model for LogQuick.
+type LogQuick struct {
+	// Label +5, +10, +20 or To the end.
+	Label string `json:"label"`
+
+	// On It matches the "Pages to" typed.
+	On bool `json:"on"`
+
+	// To The page it sets "Pages to" to; left out when it can't (no last page).
+	To *int `json:"to,omitempty"`
+}
+
+// LogSavedForm A logged session as the form holds it.
+type LogSavedForm struct {
+	DateMode   DateMode `json:"dateMode"`
+	Estimated  bool     `json:"estimated"`
+	From       string   `json:"from"`
+	Notes      string   `json:"notes"`
+	OtherDate  string   `json:"otherDate"`
+	OtherPages string   `json:"otherPages"`
+	OtherTitle string   `json:"otherTitle"`
+	Reread     bool     `json:"reread"`
+	To         string   `json:"to"`
+
+	// Work What `work` holds in the log's requests: a volume's or story's work ID, or the one word "other" for something typed ("Something else").
+	Work WorkRef `json:"work"`
+}
+
+// LogSnap A drag that ends from `from` to `to` lands on `page` (a chapter end).
+type LogSnap struct {
+	From int `json:"from"`
+	Page int `json:"page"`
+	To   int `json:"to"`
+}
+
+// LogSteps What −1 and +1 settle "Pages to" on; always inside the range.
+type LogSteps struct {
+	Back    int `json:"back"`
+	Forward int `json:"forward"`
+}
+
+// LogStoryState A story's status after the save, with its version (for "Set Completed?").
+type LogStoryState struct {
+	Id      string      `json:"id"`
+	Status  StoryStatus `json:"status"`
+	Version int         `json:"version"`
+}
+
+// LogThread The thread's geometry, in percent of the track (rounded to three decimals by Go), and where each key lands.
+type LogThread struct {
+	// Back10 What Shift with a left or down arrow settles on.
+	Back10        int    `json:"back10"`
+	BubbleChapter string `json:"bubbleChapter"`
+
+	// BubbleShift How far the phone's bubble shifts, in percent of its own width.
+	//
+	// Examples: 5.075
+	BubbleShift Decimal `json:"bubbleShift"`
+	Forward10   int     `json:"forward10"`
+	Hint        string  `json:"hint"`
+
+	// Labels The parts at least 9.5% of the track, which get a name under it.
+	Labels []LogThreadLabel `json:"labels"`
+
+	// Light An exact decimal as text, such as "5.075" (D8). Never a JSON number.
+	//
+	// Examples: 5.075
+	Light Decimal `json:"light"`
+
+	// LightSet "Pages to" is set (an unset light is pale).
+	LightSet bool `json:"lightSet"`
+	Max      int  `json:"max"`
+	Min      int  `json:"min"`
+	Overlap  *struct {
+		// Start An exact decimal as text, such as "5.075" (D8). Never a JSON number.
+		//
+		// Examples: 5.075
+		Start Decimal `json:"start"`
+
+		// Width An exact decimal as text, such as "5.075" (D8). Never a JSON number.
+		//
+		// Examples: 5.075
+		Width Decimal `json:"width"`
+	} `json:"overlap,omitempty"`
+
+	// Progress Read up to here; the unread part is covered from this point.
+	//
+	// Examples: 5.075
+	Progress Decimal `json:"progress"`
+
+	// SliderStart An exact decimal as text, such as "5.075" (D8). Never a JSON number.
+	//
+	// Examples: 5.075
+	SliderStart Decimal `json:"sliderStart"`
+
+	// SliderWidth An exact decimal as text, such as "5.075" (D8). Never a JSON number.
+	//
+	// Examples: 5.075
+	SliderWidth Decimal   `json:"sliderWidth"`
+	Snap        []LogSnap `json:"snap"`
+
+	// StretchOpacity 1, or 0.45 for a re-read.
+	//
+	// Examples: 5.075
+	StretchOpacity Decimal `json:"stretchOpacity"`
+
+	// StretchScale How much of the track this session's stretch fills, 0 to 1.
+	//
+	// Examples: 5.075
+	StretchScale Decimal `json:"stretchScale"`
+
+	// StretchStart An exact decimal as text, such as "5.075" (D8). Never a JSON number.
+	//
+	// Examples: 5.075
+	StretchStart Decimal   `json:"stretchStart"`
+	Ticks        []Decimal `json:"ticks"`
+	Value        int       `json:"value"`
+
+	// ValueText "page 130", or "not set yet, starts at page 121".
+	ValueText string `json:"valueText"`
+}
+
+// LogThreadLabel defines model for LogThreadLabel.
+type LogThreadLabel struct {
+	// Centre Where its centre sits along the track, in percent.
+	//
+	// Examples: 5.075
+	Centre  Decimal `json:"centre"`
+	Current bool    `json:"current"`
+	Name    string  `json:"name"`
+}
+
+// LogView defines model for LogView.
+type LogView struct {
+	Day LogDay `json:"day"`
+
+	// Groups In the fixed order; a group with no item is left out.
+	Groups []LogGroup `json:"groups"`
+
+	// Opening The form the page opens with.
+	Opening LogOpening `json:"opening"`
+
+	// Preview The answer for the opening form.
+	Preview LogPreview `json:"preview"`
+}
+
+// LogWarning defines model for LogWarning.
+type LogWarning struct {
+	// ChangeFrom What "Change pages" sets "Pages from" to: the next page.
+	ChangeFrom int            `json:"changeFrom"`
+	Kind       LogWarningKind `json:"kind"`
+	Text       string         `json:"text"`
+}
+
+// LogWarningKind defines model for LogWarning.Kind.
+type LogWarningKind string
+
 // NullableDecimal A decimal as text, or null to clear it. Left out means "not changed".
 type NullableDecimal = wire.Decimal
 
@@ -681,6 +1134,11 @@ type Number struct {
 	Exact Decimal `json:"exact"`
 	Shown string  `json:"shown"`
 }
+
+// OpId An operation's ID, made on the device (UUIDv7, D6 and D15): a save sent twice counts once.
+//
+// Examples: 0192f3a8-5b1c-7c3e-9a4d-2f6e8b1d0c57
+type OpId = string
 
 // PagesPreview defines model for PagesPreview.
 type PagesPreview struct {
@@ -820,6 +1278,124 @@ type RatingComponent struct {
 	//
 	// Examples: 5.075
 	Value *Decimal `json:"value,omitempty"`
+}
+
+// ReadingSessionChange defines model for ReadingSessionChange.
+type ReadingSessionChange struct {
+	// BaseVersion The version the page started from (FRM-5). Versions start at 1; any whole number Go reads (64 bits) is taken, and one that isn't the row's version answers 409.
+	BaseVersion BaseVersion `json:"baseVersion"`
+	DateMode    *DateMode   `json:"dateMode,omitempty"`
+	Estimated   *bool       `json:"estimated,omitempty"`
+
+	// From "Pages from", as typed.
+	From *string `json:"from,omitempty"`
+
+	// Notes The session's note; at most 2000 characters, and no zero byte. null or "" clears it.
+	Notes NullableText `json:"notes"`
+
+	// OtherDate The date picked with "Other date" (2026-11-28), or empty.
+	OtherDate *string `json:"otherDate,omitempty"`
+
+	// OtherPages "Something else" only: how many pages it has, as typed.
+	OtherPages *string `json:"otherPages,omitempty"`
+
+	// OtherTitle "Something else" only: what was read, as typed.
+	OtherTitle *string `json:"otherTitle,omitempty"`
+	Reread     *bool   `json:"reread,omitempty"`
+
+	// To "Pages to", as typed.
+	To *string `json:"to,omitempty"`
+
+	// Work What `work` holds in the log's requests: a volume's or story's work ID, or the one word "other" for something typed ("Something else").
+	Work WorkRef `json:"work"`
+}
+
+// ReadingSessionChanged defines model for ReadingSessionChanged.
+type ReadingSessionChanged struct {
+	Id string `json:"id"`
+
+	// Message The snackbar's words.
+	Message string `json:"message"`
+	Version int    `json:"version"`
+}
+
+// ReadingSessionSave defines model for ReadingSessionSave.
+type ReadingSessionSave struct {
+	DateMode  *DateMode `json:"dateMode,omitempty"`
+	Estimated *bool     `json:"estimated,omitempty"`
+
+	// From "Pages from", as typed.
+	From *string `json:"from,omitempty"`
+
+	// Notes The session's note; at most 2000 characters, and no zero byte.
+	Notes NullableText `json:"notes"`
+
+	// OpId An operation's ID, made on the device (UUIDv7, D6 and D15): a save sent twice counts once.
+	//
+	// Examples: 0192f3a8-5b1c-7c3e-9a4d-2f6e8b1d0c57
+	OpId OpId `json:"opId"`
+
+	// OtherDate The date picked with "Other date" (2026-11-28), or empty.
+	OtherDate *string `json:"otherDate,omitempty"`
+
+	// OtherPages "Something else" only: how many pages it has, as typed.
+	OtherPages *string `json:"otherPages,omitempty"`
+
+	// OtherTitle "Something else" only: what was read, as typed.
+	OtherTitle *string `json:"otherTitle,omitempty"`
+	Reread     *bool   `json:"reread,omitempty"`
+
+	// To "Pages to", as typed.
+	To *string `json:"to,omitempty"`
+
+	// Work What `work` holds in the log's requests: a volume's or story's work ID, or the one word "other" for something typed ("Something else").
+	Work WorkRef `json:"work"`
+}
+
+// ReadingSessionSaved defines model for ReadingSessionSaved.
+type ReadingSessionSaved struct {
+	// AskCompleted The session logged the last page: ask "Set Completed?".
+	AskCompleted bool `json:"askCompleted"`
+
+	// BarFrom The item's bar before this session, in percent (Home fills it in phase 29).
+	//
+	// Examples: 5.075
+	BarFrom *Decimal `json:"barFrom,omitempty"`
+
+	// BarTo The item's bar after this session, in percent.
+	//
+	// Examples: 5.075
+	BarTo *Decimal `json:"barTo,omitempty"`
+
+	// CompletedMessage The snackbar's words if the person sets Completed. Only with askCompleted.
+	CompletedMessage *string `json:"completedMessage,omitempty"`
+	Id               string  `json:"id"`
+
+	// Message The snackbar's words: "Session logged", "Session logged. X is now Reading."
+	Message string `json:"message"`
+
+	// Story A story's status after the save, with its version (for "Set Completed?").
+	Story   *LogStoryState `json:"story,omitempty"`
+	Version int            `json:"version"`
+}
+
+// ReadingSessionView defines model for ReadingSessionView.
+type ReadingSessionView struct {
+	Day LogDay `json:"day"`
+
+	// Form A logged session as the form holds it.
+	Form LogSavedForm `json:"form"`
+
+	// Heading The page's heading.
+	Heading string `json:"heading"`
+	Id      string `json:"id"`
+
+	// Preview The answer for the saved form, with the session's own pages not counted twice.
+	Preview LogPreview `json:"preview"`
+
+	// SaveLabel The Save button's words.
+	SaveLabel string `json:"saveLabel"`
+	Version   int    `json:"version"`
 }
 
 // RubricRef defines model for RubricRef.
@@ -1170,6 +1746,20 @@ type StoryRow struct {
 // StoryStatus defines model for StoryStatus.
 type StoryStatus string
 
+// StoryStatusChange defines model for StoryStatusChange.
+type StoryStatusChange struct {
+	// BaseVersion The version the page started from (FRM-5). Versions start at 1; any whole number Go reads (64 bits) is taken, and one that isn't the row's version answers 409.
+	BaseVersion BaseVersion `json:"baseVersion"`
+	Status      StoryStatus `json:"status"`
+}
+
+// StoryStatusNow defines model for StoryStatusNow.
+type StoryStatusNow struct {
+	Id      string      `json:"id"`
+	Status  StoryStatus `json:"status"`
+	Version int         `json:"version"`
+}
+
 // StoryTexts defines model for StoryTexts.
 type StoryTexts struct {
 	FocusNote  *string `json:"focusNote,omitempty"`
@@ -1292,6 +1882,12 @@ type WhatsNewSpanStyle string
 // WorkKind defines model for WorkKind.
 type WorkKind string
 
+// WorkRef What `work` holds in the log's requests: a volume's or story's work ID, or the one word "other" for something typed ("Something else").
+type WorkRef = string
+
+// ReadingSessionId defines model for ReadingSessionId.
+type ReadingSessionId = string
+
 // StoryId defines model for StoryId.
 type StoryId = string
 
@@ -1304,17 +1900,35 @@ type SignedOut = Problem
 // TooManyTries One error format for every route: RFC 9457 problem details, plus gen 1's error ID and, for forms, the fields to fix (D8). Not-found and wrong-method answers carry no error ID and write no log line (phase 8, pick 3a), so a hidden item's answer is byte-identical to a missing one's (phase 10).
 type TooManyTries = Problem
 
+// GetLogViewParams defines parameters for GetLogView.
+type GetLogViewParams struct {
+	// Story A story's ID to open on. Plain text on purpose, like every ID. If both story and volume are sent, the story wins.
+	Story *string `form:"story,omitempty" json:"story,omitempty"`
+
+	// Volume A volume's number to open on, as text. Anything but a listed volume's number is "not found".
+	Volume *string `form:"volume,omitempty" json:"volume,omitempty"`
+}
+
 // ReportCrashJSONRequestBody defines body for ReportCrash for application/json ContentType.
 type ReportCrashJSONRequestBody = CrashReport
 
 // CheckFormJSONRequestBody defines body for CheckForm for application/json ContentType.
 type CheckFormJSONRequestBody = FormCheck
 
+// PreviewLogJSONRequestBody defines body for PreviewLog for application/json ContentType.
+type PreviewLogJSONRequestBody = LogPreviewRequest
+
 // PreviewPagesJSONRequestBody defines body for PreviewPages for application/json ContentType.
 type PreviewPagesJSONRequestBody = PagesPreviewRequest
 
 // PreviewScoreJSONRequestBody defines body for PreviewScore for application/json ContentType.
 type PreviewScoreJSONRequestBody = ScorePreviewRequest
+
+// LogSessionJSONRequestBody defines body for LogSession for application/json ContentType.
+type LogSessionJSONRequestBody = ReadingSessionSave
+
+// ChangeReadingSessionJSONRequestBody defines body for ChangeReadingSession for application/json ContentType.
+type ChangeReadingSessionJSONRequestBody = ReadingSessionChange
 
 // SignInJSONRequestBody defines body for SignIn for application/json ContentType.
 type SignInJSONRequestBody = SignIn
@@ -1324,6 +1938,9 @@ type ChangeSettingsJSONRequestBody = SettingsChange
 
 // ChangeSideStoryJSONRequestBody defines body for ChangeSideStory for application/json ContentType.
 type ChangeSideStoryJSONRequestBody = StoryNotesChange
+
+// ChangeSideStoryStatusJSONRequestBody defines body for ChangeSideStoryStatus for application/json ContentType.
+type ChangeSideStoryStatusJSONRequestBody = StoryStatusChange
 
 // ServerInterface represents all server handlers.
 type ServerInterface interface {
@@ -1336,12 +1953,24 @@ type ServerInterface interface {
 	// GetHealth Is the API up and its database ready?
 	// (GET /health)
 	GetHealth(w http.ResponseWriter, r *http.Request)
+	// PreviewLog Log reading's answer to the form as it stands
+	// (POST /previews/log)
+	PreviewLog(w http.ResponseWriter, r *http.Request)
 	// PreviewPages The live "N pages read · pages a–b · 24 / 197 after this" line
 	// (POST /previews/pages)
 	PreviewPages(w http.ResponseWriter, r *http.Request)
 	// PreviewScore The live "Yield + Craft = Score · Worth it" line
 	// (POST /previews/score)
 	PreviewScore(w http.ResponseWriter, r *http.Request)
+	// LogSession Log a reading session
+	// (POST /reading-sessions)
+	LogSession(w http.ResponseWriter, r *http.Request)
+	// GetReadingSession A logged session, opened for editing
+	// (GET /reading-sessions/{id})
+	GetReadingSession(w http.ResponseWriter, r *http.Request, id ReadingSessionId)
+	// ChangeReadingSession Save changes to a logged session
+	// (PATCH /reading-sessions/{id})
+	ChangeReadingSession(w http.ResponseWriter, r *http.Request, id ReadingSessionId)
 	// SignOut Sign this device out
 	// (DELETE /session)
 	SignOut(w http.ResponseWriter, r *http.Request)
@@ -1363,9 +1992,15 @@ type ServerInterface interface {
 	// ChangeSideStory Change a story's focus note or rating note
 	// (PATCH /side-stories/{id})
 	ChangeSideStory(w http.ResponseWriter, r *http.Request, id StoryId)
+	// ChangeSideStoryStatus Change a story's status
+	// (PATCH /side-stories/{id}/status)
+	ChangeSideStoryStatus(w http.ResponseWriter, r *http.Request, id StoryId)
 	// GetHomeView Home
 	// (GET /views/home)
 	GetHomeView(w http.ResponseWriter, r *http.Request)
+	// GetLogView Log reading, opened
+	// (GET /views/log)
+	GetLogView(w http.ResponseWriter, r *http.Request, params GetLogViewParams)
 	// GetSideContentView The side content list
 	// (GET /views/side-content)
 	GetSideContentView(w http.ResponseWriter, r *http.Request)
@@ -1428,6 +2063,20 @@ func (siw *ServerInterfaceWrapper) GetHealth(w http.ResponseWriter, r *http.Requ
 	handler.ServeHTTP(w, r)
 }
 
+// PreviewLog operation middleware
+func (siw *ServerInterfaceWrapper) PreviewLog(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.PreviewLog(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
 // PreviewPages operation middleware
 func (siw *ServerInterfaceWrapper) PreviewPages(w http.ResponseWriter, r *http.Request) {
 
@@ -1447,6 +2096,72 @@ func (siw *ServerInterfaceWrapper) PreviewScore(w http.ResponseWriter, r *http.R
 
 	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		siw.Handler.PreviewScore(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// LogSession operation middleware
+func (siw *ServerInterfaceWrapper) LogSession(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.LogSession(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// GetReadingSession operation middleware
+func (siw *ServerInterfaceWrapper) GetReadingSession(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "id" -------------
+	var id ReadingSessionId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "id", r.PathValue("id"), &id, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "id", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.GetReadingSession(w, r, id)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// ChangeReadingSession operation middleware
+func (siw *ServerInterfaceWrapper) ChangeReadingSession(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "id" -------------
+	var id ReadingSessionId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "id", r.PathValue("id"), &id, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "id", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ChangeReadingSession(w, r, id)
 	}))
 
 	for _, middleware := range siw.HandlerMiddlewares {
@@ -1566,11 +2281,83 @@ func (siw *ServerInterfaceWrapper) ChangeSideStory(w http.ResponseWriter, r *htt
 	handler.ServeHTTP(w, r)
 }
 
+// ChangeSideStoryStatus operation middleware
+func (siw *ServerInterfaceWrapper) ChangeSideStoryStatus(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "id" -------------
+	var id StoryId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "id", r.PathValue("id"), &id, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "id", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ChangeSideStoryStatus(w, r, id)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
 // GetHomeView operation middleware
 func (siw *ServerInterfaceWrapper) GetHomeView(w http.ResponseWriter, r *http.Request) {
 
 	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		siw.Handler.GetHomeView(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// GetLogView operation middleware
+func (siw *ServerInterfaceWrapper) GetLogView(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params GetLogViewParams
+
+	// ------------- Optional query parameter "story" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "story", r.URL.Query(), &params.Story, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "story"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "story", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "volume" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "volume", r.URL.Query(), &params.Volume, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "volume"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "volume", Err: err})
+		}
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.GetLogView(w, r, params)
 	}))
 
 	for _, middleware := range siw.HandlerMiddlewares {
@@ -1765,11 +2552,17 @@ func HandlerWithOptions(si ServerInterface, options StdHTTPServerOptions) http.H
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/views/home", wrapper.GetHomeView)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/views/side-content", wrapper.GetSideContentView)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/views/stories/{id}", wrapper.GetStoryView)
+	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/views/log", wrapper.GetLogView)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/previews/score", wrapper.PreviewScore)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/previews/pages", wrapper.PreviewPages)
+	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/previews/log", wrapper.PreviewLog)
+	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/reading-sessions", wrapper.LogSession)
+	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/reading-sessions/{id}", wrapper.GetReadingSession)
+	m.HandleFunc(http.MethodPatch+" "+options.BaseURL+"/reading-sessions/{id}", wrapper.ChangeReadingSession)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/settings", wrapper.GetSettings)
 	m.HandleFunc(http.MethodPatch+" "+options.BaseURL+"/settings", wrapper.ChangeSettings)
 	m.HandleFunc(http.MethodPatch+" "+options.BaseURL+"/side-stories/{id}", wrapper.ChangeSideStory)
+	m.HandleFunc(http.MethodPatch+" "+options.BaseURL+"/side-stories/{id}/status", wrapper.ChangeSideStoryStatus)
 
 	return m
 }
@@ -2015,6 +2808,93 @@ func (response GetHealthdefaultApplicationProblemPlusJSONResponse) VisitGetHealt
 	return err
 }
 
+type PreviewLogRequestObject struct {
+	Body *PreviewLogJSONRequestBody
+}
+
+type PreviewLogResponseObject interface {
+	VisitPreviewLogResponse(w http.ResponseWriter) error
+}
+
+type PreviewLog200JSONResponse LogPreview
+
+func (response PreviewLog200JSONResponse) VisitPreviewLogResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type PreviewLog401ApplicationProblemPlusJSONResponse struct {
+	SignedOutApplicationProblemPlusJSONResponse
+}
+
+func (response PreviewLog401ApplicationProblemPlusJSONResponse) VisitPreviewLogResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.SignedOutApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type PreviewLog403ApplicationProblemPlusJSONResponse struct {
+	CrossSiteApplicationProblemPlusJSONResponse
+}
+
+func (response PreviewLog403ApplicationProblemPlusJSONResponse) VisitPreviewLogResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.CrossSiteApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type PreviewLog422ApplicationProblemPlusJSONResponse struct {
+	ProblemApplicationProblemPlusJSONResponse
+}
+
+func (response PreviewLog422ApplicationProblemPlusJSONResponse) VisitPreviewLogResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.ProblemApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(422)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type PreviewLogdefaultApplicationProblemPlusJSONResponse struct {
+	Body       Problem
+	StatusCode int
+}
+
+func (response PreviewLogdefaultApplicationProblemPlusJSONResponse) VisitPreviewLogResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(response.StatusCode)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type PreviewPagesRequestObject struct {
 	Body *PreviewPagesJSONRequestBody
 }
@@ -2146,6 +3026,264 @@ type PreviewScoredefaultApplicationProblemPlusJSONResponse struct {
 }
 
 func (response PreviewScoredefaultApplicationProblemPlusJSONResponse) VisitPreviewScoreResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(response.StatusCode)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type LogSessionRequestObject struct {
+	Body *LogSessionJSONRequestBody
+}
+
+type LogSessionResponseObject interface {
+	VisitLogSessionResponse(w http.ResponseWriter) error
+}
+
+type LogSession201JSONResponse ReadingSessionSaved
+
+func (response LogSession201JSONResponse) VisitLogSessionResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(201)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type LogSession401ApplicationProblemPlusJSONResponse struct {
+	SignedOutApplicationProblemPlusJSONResponse
+}
+
+func (response LogSession401ApplicationProblemPlusJSONResponse) VisitLogSessionResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.SignedOutApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type LogSession403ApplicationProblemPlusJSONResponse struct {
+	CrossSiteApplicationProblemPlusJSONResponse
+}
+
+func (response LogSession403ApplicationProblemPlusJSONResponse) VisitLogSessionResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.CrossSiteApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type LogSession409ApplicationProblemPlusJSONResponse Problem
+
+func (response LogSession409ApplicationProblemPlusJSONResponse) VisitLogSessionResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(409)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type LogSession422ApplicationProblemPlusJSONResponse struct {
+	ProblemApplicationProblemPlusJSONResponse
+}
+
+func (response LogSession422ApplicationProblemPlusJSONResponse) VisitLogSessionResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.ProblemApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(422)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type LogSessiondefaultApplicationProblemPlusJSONResponse struct {
+	Body       Problem
+	StatusCode int
+}
+
+func (response LogSessiondefaultApplicationProblemPlusJSONResponse) VisitLogSessionResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(response.StatusCode)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetReadingSessionRequestObject struct {
+	Id ReadingSessionId `json:"id"`
+}
+
+type GetReadingSessionResponseObject interface {
+	VisitGetReadingSessionResponse(w http.ResponseWriter) error
+}
+
+type GetReadingSession200JSONResponse ReadingSessionView
+
+func (response GetReadingSession200JSONResponse) VisitGetReadingSessionResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetReadingSession401ApplicationProblemPlusJSONResponse struct {
+	SignedOutApplicationProblemPlusJSONResponse
+}
+
+func (response GetReadingSession401ApplicationProblemPlusJSONResponse) VisitGetReadingSessionResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.SignedOutApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetReadingSessiondefaultApplicationProblemPlusJSONResponse struct {
+	Body       Problem
+	StatusCode int
+}
+
+func (response GetReadingSessiondefaultApplicationProblemPlusJSONResponse) VisitGetReadingSessionResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(response.StatusCode)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ChangeReadingSessionRequestObject struct {
+	Id   ReadingSessionId `json:"id"`
+	Body *ChangeReadingSessionJSONRequestBody
+}
+
+type ChangeReadingSessionResponseObject interface {
+	VisitChangeReadingSessionResponse(w http.ResponseWriter) error
+}
+
+type ChangeReadingSession200JSONResponse ReadingSessionChanged
+
+func (response ChangeReadingSession200JSONResponse) VisitChangeReadingSessionResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ChangeReadingSession401ApplicationProblemPlusJSONResponse struct {
+	SignedOutApplicationProblemPlusJSONResponse
+}
+
+func (response ChangeReadingSession401ApplicationProblemPlusJSONResponse) VisitChangeReadingSessionResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.SignedOutApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ChangeReadingSession403ApplicationProblemPlusJSONResponse struct {
+	CrossSiteApplicationProblemPlusJSONResponse
+}
+
+func (response ChangeReadingSession403ApplicationProblemPlusJSONResponse) VisitChangeReadingSessionResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.CrossSiteApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ChangeReadingSession409ApplicationProblemPlusJSONResponse ChangedElsewhere
+
+func (response ChangeReadingSession409ApplicationProblemPlusJSONResponse) VisitChangeReadingSessionResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(409)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ChangeReadingSession422ApplicationProblemPlusJSONResponse struct {
+	ProblemApplicationProblemPlusJSONResponse
+}
+
+func (response ChangeReadingSession422ApplicationProblemPlusJSONResponse) VisitChangeReadingSessionResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.ProblemApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(422)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ChangeReadingSessiondefaultApplicationProblemPlusJSONResponse struct {
+	Body       Problem
+	StatusCode int
+}
+
+func (response ChangeReadingSessiondefaultApplicationProblemPlusJSONResponse) VisitChangeReadingSessionResponse(w http.ResponseWriter) error {
 
 	var buf bytes.Buffer
 	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
@@ -2734,6 +3872,108 @@ func (response ChangeSideStorydefaultApplicationProblemPlusJSONResponse) VisitCh
 	return err
 }
 
+type ChangeSideStoryStatusRequestObject struct {
+	Id   StoryId `json:"id"`
+	Body *ChangeSideStoryStatusJSONRequestBody
+}
+
+type ChangeSideStoryStatusResponseObject interface {
+	VisitChangeSideStoryStatusResponse(w http.ResponseWriter) error
+}
+
+type ChangeSideStoryStatus200JSONResponse StoryStatusNow
+
+func (response ChangeSideStoryStatus200JSONResponse) VisitChangeSideStoryStatusResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ChangeSideStoryStatus401ApplicationProblemPlusJSONResponse struct {
+	SignedOutApplicationProblemPlusJSONResponse
+}
+
+func (response ChangeSideStoryStatus401ApplicationProblemPlusJSONResponse) VisitChangeSideStoryStatusResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.SignedOutApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ChangeSideStoryStatus403ApplicationProblemPlusJSONResponse struct {
+	CrossSiteApplicationProblemPlusJSONResponse
+}
+
+func (response ChangeSideStoryStatus403ApplicationProblemPlusJSONResponse) VisitChangeSideStoryStatusResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.CrossSiteApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ChangeSideStoryStatus409ApplicationProblemPlusJSONResponse ChangedElsewhere
+
+func (response ChangeSideStoryStatus409ApplicationProblemPlusJSONResponse) VisitChangeSideStoryStatusResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(409)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ChangeSideStoryStatus422ApplicationProblemPlusJSONResponse struct {
+	ProblemApplicationProblemPlusJSONResponse
+}
+
+func (response ChangeSideStoryStatus422ApplicationProblemPlusJSONResponse) VisitChangeSideStoryStatusResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.ProblemApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(422)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ChangeSideStoryStatusdefaultApplicationProblemPlusJSONResponse struct {
+	Body       Problem
+	StatusCode int
+}
+
+func (response ChangeSideStoryStatusdefaultApplicationProblemPlusJSONResponse) VisitChangeSideStoryStatusResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(response.StatusCode)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type GetHomeViewRequestObject struct {
 }
 
@@ -2777,6 +4017,61 @@ type GetHomeViewdefaultApplicationProblemPlusJSONResponse struct {
 }
 
 func (response GetHomeViewdefaultApplicationProblemPlusJSONResponse) VisitGetHomeViewResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(response.StatusCode)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetLogViewRequestObject struct {
+	Params GetLogViewParams
+}
+
+type GetLogViewResponseObject interface {
+	VisitGetLogViewResponse(w http.ResponseWriter) error
+}
+
+type GetLogView200JSONResponse LogView
+
+func (response GetLogView200JSONResponse) VisitGetLogViewResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetLogView401ApplicationProblemPlusJSONResponse struct {
+	SignedOutApplicationProblemPlusJSONResponse
+}
+
+func (response GetLogView401ApplicationProblemPlusJSONResponse) VisitGetLogViewResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.SignedOutApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetLogViewdefaultApplicationProblemPlusJSONResponse struct {
+	Body       Problem
+	StatusCode int
+}
+
+func (response GetLogViewdefaultApplicationProblemPlusJSONResponse) VisitGetLogViewResponse(w http.ResponseWriter) error {
 
 	var buf bytes.Buffer
 	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
@@ -2962,12 +4257,24 @@ type StrictServerInterface interface {
 	// GetHealth Is the API up and its database ready?
 	// (GET /health)
 	GetHealth(ctx context.Context, request GetHealthRequestObject) (GetHealthResponseObject, error)
+	// PreviewLog Log reading's answer to the form as it stands
+	// (POST /previews/log)
+	PreviewLog(ctx context.Context, request PreviewLogRequestObject) (PreviewLogResponseObject, error)
 	// PreviewPages The live "N pages read · pages a–b · 24 / 197 after this" line
 	// (POST /previews/pages)
 	PreviewPages(ctx context.Context, request PreviewPagesRequestObject) (PreviewPagesResponseObject, error)
 	// PreviewScore The live "Yield + Craft = Score · Worth it" line
 	// (POST /previews/score)
 	PreviewScore(ctx context.Context, request PreviewScoreRequestObject) (PreviewScoreResponseObject, error)
+	// LogSession Log a reading session
+	// (POST /reading-sessions)
+	LogSession(ctx context.Context, request LogSessionRequestObject) (LogSessionResponseObject, error)
+	// GetReadingSession A logged session, opened for editing
+	// (GET /reading-sessions/{id})
+	GetReadingSession(ctx context.Context, request GetReadingSessionRequestObject) (GetReadingSessionResponseObject, error)
+	// ChangeReadingSession Save changes to a logged session
+	// (PATCH /reading-sessions/{id})
+	ChangeReadingSession(ctx context.Context, request ChangeReadingSessionRequestObject) (ChangeReadingSessionResponseObject, error)
 	// SignOut Sign this device out
 	// (DELETE /session)
 	SignOut(ctx context.Context, request SignOutRequestObject) (SignOutResponseObject, error)
@@ -2989,9 +4296,15 @@ type StrictServerInterface interface {
 	// ChangeSideStory Change a story's focus note or rating note
 	// (PATCH /side-stories/{id})
 	ChangeSideStory(ctx context.Context, request ChangeSideStoryRequestObject) (ChangeSideStoryResponseObject, error)
+	// ChangeSideStoryStatus Change a story's status
+	// (PATCH /side-stories/{id}/status)
+	ChangeSideStoryStatus(ctx context.Context, request ChangeSideStoryStatusRequestObject) (ChangeSideStoryStatusResponseObject, error)
 	// GetHomeView Home
 	// (GET /views/home)
 	GetHomeView(ctx context.Context, request GetHomeViewRequestObject) (GetHomeViewResponseObject, error)
+	// GetLogView Log reading, opened
+	// (GET /views/log)
+	GetLogView(ctx context.Context, request GetLogViewRequestObject) (GetLogViewResponseObject, error)
 	// GetSideContentView The side content list
 	// (GET /views/side-content)
 	GetSideContentView(ctx context.Context, request GetSideContentViewRequestObject) (GetSideContentViewResponseObject, error)
@@ -3131,6 +4444,37 @@ func (sh *strictHandler) GetHealth(w http.ResponseWriter, r *http.Request) {
 	}
 }
 
+// PreviewLog operation middleware
+func (sh *strictHandler) PreviewLog(w http.ResponseWriter, r *http.Request) {
+	var request PreviewLogRequestObject
+
+	var body PreviewLogJSONRequestBody
+	if err := runtime.BindJSONBody(r, &body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.PreviewLog(ctx, request.(PreviewLogRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "PreviewLog")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(PreviewLogResponseObject); ok {
+		if err := validResponse.VisitPreviewLogResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
 // PreviewPages operation middleware
 func (sh *strictHandler) PreviewPages(w http.ResponseWriter, r *http.Request) {
 	var request PreviewPagesRequestObject
@@ -3186,6 +4530,96 @@ func (sh *strictHandler) PreviewScore(w http.ResponseWriter, r *http.Request) {
 		sh.options.ResponseErrorHandlerFunc(w, r, err)
 	} else if validResponse, ok := response.(PreviewScoreResponseObject); ok {
 		if err := validResponse.VisitPreviewScoreResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// LogSession operation middleware
+func (sh *strictHandler) LogSession(w http.ResponseWriter, r *http.Request) {
+	var request LogSessionRequestObject
+
+	var body LogSessionJSONRequestBody
+	if err := runtime.BindJSONBody(r, &body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.LogSession(ctx, request.(LogSessionRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "LogSession")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(LogSessionResponseObject); ok {
+		if err := validResponse.VisitLogSessionResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// GetReadingSession operation middleware
+func (sh *strictHandler) GetReadingSession(w http.ResponseWriter, r *http.Request, id ReadingSessionId) {
+	var request GetReadingSessionRequestObject
+
+	request.Id = id
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.GetReadingSession(ctx, request.(GetReadingSessionRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "GetReadingSession")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(GetReadingSessionResponseObject); ok {
+		if err := validResponse.VisitGetReadingSessionResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// ChangeReadingSession operation middleware
+func (sh *strictHandler) ChangeReadingSession(w http.ResponseWriter, r *http.Request, id ReadingSessionId) {
+	var request ChangeReadingSessionRequestObject
+
+	request.Id = id
+
+	var body ChangeReadingSessionJSONRequestBody
+	if err := runtime.BindJSONBody(r, &body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.ChangeReadingSession(ctx, request.(ChangeReadingSessionRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "ChangeReadingSession")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(ChangeReadingSessionResponseObject); ok {
+		if err := validResponse.VisitChangeReadingSessionResponse(w); err != nil {
 			sh.options.ResponseErrorHandlerFunc(w, r, err)
 		}
 	} else if response != nil {
@@ -3384,6 +4818,39 @@ func (sh *strictHandler) ChangeSideStory(w http.ResponseWriter, r *http.Request,
 	}
 }
 
+// ChangeSideStoryStatus operation middleware
+func (sh *strictHandler) ChangeSideStoryStatus(w http.ResponseWriter, r *http.Request, id StoryId) {
+	var request ChangeSideStoryStatusRequestObject
+
+	request.Id = id
+
+	var body ChangeSideStoryStatusJSONRequestBody
+	if err := runtime.BindJSONBody(r, &body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.ChangeSideStoryStatus(ctx, request.(ChangeSideStoryStatusRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "ChangeSideStoryStatus")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(ChangeSideStoryStatusResponseObject); ok {
+		if err := validResponse.VisitChangeSideStoryStatusResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
 // GetHomeView operation middleware
 func (sh *strictHandler) GetHomeView(w http.ResponseWriter, r *http.Request) {
 	var request GetHomeViewRequestObject
@@ -3401,6 +4868,32 @@ func (sh *strictHandler) GetHomeView(w http.ResponseWriter, r *http.Request) {
 		sh.options.ResponseErrorHandlerFunc(w, r, err)
 	} else if validResponse, ok := response.(GetHomeViewResponseObject); ok {
 		if err := validResponse.VisitGetHomeViewResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// GetLogView operation middleware
+func (sh *strictHandler) GetLogView(w http.ResponseWriter, r *http.Request, params GetLogViewParams) {
+	var request GetLogViewRequestObject
+
+	request.Params = params
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.GetLogView(ctx, request.(GetLogViewRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "GetLogView")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(GetLogViewResponseObject); ok {
+		if err := validResponse.VisitGetLogViewResponse(w); err != nil {
 			sh.options.ResponseErrorHandlerFunc(w, r, err)
 		}
 	} else if response != nil {

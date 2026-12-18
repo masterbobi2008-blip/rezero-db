@@ -113,7 +113,7 @@ func (w *World) homeItem(id string) api.HomeItem {
 	}
 	if v, ok := w.volByWork[id]; ok {
 		arc := w.arc(v.Arc)
-		item.Kind, item.Title, item.Volume, item.Arc = api.Volume, "Volume "+strconv.Itoa(v.Number), &v.Number, &arc
+		item.Kind, item.Title, item.Volume, item.Arc = api.WorkKindVolume, "Volume "+strconv.Itoa(v.Number), &v.Number, &arc
 		item.Cover = cover(w.gate.VolumeCover(v.Number))
 		return item
 	}
@@ -121,12 +121,12 @@ func (w *World) homeItem(id string) api.HomeItem {
 	item.Title = work.Title
 	s, ok := w.storyByWork[id]
 	if !ok {
-		item.Kind = api.Other
+		item.Kind = api.WorkKindOther
 		return item
 	}
 	arc := w.arc(s.BannerArc)
 	st := api.StoryStatus(s.Status)
-	item.Kind, item.Arc, item.Status, item.Placement = api.Story, &arc, &st, some(s.Placement)
+	item.Kind, item.Arc, item.Status, item.Placement = api.WorkKindStory, &arc, &st, some(s.Placement)
 	item.Camp = w.entity(s.Camp)
 	item.Cover = cover(w.gate.StoryCover(id))
 	return item

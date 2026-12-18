@@ -128,6 +128,17 @@ func Changed(fields ...Field) []Field {
 	return out
 }
 
+// LogInsert writes the change-log row of a row made by the save (action
+// "insert", no field): the row's later changes are logged field by field.
+func (s *Save) LogInsert(ctx context.Context, table, row string) error {
+	if err := s.q.LogChange(ctx, store.LogChangeParams{
+		SaveID: s.id, TableName: table, RowID: row, Action: "insert", Device: s.device, Actor: Actor,
+	}); err != nil {
+		return oplog.Coded("save.change_log", err)
+	}
+	return nil
+}
+
 // Log writes one change-log row per field (D6): the table ("core.settings"),
 // the row, the field, its old and new values, the save's ID, and the device
 // the save came from (empty when no one is signed in, as in a test).
