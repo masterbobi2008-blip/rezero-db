@@ -136,11 +136,26 @@ func canaryLeaks(calls []call, answers map[string]answer) []string {
 	return found
 }
 
+// newIDs matches the ID of a row a save has just made: it is random in every
+// world, so two otherwise identical answers differ by it alone.
+var newIDs = regexp.MustCompile(`"id":"[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}"`)
+
+// comparable is an answer as the differential check compares it: the
+// canonical form, and for the log's save (which makes a row) without the new
+// row's ID. Nothing else is left out.
+func comparable(c call, a answer) string {
+	s := a.canonical()
+	if c.op == "LogSession" {
+		s = newIDs.ReplaceAllString(s, `"id":"<new>"`)
+	}
+	return s
+}
+
 // differences lists the answers that aren't byte for byte the same.
 func differences(world string, calls []call, want, got map[string]answer) []string {
 	var found []string
 	for _, c := range calls {
-		if want[c.key()].canonical() != got[c.key()].canonical() {
+		if comparable(c, want[c.key()]) != comparable(c, got[c.key()]) {
 			found = append(found, fmt.Sprintf("%s: differs %s", c.key(), world))
 		}
 	}
