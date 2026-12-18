@@ -38,5 +38,11 @@ declare module "@tanstack/react-router" {
   /** What a route may say about itself (NAV-8): its page title, in generic words. */
   interface StaticDataRouteOption {
     title?: string;
+    /**
+     * A page that draws its own width and a scene band under the top bar (Log reading,
+     * phase 24): the shell gives it the room, drops the round Log button and, in the
+     * installed app, the bars (the page has its own Save bar).
+     */
+    layout?: "log";
   }
 }

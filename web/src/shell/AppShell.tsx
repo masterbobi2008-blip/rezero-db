@@ -1,12 +1,13 @@
 import { useQuery } from "@tanstack/react-query";
-import { Link, useRouter } from "@tanstack/react-router";
+import { Link, useMatches, useRouter } from "@tanstack/react-router";
 import { lazy, Suspense, useEffect, type ReactNode } from "react";
 import { sessionQuery } from "../api/queries";
 import { cx } from "../components/cx";
 import { Icon } from "../components/icons";
+import { SnackbarRegion } from "../components/Snackbar";
 import { BottomBar } from "./BottomBar";
 import { LogButton } from "./LogButton";
-import { useInstalledPreview } from "./prefs";
+import { useInstalledApp } from "./installed";
 import { SectionNav } from "./SectionNav";
 import { focusMain, SkipLink } from "./SkipLink";
 import { useMediaQuery } from "./useMediaQuery";
@@ -42,9 +43,15 @@ export function AppShell({ children, wide }: { children: ReactNode; wide: boolea
   const session = useQuery(sessionQuery);
   const signedIn = session.data != null;
   const narrow = useMediaQuery(phoneQuery);
-  const installedApp = useMediaQuery("(display-mode: standalone)");
-  const preview = useInstalledPreview();
-  const mode = shellMode(signedIn, narrow, installedApp || preview);
+  const installed = useInstalledApp();
+  const mode = shellMode(signedIn, narrow, installed);
+  // A page that draws its own width and band (Log reading, phase 24) says so in its route.
+  const logPage =
+    useMatches({
+      select: (matches) => matches.some((m) => m.staticData.layout === "log"),
+    }) && signedIn;
+  // In the installed app that page has its own Save bar: no top bar and no bottom bar.
+  const bars = !(logPage && mode === "bottom");
 
   // After a page change the focus goes to the new page, so a keyboard or a screen
   // reader starts there and not at the link that was pressed (not on first load).
@@ -60,38 +67,54 @@ export function AppShell({ children, wide }: { children: ReactNode; wide: boolea
   return (
     <div className="min-h-dvh">
       <SkipLink />
-      <header className="shell-top sticky top-0 z-40 border-b border-line bg-ground pt-[env(safe-area-inset-top,0px)] pr-[env(safe-area-inset-right,0px)] pl-[env(safe-area-inset-left,0px)]">
-        <div className={cx("mx-auto flex h-14 items-center gap-2 px-4", width)}>
-          <Link
-            to="/"
-            className="mr-auto flex min-h-11 items-center rounded-xl text-lg font-medium outline-none focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
+      <SnackbarRegion />
+      {bars && (
+        <header
+          className={cx(
+            "shell-top sticky top-0 z-40 border-b pt-[env(safe-area-inset-top,0px)] pr-[env(safe-area-inset-right,0px)] pl-[env(safe-area-inset-left,0px)]",
+            // Over a scene band the bar is see-through, so the painting runs up under it.
+            logPage ? "border-line/55 bg-ground/70" : "border-line bg-ground",
+          )}
+        >
+          <div
+            className={cx(
+              "mx-auto flex h-14 items-center gap-2",
+              logPage
+                ? "w-[min(79rem,calc(100%-4rem))] max-[700px]:w-[calc(100%-2.5rem)]"
+                : cx("px-4", width),
+            )}
           >
-            Re:Zero DB
-          </Link>
-          {mode === "top" && <SectionNav />}
-          {mode === "menu" && (
-            <Suspense fallback={null}>
-              <MenuButton />
-            </Suspense>
-          )}
-          {mode !== "plain" && (
             <Link
-              to="/settings"
-              aria-label="Settings"
-              className="flex size-11 items-center justify-center rounded-xl text-text-2 outline-none hover:text-text focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus data-[status=active]:text-text"
+              to="/"
+              className="mr-auto flex min-h-11 items-center rounded-xl text-lg font-medium outline-none focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
             >
-              <Icon name="settings" />
+              Re:Zero DB
             </Link>
-          )}
-        </div>
-      </header>
+            {mode === "top" && <SectionNav />}
+            {mode === "menu" && (
+              <Suspense fallback={null}>
+                <MenuButton />
+              </Suspense>
+            )}
+            {mode !== "plain" && (
+              <Link
+                to="/settings"
+                aria-label="Settings"
+                className="flex size-11 items-center justify-center rounded-xl text-text-2 outline-none hover:text-text focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus data-[status=active]:text-text"
+              >
+                <Icon name="settings" />
+              </Link>
+            )}
+          </div>
+        </header>
+      )}
       <main
         id="main"
         tabIndex={-1}
         className={cx(
           "page mx-auto outline-none",
           // The developer pages draw their own width and spacing.
-          wide
+          wide || logPage
             ? ""
             : cx(
                 "pt-10 pr-[max(1rem,env(safe-area-inset-right,0px))] pb-[calc(7rem+env(safe-area-inset-bottom,0px))] pl-[max(1rem,env(safe-area-inset-left,0px))]",
@@ -101,8 +124,8 @@ export function AppShell({ children, wide }: { children: ReactNode; wide: boolea
       >
         {children}
       </main>
-      {mode === "bottom" && <BottomBar />}
-      {(mode === "top" || mode === "menu") && <LogButton placement="floating" />}
+      {mode === "bottom" && bars && <BottomBar />}
+      {(mode === "top" || mode === "menu") && !logPage && <LogButton placement="floating" />}
     </div>
   );
 }

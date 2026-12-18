@@ -17,9 +17,11 @@ export interface FilterChipProps extends Omit<
   "className" | "style" | "children"
 > {
   children: ReactNode;
+  /** The chosen chip's outline is the action colour (Log reading's date chips), not the text colour. */
+  accent?: boolean;
 }
 
-export function FilterChip({ children, ...rest }: FilterChipProps) {
+export function FilterChip({ children, accent = false, ...rest }: FilterChipProps) {
   return (
     <RacToggleButton
       {...rest}
@@ -27,7 +29,10 @@ export function FilterChip({ children, ...rest }: FilterChipProps) {
         "group inline-flex min-h-11 select-none items-center gap-1.5 rounded-full border border-edge bg-transparent pr-4 pl-3 text-body text-text",
         "transition-[translate,scale,box-shadow] duration-(--dur-hover) ease-spring",
         "motion-safe:data-hovered:-translate-y-0.5 motion-safe:data-pressed:scale-[0.97]",
-        "data-hovered:shadow-[inset_0_0_0_1px_var(--edge)] data-selected:border-text data-selected:font-medium data-selected:shadow-[inset_0_0_0_1px_var(--text)]",
+        "data-hovered:shadow-[inset_0_0_0_1px_var(--edge)] data-selected:font-medium",
+        accent
+          ? "data-selected:border-action-edge data-selected:shadow-[inset_0_0_0_1px_var(--action-edge)]"
+          : "data-selected:border-text data-selected:shadow-[inset_0_0_0_1px_var(--text)]",
         "data-disabled:cursor-not-allowed data-disabled:opacity-60",
       )}
     >

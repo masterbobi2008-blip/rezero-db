@@ -2,6 +2,7 @@ import { getRouteApi, Link, Outlet, useNavigate } from "@tanstack/react-router";
 import { domAnimation, LazyMotion, MotionConfig, MotionGlobalConfig } from "motion/react";
 import { useEffect } from "react";
 import { motionConfigValue, useEffectiveMotion } from "../../shell/prefs";
+import "./scenes/loops.css";
 import "./spirit.css";
 import { defaultScene, sceneFrom, sceneKeys, sceneName, scenes, seasons } from "./scenes";
 

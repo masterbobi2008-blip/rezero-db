@@ -2,10 +2,12 @@ import {
   BookOpen,
   Check,
   ChevronDown,
+  ChevronUp,
   Clock,
   Compass,
   Eye,
   EyeOff,
+  Flag,
   House,
   Info,
   Library,
@@ -16,6 +18,7 @@ import {
   Search,
   Settings,
   TriangleAlert,
+  WifiOff,
   X,
   type LucideIcon,
 } from "lucide-react";
@@ -33,6 +36,7 @@ const stroke = 1.5;
 const fromLucide = {
   close: X,
   "chevron-down": ChevronDown,
+  "chevron-up": ChevronUp,
   check: Check,
   alert: TriangleAlert,
   info: Info,
@@ -42,6 +46,9 @@ const fromLucide = {
   clock: Clock,
   eye: Eye,
   "eye-off": EyeOff,
+  // Log reading (phase 24): the flag on "this reaches the last page", and the offline mark.
+  flag: Flag,
+  "wifi-off": WifiOff,
   // The app shell (phase 19): the four sections, Log, the menu and Settings.
   home: House,
   reading: BookOpen,

@@ -1,0 +1,646 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Log reading</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Alegreya:wght@400;500&family=Alegreya+Sans:wght@400;500&family=Bodoni+Moda:opsz,wght@6..96,500&display=swap">
+<style>
+body{margin:0;background:#0b0a1c}
+.app{--t:#EEF2F7;--t2:#C9D3DE;--m:#97A6B5;--e:#8A98AD;--c:#2EF2FF;--em:#F0C86A;--dn:#F27D86;--g:#1C1B3A;--r:#25244A;--l:#4A477E;position:relative;min-height:100vh;background:var(--g);color:var(--t);font:400 17px/1.45 "Alegreya Sans",system-ui,-apple-system,"Segoe UI",sans-serif;overflow-x:clip}
+.app[data-scene=autumn]{--g:#2B2018;--r:#382A20;--l:#6A4C34}.app[data-scene=winter]{--g:#0B1228;--r:#121B36;--l:#2E3F6E}
+.app *{box-sizing:border-box}.app button,.app input,.app textarea{font:inherit;color:inherit}.app :focus-visible{outline:2px solid var(--em);outline-offset:3px}
+.wrap{position:relative;width:min(1264px,calc(100% - 64px));margin:0 auto}
+.nv{background:none;border:0;min-height:44px;padding:0;font-weight:500;color:var(--t2);cursor:pointer;display:inline-flex;align-items:center}.nv.act{color:var(--t);box-shadow:inset 0 -2px 0 var(--c)}span.nv{cursor:default}
+.btn{min-height:44px;padding:0 16px;border-radius:12px;border:1px solid var(--e);background:transparent;font-weight:500;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:7px;transition:background-color .2s,transform .16s}.btn:hover{background:rgba(238,242,247,.07)}.btn:active{transform:scale(.97)}
+.chip{border-radius:999px;padding:0 18px}.on{border-color:var(--c);box-shadow:inset 0 0 0 .5px var(--c)}.on svg{color:var(--c)}.btn:disabled{border-style:dashed;border-color:var(--l);color:var(--m);cursor:not-allowed;background:none;transform:none}
+.pri{width:100%;min-height:48px;background:#0F3440;border:1.5px solid var(--c);color:#C8F7FF;box-shadow:0 0 16px rgba(46,242,255,.3)}.pri:hover{background:#134555;box-shadow:0 0 22px rgba(46,242,255,.42)}.pri[aria-disabled=true]{opacity:.5;box-shadow:none;cursor:not-allowed}.qt{border-color:transparent;color:var(--t2)}
+.fld{display:block;width:100%;height:44px;border-radius:12px;border:1px solid var(--e);background:rgba(4,4,16,.22);padding:0 14px;font-size:17px}.fld.bad{border:1.5px solid var(--dn)}.lab{display:block;font-size:14px;font-weight:500;color:var(--t2);margin:0 0 7px}.err{display:flex;gap:8px;align-items:flex-start;color:var(--dn);font-size:15px;margin:8px 0 0}
+.row{display:flex;width:100%;justify-content:space-between;align-items:center;gap:12px;min-height:44px;padding:0 12px;border:0;border-radius:10px;background:none;cursor:pointer;text-align:left}.row:hover{background:rgba(238,242,247,.06)}.row.sel{background:rgba(46,242,255,.08);box-shadow:inset 0 0 0 1px rgba(46,242,255,.5)}
+.rng{position:absolute;top:0;height:48px;margin:0;opacity:0;cursor:grab;-webkit-appearance:none;appearance:none;background:none}.rng:active{cursor:grabbing}.rng::-webkit-slider-thumb{-webkit-appearance:none;width:18px;height:48px}.rng::-moz-range-thumb{width:18px;height:48px;border:0;opacity:0}
+.trk{position:absolute;left:0;right:0;top:16px;height:16px;border-radius:999px;overflow:hidden;background:linear-gradient(90deg,#4F7CFF,#BFDDF7,#9AA8FF,#B9A0F0,#7CC8FF,#4FE0E8,#2EF2FF);box-shadow:0 0 0 1px color-mix(in srgb,var(--l) 60%,transparent)}
+.cov,.st,.hc{position:absolute;inset:0;transform-origin:0 50%;transition:transform .2s cubic-bezier(.2,.9,.3,1.15)}.cov{background:var(--r)}.st{background:var(--c)}.drag .st,.drag .hc{transition:none}
+.dot{position:absolute;left:-14px;top:10px;width:28px;height:28px;border-radius:50%;background:radial-gradient(circle at 40% 38%,#f4feff,#2EF2FF 62%);box-shadow:0 0 0 2px var(--g),0 0 18px rgba(46,242,255,.65)}.dot.idle{background:radial-gradient(circle at 40% 38%,#e6fbff,#86dfe7 70%);box-shadow:0 0 0 2px var(--g),0 0 8px rgba(46,242,255,.3)}.dot.foc{outline:2px solid var(--em);outline-offset:4px}
+.pnl{position:sticky;top:80px;align-self:start;background:var(--r);border-radius:16px;padding:24px;box-shadow:0 0 0 1px color-mix(in srgb,var(--l) 70%,transparent)}
+@keyframes up{from{opacity:0;transform:translateY(12px)}}@keyframes fade{from{opacity:0}}@keyframes fly{0%,100%{transform:translate(0,0)}50%{transform:translate(18px,-12px)}}@keyframes tw{0%,100%{opacity:.3}50%{opacity:1}}@keyframes fall{from{transform:translate(0,-60px) rotate(0deg)}to{transform:translate(80px,300px) rotate(340deg)}}@keyframes pop{from{opacity:0;transform:scale(.2)}}@keyframes nudge{0%,100%{transform:translateX(0)}45%{transform:translateX(14px)}}@keyframes covin{from{transform:translateX(0)}}@keyframes covf{from{opacity:1;transform:translateX(0)}to{opacity:0;transform:translateX(0)}}
+.enter{animation:up .65s cubic-bezier(.2,.8,.2,1) both}.tw{animation:tw 4s ease-in-out infinite}.nud{animation:nudge 1.1s .9s cubic-bezier(.2,.8,.2,1) both}.pop{animation:pop .5s cubic-bezier(.2,.9,.3,1.15) both}.rev{transform:translateX(101%);animation:covin 1.5s .35s cubic-bezier(.2,.8,.2,1) both}
+.app[data-m=reduced] .enter,.app[data-m=reduced] .pop{animation-name:fade}.app[data-m=reduced] .mv,.app[data-m=reduced] .nud{animation:none!important}.app[data-m=reduced] .rev{animation-name:covf}.app[data-m=reduced] .cov,.app[data-m=reduced] .st,.app[data-m=reduced] .hc,.app[data-m=reduced] .btn{transition:none}
+.app[data-m=off] *{animation:none!important;transition:none!important}
+@media (prefers-reduced-motion:reduce){.app *{animation:none!important;transition:none!important}}
+.scn svg .mv{transform-box:fill-box;transform-origin:center}
+@media (max-width:860px){.grid{grid-template-columns:minmax(0,1fr)!important;gap:40px!important}.pnl{position:static}}
+</style>
+</helmet>
+<div class="app" data-scene="{{scene}}" data-m="{{motion}}">
+
+<div class="scn" aria-hidden="true" style="position:absolute;left:0;right:0;top:0;height:{{sceneH}}px;overflow:hidden;pointer-events:none">
+<sc-if value="{{isSummer}}" hint-placeholder-val="{{true}}">
+<svg viewBox="0 0 1440 300" preserveAspectRatio="xMidYMax slice" width="100%" height="100%">
+<defs>
+<linearGradient id="se-sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#131133"></stop><stop offset=".55" stop-color="#3c3071"></stop><stop offset=".92" stop-color="#80598c"></stop></linearGradient>
+<linearGradient id="se-riv" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#9a78b4" stop-opacity=".75"></stop><stop offset="1" stop-color="#3a2f68" stop-opacity=".4"></stop></linearGradient>
+<radialGradient id="se-ff"><stop offset="0" stop-color="#fff3c0" stop-opacity=".95"></stop><stop offset=".45" stop-color="#f3d477" stop-opacity=".4"></stop><stop offset="1" stop-color="#f3d477" stop-opacity="0"></stop></radialGradient>
+<linearGradient id="se-fade" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1C1B3A" stop-opacity="0"></stop><stop offset="1" stop-color="#1C1B3A"></stop></linearGradient>
+</defs>
+<rect width="1440" height="300" fill="url(#se-sky)"></rect>
+<g fill="#ffffff"><circle cx="1012" cy="34" r="1.5" class="tw" style="animation-duration:5s"></circle><circle cx="1130" cy="64" r="1.1" class="tw" style="animation-duration:6.5s;animation-delay:-2s"></circle><circle cx="760" cy="22" r="1.1"></circle><circle cx="1240" cy="26" r="1.4" class="tw" style="animation-duration:4.2s;animation-delay:-1s"></circle><circle cx="880" cy="70" r=".9"></circle><circle cx="640" cy="44" r=".8"></circle><circle cx="1350" cy="58" r="1"></circle><circle cx="540" cy="18" r=".9"></circle></g>
+<path d="M0 190 C120 168 214 128 330 136 C432 143 470 106 560 100 C652 94 722 148 822 150 C930 152 992 108 1092 102 C1192 96 1272 142 1440 146 V300 H0Z" fill="#3a2e6a"></path>
+<path d="M0 222 C160 198 300 212 440 194 C600 174 720 212 880 204 C1040 196 1180 216 1440 194 V300 H0Z" fill="#29234f"></path>
+<path d="M0 244 C300 234 520 248 760 242 C1000 236 1220 248 1440 240 V256 C1200 264 1000 252 760 258 C520 264 300 250 0 260Z" fill="url(#se-riv)"></path>
+<path d="M0 286 V146 C16 124 42 118 60 132 C68 104 106 96 122 120 C148 108 178 124 178 150 C202 154 212 182 198 200 C216 218 202 246 178 248 L172 286Z" fill="#110f2c"></path>
+<path d="M1440 286 V136 C1424 114 1396 110 1380 126 C1368 100 1330 96 1316 120 C1290 112 1262 130 1266 156 C1240 162 1232 192 1248 208 C1232 226 1248 250 1270 250 L1276 286Z" fill="#110f2c"></path>
+<path d="M0 266 C240 254 480 264 720 260 C960 256 1200 266 1440 258 V300 H0Z" fill="#17153a"></path>
+<rect y="200" width="1440" height="100" fill="url(#se-fade)"></rect>
+<g class="mv" style="animation:fly 9s ease-in-out infinite"><circle cx="330" cy="232" r="11" fill="url(#se-ff)" class="tw" style="animation-duration:3.2s"></circle><circle cx="330" cy="232" r="1.8" fill="#fff6d0"></circle></g>
+<g class="mv" style="animation:fly 11s ease-in-out infinite;animation-delay:-4s"><circle cx="520" cy="246" r="9" fill="url(#se-ff)" class="tw" style="animation-duration:4s;animation-delay:-1s"></circle><circle cx="520" cy="246" r="1.5" fill="#fff6d0"></circle></g>
+<g class="mv" style="animation:fly 8s ease-in-out infinite;animation-delay:-2s"><circle cx="890" cy="236" r="10" fill="url(#se-ff)" class="tw" style="animation-duration:3.6s;animation-delay:-2s"></circle><circle cx="890" cy="236" r="1.6" fill="#fff6d0"></circle></g>
+<g class="mv" style="animation:fly 12s ease-in-out infinite;animation-delay:-7s"><circle cx="1060" cy="248" r="8" fill="url(#se-ff)" class="tw" style="animation-duration:4.6s"></circle><circle cx="1060" cy="248" r="1.4" fill="#fff6d0"></circle></g>
+<g class="mv" style="animation:fly 10s ease-in-out infinite;animation-delay:-3s"><circle cx="1180" cy="228" r="9" fill="url(#se-ff)" class="tw" style="animation-duration:3.9s;animation-delay:-.5s"></circle><circle cx="1180" cy="228" r="1.5" fill="#fff6d0"></circle></g>
+</svg>
+</sc-if>
+<sc-if value="{{isAutumn}}" hint-placeholder-val="{{false}}">
+<svg viewBox="0 0 1440 300" preserveAspectRatio="xMidYMax slice" width="100%" height="100%">
+<defs>
+<linearGradient id="am-sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2f211d"></stop><stop offset=".5" stop-color="#7d5840"></stop><stop offset=".85" stop-color="#b4855a"></stop></linearGradient>
+<linearGradient id="am-beam" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffe3b4" stop-opacity=".38"></stop><stop offset="1" stop-color="#ffe3b4" stop-opacity="0"></stop></linearGradient>
+<linearGradient id="am-fade" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2B2018" stop-opacity="0"></stop><stop offset="1" stop-color="#2B2018"></stop></linearGradient>
+</defs>
+<rect width="1440" height="300" fill="url(#am-sky)"></rect>
+<g fill="#a88a70" opacity=".5"><rect x="190" y="0" width="9" height="262"></rect><rect x="412" y="0" width="11" height="262"></rect><rect x="560" y="0" width="8" height="262"></rect><rect x="700" y="0" width="10" height="262"></rect><rect x="900" y="0" width="9" height="262"></rect><rect x="1116" y="0" width="10" height="262"></rect></g>
+<rect y="140" width="1440" height="70" fill="#e0bb90" opacity=".22"></rect>
+<g fill="#6a5040"><rect x="300" y="0" width="22" height="272"></rect><rect x="780" y="0" width="26" height="272"></rect><rect x="1010" y="0" width="20" height="272"></rect><rect x="1230" y="0" width="24" height="272"></rect></g>
+<g class="tw" style="animation-duration:10s"><path d="M1000 0 H1076 L780 300 H640Z" fill="url(#am-beam)"></path><path d="M1150 0 H1196 L972 300 H890Z" fill="url(#am-beam)"></path><path d="M860 0 H900 L610 300 H560Z" fill="url(#am-beam)" opacity=".6"></path></g>
+<path d="M36 0 H98 V292 H28Z" fill="#2d2018"></path><path d="M1352 0 H1416 V292 H1344Z" fill="#2d2018"></path>
+<path d="M0 246 C200 230 420 246 640 238 C880 230 1100 248 1440 234 V300 H0Z" fill="#9b4f22"></path>
+<path d="M0 266 C260 254 520 268 800 260 C1060 254 1260 268 1440 260 V300 H0Z" fill="#7b3e1c"></path>
+<rect y="200" width="1440" height="100" fill="url(#am-fade)"></rect>
+<g class="mv" style="animation:fall 12s linear infinite"><ellipse cx="520" cy="20" rx="6" ry="3.4" fill="#d6742f"></ellipse></g>
+<g class="mv" style="animation:fall 14s linear infinite;animation-delay:-5s"><ellipse cx="760" cy="10" rx="5" ry="3" fill="#e39a3f"></ellipse></g>
+<g class="mv" style="animation:fall 11s linear infinite;animation-delay:-8s"><ellipse cx="980" cy="30" rx="6" ry="3.2" fill="#c45a26"></ellipse></g>
+<g class="mv" style="animation:fall 13s linear infinite;animation-delay:-2s"><ellipse cx="1180" cy="16" rx="5" ry="3" fill="#e0a548"></ellipse></g>
+<g class="mv" style="animation:fall 15s linear infinite;animation-delay:-10s"><ellipse cx="380" cy="24" rx="5" ry="3" fill="#d6742f"></ellipse></g>
+</svg>
+</sc-if>
+<sc-if value="{{isWinter}}" hint-placeholder-val="{{false}}">
+<svg viewBox="0 0 1440 300" preserveAspectRatio="xMidYMax slice" width="100%" height="100%">
+<defs>
+<linearGradient id="wn-sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#040818"></stop><stop offset=".55" stop-color="#0d1838"></stop><stop offset=".9" stop-color="#1d2c5c"></stop></linearGradient>
+<radialGradient id="wn-glow"><stop offset="0" stop-color="#F0C86A" stop-opacity=".7"></stop><stop offset="1" stop-color="#F0C86A" stop-opacity="0"></stop></radialGradient>
+<linearGradient id="wn-fade" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#0B1228" stop-opacity="0"></stop><stop offset="1" stop-color="#0B1228"></stop></linearGradient>
+</defs>
+<rect width="1440" height="300" fill="url(#wn-sky)"></rect>
+<path d="M300 0 C560 90 900 130 1440 70 V126 C900 186 560 150 280 40Z" fill="#c6d2ff" opacity=".06"></path>
+<g fill="#ffffff"><circle cx="420" cy="30" r="1" class="tw" style="animation-duration:5s"></circle><circle cx="520" cy="70" r=".8"></circle><circle cx="610" cy="24" r="1.2" class="tw" style="animation-duration:6s;animation-delay:-2s"></circle><circle cx="700" cy="96" r=".8"></circle><circle cx="780" cy="40" r="1"></circle><circle cx="860" cy="12" r=".9" class="tw" style="animation-duration:4.4s"></circle><circle cx="930" cy="104" r=".8"></circle><circle cx="1300" cy="60" r="1.1" class="tw" style="animation-duration:5.5s;animation-delay:-3s"></circle><circle cx="1380" cy="18" r=".9"></circle><circle cx="1330" cy="120" r=".8"></circle><circle cx="980" cy="140" r=".7"></circle><circle cx="360" cy="120" r=".7"></circle></g>
+<g fill="#f2f5ff"><circle cx="1030" cy="52" r="1.8"></circle><circle cx="1068" cy="58" r="1.8"></circle><circle cx="1100" cy="70" r="1.8"></circle><circle cx="1134" cy="86" r="1.8"></circle><circle cx="1178" cy="80" r="1.8"></circle><circle cx="1192" cy="110" r="1.8"></circle><circle cx="1140" cy="116" r="1.8"></circle><circle cx="1250" cy="30" r="8" opacity=".15"></circle><circle cx="1250" cy="30" r="2.4" class="tw" style="animation-duration:6s"></circle></g>
+<path d="M0 222 C220 200 420 216 640 206 C880 196 1100 214 1440 200 V300 H0Z" fill="#22325b"></path>
+<path d="M0 246 C260 234 520 248 780 240 C1040 232 1240 248 1440 238 V300 H0Z" fill="#33467a"></path>
+<g fill="#060b1d"><path d="M60 280 V250 H20 L52 214 H30 L58 178 H42 L70 132 L98 178 H82 L110 214 H88 L120 250 H80 V280Z"></path><path d="M150 280 V256 H122 L146 228 H130 L152 198 H140 L162 162 L184 198 H172 L194 228 H178 L202 256 H174 V280Z"></path></g>
+<path d="M1150 238 V204 L1186 180 L1222 204 V238Z" fill="#11172b"></path>
+<path d="M1144 206 L1186 176 L1228 206 L1222 210 L1186 184 L1150 210Z" fill="#a9b9dc"></path>
+<circle cx="1186" cy="216" r="18" fill="url(#wn-glow)" class="tw" style="animation-duration:3.4s"></circle>
+<rect x="1178" y="208" width="16" height="14" fill="#F0C86A"></rect>
+<g fill="#ffffff"><circle cx="460" cy="250" r="1" class="tw" style="animation-duration:3s"></circle><circle cx="820" cy="244" r=".9" class="tw" style="animation-duration:3.8s;animation-delay:-1s"></circle><circle cx="1010" cy="256" r="1" class="tw" style="animation-duration:4.2s;animation-delay:-2s"></circle></g>
+<rect y="206" width="1440" height="94" fill="url(#wn-fade)"></rect>
+</svg>
+</sc-if>
+</div>
+
+<header style="position:sticky;top:0;z-index:6;height:56px;background:color-mix(in srgb,var(--g) 70%,transparent);border-bottom:1px solid color-mix(in srgb,var(--l) 55%,transparent)">
+<nav class="wrap" aria-label="Main" style="height:56px;display:flex;align-items:center;gap:28px">
+<span style="font:500 20px/1 Alegreya,Georgia,serif;margin-right:12px">Re:Zero DB</span>
+<button class="{{navHomeCls}}" onClick="{{goHome}}">Home</button>
+<span class="{{navReadCls}}">Reading</span>
+<span class="nv">Side content</span>
+<span class="nv">Explore</span>
+<span role="img" aria-label="Settings" style="margin-left:auto;width:44px;height:44px;display:grid;place-items:center;color:var(--t2)"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"></circle><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"></path></svg></span>
+</nav>
+</header>
+
+<sc-if value="{{isLog}}" hint-placeholder-val="{{true}}">
+<main class="wrap">
+<sc-if value="{{offline}}" hint-placeholder-val="{{false}}">
+<div role="status" style="position:relative;margin-top:16px;display:flex;gap:10px;align-items:center;background:var(--r);border-radius:12px;padding:12px 16px;box-shadow:0 0 0 1px var(--l);font-size:16px"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex:none"><path d="M12 20h.01M8.5 16.43a5 5 0 0 1 7 0M2 8.82a15 15 0 0 1 4.17-2.65M10.66 5c4.01-.36 8.14.9 11.34 3.76M16.85 11.25a10 10 0 0 1 2.22 1.68M5 13a10 10 0 0 1 5.24-2.76M2 2l20 20"></path></svg><span>You're offline. Sessions you save wait on this device and are sent when you're back.</span></div>
+</sc-if>
+<div class="enter" style="position:relative;padding-top:{{hdPad}}px;height:{{hdH}}px">
+<div aria-hidden="true" style="position:absolute;left:-80px;top:10px;width:620px;height:190px;background:radial-gradient(closest-side,rgba(6,5,18,.42),rgba(6,5,18,0));pointer-events:none"></div>
+<h1 style="position:relative;margin:0;font:500 34px/1.1 Alegreya,Georgia,serif">Log reading</h1>
+<p style="position:relative;margin:8px 0 0;font-size:20px;font-weight:500;color:var(--t2)">Thursday, 17 Dec 2026</p>
+</div>
+
+<div class="grid" style="display:grid;grid-template-columns:minmax(0,7fr) minmax(0,5fr);gap:48px;align-items:start;padding-bottom:120px">
+<section class="enter" aria-label="Session details" style="animation-delay:80ms;display:flex;flex-direction:column;gap:34px">
+
+<div style="position:relative">
+<div style="display:flex;gap:18px;align-items:flex-start">
+<div aria-hidden="true" style="flex:none;width:48px;height:70px;border-radius:4px;background:var(--r);box-shadow:inset 0 0 0 1px var(--l),inset 7px 0 0 rgba(0,0,0,.2);display:grid;place-items:center"><span style="width:14px;height:14px;border-radius:50%;border:1.5px solid {{statusDot}}"></span></div>
+<div style="flex:1;min-width:0">
+<div style="display:flex;align-items:baseline;gap:12px;flex-wrap:wrap"><h2 style="margin:0;font:500 24px/1.2 Alegreya,Georgia,serif">{{title}}</h2><span style="display:inline-flex;align-items:center;gap:6px;font-size:14px;font-weight:500;color:var(--t2)"><span style="width:8px;height:8px;border-radius:50%;background:{{statusDot}}"></span>{{statusText}}</span></div>
+<sc-if value="{{hasRib1}}" hint-placeholder-val="{{true}}"><p style="margin:6px 0 0;color:var(--t2)">{{rib1}}</p></sc-if>
+<sc-if value="{{hasRib2}}" hint-placeholder-val="{{true}}"><p style="margin:2px 0 0;color:var(--m);font-size:16px">{{rib2}}</p></sc-if>
+</div>
+<button class="btn" ref="{{setChange}}" aria-haspopup="dialog" aria-expanded="{{pickerOpen}}" onClick="{{openPicker}}">Change</button>
+</div>
+<sc-if value="{{pickerOpen}}" hint-placeholder-val="{{false}}">
+<button aria-label="Close the list" onClick="{{closePicker}}" style="position:fixed;inset:0;z-index:8;background:transparent;border:0;cursor:default"></button>
+<div class="pop" role="dialog" aria-label="Pick what you read" onKeyDown="{{pickerKey}}" style="position:absolute;z-index:9;top:82px;right:0;width:440px;max-width:100%;max-height:460px;overflow:auto;background:var(--r);border-radius:16px;box-shadow:0 0 0 1px var(--l),0 18px 40px rgba(0,0,0,.45);padding:12px">
+<label for="pick-q" style="position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)">Search volumes and stories</label>
+<div style="position:relative"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="position:absolute;left:14px;top:13px;color:var(--m)"><circle cx="11" cy="11" r="8"></circle><path d="m21 21-4.3-4.3"></path></svg><input id="pick-q" class="fld" ref="{{setSearch}}" value="{{q}}" onChange="{{onQ}}" placeholder="Search volumes and stories" autocomplete="off" style="padding-left:42px"></div>
+<sc-for list="{{groups}}" as="g" hint-placeholder-count="3">
+<div role="group" aria-label="{{g.name}}" style="margin-top:12px">
+<div style="padding:4px 12px;font-size:14px;font-weight:500;color:var(--m)">{{g.name}}</div>
+<sc-for list="{{g.items}}" as="x" hint-placeholder-count="2">
+<button class="{{x.cls}}" aria-current="{{x.sel}}" onClick="{{x.pick}}"><span style="display:inline-flex;align-items:center;gap:8px"><sc-if value="{{x.reading}}" hint-placeholder-val="{{false}}"><span style="width:7px;height:7px;border-radius:50%;background:#F0C86A"></span></sc-if>{{x.title}}</span><span style="color:var(--m);font-size:15px;white-space:nowrap">{{x.meta}}</span></button>
+</sc-for>
+</div>
+</sc-for>
+<sc-if value="{{noMatch}}" hint-placeholder-val="{{false}}"><p style="margin:14px 12px;color:var(--m)">{{noMatchText}}</p></sc-if>
+</div>
+</sc-if>
+</div>
+
+<sc-if value="{{isOther}}" hint-placeholder-val="{{false}}">
+<div style="display:grid;grid-template-columns:minmax(0,1fr) 160px;gap:16px">
+<div><label class="lab" for="o-title">What you read</label><input id="o-title" class="{{oTitleCls}}" value="{{otherTitle}}" onChange="{{onOTitle}}" placeholder="Its title" autocomplete="off"><sc-if value="{{hasTErr}}" hint-placeholder-val="{{false}}"><p class="err"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex:none;margin-top:1px"><circle cx="12" cy="12" r="10"></circle><path d="M12 8v4M12 16h.01"></path></svg><span>{{tErr}}</span></p></sc-if></div>
+<div><label class="lab" for="o-pages">Pages in it</label><input id="o-pages" class="{{oPagesCls}}" inputmode="numeric" value="{{otherPages}}" onChange="{{onOPages}}" autocomplete="off"><sc-if value="{{hasPErr}}" hint-placeholder-val="{{false}}"><p class="err"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex:none;margin-top:1px"><circle cx="12" cy="12" r="10"></circle><path d="M12 8v4M12 16h.01"></path></svg><span>{{pErr}}</span></p></sc-if></div>
+</div>
+</sc-if>
+
+<div role="group" aria-labelledby="d-lab">
+<span id="d-lab" class="lab">Date</span>
+<div style="display:flex;gap:10px;flex-wrap:wrap">
+<sc-for list="{{dchips}}" as="c" hint-placeholder-count="3"><button class="{{c.cls}}" aria-pressed="{{c.on}}" onClick="{{c.go}}"><sc-if value="{{c.on}}" hint-placeholder-val="{{false}}"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"></path></svg></sc-if>{{c.label}}</button></sc-for>
+</div>
+<sc-if value="{{isOtherDate}}" hint-placeholder-val="{{false}}">
+<div style="margin-top:14px;max-width:260px"><label class="lab" for="d-other">Other date</label><input id="d-other" type="date" class="{{dCls}}" min="2026-07-01" max="2026-12-17" value="{{otherDate}}" onChange="{{onDate}}" style="color-scheme:dark"><sc-if value="{{hasDateErr}}" hint-placeholder-val="{{false}}"><p class="err"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex:none;margin-top:1px"><circle cx="12" cy="12" r="10"></circle><path d="M12 8v4M12 16h.01"></path></svg><span>{{dateErr}}</span></p></sc-if></div>
+</sc-if>
+<sc-if value="{{hasDateLong}}" hint-placeholder-val="{{false}}"><p style="margin:10px 0 0;color:var(--m);font-size:16px">{{dateLong}}</p></sc-if>
+</div>
+
+<div>
+<div style="display:flex;gap:16px;align-items:flex-end;flex-wrap:wrap">
+<div style="width:140px"><label class="lab" for="p-from">Pages from</label><input id="p-from" class="{{fromCls}}" inputmode="numeric" value="{{from}}" onChange="{{onFrom}}" aria-invalid="{{hasFromErr}}" autocomplete="off"></div>
+<div style="width:140px"><label class="lab" for="p-to">Pages to</label><input id="p-to" class="{{toCls}}" inputmode="numeric" value="{{to}}" onChange="{{onTo}}" aria-invalid="{{hasToErr}}" autocomplete="off"></div>
+<sc-if value="{{hasLast}}" hint-placeholder-val="{{true}}"><span style="padding-bottom:10px;color:var(--m)">{{ofLast}}</span></sc-if>
+</div>
+<sc-if value="{{hasFromErr}}" hint-placeholder-val="{{false}}"><p class="err"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex:none;margin-top:1px"><circle cx="12" cy="12" r="10"></circle><path d="M12 8v4M12 16h.01"></path></svg><span>{{fromErr}}</span></p></sc-if>
+<sc-if value="{{hasToErr}}" hint-placeholder-val="{{false}}"><p class="err"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex:none;margin-top:1px"><circle cx="12" cy="12" r="10"></circle><path d="M12 8v4M12 16h.01"></path></svg><span>{{toErr}}</span></p></sc-if>
+
+<sc-if value="{{hasThread}}" hint-placeholder-val="{{true}}">
+<div class="{{thrCls}}" style="position:relative;margin-top:34px">
+<div style="position:relative;height:48px">
+<div class="trk">
+<div class="cov" style="transform:translateX({{fillW}}%)"></div>
+<div class="st" style="transform:translateX({{stL}}%) scaleX({{stS}});opacity:{{stO}}"></div>
+<sc-if value="{{hasOv}}" hint-placeholder-val="{{false}}"><div style="position:absolute;top:0;bottom:0;left:{{ovL}}%;width:{{ovW}}%;background:repeating-linear-gradient(135deg,#F0C86A 0 4px,rgba(240,200,106,.3) 4px 8px)"></div></sc-if>
+<sc-for list="{{ticks}}" as="t" hint-placeholder-count="7"><span style="position:absolute;top:0;bottom:0;left:{{t.x}}%;width:2px;margin-left:-1px;background:var(--g);opacity:.8"></span></sc-for>
+</div>
+<div class="hc" aria-hidden="true" style="transform:translateX({{hp}}%);pointer-events:none">
+<span class="nud" style="position:absolute;left:0;top:0"><span class="{{dotCls}}"></span></span>
+<sc-if value="{{range}}" hint-placeholder-val="{{false}}"><span style="position:absolute;left:0;top:-30px;transform:translateX(-50%);background:var(--r);box-shadow:0 0 0 1px var(--l);border-radius:8px;padding:2px 10px;font-size:14px;font-weight:500;white-space:nowrap">{{toText}}</span></sc-if>
+</div>
+<input class="rng" type="range" id="p-thread" aria-label="Pages to, on the thread" aria-valuetext="{{rngText}}" min="{{minV}}" max="{{last}}" step="1" value="{{valV}}" onChange="{{onRange}}" onPointerDown="{{rngDown}}" onPointerUp="{{rngUp}}" onPointerCancel="{{rngUp}}" onKeyDown="{{rngKey}}" onFocus="{{rngFocus}}" onBlur="{{rngBlur}}" style="left:calc({{lr}}% - 9px);width:calc({{lrW}}% + 18px)">
+</div>
+<div style="position:relative;height:22px;margin-top:4px">
+<sc-for list="{{plabels}}" as="p" hint-placeholder-count="6"><span style="position:absolute;left:{{p.cx}}%;transform:translateX(-50%);font-size:14px;font-weight:500;white-space:nowrap;color:{{p.col}}">{{p.name}}</span></sc-for>
+</div>
+<p style="margin:12px 0 0;font-size:15px;color:var(--m)">{{threadHint}}</p>
+</div>
+</sc-if>
+<sc-if value="{{noThread}}" hint-placeholder-val="{{false}}">
+<div style="margin-top:28px">
+<div aria-hidden="true" style="position:relative;height:16px;border-radius:999px 0 0 999px;overflow:hidden;background:linear-gradient(90deg,var(--r) 55%,rgba(0,0,0,0))"><div style="position:absolute;top:0;bottom:0;left:0;width:34%;background:var(--c);opacity:{{openO}}"></div></div>
+<p style="margin:12px 0 0;font-size:15px;color:var(--m)">{{openHint}}</p>
+</div>
+</sc-if>
+</div>
+
+<div>
+<div role="group" aria-label="Set pages to" style="display:flex;gap:10px;flex-wrap:wrap">
+<sc-for list="{{qbtns}}" as="b" hint-placeholder-count="4"><button class="{{b.cls}}" aria-pressed="{{b.on}}" disabled="{{b.dis}}" onClick="{{b.go}}"><sc-if value="{{b.on}}" hint-placeholder-val="{{false}}"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"></path></svg></sc-if>{{b.label}}</button></sc-for>
+</div>
+<sc-if value="{{hasEndWhy}}" hint-placeholder-val="{{false}}"><p style="margin:10px 0 0;font-size:15px;color:var(--m)">{{endWhy}}</p></sc-if>
+</div>
+
+<div style="border-top:1px solid color-mix(in srgb,var(--l) 70%,transparent);padding-top:12px">
+<button class="btn qt" aria-expanded="{{more}}" aria-controls="more-opts" onClick="{{toggleMore}}" style="padding:0 6px">More options<sc-if value="{{more}}" hint-placeholder-val="{{false}}"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m18 15-6-6-6 6"></path></svg></sc-if><sc-if value="{{notMore}}" hint-placeholder-val="{{true}}"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"></path></svg></sc-if></button>
+<sc-if value="{{more}}" hint-placeholder-val="{{false}}">
+<div id="more-opts" style="display:flex;flex-direction:column;gap:18px;padding:14px 6px 0">
+<label style="display:flex;gap:12px;align-items:flex-start;cursor:pointer"><input type="checkbox" checked="{{reread}}" onChange="{{toggleReread}}" style="width:20px;height:20px;margin:2px 0 0;accent-color:#2EF2FF;flex:none"><span><span style="font-weight:500">Re-read</span><br><span style="color:var(--m);font-size:15px">Progress and status stay as they are.</span></span></label>
+<label style="display:flex;gap:12px;align-items:flex-start;cursor:pointer"><input type="checkbox" checked="{{estimated}}" onChange="{{toggleEst}}" style="width:20px;height:20px;margin:2px 0 0;accent-color:#2EF2FF;flex:none"><span><span style="font-weight:500">Estimated</span><br><span style="color:var(--m);font-size:15px">The pages are a guess.</span></span></label>
+<div><label class="lab" for="s-notes">Notes</label><textarea id="s-notes" class="fld" value="{{notes}}" onChange="{{onNotes}}" style="height:88px;padding:10px 14px;resize:vertical"></textarea></div>
+</div>
+</sc-if>
+</div>
+</section>
+
+<aside class="pnl enter" aria-labelledby="ses-h" style="animation-delay:160ms">
+<h2 id="ses-h" style="margin:0 0 14px;font:500 24px/1.2 Alegreya,Georgia,serif">This session</h2>
+<sc-if value="{{range}}" hint-placeholder-val="{{false}}">
+<p style="margin:0">{{live1}}</p>
+<sc-if value="{{hasLive2}}" hint-placeholder-val="{{false}}"><p style="margin:6px 0 0;color:var(--t2)">{{live2}}</p></sc-if>
+</sc-if>
+<sc-if value="{{noRange}}" hint-placeholder-val="{{true}}"><p style="margin:0;color:var(--m)">{{hint}}</p></sc-if>
+<sc-if value="{{hasNotes}}" hint-placeholder-val="{{false}}">
+<ul style="list-style:none;margin:18px 0 0;padding:0;display:flex;flex-direction:column;gap:10px">
+<sc-for list="{{pnotes}}" as="n" hint-placeholder-count="1"><li style="display:flex;gap:10px;align-items:flex-start;font-size:16px;color:var(--t2)">
+<sc-if value="{{n.info}}" hint-placeholder-val="{{true}}"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#2EF2FF" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex:none;margin-top:2px"><circle cx="12" cy="12" r="10"></circle><path d="M12 16v-4M12 8h.01"></path></svg></sc-if>
+<sc-if value="{{n.flag}}" hint-placeholder-val="{{false}}"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#F0C86A" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex:none;margin-top:2px"><path d="M4 15s1-1 4-1 5 2 8 2 4-1 4-1V3s-1 1-4 1-5-2-8-2-4 1-4 1zM4 22v-7"></path></svg></sc-if>
+<sc-if value="{{n.wifi}}" hint-placeholder-val="{{false}}"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex:none;margin-top:2px"><path d="M12 20h.01M8.5 16.43a5 5 0 0 1 7 0M2 8.82a15 15 0 0 1 4.17-2.65M10.66 5c4.01-.36 8.14.9 11.34 3.76M16.85 11.25a10 10 0 0 1 2.22 1.68M5 13a10 10 0 0 1 5.24-2.76M2 2l20 20"></path></svg></sc-if>
+<span>{{n.t}}</span></li></sc-for>
+</ul>
+</sc-if>
+<sc-if value="{{hasWarn}}" hint-placeholder-val="{{false}}">
+<div role="alert" style="margin-top:18px;border-radius:12px;padding:14px;box-shadow:inset 0 0 0 1.5px #F0C86A;background:rgba(240,200,106,.06)">
+<p style="margin:0;display:flex;gap:10px;align-items:flex-start"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#F0C86A" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex:none;margin-top:2px"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3"></path><path d="M12 9v4M12 17h.01"></path></svg><span>{{warn}}</span></p>
+<button class="btn" onClick="{{changePages}}" style="margin-top:12px">Change pages</button>
+</div>
+</sc-if>
+<sc-if value="{{hasProblems}}" hint-placeholder-val="{{false}}"><p class="err" style="margin-top:18px"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex:none;margin-top:1px"><circle cx="12" cy="12" r="10"></circle><path d="M12 8v4M12 16h.01"></path></svg><span>{{problemText}}</span></p></sc-if>
+<div style="margin-top:24px;display:flex;flex-direction:column;gap:8px">
+<button class="btn pri" aria-disabled="{{blocked}}" onClick="{{save}}">{{saveLabel}}</button>
+<button class="btn qt" onClick="{{cancel}}">Cancel</button>
+</div>
+</aside>
+</div>
+</main>
+
+<sc-if value="{{dlg}}" hint-placeholder-val="{{false}}">
+<div style="position:fixed;inset:0;z-index:20;background:rgba(5,5,18,.66);display:grid;place-items:center;padding:24px">
+<div class="pop" role="dialog" aria-modal="true" aria-labelledby="dl-h" aria-describedby="dl-p" onKeyDown="{{dlgKey}}" style="width:min(460px,100%);background:var(--r);border-radius:20px;padding:28px;box-shadow:0 0 0 1px var(--l),0 24px 60px rgba(0,0,0,.5)">
+<div aria-hidden="true" style="position:relative;padding-top:24px">
+<div style="height:16px;border-radius:999px;background:linear-gradient(90deg,#4F7CFF,#BFDDF7,#9AA8FF,#B9A0F0,#7CC8FF,#4FE0E8,#2EF2FF);box-shadow:0 0 18px rgba(46,242,255,.45)"></div>
+<sc-for list="{{burst}}" as="s" hint-placeholder-count="8"><span class="pop" style="position:absolute;left:{{s.x}};top:{{s.y}};width:{{s.z}}px;height:{{s.z}}px;border-radius:50%;background:{{s.c}};box-shadow:0 0 {{s.g}}px {{s.c}};animation-delay:{{s.d}}ms"></span></sc-for>
+<p style="margin:12px 0 0;color:var(--t2);font-size:15px">{{dlgPages}}</p>
+</div>
+<h2 id="dl-h" style="margin:14px 0 0;font:500 24px/1.2 Alegreya,Georgia,serif">Set as completed?</h2>
+<p id="dl-p" style="margin:8px 0 0;color:var(--t2)">{{dlgText}}</p>
+<div style="display:flex;justify-content:flex-end;gap:10px;margin-top:24px;flex-wrap:wrap">
+<button class="btn qt" onClick="{{notNow}}">Not now</button>
+<button class="btn pri" ref="{{setDlgBtn}}" onClick="{{setCompleted}}" style="width:auto;padding:0 22px">Set completed</button>
+</div>
+</div>
+</div>
+</sc-if>
+</sc-if>
+
+<sc-if value="{{isHome}}" hint-placeholder-val="{{false}}">
+<main class="wrap">
+<div class="enter" style="position:relative;padding-top:88px;min-height:470px">
+<div aria-hidden="true" style="position:absolute;left:-80px;top:40px;width:700px;height:330px;background:radial-gradient(closest-side,rgba(6,5,18,.4),rgba(6,5,18,0));pointer-events:none"></div>
+<p style="position:relative;margin:0;font:400 32px/1.2 Alegreya,Georgia,serif">{{greeting}}</p>
+<div style="position:relative;display:flex;align-items:flex-end;gap:18px;margin-top:6px"><span style="font:500 144px/.95 'Bodoni Moda',Didot,Georgia,serif">170</span><span style="font-size:20px;font-weight:500;line-height:1.25;padding-bottom:18px">days into<br>your journey</span></div>
+<p style="position:relative;margin:10px 0 0;font-size:22px;font-weight:500;color:var(--t2)">Thursday, 17 Dec 2026</p>
+</div>
+<section class="enter" aria-labelledby="nr-h" style="animation-delay:120ms;display:flex;gap:24px;align-items:flex-start;padding:8px 0 48px;max-width:900px">
+<div aria-hidden="true" style="flex:none;width:72px;height:104px;border-radius:5px;background:var(--r);box-shadow:inset 0 0 0 1px var(--l),inset 9px 0 0 rgba(0,0,0,.2);display:grid;place-items:center"><span style="width:18px;height:18px;border-radius:50%;border:1.5px solid #F0C86A"></span></div>
+<div style="flex:1;min-width:0">
+<div style="display:flex;justify-content:space-between;gap:16px;align-items:flex-start;flex-wrap:wrap">
+<div><p id="nr-h" style="margin:0;font-size:14px;font-weight:500;color:var(--t2)">Now reading</p><p style="margin:4px 0 0;font:500 34px/1.15 Alegreya,Georgia,serif">{{hTitle}}</p></div>
+<button class="btn" onClick="{{goLog}}" style="min-height:48px;border-radius:999px;background:#2EF2FF;border:0;color:#06202A;padding:0 24px">Log reading</button>
+</div>
+<sc-if value="{{hHasBar}}" hint-placeholder-val="{{true}}">
+<div style="position:relative;height:16px;max-width:560px;margin-top:18px;border-radius:999px;overflow:hidden;background:linear-gradient(90deg,#4F7CFF,#BFDDF7,#9AA8FF,#B9A0F0,#7CC8FF,#4FE0E8,#2EF2FF);box-shadow:0 0 0 1px color-mix(in srgb,var(--l) 60%,transparent)">
+<div style="position:absolute;inset:0;background:var(--r);transform:translateX({{hNew}}%)"></div>
+<div style="position:absolute;top:0;bottom:0;left:{{hOld}}%;width:{{hDelta}}%;overflow:hidden"><div class="rev" style="position:absolute;inset:0;background:var(--r)"></div></div>
+</div>
+</sc-if>
+<p style="margin:10px 0 0;color:var(--t2)">{{hLine1}}</p>
+<sc-if value="{{hHasLine2}}" hint-placeholder-val="{{true}}"><p style="margin:2px 0 0;color:var(--m);font-size:16px">{{hLine2}}</p></sc-if>
+<sc-if value="{{hPending}}" hint-placeholder-val="{{false}}"><p style="margin:14px 0 0;display:inline-flex;gap:8px;align-items:center;font-size:15px;font-weight:500;padding:6px 14px;border-radius:999px;box-shadow:inset 0 0 0 1px var(--e)"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"></circle><path d="M12 6v6l4 2"></path></svg><span>1 session waiting to send</span></p></sc-if>
+</div>
+</section>
+<p style="margin:0;padding-bottom:120px;color:var(--m);font-size:14px">A stand-in for Home, to show where Save and Cancel bring you back. Sample data is made up.</p>
+</main>
+</sc-if>
+
+<sc-if value="{{hasSnack}}" hint-placeholder-val="{{false}}">
+<div role="status" class="enter" style="position:fixed;left:32px;bottom:32px;z-index:30;max-width:min(560px,calc(100% - 64px));display:flex;gap:12px;align-items:center;background:var(--r);border-radius:14px;padding:14px 20px;box-shadow:0 0 0 1px var(--l),0 14px 36px rgba(0,0,0,.45)"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#2EF2FF" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex:none"><circle cx="12" cy="12" r="10"></circle><path d="m9 12 2 2 4-4"></path></svg><span>{{snack}}</span></div>
+</sc-if>
+
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"state":{"editor":"enum","options":["Opening","First session","Re-read","Overlap","Last page","Unknown last page","Something else","Problems on fields","Pending offline"],"default":"Opening","section":"Preview"},"scene":{"editor":"enum","options":["Summer evening","Autumn morning","Winter night"],"default":"Summer evening","section":"Preview"},"motion":{"editor":"enum","options":["Full","Reduced","Off"],"default":"Full","section":"Preview"},"$preview":{"width":1280,"height":1000}}'>
+class Component extends DCLogic {
+  data() {
+    if (!this._k) this._k = {
+      ITEMS: [
+        { id: 'v5', kind: 'volume', title: 'Volume 5', group: 'r', status: 'Reading', first: 11, last: 258, furthest: 120,
+          parts: [['Prologue', 11, 19], ['Chapter 1', 20, 54], ['Chapter 2', 55, 97], ['Chapter 3', 98, 141], ['Chapter 4', 142, 180], ['Chapter 5', 181, 219], ['Chapter 6', 220, 249], ['Epilogue', 250, 258]] },
+        { id: 'ashes', kind: 'story', title: 'Ashes on the Northern Road', group: 'r', status: 'Reading', first: 1, last: 156, furthest: 142 },
+        { id: 'orchard', kind: 'story', title: 'The Glass Orchard', group: 'r', status: 'Reading', first: 1, last: null, furthest: 0 },
+        { id: 'v6', kind: 'volume', title: 'Volume 6', group: 'u', status: 'Not started', first: 9, last: 240, furthest: 0 },
+        { id: 'lantern', kind: 'story', title: "The Lantern Keeper's Wager", group: 'u', status: 'Upcoming', first: 1, last: 64, furthest: 0 },
+        { id: 'v4', kind: 'volume', title: 'Volume 4', group: 'f', status: 'Completed', first: 13, last: 262, furthest: 262 },
+        { id: 'mill', kind: 'story', title: 'A Quiet Week at the Mill', group: 'f', status: 'Completed', first: 1, last: 30, furthest: 30 },
+        { id: 'v3', kind: 'volume', title: 'Volume 3', group: 'f', status: 'Completed', first: 11, last: 244, furthest: 244 },
+        { id: 'v2', kind: 'volume', title: 'Volume 2', group: 'f', status: 'Completed', first: 13, last: 280, furthest: 280 },
+        { id: 'v1', kind: 'volume', title: 'Volume 1', group: 'f', status: 'Completed', first: 9, last: 236, furthest: 236 },
+        { id: 'other', kind: 'other', title: 'Something else', group: 'o' }
+      ],
+      SESS: [{ item: 'v5', date: '2026-12-17', from: 110, to: 120 }],
+      WD: ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'],
+      MO: ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'],
+      BURST: [
+        { x: 'calc(100% - 8px)', y: '20px', z: 12, c: '#2EF2FF', g: 14, d: 0 },
+        { x: 'calc(100% + 10px)', y: '8px', z: 6, c: '#4FE0E8', g: 8, d: 90 },
+        { x: 'calc(100% - 28px)', y: '2px', z: 7, c: '#BFDDF7', g: 8, d: 160 },
+        { x: 'calc(100% + 14px)', y: '34px', z: 5, c: '#7CC8FF', g: 8, d: 220 },
+        { x: 'calc(100% - 44px)', y: '42px', z: 5, c: '#B9A0F0', g: 6, d: 280 },
+        { x: 'calc(100% - 14px)', y: '-6px', z: 4, c: '#9AA8FF', g: 6, d: 340 },
+        { x: 'calc(100% + 2px)', y: '46px', z: 4, c: '#4F7CFF', g: 6, d: 400 },
+        { x: 'calc(100% - 62px)', y: '8px', z: 3, c: '#BFDDF7', g: 5, d: 460 }
+      ]
+    };
+    return this._k;
+  }
+  num(v) { v = String(v == null ? '' : v).trim(); return /^\d+$/.test(v) ? parseInt(v, 10) : NaN; }
+  pl(n, w) { return n + ' ' + (n === 1 ? w : w + 's'); }
+  fmt(d) {
+    const K = this.data();
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(d || '')) return '';
+    const a = d.split('-').map(Number), t = new Date(a[0], a[1] - 1, a[2]);
+    return K.WD[t.getDay()] + ', ' + a[2] + ' ' + K.MO[a[1] - 1] + ' ' + a[0];
+  }
+  item(id) { const L = this.data().ITEMS; return L.find(x => x.id === id) || L[0]; }
+  preset(name) {
+    const base = { screen: 'log', itemId: 'v5', from: '121', to: '', dateMode: 'today', otherDate: '2026-12-15', more: false, reread: false, estimated: false, notes: '', otherTitle: '', otherPages: '', pickerOpen: false, q: '', tried: false, dlg: false, snack: '', snackId: 0, logged: null, offline: false, dragging: false, tfocus: false };
+    const P = {
+      'First session': { itemId: 'lantern', from: '1', to: '12' },
+      'Re-read': { itemId: 'mill', from: '1', to: '30', reread: true, more: true },
+      'Overlap': { from: '115', to: '130' },
+      'Last page': { itemId: 'ashes', from: '143', to: '156' },
+      'Unknown last page': { itemId: 'orchard', from: '1', to: '18' },
+      'Something else': { itemId: 'other', from: '1', to: '12', otherTitle: 'Short essay collection', otherPages: '40' },
+      'Problems on fields': { from: '121', to: '115' },
+      'Pending offline': { to: '130', offline: true }
+    };
+    return Object.assign(base, P[name] || {});
+  }
+  pick(id) {
+    const it = this.item(id);
+    let from, reread = false, more = !!(this.state && this.state.more);
+    if (it.kind === 'other') from = '1';
+    else if (it.last && it.furthest >= it.last) { reread = true; more = true; from = String(it.first); }
+    else from = String(it.furthest >= it.first ? it.furthest + 1 : it.first);
+    this.setState({ itemId: id, from, to: '', reread, more, pickerOpen: false, q: '', tried: false, otherTitle: '', otherPages: '' });
+    if (this._chg) this._chg.focus();
+  }
+  cancel() { this.setState({ screen: 'home', logged: null, snack: '', dlg: false, pickerOpen: false }); try { window.scrollTo(0, 0); } catch (e) {} }
+  goLog() { const off = !!(this.state && this.state.offline); this.setState(Object.assign(this.preset('Opening'), { offline: off })); try { window.scrollTo(0, 0); } catch (e) {} }
+  finish(completed) {
+    const d = this._d, s = this.state;
+    let extra = '';
+    if (completed) extra = d.title + ' is now Completed.';
+    else if (d.autoReading) extra = d.title + ' is now Reading.';
+    const snack = s.offline ? "Saved on this device. It's sent when you're back online." : 'Session logged' + (extra ? '. ' + extra : '');
+    const moves = !d.isOther && !s.reread;
+    this.setState({ screen: 'home', dlg: false, pickerOpen: false, snack, snackId: (s.snackId || 0) + 1,
+      logged: { id: moves ? d.id : 'v5', oldF: moves ? d.furthest : 120, newF: moves ? Math.max(d.furthest, d.toN) : 120, completed: !!completed, pending: !!s.offline } });
+    try { window.scrollTo(0, 0); } catch (e) {}
+  }
+  componentDidMount() {
+    this.setState(this.preset(this.props.state));
+    this._pu = () => { if (this._drag) { this._drag = false; this.setState({ dragging: false }); } };
+    window.addEventListener('pointerup', this._pu);
+  }
+  componentWillUnmount() { clearTimeout(this._t); window.removeEventListener('pointerup', this._pu); }
+  componentDidUpdate(pp, ps) {
+    if (pp.state !== this.props.state) { this.setState(this.preset(this.props.state)); return; }
+    const s = this.state || {}, p = ps || {};
+    if (s.pickerOpen && !p.pickerOpen && this._srch) this._srch.focus();
+    if (s.dlg && !p.dlg && this._dlgb) this._dlgb.focus();
+    if (s.snack && s.snackId !== p.snackId) { clearTimeout(this._t); this._t = setTimeout(() => this.setState({ snack: '' }), 6000); }
+  }
+  renderVals() {
+    const K = this.data();
+    const s = (this.state && this.state.itemId) ? this.state : this.preset(this.props.state);
+    const set = o => this.setState(o);
+    const scene = { 'Autumn morning': 'autumn', 'Winter night': 'winter' }[this.props.scene] || 'summer';
+    const motion = { 'Reduced': 'reduced', 'Off': 'off' }[this.props.motion] || 'full';
+    const cl = (v, a, b) => Math.min(b, Math.max(a, v)), r2 = v => Math.round(v * 100) / 100;
+
+    const it = this.item(s.itemId), isOther = it.kind === 'other';
+    const pagesIn = this.num(s.otherPages);
+    const first = isOther ? 1 : it.first;
+    const last = isOther ? (pagesIn > 0 ? pagesIn : null) : it.last;
+    const furthest = isOther ? 0 : it.furthest;
+    const N = last ? last - first + 1 : null;
+    const done = Math.max(0, furthest - first + 1);
+    const next = furthest >= first ? furthest + 1 : first;
+    const finished = !!(last && !isOther && furthest >= last);
+    const parts = (it.parts || []).map(p => ({ name: p[0], a: p[1], b: p[2] }));
+    const chapters = parts.filter(p => p.name.indexOf('Chapter') === 0).length;
+    const title = isOther ? (String(s.otherTitle).trim() || 'Something else') : it.title;
+    const fromN = this.num(s.from), toN = this.num(s.to);
+    const toEmpty = String(s.to).trim() === '';
+
+    let fromErr = '', toErr = '', dateErr = '', tErr = '', pErr = '';
+    if (isNaN(fromN)) fromErr = String(s.from).trim() === '' ? 'Enter the first page you read.' : 'Enter a page number.';
+    else if (fromN < first) fromErr = 'The text starts on page ' + first + '.';
+    else if (last && fromN > last) fromErr = (finished && !s.reread) ? "You've read all of it. To log it again, turn on Re-read under More options." : title + ' ends on page ' + last + '.';
+    if (toEmpty) { if (s.tried) toErr = 'Enter the page you reached.'; }
+    else if (isNaN(toN)) toErr = 'Enter a page number.';
+    else if (!isNaN(fromN) && toN < fromN) toErr = "Pages to can't be before pages from (" + fromN + ').';
+    else if (last && toN > last) toErr = title + ' ends on page ' + last + '. Enter ' + last + ' or less.';
+    const dates = { today: '2026-12-17', yesterday: '2026-12-16' };
+    const dateStr = s.dateMode === 'other' ? s.otherDate : dates[s.dateMode];
+    if (s.dateMode === 'other') {
+      const d = s.otherDate || '';
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(d)) dateErr = 'Pick a date.';
+      else if (d < '2026-07-01' || d > '2026-12-17') dateErr = 'Pick a day from 1 Jul 2026 to today.';
+    }
+    if (isOther) {
+      if (!String(s.otherTitle).trim() && s.tried) tErr = 'Enter what you read.';
+      if (!(pagesIn > 0) && (s.tried || String(s.otherPages).trim() !== '')) pErr = 'Enter how many pages it has.';
+    }
+    const problems = [fromErr, toErr, dateErr, tErr, pErr].filter(Boolean);
+    const range = !fromErr && !isNaN(fromN) && !isNaN(toN) && toN >= fromN && (!last || toN <= last);
+    const ok = range && !problems.length && (!isOther || (!!String(s.otherTitle).trim() && pagesIn > 0));
+
+    let warn = '', ovA = 0, ovB = 0;
+    if (range && !isOther && dateStr === '2026-12-17') {
+      K.SESS.filter(x => x.item === it.id).forEach(t => {
+        const a = Math.max(fromN, t.from), b = Math.min(toN, t.to);
+        if (a > b) return;
+        ovA = a; ovB = b;
+        warn = (fromN === t.from && toN === t.to)
+          ? 'This looks like the session you logged earlier today: ' + title + ', pages ' + t.from + '–' + t.to + '.'
+          : 'Today you already logged pages ' + t.from + '–' + t.to + ' of ' + title + '. Pages ' + a + '–' + b + ' would count twice.';
+      });
+    }
+
+    let live1 = '', live2 = '';
+    if (range) {
+      const n = toN - fromN + 1;
+      live1 = this.pl(n, 'page') + ' read · pages ' + fromN + '–' + toN + ((N && !s.reread && !isOther) ? ' · ' + (Math.max(furthest, toN) - first + 1) + ' / ' + N + ' after this' : '');
+      if (parts.length) {
+        const cov = parts.filter(p => p.a <= toN && p.b >= fromN), fin = cov.filter(p => p.b <= toN), cur = parts.find(p => p.a <= toN && p.b >= toN);
+        live2 = cov.map(p => p.name).join(', ') + (fin.length ? ' · finishes ' + fin.map(p => p.name).join(', ') : (cur ? ' · ' + this.pl(cur.b - toN, 'page') + ' to its end' : ''));
+      }
+    }
+    const hint = (!toEmpty && !range) ? 'Fix the pages to see this session.' : (last ? 'Drag the light along the thread, type the page you reached, or press +5, +10, +20 or To the end.' : 'Type the page you reached, or press +5, +10 or +20.');
+
+    const autoReading = !s.reread && !isOther && ['Upcoming', 'Bypassed', 'Dropped'].indexOf(it.status) >= 0;
+    const reachesEnd = range && !s.reread && !isOther && !!last && toN === last && furthest < last;
+    const notes = [];
+    if (s.reread) notes.push({ k: 'info', t: 'A re-read keeps progress and status as they are' + (N ? ' (' + done + ' / ' + N + ')' : '') + '.' });
+    if (autoReading) notes.push({ k: 'info', t: 'Saving moves it from ' + it.status + ' to Reading.' });
+    if (reachesEnd) notes.push({ k: 'flag', t: "This reaches the last page. After saving, you'll be asked whether to set it Completed." });
+    if (isOther) notes.push({ k: 'info', t: 'Counts in your daily pages. It moves no volume or story.' });
+    if (s.estimated) notes.push({ k: 'info', t: 'Marked as an estimate.' });
+    if (s.offline) notes.push({ k: 'wifi', t: "You're offline. This session waits on this device until you're back." });
+    const pnotes = notes.map(n => ({ t: n.t, info: n.k === 'info', flag: n.k === 'flag', wifi: n.k === 'wifi' }));
+
+    let fillW = 0, stL = 0, stS = 0, hp = 0, minV = first, valV = first, lr = 0, ticks = [], plabels = [], ovL = 0, ovW = 0;
+    if (last) {
+      const pe = p => cl((p - first + 1) / N * 100, 0, 100), ps = p => cl((p - first) / N * 100, 0, 100);
+      fillW = isOther ? 0 : pe(furthest);
+      minV = (!isNaN(fromN) && fromN >= first && fromN <= last) ? fromN : Math.min(next, last);
+      valV = range ? toN : minV;
+      lr = pe(minV);
+      if (range) { stL = ps(fromN); stS = (pe(toN) - stL) / 100; hp = pe(toN); } else hp = ps(minV);
+      if (ovA) { ovL = ps(ovA); ovW = pe(ovB) - ovL; }
+      ticks = parts.slice(0, -1).map(p => ({ x: r2(pe(p.b)) }));
+      const curPart = finished ? null : parts.find(p => p.a <= next && p.b >= next);
+      plabels = parts.map(p => { const w = (p.b - p.a + 1) / N * 100; return { name: p.name, cx: r2(ps(p.a) + w / 2), show: w >= 9.5, col: p === curPart ? 'var(--em)' : 'var(--m)' }; }).filter(p => p.show);
+    }
+
+    const base = (!isNaN(fromN) && !fromErr) ? fromN : next;
+    const capV = v => last ? Math.min(v, last) : v;
+    const qbtns = [['+5', capV(base + 4)], ['+10', capV(base + 9)], ['+20', capV(base + 19)], ['To the end', last]].map(q => {
+      const dis = q[1] == null, on = range && !dis && toN === q[1];
+      return { label: q[0], on, dis, cls: 'btn' + (on ? ' on' : ''), go: () => { if (!dis) set({ to: String(q[1]), tried: false }); } };
+    });
+    const endWhy = last ? '' : (isOther ? 'To use To the end, enter how many pages it has.' : "To the end needs the last page. You can add it on the story's page.");
+
+    const dchips = [['today', 'Today'], ['yesterday', 'Yesterday'], ['other', 'Other date']].map(c => {
+      const on = s.dateMode === c[0];
+      return { label: c[1], on, cls: 'btn chip' + (on ? ' on' : ''), go: () => set({ dateMode: c[0] }) };
+    });
+
+    const q = String(s.q || '').trim().toLowerCase();
+    const meta = x => {
+      if (x.kind === 'other') return 'Type a title';
+      if (x.status === 'Completed') return 'Completed';
+      if (x.status === 'Reading') return x.last ? (Math.max(0, x.furthest - x.first + 1) + ' / ' + (x.last - x.first + 1)) : 'Last page not known';
+      return x.status;
+    };
+    const groups = [['r', 'Being read'], ['u', 'Not finished'], ['f', 'Finished'], ['o', 'Something else']].map(g => ({
+      name: g[1],
+      items: K.ITEMS.filter(x => x.group === g[0] && (!q || x.title.toLowerCase().indexOf(q) >= 0)).map(x => ({
+        title: x.title, meta: meta(x), reading: x.status === 'Reading', sel: x.id === it.id, cls: 'row' + (x.id === it.id ? ' sel' : ''), pick: () => this.pick(x.id)
+      }))
+    })).filter(g => g.items.length);
+
+    let rib1 = '', rib2 = '';
+    if (!isOther) {
+      if (!last) rib1 = (done ? this.pl(done, 'page') + ' so far' : 'No pages yet') + ' · next page ' + next + ' · last page not known yet';
+      else if (finished) rib1 = N + ' / ' + N + ' pages · finished';
+      else rib1 = done + ' / ' + N + ' pages · next page ' + next + ' · last page ' + last;
+      const cur = finished ? null : parts.find(p => p.a <= next && p.b >= next);
+      if (cur) rib2 = (cur.name.indexOf('Chapter') === 0 ? cur.name + ' of ' + chapters : cur.name) + ', ' + this.pl(cur.b - furthest, 'page') + ' to its end';
+    }
+
+    const L = s.logged || { id: 'v5', oldF: 120, newF: 120, completed: false, pending: false };
+    const hi = this.item(L.id), hN = hi.last ? hi.last - hi.first + 1 : null;
+    const hOld = hN ? r2(cl((L.oldF - hi.first + 1) / hN * 100, 0, 100)) : 0, hNew = hN ? r2(cl((L.newF - hi.first + 1) / hN * 100, 0, 100)) : 0;
+    const hDone = Math.max(0, L.newF - hi.first + 1);
+    const hLine1 = hN ? hDone + ' of ' + hN + ' pages' + (L.completed ? ', completed' : '') : this.pl(hDone, 'page') + ' so far';
+    let hLine2 = '';
+    const hParts = (hi.parts || []).map(p => ({ name: p[0], a: p[1], b: p[2] }));
+    if (hParts.length && hN && hDone < hN) {
+      const nx = L.newF + 1, c = hParts.find(p => p.a <= nx && p.b >= nx);
+      if (c) hLine2 = (c.name.indexOf('Chapter') === 0 ? c.name + ' of ' + hParts.filter(p => p.name.indexOf('Chapter') === 0).length : c.name) + ', ' + this.pl(c.b - L.newF, 'page') + ' to its end';
+    }
+
+    this._d = { ok, reachesEnd, title, isOther, furthest, toN, id: it.id, autoReading, next, parts, minV, last, range, first };
+    const D = this._d;
+
+    return {
+      scene, motion, isSummer: scene === 'summer', isAutumn: scene === 'autumn', isWinter: scene === 'winter',
+      isLog: s.screen === 'log', isHome: s.screen === 'home', sceneH: s.screen === 'home' ? 560 : 300,
+      navHomeCls: 'nv' + (s.screen === 'home' ? ' act' : ''), navReadCls: 'nv' + (s.screen === 'log' ? ' act' : ''),
+      goHome: () => this.cancel(), goLog: () => this.goLog(),
+      offline: !!s.offline, hdPad: s.offline ? 40 : 64, hdH: s.offline ? 150 : 188,
+
+      title, statusText: isOther ? 'Moves no progress' : it.status, statusDot: it.status === 'Reading' ? '#F0C86A' : 'var(--m)',
+      hasRib1: !!rib1, rib1, hasRib2: !!rib2, rib2,
+      pickerOpen: !!s.pickerOpen, q: s.q, groups, noMatch: !groups.length, noMatchText: 'Nothing matches "' + String(s.q).trim() + '".',
+      openPicker: () => set({ pickerOpen: true, q: '' }), closePicker: () => set({ pickerOpen: false }),
+      onQ: e => set({ q: e.target.value }),
+      pickerKey: e => { if (e.key === 'Escape') { e.preventDefault(); set({ pickerOpen: false }); if (this._chg) this._chg.focus(); } },
+      setChange: el => { this._chg = el; }, setSearch: el => { this._srch = el; }, setDlgBtn: el => { this._dlgb = el; },
+
+      isOther, otherTitle: s.otherTitle, otherPages: s.otherPages,
+      oTitleCls: 'fld' + (tErr ? ' bad' : ''), oPagesCls: 'fld' + (pErr ? ' bad' : ''),
+      hasTErr: !!tErr, tErr, hasPErr: !!pErr, pErr,
+      onOTitle: e => set({ otherTitle: e.target.value }), onOPages: e => set({ otherPages: e.target.value }),
+
+      dchips, isOtherDate: s.dateMode === 'other', otherDate: s.otherDate, onDate: e => set({ otherDate: e.target.value }),
+      dCls: 'fld' + (dateErr ? ' bad' : ''), hasDateErr: !!dateErr, dateErr, dateLong: this.fmt(dateStr), hasDateLong: s.dateMode !== 'today' && !!this.fmt(dateStr),
+
+      from: s.from, to: s.to, onFrom: e => set({ from: e.target.value }), onTo: e => set({ to: e.target.value, tried: false }),
+      fromCls: 'fld' + (fromErr ? ' bad' : ''), toCls: 'fld' + (toErr ? ' bad' : ''),
+      hasFromErr: !!fromErr, fromErr, hasToErr: !!toErr, toErr,
+      hasLast: !!last, ofLast: last ? 'of ' + last : '',
+
+      hasThread: !!last, noThread: !last, thrCls: s.dragging ? 'drag' : '',
+      fillW: r2(fillW), stL: r2(stL), stS: Math.max(0, Math.round(stS * 10000) / 10000), stO: s.reread ? 0.45 : 1,
+      hasOv: !!ovA, ovL: r2(ovL), ovW: r2(ovW), ticks, plabels,
+      hp: r2(hp), dotCls: 'dot' + (s.tfocus ? ' foc' : '') + (range ? '' : ' idle'),
+      range, noRange: !range, toText: range ? String(toN) : '',
+      minV, last: last || 0, valV, lr: r2(lr), lrW: r2(100 - lr),
+      rngText: range ? 'page ' + toN : 'not set yet, starts at page ' + minV,
+      onRange: e => {
+        let v = parseInt(e.target.value, 10);
+        if (this._drag && D.parts.length) { for (const p of D.parts) { if (p.b >= D.minV && Math.abs(v - p.b) <= 2) { v = p.b; break; } } }
+        set({ to: String(v), tried: false });
+      },
+      rngDown: () => { this._drag = true; set({ dragging: true }); },
+      rngUp: () => { this._drag = false; set({ dragging: false }); },
+      rngKey: e => {
+        this._drag = false;
+        if (e.shiftKey && /^Arrow/.test(e.key)) {
+          e.preventDefault();
+          const cur = D.range ? D.toN : D.minV, up = e.key === 'ArrowRight' || e.key === 'ArrowUp';
+          set({ to: String(up ? Math.min(D.last, cur + 10) : Math.max(D.minV, cur - 10)), tried: false });
+        }
+      },
+      rngFocus: () => set({ tfocus: true }), rngBlur: () => { this._drag = false; set({ tfocus: false, dragging: false }); },
+      threadHint: 'Drag the light to the page you reached.' + (parts.length ? ' It settles on chapter ends.' : '') + ' With the keyboard, the arrows move one page and Shift with an arrow moves ten.',
+      openO: (range && !last) ? 1 : 0,
+      openHint: isOther ? 'Enter how many pages it has to get a thread you can drag.' : "The last page isn't known yet, so the thread has no end to drag along. Type the page you reached, or press +5, +10 or +20.",
+
+      qbtns, hasEndWhy: !!endWhy, endWhy,
+      more: !!s.more, notMore: !s.more, toggleMore: () => set({ more: !s.more }),
+      reread: !!s.reread, toggleReread: () => { const on = !s.reread; set({ reread: on, from: String(on ? D.first : D.next), to: '', tried: false }); },
+      estimated: !!s.estimated, toggleEst: () => set({ estimated: !s.estimated }),
+      notes: s.notes, onNotes: e => set({ notes: e.target.value }),
+
+      live1, hasLive2: !!live2, live2, hint,
+      hasNotes: pnotes.length > 0, pnotes,
+      hasWarn: !!warn, warn, changePages: () => set({ from: String(D.next) }),
+      hasProblems: problems.length > 0, problemText: problems.length === 1 ? 'Fix the problem above to save.' : 'Fix the ' + problems.length + ' problems above to save.',
+      blocked: problems.length > 0, saveLabel: warn ? 'Save anyway' : 'Save session',
+      save: () => { if (!D.ok) { set({ tried: true }); return; } if (D.reachesEnd) { set({ dlg: true }); return; } this.finish(false); },
+      cancel: () => this.cancel(),
+
+      dlg: !!s.dlg, burst: K.BURST, dlgPages: (N || 0) + ' / ' + (N || 0) + ' pages',
+      dlgText: 'You reached page ' + (last || '') + ', the last page of ' + title + '.',
+      notNow: () => this.finish(false), setCompleted: () => this.finish(true),
+      dlgKey: e => { if (e.key === 'Escape') { e.preventDefault(); this.finish(false); } },
+
+      greeting: { summer: 'Good evening, Bobi', autumn: 'Good morning, Bobi', winter: 'Up late, Bobi?' }[scene],
+      hTitle: hi.title, hHasBar: !!hN, hNew, hOld, hDelta: r2(Math.max(0, hNew - hOld)),
+      hLine1, hHasLine2: !!hLine2, hLine2, hPending: !!L.pending,
+      hasSnack: !!s.snack, snack: s.snack
+    };
+  }
+}
+</script>
+</body>
+</html>

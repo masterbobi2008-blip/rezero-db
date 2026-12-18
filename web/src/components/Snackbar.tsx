@@ -14,7 +14,7 @@ import { Icon } from "./icons";
 // the version we pin (1.23.0), so every UNSTABLE_ name stays in this one file and
 // an upgrade touches one place. The rules:
 //  - one style, one message at a time (see `show`);
-//  - a success is short and goes away by itself after 5 seconds;
+//  - a success is short and goes away by itself after 6 seconds;
 //  - an error stays until it is closed, and says what to do;
 //  - announced politely to screen readers (the region is a labelled landmark;
 //    F6 reaches it from the keyboard, and the timer waits while it is hovered
@@ -29,7 +29,7 @@ export interface SnackbarContent {
 }
 
 /** How long a success stays, in milliseconds. */
-export const successTime = 5000;
+export const successTime = 6000;
 
 const queue = new ToastQueue<SnackbarContent>({ maxVisibleToasts: 1 });
 
@@ -70,7 +70,7 @@ export function SnackbarRegion() {
     <ToastRegion
       queue={queue}
       aria-label="Notifications"
-      className="fixed inset-x-0 bottom-[calc(1rem+env(safe-area-inset-bottom,0px))] z-50 flex justify-center pr-[max(1rem,env(safe-area-inset-right,0px))] pl-[max(1rem,env(safe-area-inset-left,0px))] outline-none max-[700px]:bottom-[calc(6rem+env(safe-area-inset-bottom,0px))]"
+      className="fixed inset-x-0 bottom-[calc(2rem+env(safe-area-inset-bottom,0px))] z-50 flex justify-start pr-[max(1rem,env(safe-area-inset-right,0px))] pl-[max(2rem,env(safe-area-inset-left,0px))] outline-none max-[700px]:bottom-[calc(6rem+env(safe-area-inset-bottom,0px))] max-[700px]:justify-center max-[700px]:pl-[max(1rem,env(safe-area-inset-left,0px))]"
     >
       {({ toast }) => (
         <Toast

@@ -47,10 +47,23 @@ describe("safe areas", () => {
 
   it("keeps the snackbar above the gesture bar, on a phone above the Log button too", () => {
     const snackbar = read("components/Snackbar.tsx");
-    expect(snackbar).toContain("bottom-[calc(1rem+env(safe-area-inset-bottom");
+    expect(snackbar).toContain("bottom-[calc(2rem+env(safe-area-inset-bottom");
     expect(snackbar).toContain("max-[700px]:bottom-[calc(6rem+env(safe-area-inset-bottom");
     expect(snackbar).toContain("env(safe-area-inset-left");
     expect(snackbar).toContain("env(safe-area-inset-right");
+  });
+
+  it("keeps Log reading's Save bar above the gesture bar and clear of the cut-out, and its sheets too", () => {
+    // Phase 24: in the installed app the Save bar takes the bottom bar's place.
+    const css = read("pages/log/log.css");
+    const bar = /\.lg-savebar \{\s*position: fixed[\s\S]*?\n\}/.exec(css)?.[0] ?? "";
+    for (const inset of ["right", "bottom", "left"]) {
+      expect(bar, inset).toContain(`env(safe-area-inset-${inset}`);
+    }
+    const sheet = /\.lg-sheet \{[\s\S]*?\n\}/.exec(css)?.[0] ?? "";
+    expect(sheet).toContain("env(safe-area-inset-bottom");
+    const page = /\.lg-installed \{[\s\S]*?\n\}/.exec(css)?.[0] ?? "";
+    expect(page).toContain("env(safe-area-inset-top");
   });
 
   it("keeps the skip link below the cut-out when it shows", () => {

@@ -15,7 +15,7 @@ import { ScoreChip } from "../components/ScoreChip";
 import { SearchField } from "../components/SearchField";
 import { Select } from "../components/Select";
 import { Loading, SkeletonRows, SkeletonText } from "../components/Skeleton";
-import { snackbar, SnackbarRegion } from "../components/Snackbar";
+import { snackbar } from "../components/Snackbar";
 import { StatusChip } from "../components/StatusChip";
 import { StatusIcon, statusWords } from "../components/StatusIcon";
 import { Switch } from "../components/Switch";
@@ -90,7 +90,6 @@ export function ComponentsPage({
       <SnackbarSection />
       <ShellSection />
       <IconsSection />
-      <SnackbarRegion />
     </div>
   );
 }

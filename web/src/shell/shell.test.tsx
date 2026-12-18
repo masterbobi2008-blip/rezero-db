@@ -233,6 +233,18 @@ describe("the installed app's bottom bar (the preview switch)", () => {
     expect(screen.getAllByRole("link", { name: "Log" })).toHaveLength(1);
   });
 
+  it("gives the log page its own Save bar instead of the bottom bar and top bar", async () => {
+    fakeServer(signedIn);
+    media([phone]);
+    localStorage.setItem("rezero.installed-preview", "1");
+    open("/log");
+    await screen.findByRole("heading", { name: "Log reading", level: 1 });
+    expect(screen.queryByRole("navigation", { name: "Sections" })).toBeNull();
+    expect(screen.queryByRole("navigation", { name: "Main" })).toBeNull();
+    expect(screen.queryByRole("link", { name: "Log" })).toBeNull();
+    expect(document.querySelector(".lg-savebar")).not.toBeNull();
+  });
+
   it("is also what an installed app gets (the display mode)", async () => {
     fakeServer(signedIn);
     media([phone, "(display-mode: standalone)"]);
@@ -284,7 +296,7 @@ describe("page titles (NAV-8)", () => {
       "/account": "Account",
       "/daily-log": "Daily Log",
       "/explore": "Explore",
-      "/log": "Log",
+      "/log": "Log reading",
       "/reading": "Reading",
       "/settings": "Settings",
       "/side-content": "Side content",

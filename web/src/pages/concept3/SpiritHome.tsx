@@ -1,5 +1,5 @@
 import { Link } from "@tanstack/react-router";
-import { useState, type CSSProperties } from "react";
+import type { CSSProperties } from "react";
 import type { HomeView } from "../../api/client";
 import {
   formatCount,
@@ -13,7 +13,7 @@ import { step } from "../concepts/step";
 import { greetings } from "../Home";
 import { Motes } from "./Motes";
 import { SceneStage } from "./SceneStage";
-import { scenes, spiritSearch, type SceneKey } from "./scenes";
+import { defaultScene, scenes, spiritSearch, type SceneKey } from "./scenes";
 import { OrbSpring, Spine, SpringSpine } from "./shared";
 
 type Item = NonNullable<HomeView["current"]>;
@@ -87,7 +87,7 @@ export function SpiritHome({
       <div key={sample} className="sp-deck">
         <div className="sp-wrap">
           <div className="sp-row">
-            <NowReading item={view.current} />
+            <NowReading item={view.current} scene={scene} />
             <Week week={view.week} today={view.today} />
           </div>
           <div className="sp-row">
@@ -103,7 +103,7 @@ export function SpiritHome({
 
 // --- Now reading: a bar that fills with spirit colours --------------------------
 
-function NowReading({ item }: { item: HomeView["current"] }) {
+function NowReading({ item, scene }: { item: HomeView["current"]; scene: SceneKey }) {
   return (
     <section aria-labelledby="sp-now" className="sp-now sp-reveal" style={step(0)}>
       <h2 id="sp-now" className="sp-eyebrow">
@@ -112,16 +112,16 @@ function NowReading({ item }: { item: HomeView["current"] }) {
       {item === undefined ? (
         <div className="sp-now-grid sp-now-grid--empty">
           <p className="sp-title sp-now-title">Nothing started yet. The first page is waiting.</p>
-          <LogReading />
+          <LogReading scene={scene} />
         </div>
       ) : (
-        <ItemBody item={item} />
+        <ItemBody item={item} scene={scene} />
       )}
     </section>
   );
 }
 
-function ItemBody({ item }: { item: Item }) {
+function ItemBody({ item, scene }: { item: Item; scene: SceneKey }) {
   const p = item.progress;
   const kind = item.kind === "story" ? "Side story" : "Main volume";
   const known = p.textPages > 0;
@@ -149,7 +149,7 @@ function ItemBody({ item }: { item: Item }) {
         {item.chapterLine !== undefined && <p className="sp-note">{item.chapterLine}</p>}
       </div>
 
-      <LogReading />
+      <LogReading scene={scene} />
     </div>
   );
 }
@@ -198,25 +198,14 @@ function Bar({ done, total }: { done: number; total: number }) {
   );
 }
 
-/** A stand-in: logging pages comes with the reading pages. */
-function LogReading() {
-  const [pressed, setPressed] = useState(false);
+/** Log reading (phase 24): the pill opens the page, whose Save and Cancel bring you back here. */
+function LogReading({ scene }: { scene: SceneKey }) {
+  const back = scene === defaultScene ? "/concept/3" : `/concept/3?scene=${scene}`;
   return (
     <div className="sp-log">
-      <button
-        type="button"
-        className="sp-pill"
-        onClick={() => {
-          setPressed(true);
-        }}
-      >
+      <Link to="/log" search={{ from: back }} className="sp-pill">
         Log reading
-      </button>
-      {pressed && (
-        <p role="status" className="sp-muted mt-3 text-sm">
-          A stand-in for the design: logging pages comes with the reading pages.
-        </p>
-      )}
+      </Link>
     </div>
   );
 }

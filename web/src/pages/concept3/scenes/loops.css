@@ -1,0 +1,154 @@
+/* The scenes' own loops (phase 16, moved here in phase 24 so a scene looks the same on any page
+   that shows one: concept 3's deck and the Log reading page's band). Only opacity and transform
+   move; each scene picks a class and sets its pace in its own markup. The page that shows a
+   scene stops them for the device's reduce-motion setting and the motion switch. */
+
+.sc-twinkle {
+  animation: sc-twinkle var(--dur, 4s) var(--del, 0s) ease-in-out infinite;
+}
+
+@keyframes sc-twinkle {
+  0%,
+  100% {
+    opacity: 0.25;
+  }
+  50% {
+    opacity: 1;
+  }
+}
+
+.sc-pulse {
+  animation: sc-pulse var(--dur, 6s) var(--del, 0s) ease-in-out infinite alternate;
+}
+
+@keyframes sc-pulse {
+  from {
+    opacity: 0.4;
+  }
+}
+
+.sc-fall {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: sc-fall var(--dur, 12s) var(--del, 0s) linear infinite;
+}
+
+@keyframes sc-fall {
+  0% {
+    opacity: 0;
+    transform: translate(0, 0) rotate(0deg);
+  }
+  10%,
+  90% {
+    opacity: var(--o, 1);
+  }
+  100% {
+    opacity: 0;
+    transform: translate(var(--dx, 0px), var(--dy, 0px)) rotate(var(--rot, 0deg));
+  }
+}
+
+.sc-drift {
+  animation: sc-drift var(--dur, 40s) var(--del, 0s) ease-in-out infinite alternate;
+}
+
+@keyframes sc-drift {
+  to {
+    transform: translate(var(--dx, 60px), var(--dy, 0px));
+  }
+}
+
+.sc-wander {
+  animation: sc-wander var(--dur, 9s) var(--del, 0s) ease-in-out infinite;
+}
+
+@keyframes sc-wander {
+  0%,
+  100% {
+    opacity: 0.2;
+    transform: translate(0, 0);
+  }
+  25% {
+    opacity: 1;
+    transform: translate(var(--dx, 20px), calc(var(--dy, -20px) * 0.4));
+  }
+  50% {
+    opacity: 0.35;
+    transform: translate(calc(var(--dx, 20px) * 0.3), var(--dy, -20px));
+  }
+  75% {
+    opacity: 1;
+    transform: translate(calc(var(--dx, 20px) * -0.5), calc(var(--dy, -20px) * 0.5));
+  }
+}
+
+.sc-sway {
+  transform-box: fill-box;
+  transform-origin: 50% 100%;
+  animation: sc-sway var(--dur, 6s) var(--del, 0s) ease-in-out infinite alternate;
+}
+
+@keyframes sc-sway {
+  from {
+    transform: rotate(-2.2deg);
+  }
+  to {
+    transform: rotate(2.2deg);
+  }
+}
+
+.sc-ripple {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: sc-ripple var(--dur, 7s) var(--del, 0s) ease-out infinite;
+}
+
+@keyframes sc-ripple {
+  0% {
+    opacity: 0;
+    transform: scale(0.3);
+  }
+  20% {
+    opacity: var(--o, 0.7);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(1.5);
+  }
+}
+
+.sc-flow {
+  animation: sc-flow var(--dur, 2.4s) var(--del, 0s) linear infinite;
+}
+
+@keyframes sc-flow {
+  to {
+    transform: translateY(var(--dy, 120px));
+  }
+}
+
+.sc-flicker {
+  animation: sc-flicker 7s ease-in-out infinite;
+}
+
+@keyframes sc-flicker {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  8% {
+    opacity: 0.82;
+  }
+  14% {
+    opacity: 1;
+  }
+  41% {
+    opacity: 0.9;
+  }
+  55% {
+    opacity: 1;
+  }
+  72% {
+    opacity: 0.78;
+  }
+}

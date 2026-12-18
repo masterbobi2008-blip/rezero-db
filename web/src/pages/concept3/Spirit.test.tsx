@@ -247,11 +247,13 @@ describe("design concept 3: spirit lights through the year", () => {
     expect(router.state.location.search).toEqual({ scene: "winter-night" });
   });
 
-  it("says the Log reading button is a stand-in", async () => {
+  it("opens Log reading from the pill, which brings you back to the same scene", async () => {
     fakeServer({ "GET /api/v1/session": signedIn });
-    open("/concept/3");
-    fireEvent.click(await screen.findByRole("button", { name: "Log reading" }));
-    expect((await screen.findByRole("status")).textContent).toContain("stand-in");
+    open("/concept/3?scene=winter-night");
+    const pill = await screen.findByRole("link", { name: "Log reading" });
+    const href = pill.getAttribute("href") ?? "";
+    expect(href.startsWith("/log?")).toBe(true);
+    expect(decodeURIComponent(href)).toContain("from=/concept/3?scene=winter-night");
   });
 
   it("opens a volume's spine and returns to the shelf, keeping the scene", async () => {

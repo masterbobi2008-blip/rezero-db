@@ -1,4 +1,5 @@
 import type { CSSProperties, ReactNode } from "react";
+import "./loops.css";
 
 // The drawing kit the twelve scenes share (design concept 3, phase 16): a seeded
 // whole-number generator (nothing random, nothing rounded: every scene paints

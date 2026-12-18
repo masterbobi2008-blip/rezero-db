@@ -203,9 +203,10 @@ Left over for phase 1.1: Vercel's function region (Frankfurt, next to Neon).
 
 **Phase 24 · Design: Log reading** · Major · 7/10
 - Builds: three versions of Log reading. You pick one.
+- *Note (18 Dec 2026, Bobi's picks, `GEN2-DECISIONS.md` D10 "Phase 24"):* the design was made in the Claude desktop app as one direction refined in rounds (`docs/design/log-reading-picks.md`), not three versions. Phase 24 builds that page at `/log` with made-up samples and every state, web only, nothing saved; the stand-in sums in `web/src/pages/log/stand-in.ts` are a recorded exception that phase 25 deletes.
 
 **Phase 25 · Build: Log reading** · Critical · 9/10
-- Builds: the page as picked. It opens on the item logged most recently (or `?story=`, `?volume=`) with the next page filled in; ribbon and current chapter; +5, +10, +20, To the end; the live "N pages read · pages a–b · X / Y after this"; More options (re-read, estimated, notes); the item list order; the status automation and "Set Completed?"; back to where you came from; the duplicate and overlap warning.
+- Builds: the page as picked, now **the server side and real data** for the page phase 24 built (`docs/design/log-reading-picks.md`, "What the server sends"): the item-list view, the bigger session preview (live line, field messages, notes, overlap, quick-button targets, snap table, thread geometry), the save, the status automation, the overlap check, and the words on `/log/{id}/edit`; the samples and `stand-in.ts` go. It opens on the item logged most recently (or `?story=`, `?volume=`) with the next page filled in; ribbon and current chapter; +5, +10, +20, To the end; the live "N pages read · pages a–b · X / Y after this"; More options (re-read, estimated, notes); the item list order; the status automation and "Set Completed?"; back to where you came from; the duplicate and overlap warning.
 - You check: log a session on the phone; a story goes to Reading; "Set Completed?" appears on its last page.
 
 **Phase 26 · The offline outbox** · Major · 8/10

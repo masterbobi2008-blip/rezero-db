@@ -16,6 +16,9 @@ export interface SearchFieldProps {
   onSubmit?: (value: string) => void;
   placeholder?: string;
   isDisabled?: boolean;
+  /** The label stays for screen readers only (a search box whose placeholder says what it is). */
+  hideLabel?: boolean;
+  autoFocus?: boolean;
 }
 
 /**
@@ -31,6 +34,8 @@ export function SearchField({
   onSubmit,
   placeholder,
   isDisabled,
+  hideLabel = false,
+  autoFocus,
 }: SearchFieldProps) {
   return (
     <RacSearchField
@@ -38,11 +43,12 @@ export function SearchField({
       onChange={onChange}
       onSubmit={onSubmit}
       isDisabled={isDisabled}
+      autoFocus={autoFocus}
       isInvalid={error !== undefined}
       validationBehavior="aria"
       className="group flex flex-col gap-1"
     >
-      <Label className={labelClass}>{label}</Label>
+      <Label className={cx(labelClass, hideLabel && "sr-only")}>{label}</Label>
       {hint !== undefined && <Hint>{hint}</Hint>}
       <div className="relative">
         <Icon
