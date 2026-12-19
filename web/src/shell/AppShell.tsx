@@ -1,12 +1,14 @@
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link, useMatches, useRouter } from "@tanstack/react-router";
 import { lazy, Suspense, useEffect, type ReactNode } from "react";
 import { sessionQuery } from "../api/queries";
 import { cx } from "../components/cx";
 import { Icon } from "../components/icons";
 import { SnackbarRegion } from "../components/Snackbar";
+import { startOutbox } from "../outbox/queue";
 import { BottomBar } from "./BottomBar";
 import { LogButton } from "./LogButton";
+import { OfflineBanner } from "./OfflineBanner";
 import { useInstalledApp } from "./installed";
 import { SectionNav } from "./SectionNav";
 import { focusMain, SkipLink } from "./SkipLink";
@@ -42,6 +44,10 @@ export function AppShell({ children, wide }: { children: ReactNode; wide: boolea
   const router = useRouter();
   const session = useQuery(sessionQuery);
   const signedIn = session.data != null;
+  const client = useQueryClient();
+  // While signed in, sessions saved on this device are sent when the server can be reached
+  // (phase 26, D15 N1): on open, when the connection returns, and every half minute.
+  useEffect(() => (signedIn ? startOutbox(client) : undefined), [signedIn, client]);
   const narrow = useMediaQuery(phoneQuery);
   const installed = useInstalledApp();
   const mode = shellMode(signedIn, narrow, installed);
@@ -107,6 +113,10 @@ export function AppShell({ children, wide }: { children: ReactNode; wide: boolea
             )}
           </div>
         </header>
+      )}
+      {/* Log reading draws its own banner in its header. */}
+      {signedIn && !logPage && (
+        <OfflineBanner className={cx("mx-auto mt-4 w-[calc(100%-2rem)]", width)} />
       )}
       <main
         id="main"

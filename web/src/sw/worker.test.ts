@@ -1,5 +1,13 @@
 import { describe, expect, it, vi } from "vitest";
-import { cacheNameFor, setUpWorker, type FetchEventLike, type ScopeLike } from "./worker";
+import type { Entry } from "./outbox";
+import { memoryStore, useStoreForTests } from "./store";
+import {
+  cacheNameFor,
+  setUpWorker,
+  type FetchEventLike,
+  type ScopeLike,
+  type SyncEventLike,
+} from "./worker";
 
 const origin = "https://app.example";
 
@@ -37,7 +45,7 @@ class MemoryStorage {
 }
 
 /** A worker scope that keeps its listeners, so a test can fire the events. */
-function build(network: typeof fetch, commit = "abc1234") {
+function build(network: typeof fetch, commit = "abc1234", files: readonly string[] = []) {
   const storage = new MemoryStorage();
   const skipWaiting = vi.fn(() => Promise.resolve());
   const claim = vi.fn(() => Promise.resolve());
@@ -51,7 +59,7 @@ function build(network: typeof fetch, commit = "abc1234") {
       listeners.set(type, listener);
     },
   } as unknown as ScopeLike;
-  setUpWorker(scope, commit, network);
+  setUpWorker(scope, commit, network, files);
 
   /** Fires a fetch event; resolves to the answer, or `"left alone"` when the worker didn't take it. */
   async function fetchEvent(
@@ -71,7 +79,18 @@ function build(network: typeof fetch, commit = "abc1234") {
     listeners.get("fetch")?.(event as never);
     return answer === undefined ? "left alone" : answer;
   }
-  return { storage, skipWaiting, claim, listeners, fetchEvent };
+  /** Fires an event the worker waits on; resolves when what it asked to wait for is done. */
+  async function waitedEvent(type: "install" | "sync", extra: object = {}): Promise<void> {
+    let done: Promise<unknown> = Promise.resolve();
+    listeners.get(type)?.({
+      ...extra,
+      waitUntil: (promise: Promise<unknown>) => {
+        done = promise;
+      },
+    } as never);
+    await done;
+  }
+  return { storage, skipWaiting, claim, listeners, fetchEvent, waitedEvent };
 }
 
 /** A real same-origin answer has the type "basic"; a hand-made Response says "default". */
@@ -184,5 +203,90 @@ describe("the service worker", () => {
     );
     await notAPage.fetchEvent("/reading", { mode: "navigate" });
     expect(notAPage.storage.all.get(cacheNameFor("abc1234"))?.items.size ?? 0).toBe(0);
+  });
+
+  it("keeps this build's own files at install, so a page opens offline right after a deploy", async () => {
+    const network = vi.fn((input: RequestInfo | URL) => {
+      const path = new URL(input instanceof Request ? input.url : String(input)).pathname;
+      return Promise.resolve(
+        path === "/"
+          ? html()
+          : basic(new Response("x", { status: 200, headers: { "cache-control": "immutable" } })),
+      );
+    });
+    const worker = build(network, "abc1234", ["/assets/a-1.js", "/assets/b-2.css"]);
+    await worker.waitedEvent("install");
+    const cache = worker.storage.all.get(cacheNameFor("abc1234"));
+    expect([...(cache?.items.keys() ?? [])].sort()).toEqual([
+      `${origin}/assets/a-1.js`,
+      `${origin}/assets/b-2.css`,
+      `${origin}/index.html`,
+    ]);
+    expect(worker.skipWaiting).toHaveBeenCalledTimes(1);
+  });
+
+  it("still installs when a file of the build can't be fetched", async () => {
+    const worker = build(() => Promise.reject(new TypeError("offline")), "abc1234", [
+      "/assets/a-1.js",
+    ]);
+    await expect(worker.waitedEvent("install")).resolves.toBeUndefined();
+    expect(worker.skipWaiting).toHaveBeenCalledTimes(1);
+  });
+});
+
+// Background sync (phase 26, D15 N1): the worker sends the outbox with its own fetch, which never
+// passes through its fetch handler, and only for its own tag.
+describe("the service worker's background sync", () => {
+  const waiting = (opId: string, at: string): Entry => ({
+    opId,
+    body: JSON.stringify({ opId, work: "w", from: "1", to: "2" }),
+    shown: { work: "w", title: "A", from: "1", to: "2", date: "2026-12-19" },
+    createdAt: at,
+    status: "waiting",
+  });
+
+  it("sends what waits, oldest first, to the one address, with the entry's own text", async () => {
+    const store = memoryStore();
+    await store.put(waiting("b", "2026-12-19T10:01:00Z"));
+    await store.put(waiting("a", "2026-12-19T10:00:00Z"));
+    useStoreForTests(store);
+    const calls: { url: string; method: string | undefined; opId: string }[] = [];
+    const network = vi.fn((url: string, init: RequestInit) => {
+      const body = JSON.parse(init.body as string) as { opId: string };
+      calls.push({ url, method: init.method, opId: body.opId });
+      return Promise.resolve(
+        new Response(JSON.stringify({ message: "Session logged", askCompleted: false }), {
+          status: 201,
+        }),
+      );
+    });
+    const worker = build(network as unknown as typeof fetch);
+    await worker.waitedEvent("sync", { tag: "rezero-outbox" } satisfies Partial<SyncEventLike>);
+    expect(calls.map((c) => c.url)).toEqual([
+      "/api/v1/reading-sessions",
+      "/api/v1/reading-sessions",
+    ]);
+    expect(calls.every((c) => c.method === "POST")).toBe(true);
+    expect(calls.map((c) => c.opId)).toEqual(["a", "b"]);
+    expect((await store.list()).map((e) => e.status)).toEqual(["sent", "sent"]);
+  });
+
+  it("asks the browser to try again later when the connection isn't back", async () => {
+    const store = memoryStore();
+    await store.put(waiting("a", "2026-12-19T10:00:00Z"));
+    useStoreForTests(store);
+    const worker = build(() => Promise.reject(new TypeError("offline")));
+    await expect(worker.waitedEvent("sync", { tag: "rezero-outbox" })).rejects.toThrow();
+    expect((await store.list())[0]?.status).toBe("waiting");
+  });
+
+  it("ignores another tag", async () => {
+    const store = memoryStore();
+    await store.put(waiting("a", "2026-12-19T10:00:00Z"));
+    useStoreForTests(store);
+    const network = vi.fn();
+    const worker = build(network);
+    await worker.waitedEvent("sync", { tag: "something-else" });
+    expect(network).not.toHaveBeenCalled();
   });
 });

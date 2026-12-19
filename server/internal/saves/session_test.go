@@ -109,6 +109,59 @@ func TestSomethingElseFindsOrMakesOneWork(t *testing.T) {
 	})
 }
 
+// A session logged offline carries the time the device logged it (D6 point 7,
+// D15 N1): sent in the wrong order, the log order within the day is still the order
+// the sessions were logged in. Without a time, the database's own clock is used.
+func TestASessionKeepsTheTimeTheDeviceLoggedIt(t *testing.T) {
+	inAPITx(t, func(ctx context.Context, tx pgx.Tx) {
+		if _, err := fakedata.Fill(ctx, tx, fakedata.Generate()); err != nil {
+			t.Fatal(err)
+		}
+		work := storyWith(t, ctx, tx, "reading")
+		day := calendar.MustParse("2026-12-10")
+		earlier, later := "2026-12-10T08:00:00.250Z", "2026-12-10T09:30:00Z"
+		second, err := logIt(ctx, tx, SessionParams{Work: work, Date: day, From: 1, To: 5, LoggedAt: &later})
+		if err != nil {
+			t.Fatal(err)
+		}
+		first, err := logIt(ctx, tx, SessionParams{Work: work, Date: day, From: 6, To: 9, LoggedAt: &earlier})
+		if err != nil {
+			t.Fatal(err)
+		}
+		plain, err := logIt(ctx, tx, SessionParams{Work: work, Date: day, From: 10, To: 12})
+		if err != nil {
+			t.Fatal(err)
+		}
+		rows, err := tx.Query(ctx, `SELECT id::text, to_char(logged_at AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"')
+			FROM core.reading_session WHERE id = ANY($1::uuid[]) ORDER BY session_date, logged_at, id`,
+			[]string{first.ID, second.ID})
+		if err != nil {
+			t.Fatal(err)
+		}
+		defer rows.Close()
+		var order, stamps []string
+		for rows.Next() {
+			var id, at string
+			if err := rows.Scan(&id, &at); err != nil {
+				t.Fatal(err)
+			}
+			order, stamps = append(order, id), append(stamps, at)
+		}
+		if len(order) != 2 || order[0] != first.ID || order[1] != second.ID {
+			t.Fatalf("the log order %v; want the one logged earlier first, though it was sent last", order)
+		}
+		if stamps[0] != "2026-12-10T08:00:00.250Z" || stamps[1] != "2026-12-10T09:30:00.000Z" {
+			t.Errorf("stored times %v; want the device's", stamps)
+		}
+		rows.Close()
+		// A session sent with no time is logged now (the transaction's own clock).
+		var now bool
+		if err := tx.QueryRow(ctx, `SELECT logged_at = now() FROM core.reading_session WHERE id = $1`, plain.ID).Scan(&now); err != nil || !now {
+			t.Errorf("a session with no time: logged now %v, %v", now, err)
+		}
+	})
+}
+
 func TestARepeatedOperationWritesNothing(t *testing.T) {
 	inAPITx(t, func(ctx context.Context, tx pgx.Tx) {
 		const op = "0192f3a8-5b1c-7c3e-9a4d-2f6e8b1d0c57"

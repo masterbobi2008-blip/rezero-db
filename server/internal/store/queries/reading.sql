@@ -30,9 +30,10 @@ SELECT id, chapter_map_id, position, kind, number, label, title, start_page
 -- save's transaction (internal/saves).
 
 -- name: AddSession :one
-INSERT INTO core.reading_session (session_date, work_id, page_from, page_to, is_reread, is_estimated, note)
+INSERT INTO core.reading_session (session_date, work_id, page_from, page_to, is_reread, is_estimated, note, logged_at)
 VALUES (sqlc.arg(session_date), sqlc.arg(work_id)::uuid, sqlc.arg(page_from), sqlc.arg(page_to),
-        sqlc.arg(is_reread), sqlc.arg(is_estimated), sqlc.narg(note))
+        sqlc.arg(is_reread), sqlc.arg(is_estimated), sqlc.narg(note),
+        COALESCE(sqlc.narg(logged_at)::text::timestamptz, now()))
 RETURNING id, version;
 
 -- name: LockSession :one

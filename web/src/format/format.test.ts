@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  formatAsOf,
   formatCount,
   formatDate,
   formatDateRange,
@@ -103,5 +104,12 @@ describe("numbers", () => {
   it("refuses what isn't a number", () => {
     expect(() => formatDecimal("5,08")).toThrow();
     expect(() => formatWhole(2.5)).toThrow();
+  });
+});
+
+describe("formatAsOf (phase 26)", () => {
+  it("says when a kept answer was made, in Sofia's time", () => {
+    expect(formatAsOf("2026-12-19T12:05:00Z")).toBe("As of 19 Dec 2026, 14:05");
+    expect(formatAsOf("2026-07-01T20:59:00Z")).toBe("As of 1 Jul 2026, 23:59");
   });
 });

@@ -52,6 +52,34 @@ case "${1:-}" in
       n="$(grep -c -F "$CANARY" "$f" || true)"
       echo "$f: $n lines with a hidden value's marker."
       [ "$n" = "0" ] || found=1
+      # Where it came from, still without a value (phase 26): the method, the
+      # route with every ID taken out, the status, and whether the marker was in
+      # the answer or in the request. Only for the HAR file (it is JSON).
+      if [ "$n" != "0" ] && [ "${f##*.}" = "har" ] && command -v jq >/dev/null 2>&1; then
+        echo "Answers and requests holding the marker, by route and status:"
+        jq -r '
+          def route: (.request.url | sub("\\?.*$"; "") | sub("^https?://[^/]+"; "")
+                      | gsub("[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}"; "{id}"));
+          .log.entries | to_entries[]
+          | select(((.value.response.content.text // "") | contains("'"$CANARY"'"))
+                   or ((.value.request.postData.text // "") | contains("'"$CANARY"'")))
+          | .value as $e
+          | "\($e.request.method) \($e | route) \($e.response.status) in "
+            + (if (($e.response.content.text // "") | contains("'"$CANARY"'")) then "the answer" else "the request" end)
+        ' "$f" 2>/dev/null | sort | uniq -c | sort -rn | head -20 || true
+        echo "Saves that worked (2xx writes) before the first answer with the marker, in order:"
+        jq -r '
+          def route: (.request.url | sub("\\?.*$"; "") | sub("^https?://[^/]+"; "")
+                      | gsub("[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}"; "{id}"));
+          [.log.entries[] | select((.response.content.text // "") | contains("'"$CANARY"'")) ] as $hits
+          | if ($hits | length) == 0 then empty else
+              ($hits[0].startedDateTime) as $first
+              | .log.entries[]
+              | select(.startedDateTime <= $first and .request.method != "GET" and .response.status >= 200 and .response.status < 300)
+              | "\(.request.method) \(route) \(.response.status)"
+            end
+        ' "$f" 2>/dev/null | head -30 || true
+      fi
     done
     if [ -n "$found" ]; then
       echo "::error::A hidden value (CANARY#) reached an answer or the log during the Schemathesis run."

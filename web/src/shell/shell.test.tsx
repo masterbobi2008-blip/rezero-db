@@ -314,6 +314,7 @@ describe("page titles (NAV-8)", () => {
       "/settings": "Settings",
       "/side-content": "Side content",
       "/sign-in": "Sign in",
+      "/waiting": "Waiting to send",
       "/whats-new": "What’s new",
       "/concept/3": "Design concept 3",
       "/concept/3/": "Design concept 3",

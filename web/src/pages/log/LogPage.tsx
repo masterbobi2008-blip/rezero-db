@@ -5,27 +5,34 @@ import {
   changeReadingSession,
   changeStoryStatus,
   previewLog,
-  saveSession,
   type LogPreviewRequest,
 } from "../../api/client";
 import { newOpId } from "../../api/opId";
 import { safeNext } from "../../auth/next";
 import { snackbar } from "../../components/Snackbar";
 import { formatLongDate } from "../../format/format";
+import { AsOf } from "../../outbox/AsOf";
+import { useOnline } from "../../outbox/connection";
+import { discard, saveSession, useOutbox, waitingIn } from "../../outbox/queue";
+import { sofiaToday } from "../../outbox/sofia";
+import { OfflineBanner } from "../../shell/OfflineBanner";
 import { useEffectiveMotion } from "../../shell/prefs";
 import { useInstalledApp } from "../../shell/installed";
 import { useMediaQuery } from "../../shell/useMediaQuery";
+import type { Saved } from "../../sw/outbox";
 import type { SceneKey } from "../concept3/scenes";
 import { Band } from "./Band";
 import { DateChips, MoreOptions, PagesFields, QuickButtons, LogField } from "./Fields";
 import { ItemRow } from "./ItemPicker";
 import { narrowList } from "./list";
 import "./log.css";
-import type { ListGroup, LogDay, LogForm, SessionPreview, SessionSaved } from "./model";
+import type { ListGroup, LogDay, LogForm, SessionPreview } from "./model";
+import { offlinePreview, unknownPage } from "./offline";
 import { SaveBar } from "./SaveBar";
 import { SetCompleted } from "./SetCompleted";
 import { ThisSession } from "./ThisSession";
 import { OpenEnded, Thread } from "./Thread";
+import { WaitingNote } from "./WaitingNote";
 
 // Log reading (phase 24, Bobi's picks in docs/design/log-reading-picks.md; the real data
 // and saves came in phase 25): a page, not a dialog. The form sits straight on the deck; a
@@ -49,7 +56,14 @@ export interface LogPageProps {
   groups: readonly ListGroup[];
   /** Set when a logged session is being edited. */
   editing?: { id: string; version: number; heading: string };
+  /** Set when a session the server refused is being fixed: saving it again removes the old one (phase 26). */
+  fixing?: string;
+  /** The query key of the opening view, so the page can say "As of…" when it is a kept copy. */
+  asOfKey?: readonly unknown[];
 }
+
+/** What a save made while offline says (the design's words, docs/design/log-reading-picks.md). */
+const queuedWords = "Saved on this device. It’s sent when you’re back online.";
 
 /** The request the form makes: the form's fields and what the answer depends on besides. */
 function requestFor(form: LogForm, tried: boolean, editing: string | undefined): LogPreviewRequest {
@@ -97,7 +111,17 @@ function useSettled<T>(value: T, ms: number, same: (a: T, b: T) => boolean): T {
   return settled;
 }
 
-export function LogPage({ scene, from, day, start, startPreview, groups, editing }: LogPageProps) {
+export function LogPage({
+  scene,
+  from,
+  day,
+  start,
+  startPreview,
+  groups,
+  editing,
+  fixing,
+  asOfKey,
+}: LogPageProps) {
   const router = useRouter();
   const phone = useMediaQuery("(max-width: 700px)");
   const installed = useInstalledApp();
@@ -106,13 +130,17 @@ export function LogPage({ scene, from, day, start, startPreview, groups, editing
   const [more, setMore] = useState(start.notes !== "" || start.reread || start.estimated);
   const [tried, setTried] = useState(false);
   const [saving, setSaving] = useState(false);
-  const [saved, setSaved] = useState<SessionSaved | null>(null);
+  const [saved, setSaved] = useState<Saved | null>(null);
   const [asking, setAsking] = useState(false);
   const pagesRef = useRef<HTMLDivElement>(null);
   const panelRef = useRef<HTMLElement>(null);
   // One operation ID per set of details: a retry of the same details is the same save (D15 N1);
   // changing anything makes a new one.
   const opId = useRef(newOpId());
+  // Whether the server can be reached; without it the page keeps what is typed and Save puts the
+  // session in the outbox (phase 26).
+  const online = useOnline();
+  const outbox = useOutbox();
 
   // What is asked: the form as it stood a moment ago. Until the person changes something the
   // opening answer stands, and nothing is asked.
@@ -121,16 +149,34 @@ export function LogPage({ scene, from, day, start, startPreview, groups, editing
     settleMs,
     (a, b) => sameForm(a.form, b.form) && a.tried === b.tried,
   );
-  const untouched = sameForm(asked.form, start) && !asked.tried;
+  const untouched = fixing === undefined && sameForm(asked.form, start) && !asked.tried;
   const answer = useQuery({
     queryKey: ["views", "log-preview", requestFor(asked.form, asked.tried, editing?.id)],
-    queryFn: () => previewLog(requestFor(asked.form, asked.tried, editing?.id)),
-    enabled: !untouched,
+    // The answer keeps the item it was for, so offline the page knows what its last answer described.
+    queryFn: async () => ({
+      work: asked.form.work,
+      preview: await previewLog(requestFor(asked.form, asked.tried, editing?.id)),
+    }),
+    enabled: !untouched && online,
     placeholderData: keepPreviousData,
     staleTime: Infinity,
     gcTime: 0,
   });
-  const preview: SessionPreview = untouched ? startPreview : (answer.data ?? startPreview);
+  const offline = !online && editing === undefined;
+  const entryOf = (id: string) => groups.flatMap((g) => g.entries).find((e) => e.id === id);
+  const preview: SessionPreview = offline
+    ? offlinePreview(
+        answer.data ?? { work: start.work, preview: startPreview },
+        form,
+        entryOf(form.work),
+        tried,
+      )
+    : untouched
+      ? startPreview
+      : (answer.data?.preview ?? startPreview);
+  // Today in Sofia: the server's while it can be asked, the device's own Sofia date without it.
+  const today = online ? day.today : sofiaToday(new Date());
+  const waitingHere = waitingIn(outbox).filter((e) => e.shown.work === form.work);
 
   function change(patch: Partial<LogForm>) {
     opId.current = newOpId();
@@ -170,30 +216,29 @@ export function LogPage({ scene, from, day, start, startPreview, groups, editing
         else snackbar.error("This session was changed somewhere else. Reload the page to see it.");
         return;
       }
-      const result = await saveSession({
-        opId: opId.current,
-        work: form.work,
-        from: form.from,
-        to: form.to,
-        dateMode: form.dateMode,
-        otherDate: form.otherDate,
-        reread: form.reread,
-        estimated: form.estimated,
-        otherTitle: form.otherTitle,
-        otherPages: form.otherPages,
-        notes: form.notes === "" ? null : form.notes,
-      });
-      if (result.kind === "invalid") fixDetails();
-      else if (result.kind === "conflict") {
-        snackbar.error(
-          "That save was already sent with other details. Reload the page and try again.",
-        );
-      } else if (result.data.askCompleted) {
-        setSaved(result.data);
+      // Every save goes through the outbox (phase 26): kept on the device first, then sent at once
+      // when the server can be reached, so nothing is lost and a retry counts once (D15 N1).
+      const result = await saveSession({ form, title: preview.title, opId: opId.current });
+      if (result.kind === "signed-out") return; // the app leads to sign-in; the session stays kept
+      if (result.kind === "refused") {
+        const { status } = result.problem;
+        if (status === 409) {
+          snackbar.error(
+            "That save was already sent with other details. Reload the page and try again.",
+          );
+        } else if (status === 404) {
+          snackbar.error("That item isn’t there any more. Pick another and save again.");
+        } else fixDetails();
+        return;
+      }
+      if (fixing !== undefined) await discard(fixing); // the fixed session replaces the refused one
+      if (result.kind === "queued") leave(queuedWords);
+      else if (result.answer.askCompleted) {
+        setSaved(result.answer);
         setAsking(true);
-      } else leave(result.data.message);
+      } else leave(result.answer.message);
     } catch {
-      // Nothing is lost: the same details keep the same operation ID, so a retry counts once.
+      // Nothing is lost: an editing change can be sent again, and a new session is already kept.
       snackbar.error("Couldn’t save. Check your connection and try again.");
     } finally {
       setSaving(false);
@@ -243,11 +288,17 @@ export function LogPage({ scene, from, day, start, startPreview, groups, editing
     <div className={installed && phone ? "lg-page lg-installed" : "lg-page"}>
       <Band scene={scene} />
       <div className="lg-wrap">
-        <header className="lg-head" data-installed={installed && phone ? "" : undefined}>
+        <OfflineBanner className="relative mt-4" />
+        <header
+          className="lg-head"
+          data-installed={installed && phone ? "" : undefined}
+          data-offline={!online ? "" : undefined}
+        >
           <h1 className="font-serif text-title font-medium">
             {editing !== undefined ? editing.heading : "Log reading"}
           </h1>
-          <p className="mt-2 text-date font-medium text-text-2">{formatLongDate(day.today)}</p>
+          <p className="mt-2 text-date font-medium text-text-2">{formatLongDate(today)}</p>
+          {asOfKey !== undefined && <AsOf queryKey={asOfKey} />}
         </header>
 
         <div className="lg-grid">
@@ -255,6 +306,8 @@ export function LogPage({ scene, from, day, start, startPreview, groups, editing
             aria-label="Session details"
             className="flex min-w-0 flex-col gap-[2.125rem] max-[700px]:gap-[1.875rem]"
           >
+            {waitingHere.length > 0 && <WaitingNote entries={waitingHere} />}
+
             <ItemRow
               lines={preview.item}
               phone={phone}
@@ -303,7 +356,7 @@ export function LogPage({ scene, from, day, start, startPreview, groups, editing
             <DateChips
               form={form}
               preview={preview}
-              today={day.today}
+              today={today}
               firstDay={day.firstDay}
               onChange={change}
             />
@@ -313,7 +366,7 @@ export function LogPage({ scene, from, day, start, startPreview, groups, editing
                 form={form}
                 preview={preview}
                 phone={phone}
-                steps={phone ? preview.steps : null}
+                steps={phone && !offline ? preview.steps : null}
                 onChange={change}
               />
               {preview.thread !== undefined ? (
@@ -331,13 +384,15 @@ export function LogPage({ scene, from, day, start, startPreview, groups, editing
               )}
             </div>
 
-            <QuickButtons
-              buttons={preview.quick}
-              endReason={preview.endReason}
-              onPick={(page) => {
-                change({ to: String(page) });
-              }}
-            />
+            {preview.quick.length > 0 && (
+              <QuickButtons
+                buttons={preview.quick}
+                endReason={preview.endReason}
+                onPick={(page) => {
+                  change({ to: String(page) });
+                }}
+              />
+            )}
 
             <MoreOptions
               open={more}
@@ -347,11 +402,9 @@ export function LogPage({ scene, from, day, start, startPreview, groups, editing
               form={form}
               onReread={(on) => {
                 // Re-read starts from the item's first page; turning it off, from its next page.
-                change({
-                  reread: on,
-                  from: String(on ? preview.item.firstPage : preview.item.nextPage),
-                  to: "",
-                });
+                // (Offline, for an item the server hasn't described since the page opened, the page is unknown.)
+                const page = on ? preview.item.firstPage : preview.item.nextPage;
+                change({ reread: on, from: page === unknownPage ? "" : String(page), to: "" });
               }}
               onChange={change}
             />

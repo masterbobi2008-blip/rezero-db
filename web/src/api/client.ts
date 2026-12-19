@@ -2,6 +2,7 @@
 // contract (schema.gen.ts, `npm run gen:api`; never edit it by hand). Every
 // page reaches the API through here, at the same address (D8: /api/v1).
 import createClient from "openapi-fetch";
+import { noteNetworkFailure, noteNetworkSuccess } from "../outbox/connection";
 import type { components, paths } from "./schema.gen";
 
 export type Schemas = components["schemas"];
@@ -47,13 +48,23 @@ export function onSignedOut(handler: (() => void) | undefined): void {
   signedOutHandler = handler;
 }
 
+/** A 401 seen by something that doesn't go through this client (the outbox's own sends, phase 26). */
+export function reportSignedOut(): void {
+  signedOutHandler?.();
+}
+
 const answersItsOwn401 = ["/session", "/crash-reports", "/health"];
 
 api.use({
   onResponse({ request, response }) {
+    noteNetworkSuccess(); // an answer of any kind: the server can be reached
     if (response.status !== 401) return undefined;
     const path = new URL(request.url).pathname.slice(baseAddress.length);
     if (!answersItsOwn401.includes(path)) signedOutHandler?.();
+    return undefined;
+  },
+  onError() {
+    noteNetworkFailure(); // the request never got an answer (phase 26: the page says it is offline)
     return undefined;
   },
 });
@@ -170,17 +181,6 @@ export async function previewLog(body: LogPreviewRequest): Promise<LogPreview> {
 
 /** What became of a save. `invalid` and `conflict` are answers, not crashes; the page says so in words. */
 export type SaveResult<T> = { kind: "saved"; data: T } | { kind: "invalid" } | { kind: "conflict" };
-
-/** Logs a session. The same `opId` sent again gets the first answer and writes nothing (D15 N1). */
-export async function saveSession(
-  body: ReadingSessionSave,
-): Promise<SaveResult<ReadingSessionSaved>> {
-  const { data, error, response } = await api.POST("/reading-sessions", { body });
-  if (data !== undefined) return { kind: "saved", data };
-  if (response.status === 422) return { kind: "invalid" };
-  if (response.status === 409) return { kind: "conflict" };
-  throw problemFrom(response.status, error);
-}
 
 /** A saved session, as the edit page opens it. A 404 is "not there". */
 export async function fetchReadingSession(id: string): Promise<ReadingSessionView> {

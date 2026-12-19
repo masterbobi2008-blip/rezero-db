@@ -2,6 +2,8 @@ import { useQuery } from "@tanstack/react-query";
 import type { HomeView } from "../api/client";
 import { homeQuery, versionQuery } from "../api/queries";
 import { formatLongDate, formatWhole } from "../format/format";
+import { AsOf } from "../outbox/AsOf";
+import { WaitingChip } from "../outbox/WaitingChip";
 import { LoadFailed } from "./LoadFailed";
 
 // 03, "Greeting": gen 1's words, by Sofia time (the API decides which).
@@ -28,8 +30,10 @@ export function Home() {
             Day {formatWhole(home.data.journeyDay)}
           </h1>
           <p className="mt-2 text-lg">of your journey · {formatLongDate(home.data.today)}</p>
+          <AsOf queryKey={homeQuery.queryKey} />
         </section>
       )}
+      <WaitingChip />
       <AboutLine />
     </div>
   );

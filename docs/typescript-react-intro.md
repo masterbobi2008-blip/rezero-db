@@ -56,6 +56,12 @@ JavaScript's `number` is a float: like Go's `float64`, it can't hold 5.075 exact
 ## Crashes (phase 11)
 If a page breaks, the **crash panel** replaces it: "Something went wrong on this page. Your data is safe.", an error ID and Reload. The browser makes the ID (same alphabet as Go's) and sends a report that holds only codes: the ID, what kind of crash, the built-in error type, which page (as a pattern like `/stories/$id`) and which build. Never the error's message, the address or anything on the page. The API writes it to `ops.log` under the same ID (look it up as in the runbook). `/dev/crash` breaks on purpose so you can try it.
 
+## Saving without a connection (phase 26)
+- **IndexedDB** is a small database every browser has, kept on the device. The app uses it by hand (no module) for two things: the **outbox** (sessions you saved that haven't reached the server) and the **last copy** of Home and the Log page.
+- Pressing Save writes the session there first, with an operation ID, then sends it. If the connection is gone it stays; the app, or Chrome's background sync, sends it later. The server counts a repeated ID once, so a session can't arrive twice.
+- The day is fixed on the device in Sofia's time (`Intl`), so a session saved at 23:50 and sent at 00:10 keeps the earlier day.
+- The code is in `web/src/outbox/` (the page's side) and `web/src/sw/` (shared with the service worker).
+
 ## Commands (PowerShell, from `C:\dev\rezero-db\web`)
 
 | What | Command |

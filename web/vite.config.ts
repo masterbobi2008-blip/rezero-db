@@ -3,6 +3,7 @@
 import tailwindcss from "@tailwindcss/vite";
 import { tanstackRouter } from "@tanstack/router-plugin/vite";
 import react from "@vitejs/plugin-react";
+import { build, type Plugin } from "vite";
 import { defineConfig } from "vitest/config";
 
 // The commit the app is built from, for crash reports (phase 11): Vercel's
@@ -10,6 +11,45 @@ import { defineConfig } from "vitest/config";
 // The contract allows 7 hex characters or "local", nothing else.
 const sha = (process.env.VERCEL_GIT_COMMIT_SHA ?? process.env.GITHUB_SHA ?? "").slice(0, 7);
 const webCommit = /^[0-9a-f]{7}$/.test(sha) ? sha : "local";
+
+// The service worker (phase 20, 26) is built on its own, right after the app: one plain script
+// at /sw.js with no hash in its name (the browser asks for that address) and nothing left to
+// import (src/sw/sw.test.ts and CI check). It is told this build's own files in /assets/, so it
+// can keep them all at install and the app opens offline right after a deploy (D15 N1).
+function serviceWorker(): Plugin {
+  let files: string[] = [];
+  return {
+    name: "rezero-service-worker",
+    apply: "build",
+    generateBundle(_options, bundle) {
+      files = Object.keys(bundle)
+        .filter((name) => name.startsWith("assets/"))
+        .sort()
+        .map((name) => `/${name}`);
+    },
+    async closeBundle() {
+      await build({
+        configFile: false,
+        publicDir: false,
+        logLevel: "warn",
+        define: {
+          __WEB_COMMIT__: JSON.stringify(webCommit),
+          __PRECACHE__: JSON.stringify(files),
+        },
+        build: {
+          emptyOutDir: false, // the app is already in dist/
+          sourcemap: false,
+          lib: {
+            entry: "src/sw/sw.ts",
+            formats: ["iife"],
+            name: "rezeroWorker",
+            fileName: () => "sw.js",
+          },
+        },
+      });
+    },
+  };
+}
 
 // Go's local server (go run ./server/cmd/serve) answers these on the laptop.
 const goServer = "http://127.0.0.1:8080";
@@ -21,6 +61,7 @@ export default defineConfig({
     tanstackRouter({ target: "react", autoCodeSplitting: true }),
     react(),
     tailwindcss(),
+    serviceWorker(),
   ],
   define: {
     __WEB_COMMIT__: JSON.stringify(webCommit),
@@ -35,17 +76,10 @@ export default defineConfig({
     // No source maps are published: the source is on GitHub anyway, and the
     // built files are what the canary scan checks (D8).
     sourcemap: false,
-    // The service worker is a second entry (phase 20): built to /sw.js, with no hash in
-    // its name (the browser asks for that address) and no imports (src/sw/sw.test.ts).
-    rolldownOptions: {
-      input: { main: "index.html", sw: "src/sw/sw.ts" },
-      output: {
-        entryFileNames: (chunk) => (chunk.name === "sw" ? "sw.js" : "assets/[name]-[hash].js"),
-      },
-    },
   },
   test: {
     environment: "jsdom",
+    setupFiles: ["src/test-setup.ts"],
     include: ["src/**/*.test.{ts,tsx}"],
     restoreMocks: true,
   },

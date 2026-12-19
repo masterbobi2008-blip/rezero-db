@@ -213,6 +213,7 @@ Left over for phase 1.1: Vercel's function region (Frankfurt, next to Neon).
 **Phase 26 · The offline outbox** · Major · 8/10
 - Builds: saves queued on the device with their own IDs, sent on open, on reconnecting and through background sync; "pending" marks; the Sofia date fixed at logging; persistent storage; the app opening offline on its last data, "as of…"; the offline banner.
 - You check: flight mode on the phone, log pages, flight mode off: the session arrives once, with the right date.
+- *Note (19 Dec 2026, Bobi's picks, `GEN2-DECISIONS.md` D15 "Phase 26"):* every new session goes through the outbox (kept on the device first, sent at once when the server can be reached); offline the Log page keeps the last view and the server checks on send; a refused one is kept as "Couldn't send" with Fix it and Discard on `/waiting`; signing out with sessions waiting asks; the day is fixed on the device with Intl (no Temporal module) and `loggedAt` keeps the log order; sending on open, on reconnecting and through background sync; the last copies of Home and Log reading's opening view open offline "as of…". Edit and Set Completed? stay online-only.
 
 **Phase 27 · Design: Daily Log** · Major · 7/10
 - Builds: three versions. You pick one.

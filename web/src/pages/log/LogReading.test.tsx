@@ -5,7 +5,10 @@ import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { Schemas } from "../../api/client";
 import { snackbar } from "../../components/Snackbar";
+import { sendWaiting } from "../../outbox/queue";
 import { routeTree } from "../../routeTree.gen";
+import type { Entry } from "../../sw/outbox";
+import { openStore } from "../../sw/store";
 import { day, groups, previewFor } from "./fixture";
 
 // The log page, as Bobi's picks describe it, on a made-up stand-in for the API (phase 25):
@@ -330,16 +333,20 @@ describe("Save and Cancel", { timeout: 20000 }, () => {
     });
     expect(await screen.findByText("Session logged")).toBeTruthy();
     const post = sent.find((s) => s.path === "/api/v1/reading-sessions");
+    // Today is fixed on the device when the person saves (phase 26): the date it means, as
+    // "other", and the moment of the tap.
     expect(post?.body).toMatchObject({
       work: "work-v5",
       from: "121",
       to: "130",
-      dateMode: "today",
+      dateMode: "other",
     });
+    expect(String(post?.body?.otherDate)).toMatch(/^\d{4}-\d{2}-\d{2}$/);
+    expect(String(post?.body?.loggedAt)).toMatch(/^\d{4}-\d{2}-\d{2}T/);
     expect(String(post?.body?.opId)).toMatch(uuid);
   });
 
-  it("a failed save can be tried again with the same operation ID", async () => {
+  it("a save that can't reach the server is kept on the device and sent later, with the same ID and the same request", async () => {
     const user = userEvent.setup();
     const sent = serve((s, count) =>
       s.path === "/api/v1/reading-sessions" ? (count === 1 ? "offline" : saved()) : undefined,
@@ -351,21 +358,35 @@ describe("Save and Cancel", { timeout: 20000 }, () => {
       expect(save().getAttribute("aria-disabled")).not.toBe("true");
     });
     await user.click(save());
-    expect(await screen.findByText(/Couldn’t save/)).toBeTruthy();
-    expect(router.state.location.pathname).toBe("/log");
-    await user.click(save());
+    // Nothing is lost: the page says so, goes back, and the session waits on the device.
+    expect(
+      await screen.findByText("Saved on this device. It’s sent when you’re back online."),
+    ).toBeTruthy();
     await waitFor(() => {
       expect(router.state.location.pathname).toBe("/reading");
     });
-    const ids = sent.filter((s) => s.path === "/api/v1/reading-sessions").map((s) => s.body?.opId);
-    expect(ids).toHaveLength(2);
-    expect(ids[0]).toBe(ids[1]);
+    expect((await (await openStore()).list()).map((e) => e.status)).toEqual(["waiting"]);
+    // Back online: it goes out, once, as the very same request.
+    expect((await sendWaiting()).sent).toBe(1);
+    const posts = sent.filter((s) => s.path === "/api/v1/reading-sessions");
+    expect(posts).toHaveLength(2);
+    expect(posts[0]?.body?.opId).toBe(posts[1]?.body?.opId);
+    expect(posts[0]?.body).toEqual(posts[1]?.body);
+    // The app tells the person once, and then forgets it.
+    expect(await screen.findByText("Session logged")).toBeTruthy();
+    await waitFor(async () => {
+      expect(await (await openStore()).list()).toHaveLength(0);
+    });
   });
 
   it("changing the details makes a new operation ID", async () => {
     const user = userEvent.setup();
     const sent = serve((s, count) =>
-      s.path === "/api/v1/reading-sessions" ? (count === 1 ? "offline" : saved()) : undefined,
+      s.path === "/api/v1/reading-sessions"
+        ? count === 1
+          ? { status: 422, body: { title: "x", status: 422, errors: [] } }
+          : saved()
+        : undefined,
     );
     await show("/log?from=/reading");
     await user.type(box("Pages to"), "130");
@@ -374,7 +395,7 @@ describe("Save and Cancel", { timeout: 20000 }, () => {
       expect(save().getAttribute("aria-disabled")).not.toBe("true");
     });
     await user.click(save());
-    await screen.findByText(/Couldn’t save/);
+    await screen.findByText(/Some details need fixing/);
     await user.type(box("Pages to"), "1");
     await waitFor(() => {
       expect(save().getAttribute("aria-disabled")).not.toBe("true");
@@ -562,5 +583,142 @@ describe("the phone", { timeout: 20000 }, () => {
     await waitFor(() => {
       expect(box("Pages to").value).toBe("131");
     });
+  });
+});
+
+describe("Offline (phase 26)", { timeout: 30000 }, () => {
+  // One visit with the server, so a copy of the opening view is kept; then the same page again
+  // with no connection at all.
+  async function goOffline() {
+    serve();
+    await show();
+    await waitFor(async () => {
+      expect(await (await openStore()).getView("views|log||")).toBeDefined();
+    });
+    cleanup();
+    return serve(() => "offline");
+  }
+
+  it("opens on the kept copy, says it is offline and as of when, and checks nothing", async () => {
+    await goOffline();
+    await show("/log?from=/reading");
+    expect(await screen.findByText(/^As of \d/)).toBeTruthy();
+    expect(
+      await screen.findByText(
+        "You’re offline. Sessions you save wait on this device and are sent when you’re back.",
+      ),
+    ).toBeTruthy();
+    const here = within(panel());
+    expect(
+      here.getByText("You’re offline. This session waits on this device until you’re back."),
+    ).toBeTruthy();
+    expect(here.getByText("The pages are checked when it’s sent.")).toBeTruthy();
+    // Nothing the server makes is shown as if it were live.
+    expect(screen.queryByRole("button", { name: "To the end" })).toBeNull();
+    expect(screen.queryByRole("slider")).toBeNull();
+  });
+
+  it("keeps the session on the device when Save is pressed, with the day fixed", async () => {
+    const user = userEvent.setup();
+    await goOffline();
+    const router = await show("/log?from=/reading");
+    await user.type(box("Pages to"), "130");
+    const save = within(panel()).getByRole("button", { name: "Save session" });
+    expect(save.getAttribute("aria-disabled")).not.toBe("true");
+    await user.click(save);
+    expect(
+      await screen.findByText("Saved on this device. It’s sent when you’re back online."),
+    ).toBeTruthy();
+    await waitFor(() => {
+      expect(router.state.location.pathname).toBe("/reading");
+    });
+    const [entry] = await (await openStore()).list();
+    expect(entry?.status).toBe("waiting");
+    expect(JSON.parse(entry?.body ?? "{}")).toMatchObject({
+      work: "work-v5",
+      to: "130",
+      dateMode: "other",
+    });
+    expect(entry?.shown.date).toMatch(/^\d{4}-\d{2}-\d{2}$/);
+  });
+
+  it("says what is missing instead of keeping an empty session", async () => {
+    const user = userEvent.setup();
+    await goOffline();
+    await show("/log?from=/reading");
+    await user.click(within(panel()).getByRole("button", { name: "Save session" }));
+    expect((await screen.findAllByText("Enter the page you reached.")).length).toBeGreaterThan(0);
+    expect(await (await openStore()).list()).toHaveLength(0);
+  });
+
+  it("shows a session already waiting for the item, since the page doesn't know about it", async () => {
+    const user = userEvent.setup();
+    await goOffline();
+    await show("/log?from=/reading");
+    await user.type(box("Pages to"), "130");
+    await user.click(within(panel()).getByRole("button", { name: "Save session" }));
+    await screen.findByText("Saved on this device. It’s sent when you’re back online.");
+    cleanup();
+    serve(() => "offline");
+    await show("/log?from=/reading");
+    expect(await screen.findByText("1 session waiting to send:")).toBeTruthy();
+    expect(screen.getByText(/^Pages 121–130 · \d+ \w+ \d{4}$/)).toBeTruthy();
+  });
+});
+
+describe("Fixing a session the server refused (phase 26)", { timeout: 30000 }, () => {
+  const refused: Entry = {
+    opId: "0192f3a8-5b1c-7c3e-9a4d-2f6e8b1d0c01",
+    body: JSON.stringify({
+      opId: "0192f3a8-5b1c-7c3e-9a4d-2f6e8b1d0c01",
+      work: "work-v5",
+      from: "121",
+      to: "999",
+      dateMode: "other",
+      otherDate: "2026-12-10",
+      reread: false,
+      estimated: true,
+      otherTitle: "",
+      otherPages: "",
+      notes: "A made-up note",
+      loggedAt: "2026-12-10T10:00:00.000Z",
+    }),
+    shown: { work: "work-v5", title: "Volume 5", from: "121", to: "999", date: "2026-12-10" },
+    createdAt: "2026-12-10T10:00:00.000Z",
+    status: "refused",
+    problem: { status: 422, fields: [{ field: "to", message: "Past the last page." }] },
+  };
+
+  it("opens with its details, and saving it sends a new save and removes the refused one", async () => {
+    const user = userEvent.setup();
+    await (await openStore()).put(refused);
+    const sent = serve((s) =>
+      s.path === "/api/v1/reading-sessions"
+        ? {
+            status: 201,
+            body: { id: "s1", version: 1, message: "Session logged", askCompleted: false },
+          }
+        : undefined,
+    );
+    const router = await show(`/log?from=/reading&fix=${refused.opId}`);
+    await waitFor(() => {
+      expect(box("Pages to").value).toBe("999");
+    });
+    expect(box("Pages from").value).toBe("121");
+    expect(screen.getByLabelText<HTMLInputElement>("Other date").value).toBe("2026-12-10");
+    await user.clear(box("Pages to"));
+    await user.type(box("Pages to"), "140");
+    const save = () => within(panel()).getByRole("button", { name: "Save session" });
+    await waitFor(() => {
+      expect(save().getAttribute("aria-disabled")).not.toBe("true");
+    });
+    await user.click(save());
+    await waitFor(() => {
+      expect(router.state.location.pathname).toBe("/reading");
+    });
+    const post = sent.find((s) => s.path === "/api/v1/reading-sessions");
+    expect(post?.body).toMatchObject({ work: "work-v5", to: "140", otherDate: "2026-12-10" });
+    expect(post?.body?.opId).not.toBe(refused.opId); // a new save, not the refused one again
+    expect((await (await openStore()).list()).map((e) => e.opId)).not.toContain(refused.opId);
   });
 });
