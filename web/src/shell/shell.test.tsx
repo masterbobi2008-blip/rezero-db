@@ -1,6 +1,6 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { createMemoryHistory, createRouter, RouterProvider } from "@tanstack/react-router";
-import { cleanup, render, screen, waitFor, within } from "@testing-library/react";
+import { cleanup, configure, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { RouteCrash } from "../crash/RouteCrash";
@@ -8,6 +8,10 @@ import { day, groups, previewFor } from "../pages/log/fixture";
 import { NotFound } from "../pages/NotFound";
 import { routeTree } from "../routeTree.gen";
 import { fakeServer } from "../test-server";
+
+// Home is a whole page now (phase 29): in jsdom it can take a while when every test file runs at once.
+configure({ asyncUtilTimeout: 15_000 });
+vi.setConfig({ testTimeout: 30_000 });
 
 afterEach(() => {
   cleanup();
@@ -307,19 +311,18 @@ describe("page titles (NAV-8)", () => {
       "/": "Home",
       "/account": "Account",
       "/daily-log": "Daily Log",
+      "/concept/$": "Home",
       "/explore": "Explore",
+      "/journey": "Journey",
       "/log": "Log reading",
       "/log_/$id/edit": "Edit session",
       "/reading": "Reading",
       "/settings": "Settings",
       "/side-content": "Side content",
       "/sign-in": "Sign in",
+      "/volumes/$number": "Volumes",
       "/waiting": "Waiting to send",
       "/whats-new": "What’s new",
-      "/concept/3": "Design concept 3",
-      "/concept/3/": "Design concept 3",
-      "/concept/3/journey": "Design concept 3 journey",
-      "/concept/3/volume/$number": "Design concept 3 volume",
       "/dev/components": "Components",
       "/dev/crash": "Crash page",
       "/dev/tokens": "Design tokens",

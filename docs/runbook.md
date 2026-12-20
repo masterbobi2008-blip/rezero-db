@@ -101,14 +101,10 @@ go test ./server/internal/golden
 TypeScript and React in `web/`. Its introduction: `docs/typescript-react-intro.md`; its code rules: `web/CLAUDE.md`.
 
 ### What it shows now
-- **A preview:** Home shows "Day N" with "of your journey · Friday, 11 Dec 2026", the greeting, and the version. `/dev/crash` breaks on purpose.
+- **Home (phase 29):** signed in, `/` is the real Home, on your data: the greeting and Day N over the scene, Now reading with its bar, This week, Your shelf and Up next. Signed out, every page leads to Sign in. `?scene=winter-night` (and the other eleven names) changes the scene; no `?scene=` means summer evening, until the clock phase. `/dev/crash` breaks on purpose.
 - **Signed out (production, previews, the laptop alike):** every page leads to **Sign in** (phase 12; see "Sign-in" below). `/dev/crash` shows the panel with its ID and "This ID will be reported once you sign in."; after you sign in, the report goes out.
 - **Signed in:** Home as above, plus an **Account** link at the top.
-- **Design concepts (phases 14 to 16):**
-  - `/concept/1` (the atlas), `/concept/2` (the observatory) and `/concept/3` (spirit lights through the year) are clickable Homes with made-up data, for trying on the laptop and the phone. All three are linked from Home's last line, and each one's header links to the other two.
-  - Their sample switch sets `?sample=well`, `?sample=fresh`, `?sample=quiet` or `?sample=volume`; no `?sample=` means Mid-journey. The samples are shared, in `web/src/pages/concepts/`.
-  - Concept 3 (redesigned in phase 16.1) also has a **Scene** drop-down in its header, kept in the address as `?scene=` (for example `?scene=winter-night`; twelve scenes, no `?scene=` means summer evening). It isn't tied to the clock yet.
-  - After the pick, the concepts that weren't chosen are removed, and so is anything only they use: concept 2 brought its Space Grotesk font file; the Motion module is used by concepts 2 and 3, so it leaves only if neither is picked; concept 3 brought its Alegreya, Alegreya Sans and Bodoni Moda font files.
+- **The design concepts are gone** (phase 29): `/concept/3` (and anything under it) now opens Home, keeping `?scene=`.
 
 ### Run it on the laptop
 Two PowerShell windows, both from `C:\dev\rezero-db`:
@@ -121,9 +117,9 @@ Two PowerShell windows, both from `C:\dev\rezero-db`:
 
 ### Its checks
 ```powershell
-cd web; npm ci; npm run check; npm run lint; npm run format:check; npm test; npm run build; cd ..
+cd web; npm ci; npm run check; npm run lint; npm run format:check; npm test; npm run build; npm run budget; cd ..
 ```
-CI's **Web** job runs these plus `npm audit`, the "generated code is up to date" check, a search of the build for canaries, and the spoiler guard over the build:
+`npm run budget` (after the build) checks that Home is usable within 2 seconds on mobile data (PERF-5): it prints each size against its limit and the time. CI's **Web** job runs these plus `npm audit`, the "generated code is up to date" check, a search of the build for canaries, and the spoiler guard over the build:
 ```powershell
 go run ./tools/spoiler-guard scan --dir web/dist
 ```

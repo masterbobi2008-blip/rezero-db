@@ -1,0 +1,1173 @@
+/* Home (phase 29, from Bobi's picks in docs/design/concept-3-picks.md: round 1, his answers at
+   the start of 16.1, round 2 and the two follow-up edits). The deck's colours are the tokens
+   (ground, raised, line, text, edge, action, reading, the wood, the seven spirits, the heat
+   colours for the week's lights, the shelf's spines); the scene sets ground, raised and line by
+   `data-scene` on the page's root. The few tints are made from the tokens with color-mix().
+   Nothing depends on colour alone: a lit day is a spirit with its page count and day name, a
+   quiet day a thin outline with a dash, a day to come a dotted outline, today an extra ring; every
+   spine carries its number and its mark, and the one being read is outlined and labelled.
+   Motion: only transform and opacity move. Every end state is the style the element already
+   has; the keyframes say only where it comes from, so with the device's reduce-motion on (block at
+   the end) nothing is missing. Full plays everything; Reduced and Off stop the loops and the
+   entrances. */
+
+/* --- The page ---------------------------------------------------------------------------- */
+
+.hm-page {
+  position: relative;
+  /* The scene runs up under the translucent top bar. */
+  margin-top: calc(var(--shell-top) * -1);
+  min-height: 100dvh;
+  overflow-x: clip;
+  background: var(--ground);
+  color: var(--text);
+  font-size: var(--type-body);
+  line-height: 1.45;
+}
+
+/* The installed app on a phone has no top bar: the scene starts at the very top. */
+.hm-installed {
+  margin-top: 0;
+}
+
+.hm-page b,
+.hm-page strong {
+  font-weight: 500;
+}
+
+.hm-top {
+  position: relative;
+  isolation: isolate;
+}
+
+/* The shell moves a page's top-level boxes in; the painting stays where it is. */
+.hm-top {
+  animation: none !important;
+}
+
+.hm-muted {
+  color: var(--muted);
+}
+
+/* A label: Alegreya Sans 500, 14 px (13 on a phone). */
+.hm-eyebrow {
+  color: var(--muted);
+  font-size: var(--type-label);
+  font-weight: 500;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+
+/* A section heading: Alegreya 500, 24 px (20 on a phone). */
+.hm-heading {
+  margin-top: 0.25rem;
+  font-family: var(--font-serif);
+  font-size: var(--type-section);
+  font-weight: 500;
+  line-height: 1.2;
+}
+
+.hm-title {
+  margin-top: 0.5rem;
+  font-family: var(--font-serif);
+  font-size: var(--type-title);
+  font-weight: 500;
+  line-height: 1.1;
+}
+
+/* --- The hero: the writing over the scene --------------------------------------------------- */
+
+.hm-hero {
+  position: absolute;
+  inset: 0 0 auto;
+  z-index: 3;
+  max-width: 80rem;
+  margin-inline: auto;
+  padding: calc(var(--shell-top) + 2.5rem) max(1.25rem, env(safe-area-inset-right, 0px)) 0
+    max(1.25rem, env(safe-area-inset-left, 0px));
+  pointer-events: none;
+}
+
+.hm-installed .hm-hero {
+  padding-top: calc(env(safe-area-inset-top, 0px) + 2rem);
+}
+
+@media (min-width: 701px) {
+  .hm-hero {
+    padding-inline: 2rem;
+  }
+}
+
+.hm-hero-block {
+  position: relative;
+  max-width: 40rem;
+  isolation: isolate;
+}
+
+/* Behind the text block only (not the whole scene) sits a soft shade of the other colour, so
+   the writing passes contrast on the brightest scenes. The scene's own ink is a pair of
+   fixed colours (over a painting, not over the deck). */
+.hm-hero-block::before {
+  content: "";
+  position: absolute;
+  inset: -2.5rem -3.5rem -2rem -3rem;
+  z-index: -1;
+  background: radial-gradient(
+    ellipse closest-side at 46% 48%,
+    var(--hm-shade) 0%,
+    var(--hm-shade) 45%,
+    transparent 100%
+  );
+}
+
+.hm-top[data-ink="light"] .hm-hero {
+  --hm-shade: rgb(6 12 10 / 52%);
+  --hm-hero-2: color-mix(in srgb, white 84%, rgb(120 140 160));
+  color: color-mix(in srgb, white 96%, rgb(255 230 160));
+  text-shadow:
+    0 0 22px rgb(6 12 10 / 60%),
+    0 1px 2px rgb(6 12 10 / 45%);
+}
+
+.hm-top[data-ink="dark"] .hm-hero {
+  --hm-shade: rgb(255 255 255 / 62%);
+  --hm-hero-2: color-mix(in srgb, black 90%, rgb(40 90 70));
+  color: color-mix(in srgb, black 92%, rgb(40 90 70));
+  text-shadow:
+    0 0 22px rgb(255 255 255 / 70%),
+    0 0 3px rgb(255 255 255 / 45%);
+}
+
+.hm-greeting {
+  font-family: var(--font-serif);
+  font-size: var(--type-greeting);
+  font-weight: 400;
+  line-height: 1.15;
+}
+
+.hm-day {
+  margin-top: 0.5rem;
+  line-height: 1;
+}
+
+/* The way in to the Journey page: the number, and two lines beside it. */
+.hm-day-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.875rem;
+  border-radius: 0.5rem;
+  color: inherit;
+  pointer-events: auto;
+  text-decoration: none;
+  transition: transform var(--dur-hover) ease-out;
+}
+
+.hm-day-link:hover {
+  transform: translateY(-3px);
+}
+
+/* A pale ring with a dark gap inside it, so it shows on a bright sky too. */
+.hm-day-link:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 3px;
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--ground) 75%, transparent);
+}
+
+/* Bodoni Moda 500, 96 px (144 on a laptop). */
+.hm-day-num {
+  font-family: var(--font-display);
+  font-size: var(--type-display);
+  font-weight: 500;
+  font-variant-numeric: lining-nums;
+  line-height: 0.95;
+  letter-spacing: -0.01em;
+}
+
+/* "days into" / "your journey": Alegreya Sans 500, 16 px (20 on a laptop). */
+.hm-day-words {
+  display: grid;
+  font-size: var(--type-lead);
+  font-weight: 500;
+  line-height: 1.2;
+}
+
+/* Alegreya Sans 500, 18 px (22 on a laptop), in the secondary ink. */
+.hm-date {
+  margin-top: 0.5rem;
+  color: var(--hm-hero-2);
+  font-size: var(--type-date);
+  font-weight: 500;
+}
+
+@media (min-width: 701px) {
+  .hm-day-link {
+    gap: 1.25rem;
+  }
+}
+
+/* While the words come: blocks of the hero's own shape. */
+.hm-hero-skel {
+  display: grid;
+  gap: 0.75rem;
+  justify-items: start;
+}
+
+.hm-bone {
+  display: block;
+  border-radius: 0.5rem;
+  background: color-mix(in srgb, var(--line) 55%, transparent);
+  animation: hm-pulse 1.6s ease-in-out infinite alternate;
+}
+
+.hm-bone--greeting {
+  width: 14rem;
+  height: 1.75rem;
+}
+
+.hm-bone--day {
+  width: 12rem;
+  height: 5rem;
+}
+
+.hm-bone--date {
+  width: 10rem;
+  height: 1.25rem;
+}
+
+.hm-bones {
+  display: grid;
+  align-content: start;
+  gap: 0.875rem;
+}
+
+.hm-bone--label {
+  width: 6rem;
+  height: 0.875rem;
+}
+
+.hm-bone--title {
+  width: min(22rem, 80%);
+  height: 2rem;
+}
+
+.hm-bone--line {
+  width: min(16rem, 70%);
+  height: 1rem;
+}
+
+.hm-bone--bar {
+  width: min(35rem, 100%);
+  height: 1rem;
+  border-radius: 999px;
+}
+
+.hm-bone--orbs {
+  width: 100%;
+  height: 4.5rem;
+}
+
+.hm-bone--shelf {
+  width: min(28rem, 100%);
+  height: 8rem;
+}
+
+@keyframes hm-pulse {
+  from {
+    opacity: 0.45;
+  }
+}
+
+/* The hero's entrance, one line after another; the day number is the slowest. */
+.hm-hero-in {
+  animation: hm-rise 600ms calc(var(--i, 0) * 110ms + 150ms) cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+
+.hm-hero-in--big {
+  animation-name: hm-rise-big;
+}
+
+@keyframes hm-rise-big {
+  from {
+    opacity: 0;
+    transform: translateY(28px);
+  }
+}
+
+/* As the page scrolls, the writing lifts away and fades with the painting. */
+@supports (animation-timeline: scroll()) {
+  .hm-hero-block {
+    animation: hm-away linear both;
+    animation-timeline: scroll(root block);
+    animation-range: 0 60svh;
+  }
+}
+
+@keyframes hm-away {
+  to {
+    opacity: 0;
+    transform: translateY(-56px);
+  }
+}
+
+/* --- The deck ------------------------------------------------------------------------------ */
+
+.hm-deck {
+  position: relative;
+  z-index: 1;
+  padding: 2.5rem 0 calc(6rem + env(safe-area-inset-bottom, 0px));
+  background: var(--ground);
+}
+
+.hm-wrap {
+  position: relative;
+  z-index: 1;
+  max-width: calc(1264px + 4rem);
+  margin-inline: auto;
+  padding-inline: max(1.25rem, env(safe-area-inset-left, 0px));
+}
+
+@media (min-width: 701px) {
+  .hm-wrap {
+    padding-inline: 2rem;
+  }
+}
+
+/* What the page says about itself: offline, "As of …", sessions waiting. */
+.hm-notes {
+  display: grid;
+  justify-items: start;
+  gap: 0.75rem;
+  margin-bottom: 1.5rem;
+}
+
+.hm-notes:empty {
+  display: none;
+}
+
+.hm-notes > * {
+  max-width: 100%;
+}
+
+/* Two rows on the laptop (no cards, a thin line between them), one column on a phone. */
+.hm-row {
+  display: grid;
+  gap: 2.75rem 3.5rem;
+}
+
+.hm-row + .hm-row {
+  margin-top: 2.75rem;
+  padding-top: 2.75rem;
+  border-top: 1px solid color-mix(in srgb, var(--line) 60%, transparent);
+}
+
+@media (min-width: 881px) {
+  .hm-row {
+    grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr);
+  }
+
+  .hm-row + .hm-row {
+    margin-top: 3rem;
+    padding-top: 3rem;
+  }
+}
+
+.hm-failed {
+  display: grid;
+  gap: 0.75rem;
+}
+
+.hm-error-id {
+  color: var(--muted);
+  font-size: var(--type-label);
+}
+
+.hm-about {
+  margin-top: 4rem;
+  color: var(--muted);
+  font-size: var(--type-label);
+}
+
+.hm-about a {
+  display: inline-flex;
+  min-height: 2.75rem;
+  align-items: center;
+  color: inherit;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+
+.hm-page :focus-visible {
+  outline: 3px solid var(--focus);
+  outline-offset: 3px;
+  border-radius: 0.375rem;
+}
+
+/* --- Now reading: framed like Up next ---------------------------------------------------- */
+
+/* The cover of what you're reading stands on the left and the details sit beside it: the
+   title, the bar, the numbers and the pill. On a phone the bar, the numbers and the pill run
+   under both. */
+.hm-now {
+  align-self: start;
+  padding: 1.25rem;
+  border: 1px solid var(--line);
+  border-radius: 0.75rem;
+}
+
+.hm-now-grid {
+  display: grid;
+  grid-template-areas:
+    "cover title"
+    "bar bar"
+    "stats stats"
+    "pill pill";
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: start;
+  gap: 1rem 1.25rem;
+  margin-top: 1rem;
+}
+
+/* Nothing started yet: no cover, just the words and the pill. */
+.hm-now-grid--empty {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+}
+
+.hm-now-cover {
+  grid-area: cover;
+}
+
+.hm-now-title {
+  grid-area: title;
+}
+
+.hm-now-title .hm-muted {
+  margin-top: 0.375rem;
+}
+
+.hm-now-grid > .hm-bar {
+  grid-area: bar;
+}
+
+.hm-now-stats {
+  display: grid;
+  grid-area: stats;
+  gap: 0.25rem 2rem;
+}
+
+.hm-now-grid > .hm-log {
+  grid-area: pill;
+}
+
+.hm-stat {
+  font-size: var(--type-body);
+}
+
+.hm-note {
+  color: var(--text-2);
+}
+
+@media (min-width: 701px) {
+  .hm-now-grid:not(.hm-now-grid--empty) {
+    grid-template-areas:
+      "cover title"
+      "cover bar"
+      "cover stats"
+      "cover pill";
+    grid-template-rows: auto auto auto 1fr;
+    gap: 0.75rem 1.75rem;
+  }
+
+  .hm-now-stats {
+    grid-auto-flow: column;
+    justify-content: space-between;
+  }
+
+  .hm-now-grid:not(.hm-now-grid--empty) > .hm-log {
+    align-self: end;
+    justify-self: start;
+  }
+}
+
+/* Log reading: an electric cyan pill, 48 px tall, with dark writing; a soft cyan glow on hover
+   and press. In Light the fill is the deep action colour (cyan is too pale on a pale ground). */
+.hm-pill {
+  --pill: var(--action);
+  --pill-ink: var(--on-action);
+  position: relative;
+  display: inline-flex;
+  width: 100%;
+  min-height: 3rem;
+  align-items: center;
+  justify-content: center;
+  padding: 0 2rem;
+  border-radius: 999px;
+  background: var(--pill);
+  color: var(--pill-ink);
+  font-weight: 500;
+  text-decoration: none;
+  transition: transform var(--dur-press) ease-out;
+}
+
+:root[data-theme="light"] .hm-pill {
+  --pill: var(--action-deep);
+  --pill-ink: var(--on-action-deep);
+}
+
+@media (prefers-color-scheme: light) {
+  :root:not([data-theme]) .hm-pill {
+    --pill: var(--action-deep);
+    --pill-ink: var(--on-action-deep);
+  }
+}
+
+@media (min-width: 701px) {
+  .hm-pill {
+    width: auto;
+  }
+}
+
+/* The glow is a layer that fades in (opacity only), on hover and press. */
+.hm-pill::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: inherit;
+  box-shadow:
+    0 0 22px 4px color-mix(in srgb, var(--pill) 55%, transparent),
+    0 0 44px 10px color-mix(in srgb, var(--pill) 30%, transparent);
+  opacity: 0;
+  transition: opacity var(--dur-hover) ease-out;
+}
+
+.hm-pill:hover::after,
+.hm-pill:active::after {
+  opacity: 1;
+}
+
+.hm-pill:active {
+  transform: scale(0.96);
+}
+
+/* The bar: 16 px, fully rounded, on its track (560 px at most on a laptop). The fill runs
+   through the seven spirit colours along the whole track; a cover in the track's colour
+   slides off it. How lively it is grows with p, pages read over total pages, worked out by
+   the browser from --done and --total: the fill's colour and brightness, the glow at its tip,
+   the sparkles near the end. */
+.hm-bar {
+  --p: calc(var(--done, 0) / var(--total, 1));
+  --grad: linear-gradient(
+    to right,
+    color-mix(in srgb, var(--spirit-1) 55%, var(--raised)) 0%,
+    var(--spirit-1) 10%,
+    var(--spirit-2) 25%,
+    var(--spirit-3) 40%,
+    var(--spirit-4) 55%,
+    var(--spirit-5) 70%,
+    var(--spirit-6) 85%,
+    var(--spirit-7) 100%
+  );
+  position: relative;
+  height: 1rem;
+  margin-block: 0.5rem;
+  container-type: inline-size;
+}
+
+@media (min-width: 701px) {
+  .hm-bar {
+    max-width: 560px;
+  }
+}
+
+.hm-bar-track {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  border-radius: 999px;
+  background: var(--raised);
+  /* A faint 1 px outline in the scene's border colour. The numbers ("40 of 180 pages") and
+     the progressbar's own values carry the meaning, so the outline is decoration. */
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--line) 60%, transparent);
+}
+
+.hm-bar-fill {
+  position: absolute;
+  inset: 0;
+  background: var(--grad);
+  filter: saturate(calc(0.55 + var(--p) * 0.7)) brightness(calc(0.82 + var(--p) * 0.3));
+}
+
+.hm-bar-sheen {
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 28%;
+  background: linear-gradient(100deg, transparent, rgb(255 255 255 / 45%), transparent);
+  opacity: 0;
+  animation: hm-sheen 7s 2.6s ease-in-out infinite;
+}
+
+.hm-bar-cover {
+  position: absolute;
+  inset: 0;
+  background: var(--raised);
+  transform: translateX(calc(var(--p) * 100%));
+  animation: hm-uncover var(--dur-reveal) 450ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+
+/* The tip: a bead in the fill's own colour at that point, a glow behind it (opacity p) and
+   sparkles that only appear near the end. */
+.hm-bar-head {
+  position: absolute;
+  top: 50%;
+  left: 0;
+  translate: calc(var(--p) * 100cqw) 0;
+  animation: hm-tip var(--dur-reveal) 450ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+
+.hm-bar-glow,
+.hm-bar-core {
+  position: absolute;
+  border-radius: 50%;
+  background: var(--grad);
+  background-size: 100cqw 100%;
+}
+
+.hm-bar-glow {
+  width: 2.75rem;
+  height: 2.75rem;
+  margin: -1.375rem 0 0 -1.375rem;
+  background-position: calc(var(--p) * -100cqw + 1.375rem) 0;
+  filter: blur(9px);
+  opacity: var(--p);
+}
+
+.hm-bar-core {
+  width: 1rem;
+  height: 1rem;
+  margin: -0.5rem 0 0 -0.5rem;
+  background-position: calc(var(--p) * -100cqw + 0.5rem) 0;
+  box-shadow: 0 0 0 2px rgb(255 255 255 / 70%);
+  opacity: clamp(0, calc(var(--p) * 50), 1);
+}
+
+.hm-bar-sparks {
+  position: absolute;
+  inset: 0;
+  opacity: clamp(0, calc((var(--p) - 0.9) * 10), 1);
+}
+
+.hm-bar-sparks i {
+  position: absolute;
+  width: 0.625rem;
+  height: 0.625rem;
+  background: white;
+  clip-path: polygon(50% 0, 62% 38%, 100% 50%, 62% 62%, 50% 100%, 38% 62%, 0 50%, 38% 38%);
+  animation: hm-spark 1.8s ease-in-out infinite;
+}
+
+.hm-bar-sparks i:nth-child(1) {
+  left: -0.5rem;
+  top: -1.5rem;
+}
+
+.hm-bar-sparks i:nth-child(2) {
+  left: 0.5rem;
+  top: 0.5rem;
+  animation-delay: 0.6s;
+}
+
+.hm-bar-sparks i:nth-child(3) {
+  left: -1.25rem;
+  top: 0.25rem;
+  animation-delay: 1.2s;
+}
+
+/* --- This week: seven spirits ------------------------------------------------------------- */
+
+/* A wider panel in the raised colour, with its border colour barely showing. */
+.hm-week-section {
+  align-self: start;
+  padding: 1.25rem 1rem 1rem;
+  border: 1px solid color-mix(in srgb, var(--line) 40%, transparent);
+  border-radius: 1rem;
+  background: var(--raised);
+}
+
+@media (min-width: 701px) {
+  .hm-week-section {
+    padding: 1.5rem 1.5rem 1.25rem;
+  }
+}
+
+.hm-week {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 0.25rem;
+  margin: 1.25rem 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.hm-weekday {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.25rem;
+  color: var(--muted);
+}
+
+.hm-weekday[aria-current="date"] {
+  color: var(--text);
+}
+
+.hm-orb-wrap {
+  display: grid;
+  width: 2.75rem;
+  height: 3rem;
+  place-items: center;
+}
+
+/* Every spirit is the same electric cyan (the heat colours: the same cyan in Dark, a deep
+   teal in Light); what differs is the shape (lit, a ring, a dotted ring) and the count under
+   it. 24 px (28 on a laptop). */
+.hm-orb {
+  --b: 0;
+  position: relative;
+  display: block;
+  width: 1.5rem;
+  height: 1.5rem;
+  border-radius: 50%;
+  animation: hm-on 700ms calc(var(--i, 0) * var(--dur-stagger) + 1000ms)
+    cubic-bezier(0.25, 1, 0.4, 1) both;
+}
+
+@media (min-width: 701px) {
+  .hm-orb {
+    width: 1.75rem;
+    height: 1.75rem;
+  }
+}
+
+/* Pages read: a lit spirit with a soft core and a strong glow, bobbing gently (each at its own
+   pace). */
+.hm-orb--read {
+  background: radial-gradient(
+    circle at 50% 50%,
+    var(--heat-core) 0%,
+    var(--heat-4) 48%,
+    color-mix(in srgb, var(--heat-4) 85%, black) 100%
+  );
+  box-shadow:
+    0 0 0 3px color-mix(in srgb, var(--heat-4) 24%, transparent),
+    0 0 20px 6px color-mix(in srgb, var(--heat-4) 62%, transparent),
+    0 0 38px 10px color-mix(in srgb, var(--heat-4) 26%, transparent);
+  animation:
+    hm-on 700ms calc(var(--i, 0) * var(--dur-stagger) + 1000ms) cubic-bezier(0.25, 1, 0.4, 1) both,
+    hm-bob calc(4s + var(--b) * 0.33s) calc(var(--b) * -0.7s) ease-in-out infinite alternate;
+}
+
+/* A little tail of light under it. */
+.hm-orb--read::before {
+  content: "";
+  position: absolute;
+  inset: 78% 22% -34%;
+  border-radius: 50%;
+  background: radial-gradient(
+    ellipse at 50% 0,
+    color-mix(in srgb, var(--heat-4) 55%, transparent),
+    transparent 70%
+  );
+}
+
+/* Past, nothing read: a thin ring (the count under it says "–"). */
+.hm-orb--none {
+  border: 1.5px solid var(--muted);
+  scale: 0.8;
+}
+
+/* Still to come: a dotted ring. */
+.hm-orb--future {
+  border: 2px dotted var(--muted);
+  scale: 0.85;
+}
+
+/* Today: an extra ring around it, whatever the day holds. */
+.hm-orb--today::after {
+  content: "";
+  position: absolute;
+  inset: -0.5rem;
+  border: 2px solid var(--text);
+  border-radius: 50%;
+  box-shadow: 0 0 12px color-mix(in srgb, var(--text) 40%, transparent);
+  animation: hm-breathe 3.4s ease-in-out infinite alternate;
+}
+
+.hm-weekday-count {
+  min-height: 1.5rem;
+  color: var(--text);
+  font-family: var(--font-serif);
+  font-size: var(--type-section);
+  font-weight: 500;
+  line-height: 1.5rem;
+}
+
+.hm-weekday-name {
+  font-size: var(--type-label);
+  font-weight: 500;
+}
+
+/* --- The shelf: a wooden plank with the last few spines ------------------------------------ */
+
+/* A brown plank (brown in every scene) with the spines standing on it and a bookend after the
+   last: a lit top edge, faint grain along the front. */
+.hm-shelf-case {
+  max-width: 28rem;
+  margin-top: 2.5rem;
+}
+
+.hm-shelf-case::after {
+  content: "";
+  display: block;
+  height: 1.25rem;
+  border-top: 3px solid var(--wood-top);
+  border-radius: 3px 3px 6px 6px;
+  background:
+    repeating-linear-gradient(
+      92deg,
+      transparent 0 41px,
+      rgb(0 0 0 / 18%) 41px 42px,
+      transparent 42px 89px,
+      rgb(255 255 255 / 7%) 89px 90px,
+      transparent 90px 143px
+    ),
+    linear-gradient(to bottom, var(--wood), var(--wood-dark));
+  box-shadow: 0 6px 14px -6px rgb(0 0 0 / 55%);
+}
+
+.hm-shelf {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 0.25rem 0.375rem;
+  margin: 0;
+  padding: 0 0.75rem;
+  list-style: none;
+}
+
+/* The bookend: a short upright wooden slab after the last spine. */
+.hm-shelf::after {
+  content: "";
+  width: 0.75rem;
+  height: 4.25rem;
+  margin-left: 0.5rem;
+  border-radius: 3px 3px 0 0;
+  background: linear-gradient(to right, var(--wood), var(--wood-dark));
+  box-shadow: inset 0 0 0 1px var(--wood-top);
+}
+
+.hm-shelf-count {
+  margin-top: 0.875rem;
+}
+
+/* The hit area is at least 44 px even though the spine is slimmer. */
+.hm-spine-hit {
+  display: grid;
+  min-width: 2.75rem;
+  min-height: 2.75rem;
+  place-items: end center;
+  border-radius: 0.375rem;
+}
+
+/* Each invented spine has its own width and height (--sw and --sh, in px on a laptop; about
+   85% of that on a phone), so the row isn't a fence. */
+.hm-spine {
+  --sw: 27;
+  --sh: 92;
+  --w: calc(var(--sw) * 0.85px);
+  --h: calc(var(--sh) * 0.85px);
+  position: relative;
+  display: flex;
+  width: var(--w);
+  height: var(--h);
+  flex-direction: column;
+  align-items: center;
+  justify-content: space-between;
+  padding: calc(var(--w) * 0.35) 0;
+  overflow: hidden;
+  border-radius: 0.25rem 0.25rem 0.125rem 0.125rem;
+  background:
+    linear-gradient(to right, rgb(0 0 0 / 28%), transparent 22%, transparent 70%, rgb(0 0 0 / 30%)),
+    var(--base);
+  box-shadow:
+    inset 0 0 0 1px color-mix(in srgb, white 30%, transparent),
+    0 0 12px color-mix(in srgb, white 10%, transparent);
+  color: white;
+  transition: box-shadow var(--dur-hover) ease-out;
+}
+
+@media (min-width: 701px) {
+  .hm-spine {
+    --w: calc(var(--sw) * 1px);
+    --h: calc(var(--sh) * 1px);
+  }
+}
+
+/* The two bands, near the top and the foot. */
+.hm-spine::before,
+.hm-spine::after {
+  content: "";
+  position: absolute;
+  inset-inline: 0;
+  height: calc(var(--w) * 0.12);
+  background: var(--band);
+}
+
+.hm-spine::before {
+  top: calc(var(--w) * 1.25);
+}
+
+.hm-spine::after {
+  bottom: calc(var(--w) * 0.35);
+}
+
+.hm-spine-no {
+  font-family: var(--font-serif);
+  font-size: calc(var(--w) * 0.5);
+  font-weight: 500;
+  line-height: 1;
+}
+
+.hm-spine svg {
+  width: calc(var(--w) * 0.56);
+  height: calc(var(--w) * 0.56);
+  margin-bottom: calc(var(--w) * 0.6);
+  fill: none;
+  stroke: var(--band);
+  stroke-width: 2.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.hm-spine-hit:hover .hm-spine {
+  box-shadow:
+    inset 0 0 0 1px color-mix(in srgb, white 55%, transparent),
+    0 0 20px color-mix(in srgb, white 32%, transparent);
+}
+
+/* The volume being read: outlined in ember, and labelled. */
+.hm-spine--now {
+  outline: 2px solid var(--reading-edge);
+  outline-offset: 3px;
+  box-shadow:
+    inset 0 0 0 1px color-mix(in srgb, var(--reading) 45%, transparent),
+    0 0 22px color-mix(in srgb, var(--reading) 40%, transparent);
+}
+
+/* The label sits above the outlined spine, so the spine stands on the shelf like the others. */
+.hm-shelf > li {
+  position: relative;
+}
+
+.hm-reading-tag {
+  position: absolute;
+  inset-inline: -1rem;
+  bottom: calc(100% + 0.625rem);
+  color: var(--reading-edge);
+  font-size: var(--type-label);
+  font-weight: 500;
+  text-align: center;
+  white-space: nowrap;
+}
+
+.hm-spine-in {
+  animation: hm-grow 700ms calc(var(--i, 0) * 90ms + 200ms) cubic-bezier(0.2, 0.9, 0.3, 1.15) both;
+  transform-origin: bottom center;
+}
+
+/* --- Up next: only a slight border, no fill ------------------------------------------------ */
+
+.hm-next-section {
+  align-self: start;
+  padding: 1.25rem;
+  border: 1px solid var(--line);
+  border-radius: 0.75rem;
+}
+
+.hm-next {
+  display: flex;
+  align-items: center;
+  gap: 1.25rem;
+  margin-top: 1rem;
+}
+
+.hm-next-title {
+  font-family: var(--font-serif);
+  font-size: 1.375rem;
+  font-weight: 500;
+  line-height: 1.15;
+}
+
+/* A cover: a framed blank with a book on it (the files come with the media phase), or the
+   placeholder words when the cover rule hides it. */
+.hm-cover {
+  display: grid;
+  width: 3.75rem;
+  height: 5.375rem;
+  flex: none;
+  place-items: center;
+  border: 1px dashed var(--edge);
+  border-radius: 0.375rem;
+  background: var(--raised);
+  color: var(--muted);
+  font-size: 0.75rem;
+  text-align: center;
+  animation: hm-float 6s ease-in-out infinite alternate;
+}
+
+@media (min-width: 701px) {
+  .hm-cover {
+    width: 4.5rem;
+    height: 6.5rem;
+  }
+}
+
+/* What you're reading gets the bigger cover. */
+.hm-cover.hm-now-cover {
+  width: 4.75rem;
+  height: 6.75rem;
+  font-size: 0.875rem;
+}
+
+@media (min-width: 701px) {
+  .hm-cover.hm-now-cover {
+    width: 7.5rem;
+    height: 10.75rem;
+  }
+}
+
+/* --- Coming in ------------------------------------------------------------------------------ */
+
+.hm-reveal {
+  animation: hm-rise 700ms calc(var(--i, 0) * 90ms + 150ms) cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+
+/* Where the browser can tie an animation to scrolling, a section (and each spine) comes in as
+   it scrolls into view rather than when the page opens. */
+@supports (animation-timeline: view()) {
+  .hm-reveal,
+  .hm-spine-in {
+    animation-delay: 0s;
+    animation-duration: auto;
+    animation-timing-function: linear;
+    animation-timeline: view();
+    animation-range: entry 0% entry 70%;
+  }
+}
+
+@keyframes hm-rise {
+  from {
+    opacity: 0;
+    transform: translateY(18px);
+  }
+}
+
+@keyframes hm-grow {
+  from {
+    opacity: 0;
+    transform: scaleY(0.2);
+  }
+}
+
+@keyframes hm-on {
+  from {
+    opacity: 0;
+    transform: scale(0.3);
+  }
+}
+
+@keyframes hm-uncover {
+  from {
+    transform: translateX(0);
+  }
+}
+
+@keyframes hm-tip {
+  from {
+    translate: 0 0;
+  }
+}
+
+@keyframes hm-sheen {
+  0%,
+  55% {
+    opacity: 0;
+    transform: translateX(-100%);
+  }
+  60% {
+    opacity: 1;
+  }
+  95%,
+  100% {
+    opacity: 0;
+    transform: translateX(440%);
+  }
+}
+
+@keyframes hm-spark {
+  0%,
+  100% {
+    opacity: 0.2;
+    transform: scale(0.4);
+  }
+  50% {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+@keyframes hm-bob {
+  from {
+    transform: translateY(2px);
+  }
+  to {
+    transform: translateY(-4px);
+  }
+}
+
+@keyframes hm-float {
+  from {
+    transform: translateY(0);
+  }
+  to {
+    transform: translateY(-5px);
+  }
+}
+
+@keyframes hm-breathe {
+  from {
+    opacity: 0.55;
+  }
+}
+
+/* --- The device's reduce-motion setting always wins, and so do Reduced and Off ----------- */
+
+@media (prefers-reduced-motion: reduce) {
+  :is(.hm-hero, .hm-deck) *,
+  :is(.hm-hero, .hm-deck) *::before,
+  :is(.hm-hero, .hm-deck) *::after {
+    animation: none !important;
+    transition: none !important;
+  }
+}
+
+/* The motion switch (phase 19): Reduced and Off stop the deck's loops and entrances (the page
+   transitions are handled in shell/transitions.css; the scene keeps what its own level allows,
+   see scenes/stage.css). */
+:root:is([data-motion="reduced"], [data-motion="off"]) :is(.hm-hero, .hm-deck) *,
+:root:is([data-motion="reduced"], [data-motion="off"]) :is(.hm-hero, .hm-deck) *::before,
+:root:is([data-motion="reduced"], [data-motion="off"]) :is(.hm-hero, .hm-deck) *::after {
+  animation: none !important;
+  transition: none !important;
+}

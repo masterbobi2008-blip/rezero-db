@@ -1,10 +1,11 @@
 import type { CSSProperties } from "react";
 import type { Season } from "./scenes";
+import "./stage.css";
 
 /**
  * What the scene lets fall inside it: petals in spring, fireflies in summer,
  * leaves in autumn, snow in winter. A quiet layer over the painting and under
- * the writing (design concept 3, phase 16.1); it is clipped to the scene and
+ * the writing (design concept 3, phase 16.1; Home, phase 29); it is clipped to the scene and
  * fades with its bottom edge, so nothing falls onto the deck (round 2).
  * Decoration only: hidden from screen readers,
  * a fixed list worked out once (no randomness, so every visit looks the same),
@@ -24,11 +25,11 @@ const motes = Array.from({ length: 16 }, (_, i) => ({
 
 export function Motes({ season }: { season: Season }) {
   return (
-    <div className="sp-motes" data-season={season} aria-hidden="true">
+    <div className="st-motes" data-season={season} aria-hidden="true">
       {motes.map((m) => (
         <span
           key={m.i}
-          className="sp-mote"
+          className="st-mote"
           style={
             {
               "--x": `${String(m.x)}%`,

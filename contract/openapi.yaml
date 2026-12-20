@@ -29,7 +29,7 @@
 openapi: 3.1.0
 info:
   title: Re:Zero DB API
-  version: "0.28"
+  version: "0.29"
   description: >-
     Bobi's reading journey and side-story ratings. Every answer is filtered
     to his reading position.
@@ -228,8 +228,9 @@ paths:
       summary: Home
       description: >-
         Today's journey day, what's being read, what's next and when the
-        queue finishes, the finished volumes, and this week. Phase 29 fits
-        it to the Home design Bobi picks.
+        queue finishes, the finished volumes, and this week. Since phase 29
+        every line Home shows is written here (kind, pages, week, shelf);
+        the page only shows them.
       responses:
         "200":
           description: Home, worked out for today in Sofia.
@@ -1244,12 +1245,27 @@ components:
     HomeItem:
       description: What's being read, or what's next.
       type: object
-      required: [work, kind, title, progress, cover]
+      required: [work, kind, title, progress, cover, kindLine, pagesLine, lengthLine]
       properties:
         work: { type: string }
         kind: { $ref: "#/components/schemas/WorkKind" }
         title:
           description: A story's title, or "Volume N".
+          type: string
+        kindLine:
+          description: >-
+            What it is: "Main volume", "Side story" or "Side story, after
+            Volume 6" (phase 29).
+          type: string
+        pagesLine:
+          description: >-
+            How far it has got: "40 of 180 pages", or "40 pages read" when
+            the last page is unknown (phase 29).
+          type: string
+        lengthLine:
+          description: >-
+            What it is and how long: "Side story · 197 pages", or just the kind
+            when the length is unknown (phase 29).
           type: string
         volume: { type: integer }
         arc: { $ref: "#/components/schemas/ArcRef" }
@@ -1269,13 +1285,25 @@ components:
 
     Shelf:
       type: object
-      required: [volumes, completedStories]
+      required: [volumes, completedStories, recent, line]
       properties:
         volumes:
           description: One per finished volume.
           type: array
           items: { $ref: "#/components/schemas/ShelfVolume" }
         completedStories: { type: integer }
+        recent:
+          description: >-
+            The spines Home draws: the last five finished volumes, oldest
+            first (phase 29).
+          type: array
+          items: { $ref: "#/components/schemas/ShelfSpine" }
+        reading:
+          description: The volume being read, which stands on the shelf outlined (phase 29).
+          $ref: "#/components/schemas/ShelfSpine"
+        line:
+          description: '"6 volumes finished · 9 side stories completed" (phase 29).'
+          type: string
         nextVolume:
           description: The volume after the reading position (drawn dashed).
           type: integer
@@ -1283,12 +1311,17 @@ components:
     Week:
       description: Monday to Sunday of today's week (03, "Weeks").
       type: object
-      required: [days, pagesToday]
+      required: [days, pagesToday, line]
       properties:
         days:
           type: array
           items: { $ref: "#/components/schemas/WeekDay" }
         pagesToday: { type: integer }
+        line:
+          description: >-
+            "23 pages today", "No pages since 18 Nov, 12 days ago" or "No pages
+            logged yet" (phase 29).
+          type: string
         lastReadingDate:
           description: For "No pages since 18 Nov, 12 days ago".
           $ref: "#/components/schemas/Date"
@@ -1475,14 +1508,37 @@ components:
           description: Days taken.
           type: integer
 
+    ShelfSpine:
+      description: A spine Home draws (phase 29).
+      type: object
+      required: [number, label]
+      properties:
+        number: { type: integer }
+        label:
+          description: >-
+            For a screen reader: "Volume 3, finished in 12 days", or "Volume 7,
+            reading now".
+          type: string
+
     WeekDay:
       type: object
-      required: [date, pages, today, future]
+      required: [date, pages, today, future, short, count, label]
       properties:
         date: { $ref: "#/components/schemas/Date" }
         pages: { type: integer }
         today: { type: boolean }
         future: { type: boolean }
+        short:
+          description: '"Mon" (phase 29).'
+          type: string
+        count:
+          description: >-
+            Under the spirit: the day's pages, "–" for a past day without any,
+            empty for a day to come (phase 29).
+          type: string
+        label:
+          description: 'Read out: "Monday, today: 18 pages", "Tuesday: no pages", "Friday: not yet".'
+          type: string
 
     StatusCount:
       type: object

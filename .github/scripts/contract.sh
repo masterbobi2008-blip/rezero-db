@@ -10,6 +10,10 @@
 #                            any of the files (Schemathesis's recorded
 #                            answers, the server's log)
 #
+#   contract.sh speed        Home's API time (PERF-5, phase 29): GET /views/home
+#                            20 times with the made-up session (SESSION_TOKEN);
+#                            the median must be at most 300 ms
+#
 # oasdiff (Apache-2.0) runs pinned with `go run`, like sqlc; nothing is added
 # to a go.mod.
 set -euo pipefail
@@ -87,8 +91,33 @@ case "${1:-}" in
     fi
     ;;
 
+  speed)
+    # The web app's budget (web/src/budget/speed.ts) counts the API at 300 ms.
+    # Only times are printed, never an answer.
+    limit_ms=300
+    url="http://127.0.0.1:8080/api/v1/views/home"
+    : "${SESSION_TOKEN:?SESSION_TOKEN is not set}"
+    times=""
+    for _ in $(seq 1 21); do
+      t="$(curl -s -o /dev/null -w '%{http_code} %{time_total}' --cookie "__Host-rezero_session=$SESSION_TOKEN" "$url")"
+      code="${t%% *}"
+      if [ "$code" != "200" ]; then
+        echo "::error::GET /views/home answered $code, not 200."
+        exit 1
+      fi
+      times="$times ${t#* }"
+    done
+    # The first answer warms the connection and is left out; the median of the other 20 is judged.
+    median_ms="$(printf '%s\n' $times | tail -n +2 | awk '{ printf "%d\n", $1 * 1000 }' | sort -n | awk '{ a[NR] = $1 } END { print int((a[int((NR + 1) / 2)] + a[int(NR / 2) + 1]) / 2) }')"
+    echo "GET /views/home, median of 20: $median_ms ms (limit $limit_ms ms)."
+    if [ "$median_ms" -gt "$limit_ms" ]; then
+      echo "::error::Home's API answer takes $median_ms ms (limit $limit_ms ms): the 2-second budget (PERF-5) no longer holds."
+      exit 1
+    fi
+    ;;
+
   *)
-    echo "usage: contract.sh breaking | canaries <file>..." >&2
+    echo "usage: contract.sh breaking | canaries <file>... | speed" >&2
     exit 2
     ;;
 esac

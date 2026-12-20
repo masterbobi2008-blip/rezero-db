@@ -139,6 +139,9 @@ jobs:
         run: npm run format:check
       - name: Tests (Vitest)
         run: npm test
+      - name: Home is usable within 2 seconds on mobile data (PERF-5, phase 29)
+        # Sizes of what Home needs, compressed, on Lighthouse's mobile network; see web/CLAUDE.md.
+        run: npm run budget
       - name: No hidden value in the built web app (D8)
         # The build holds no data: no canary marker may be in any file of it.
         run: |
@@ -259,6 +262,8 @@ jobs:
           token="$(cat "$RUNNER_TEMP/session.txt")"
           echo "::add-mask::$token"
           echo "SESSION_TOKEN=$token" >> "$GITHUB_ENV"
+      - name: Home's API answer is quick enough (PERF-5, phase 29)
+        run: bash .github/scripts/contract.sh speed
       - name: Schemathesis (generated requests, every answer checked against the contract)
         # Settings and their reasons: contract/schemathesis.toml. The seed is
         # printed at the end, so a red run can be replayed with --seed.

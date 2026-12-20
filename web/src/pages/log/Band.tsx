@@ -1,5 +1,5 @@
 import { Suspense, type CSSProperties } from "react";
-import { scenes, type SceneKey } from "../concept3/scenes";
+import { scenes, type SceneKey } from "../../scenes/scenes";
 
 /**
  * The scene band at the top of the page: the current painted scene (the twelve of

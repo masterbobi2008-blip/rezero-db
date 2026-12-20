@@ -179,6 +179,21 @@ const spirits = [
 ] as const;
 const wood = { top: "#c08a56", body: "#8b5a33", dark: "#5f3b20" };
 
+/**
+ * The shelf's invented spines (phase 16.1; tokens since phase 29): a colour and a band colour
+ * for each of six looks, so a volume's number picks its look. They are made up and tie to
+ * nothing in the story; the real spines come with the real covers. The same in every theme:
+ * a spine also carries its number and its mark, so colour is never alone.
+ */
+export const spines = [
+  { base: "#2f5d62", band: "#e8d9a0" },
+  { base: "#6b3a4a", band: "#f0c86a" },
+  { base: "#7a5a34", band: "#f4e3b8" },
+  { base: "#3c4f7a", band: "#cfe0ff" },
+  { base: "#4c6b3a", band: "#e6f0b8" },
+  { base: "#5b3f6e", band: "#f0d9ff" },
+] as const;
+
 // Bands for Dark and Light: the same seven fills with dark text, found by
 // search and checked: every neighbouring pair is at least 10 apart (CIEDE2000)
 // to normal vision and to protanopia, deuteranopia and tritanopia.

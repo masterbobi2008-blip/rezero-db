@@ -66,6 +66,22 @@
   --dur-stagger: 0ms;
 }
 
+/* The shelf's invented spines */
+:root {
+  --spine-1: #2f5d62;
+  --spine-1-band: #e8d9a0;
+  --spine-2: #6b3a4a;
+  --spine-2-band: #f0c86a;
+  --spine-3: #7a5a34;
+  --spine-3-band: #f4e3b8;
+  --spine-4: #3c4f7a;
+  --spine-4-band: #cfe0ff;
+  --spine-5: #4c6b3a;
+  --spine-5-band: #e6f0b8;
+  --spine-6: #5b3f6e;
+  --spine-6-band: #f0d9ff;
+}
+
 /* The twelve scenes: each one's ground, raised and line, for Dark and for Light */
 :root {
   --scene-dark-ground: #1c1b3a;
