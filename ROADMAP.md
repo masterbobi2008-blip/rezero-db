@@ -240,6 +240,7 @@ Left over for phase 1.1: Vercel's function region (Frankfurt, next to Neon).
 **Phase 30 · Browser tests** · Major · 8/10
 - Builds: Playwright flows (sign in, log pages, offline logging) at laptop and phone sizes, accessibility scans, the on-screen spoiler check, 320 px and 200 % zoom checks. From here on, every page phase adds its own flow.
 - You check: the browser suites green in CI, and a recorded run of the log-pages flow.
+- *Note (20 Dec 2026, Bobi’s picks, `GEN2-DECISIONS.md` D12 “Phase 30”):* Playwright in Chromium (laptop and phone sizes) runs in a new CI job, **Browser**, against the built web app, the Go API and made-up data; production waits for it, the preview does not. It covers sign in, Home, Log reading, offline logging in real IndexedDB, the Daily Log and the shell, with axe on every page in Dark and Light, a hidden-value search of everything the browser shows or keeps, and the 320 px and 200 % zoom checks (A11Y-5). The log-pages run is always recorded (artifact `browser-report`, 14 days). Four findings are recorded for their own chats (the design system’s inline style blocked by the CSP, the gold chapter name in Light, the −1/+1 names on a phone, the Daily Log calendar at 320 px). Version 0.30. Every page phase from here adds its flow to `web/e2e/` (`web/CLAUDE.md`).
 
 ## Block F: side stories, ratings, files
 

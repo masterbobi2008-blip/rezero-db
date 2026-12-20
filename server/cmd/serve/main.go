@@ -11,6 +11,11 @@
 // (never to the screen) so the run can send it. It refuses a database that
 // already has an account.
 //
+// -ci-passphrase FILE (phase 30, with -ci-session only) is for CI's browser
+// tests: the made-up account's passphrase is also written to FILE (mode 0600,
+// never printed), so a test can sign in through the real form. It belongs to
+// the throwaway account of one CI run and dies with the runner.
+//
 // The database comes from DATABASE_URL, as on Vercel (on the laptop: load
 // .env first, see docs/runbook.md); without it every route that reads data
 // answers 500. It listens on this computer only, never on the network.
@@ -41,9 +46,13 @@ import (
 func main() {
 	addr := flag.String("addr", "127.0.0.1:8080", "the address to listen on (this computer only)")
 	ciSession := flag.String("ci-session", "", "CI only: make a made-up account and one session in a database with no account, and write the session's cookie value to this file")
+	ciPassphrase := flag.String("ci-passphrase", "", "CI only, with -ci-session: also write the made-up account's passphrase to this file (for the browser tests' sign-in)")
 	flag.Parse()
+	if *ciPassphrase != "" && *ciSession == "" {
+		log.Fatal("-ci-passphrase only works together with -ci-session")
+	}
 	if *ciSession != "" {
-		if err := madeUpSession(*ciSession); err != nil {
+		if err := madeUpSession(*ciSession, *ciPassphrase); err != nil {
 			log.Fatal(err)
 		}
 	}
@@ -59,8 +68,10 @@ func main() {
 }
 
 // madeUpSession makes the made-up account and session for CI's Schemathesis
-// run and writes the cookie's value to path.
-func madeUpSession(path string) error {
+// run and writes the cookie's value to path. With a passphrasePath it also
+// writes the account's passphrase there (phase 30: the browser tests sign in
+// through the real form); both files are mode 0600 and nothing is printed.
+func madeUpSession(path, passphrasePath string) error {
 	ctx, cancel := context.WithTimeout(context.Background(), time.Minute)
 	defer cancel()
 	db, err := database.Pool()
@@ -75,7 +86,8 @@ func madeUpSession(path string) error {
 	}
 	secret := make([]byte, 32)
 	_, _ = rand.Read(secret) // the passphrase nobody sees
-	hash, err := password.Hash(base64.RawStdEncoding.EncodeToString(secret))
+	passphrase := base64.RawStdEncoding.EncodeToString(secret)
+	hash, err := password.Hash(passphrase)
 	if err != nil {
 		return err
 	}
@@ -94,5 +106,11 @@ func madeUpSession(path string) error {
 		return fmt.Errorf("write the session's cookie value: %w", err)
 	}
 	log.Printf("A made-up session's cookie value is in %s", path)
+	if passphrasePath != "" {
+		if err := os.WriteFile(passphrasePath, []byte(passphrase), 0o600); err != nil {
+			return fmt.Errorf("write the made-up passphrase: %w", err)
+		}
+		log.Printf("The made-up account's passphrase is in %s", passphrasePath)
+	}
 	return nil
 }

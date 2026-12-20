@@ -21,7 +21,17 @@ const noRounding = [
 ];
 
 export default defineConfig(
-  { ignores: ["dist/", "src/**/*.gen.ts", "src/**/*.gen.css", "src/**/*.gen.json"] },
+  {
+    ignores: [
+      "dist/",
+      "src/**/*.gen.ts",
+      "src/**/*.gen.css",
+      "src/**/*.gen.json",
+      "playwright-report/",
+      "test-results/",
+      "e2e/.auth/",
+    ],
+  },
   js.configs.recommended,
   tseslint.configs.strictTypeChecked,
   reactHooks.configs.flat["recommended-latest"],
@@ -52,6 +62,16 @@ export default defineConfig(
   {
     files: ["vite.config.ts", "eslint.config.js", "scripts/gen-tokens.ts", "scripts/gen-icons.ts"],
     languageOptions: { globals: globals.node },
+  },
+  {
+    // The browser tests (phase 30) run in Node and drive a real browser. Playwright's fixtures call a
+    // function named `use`, which React's hook rules would take for a hook.
+    files: ["e2e/**/*.ts"],
+    languageOptions: { globals: { ...globals.node, ...globals.browser } },
+    rules: {
+      "react-hooks/rules-of-hooks": "off",
+      "react-hooks/exhaustive-deps": "off",
+    },
   },
   {
     // The one rounding the web app may do: a colour channel to a whole number

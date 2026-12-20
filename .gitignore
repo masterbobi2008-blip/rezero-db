@@ -16,6 +16,11 @@ __pycache__/
 *.exe
 *.log
 
+# The browser tests (phase 30): reports, recordings and the throwaway sign-in
+web/playwright-report/
+web/test-results/
+web/e2e/.auth/
+
 # Windows and editors
 Thumbs.db
 desktop.ini
