@@ -131,6 +131,45 @@ func (e DateMode) Valid() bool {
 	}
 }
 
+// Defines values for DlDiaryEntryKind.
+const (
+	DlDiaryEntryKindDay  DlDiaryEntryKind = "day"
+	DlDiaryEntryKindRest DlDiaryEntryKind = "rest"
+)
+
+// Valid indicates whether the value is a known member of the DlDiaryEntryKind enum.
+func (e DlDiaryEntryKind) Valid() bool {
+	switch e {
+	case DlDiaryEntryKindDay:
+		return true
+	case DlDiaryEntryKindRest:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for DlStreakTileLights.
+const (
+	DlStreakTileLightsLit           DlStreakTileLights = "lit"
+	DlStreakTileLightsRest          DlStreakTileLights = "rest"
+	DlStreakTileLightsTodayUnlogged DlStreakTileLights = "today-unlogged"
+)
+
+// Valid indicates whether the value is a known member of the DlStreakTileLights enum.
+func (e DlStreakTileLights) Valid() bool {
+	switch e {
+	case DlStreakTileLightsLit:
+		return true
+	case DlStreakTileLightsRest:
+		return true
+	case DlStreakTileLightsTodayUnlogged:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for HealthStatus.
 const (
 	HealthStatusOk        HealthStatus = "ok"
@@ -560,6 +599,31 @@ type CrashReportErrorType string
 // CrashReportKind render (a page failed to draw), script (an uncaught error), promise (an unhandled rejection), chunk (a part of the app failed to load, often an old tab after a deploy), test (/dev/crash, on purpose).
 type CrashReportKind string
 
+// DailyLogView defines model for DailyLogView.
+type DailyLogView struct {
+	Calendar DlCalendar `json:"calendar"`
+
+	// Days Every counted day's popover, by date.
+	Days  map[string]DlDayDetail `json:"days"`
+	Diary DlDiary                `json:"diary"`
+
+	// FirstDay Day 1 (the header's Log reading button gives way to the empty state's).
+	FirstDay bool `json:"firstDay"`
+
+	// ReadingPosition The reading position, so the web app can drop views made for an earlier one.
+	ReadingPosition int     `json:"readingPosition"`
+	Strip           DlStrip `json:"strip"`
+
+	// Subtitle "118 reading days out of 172", or "No reading days yet".
+	Subtitle string `json:"subtitle"`
+
+	// Today A plain date, such as "2026-11-28".
+	//
+	// Examples: 2026-11-28
+	Today Date    `json:"today"`
+	Trash DlTrash `json:"trash"`
+}
+
 // DatabaseHealth defines model for DatabaseHealth.
 type DatabaseHealth struct {
 	// Migration The last migration applied to the database (0 if unknown).
@@ -587,6 +651,237 @@ type Decimal = wire.Decimal
 
 // DecimalAsTyped A value as typed into a form: a decimal as text when complete ("2.5"), anything else while it isn't. Only the previews take it.
 type DecimalAsTyped = wire.Decimal
+
+// DlCalendar defines model for DlCalendar.
+type DlCalendar struct {
+	// Months Oldest first.
+	Months []DlCalendarMonth `json:"months"`
+
+	// Rows The laptop's rows of months (half-years), newest row first; each row lists month keys oldest to newest.
+	Rows [][]string `json:"rows"`
+}
+
+// DlCalendarDay defines model for DlCalendarDay.
+type DlCalendarDay struct {
+	// Date A plain date, such as "2026-11-28".
+	//
+	// Examples: 2026-11-28
+	Date Date `json:"date"`
+
+	// Label What a screen reader hears: "17 Dec 2026: 22 pages".
+	Label string `json:"label"`
+
+	// Shade 0 a rest day (or a day to come), then 1–9, 10–19, 20–34 and 35 or more pages.
+	Shade int `json:"shade"`
+
+	// ToCome A day still to come (day 1's month only), drawn, not a button.
+	ToCome bool `json:"toCome"`
+	Today  bool `json:"today"`
+}
+
+// DlCalendarMonth defines model for DlCalendarMonth.
+type DlCalendarMonth struct {
+	// Blanks Empty cells before the 1st (weeks start on Monday).
+	Blanks  int             `json:"blanks"`
+	Caption string          `json:"caption"`
+	Chip    string          `json:"chip"`
+	Days    []DlCalendarDay `json:"days"`
+
+	// Key "2026-12".
+	Key  string       `json:"key"`
+	Name string       `json:"name"`
+	Rows []DlTableRow `json:"rows"`
+}
+
+// DlCurrentMonth defines model for DlCurrentMonth.
+type DlCurrentMonth struct {
+	Key  string      `json:"key"`
+	Name string      `json:"name"`
+	Page DlDiaryPage `json:"page"`
+}
+
+// DlDayDetail defines model for DlDayDetail.
+type DlDayDetail struct {
+	// Date A plain date, such as "2026-11-28".
+	//
+	// Examples: 2026-11-28
+	Date Date `json:"date"`
+
+	// Empty "No sessions on this day." or "Nothing logged yet today."; only without sessions.
+	Empty    *string        `json:"empty,omitempty"`
+	Heading  string         `json:"heading"`
+	Meta     string         `json:"meta"`
+	Sessions []DlDaySession `json:"sessions"`
+}
+
+// DlDaySession defines model for DlDaySession.
+type DlDaySession struct {
+	Id string `json:"id"`
+
+	// Line "Volume · Chapter 2–3 · finishes Chapter 2".
+	Line  string `json:"line"`
+	Pages string `json:"pages"`
+	Range string `json:"range"`
+	Title string `json:"title"`
+}
+
+// DlDiary defines model for DlDiary.
+type DlDiary struct {
+	Current DlCurrentMonth `json:"current"`
+
+	// Folded Earlier months, newest first.
+	Folded []DlFoldedMonth `json:"folded"`
+}
+
+// DlDiaryEntry One line of the diary. kind "day": date, heading, meta, shade (1–4) and sessions. kind "rest": text ("2 rest days · 13–14 Dec").
+type DlDiaryEntry struct {
+	// Date A plain date, such as "2026-11-28".
+	//
+	// Examples: 2026-11-28
+	Date     *Date             `json:"date,omitempty"`
+	Heading  *string           `json:"heading,omitempty"`
+	Key      string            `json:"key"`
+	Kind     DlDiaryEntryKind  `json:"kind"`
+	Meta     *string           `json:"meta,omitempty"`
+	Sessions *[]DlDiarySession `json:"sessions,omitempty"`
+	Shade    *int              `json:"shade,omitempty"`
+	Text     *string           `json:"text,omitempty"`
+}
+
+// DlDiaryEntryKind defines model for DlDiaryEntry.Kind.
+type DlDiaryEntryKind string
+
+// DlDiaryPage defines model for DlDiaryPage.
+type DlDiaryPage struct {
+	Entries []DlDiaryEntry `json:"entries"`
+
+	// More Left out when there are no more days.
+	More *DlMore `json:"more,omitempty"`
+}
+
+// DlDiarySession defines model for DlDiarySession.
+type DlDiarySession struct {
+	// Chapters "Chapter 2–3 · finishes Chapter 2", when the item has a chapter map.
+	Chapters  *string `json:"chapters,omitempty"`
+	Estimated bool    `json:"estimated"`
+	Id        string  `json:"id"`
+
+	// Kind "Volume", "Side story" or "Something else".
+	Kind string `json:"kind"`
+
+	// Meta The session popover line: "Volume · 17 Dec 2026 · day 170".
+	Meta  string  `json:"meta"`
+	Note  *string `json:"note,omitempty"`
+	Pages string  `json:"pages"`
+
+	// PagesLine "p. 95–106 · 12 pages".
+	PagesLine string `json:"pagesLine"`
+	Range     string `json:"range"`
+	Reread    bool   `json:"reread"`
+
+	// Ribbon Left out when the item's last page isn't known.
+	Ribbon  *DlRibbon `json:"ribbon,omitempty"`
+	Title   string    `json:"title"`
+	Version int       `json:"version"`
+}
+
+// DlFoldedMonth defines model for DlFoldedMonth.
+type DlFoldedMonth struct {
+	Key string `json:"key"`
+
+	// Line "21 reading days · 386 pages".
+	Line string `json:"line"`
+	Name string `json:"name"`
+}
+
+// DlMore defines model for DlMore.
+type DlMore struct {
+	// Before The last day shown; send it as `before` for the next page.
+	//
+	// Examples: 2026-11-28
+	Before Date   `json:"before"`
+	Label  string `json:"label"`
+}
+
+// DlRibbon The mini ribbon under a session row, in whole pages that CSS scales: the item's pages before this session, up to the end of it, and its text pages.
+type DlRibbon struct {
+	Done   int  `json:"done"`
+	Reread bool `json:"reread"`
+	To     int  `json:"to"`
+	Total  int  `json:"total"`
+}
+
+// DlStreakTile The Streaks tile is a tile with the last 14 days as lights, and their one label.
+type DlStreakTile struct {
+	Label string `json:"label"`
+
+	// Lights Oldest first, today last.
+	Lights []DlStreakTileLights `json:"lights"`
+
+	// LightsLabel What a screen reader hears for the lights.
+	LightsLabel string   `json:"lightsLabel"`
+	Lines       []string `json:"lines"`
+	Unit        string   `json:"unit"`
+	Value       string   `json:"value"`
+}
+
+// DlStreakTileLights defines model for DlStreakTile.Lights.
+type DlStreakTileLights string
+
+// DlStrip defines model for DlStrip.
+type DlStrip struct {
+	// Days One tile of the strip, with its label, the big value with its unit word, and two lines.
+	Days DlStripTile `json:"days"`
+
+	// Pages One tile of the strip, with its label, the big value with its unit word, and two lines.
+	Pages DlStripTile `json:"pages"`
+
+	// Streaks The Streaks tile is a tile with the last 14 days as lights, and their one label.
+	Streaks DlStreakTile `json:"streaks"`
+
+	// Today One tile of the strip, with its label, the big value with its unit word, and two lines.
+	Today DlStripTile `json:"today"`
+}
+
+// DlStripTile One tile of the strip, with its label, the big value with its unit word, and two lines.
+type DlStripTile struct {
+	Label string   `json:"label"`
+	Lines []string `json:"lines"`
+	Unit  string   `json:"unit"`
+	Value string   `json:"value"`
+}
+
+// DlTableRow defines model for DlTableRow.
+type DlTableRow struct {
+	Amount string `json:"amount"`
+
+	// Date A plain date, such as "2026-11-28".
+	//
+	// Examples: 2026-11-28
+	Date     Date   `json:"date"`
+	DateText string `json:"dateText"`
+	Pages    string `json:"pages"`
+}
+
+// DlTrash defines model for DlTrash.
+type DlTrash struct {
+	Items []DlTrashItem `json:"items"`
+
+	// Label "Recently deleted (2)".
+	Label string `json:"label"`
+}
+
+// DlTrashItem defines model for DlTrashItem.
+type DlTrashItem struct {
+	Id string `json:"id"`
+
+	// Line "p. 1–5 · deleted 18 Dec".
+	Line  string `json:"line"`
+	Title string `json:"title"`
+
+	// Version The version to send to restore it.
+	Version int `json:"version"`
+}
 
 // EntityRef A character, place or camp Bobi has met (listed). Unmet ones are never sent.
 type EntityRef struct {
@@ -1484,6 +1779,63 @@ type ScorePreviewRequest struct {
 	Values *map[string]DecimalAsTyped `json:"values"`
 }
 
+// SessionConflict A delete or restore that was refused with 409: the session changed elsewhere (currentVersion is sent), or the operation ID was used for a different request (no currentVersion).
+type SessionConflict struct {
+	CurrentVersion *int    `json:"currentVersion,omitempty"`
+	Detail         *string `json:"detail,omitempty"`
+
+	// ErrorId Gen 1's error ID (E- and six characters), the same as in the log.
+	//
+	// Examples: E-7K2QXM
+	ErrorId *string `json:"errorId,omitempty"`
+
+	// Errors The fields to fix, for forms.
+	Errors *[]FieldError `json:"errors,omitempty"`
+
+	// Status The HTTP status code.
+	Status int `json:"status"`
+
+	// Title A short sentence for people.
+	Title string `json:"title"`
+
+	// Type What kind of problem, as a URN ("urn:rezero-db:problem:invalid-fields").
+	Type string `json:"type"`
+}
+
+// SessionDeleted defines model for SessionDeleted.
+type SessionDeleted struct {
+	Id string `json:"id"`
+
+	// Message The snackbar's words, "Session deleted".
+	Message string `json:"message"`
+
+	// Version The session's version in the Trash, to send to Restore (Undo).
+	Version int `json:"version"`
+}
+
+// SessionRestore defines model for SessionRestore.
+type SessionRestore struct {
+	// BaseVersion The version the page started from (FRM-5). Versions start at 1; any whole number Go reads (64 bits) is taken, and one that isn't the row's version answers 409.
+	BaseVersion BaseVersion `json:"baseVersion"`
+
+	// OpId An operation's ID, made on the device (UUIDv7, D6 and D15): a save sent twice counts once.
+	//
+	// Examples: 0192f3a8-5b1c-7c3e-9a4d-2f6e8b1d0c57
+	OpId OpId `json:"opId"`
+}
+
+// SessionRestored defines model for SessionRestored.
+type SessionRestored struct {
+	Id string `json:"id"`
+
+	// Message The snackbar's words: "Session restored", or "Session restored. Pages 5–9 of … now count twice."
+	Message string `json:"message"`
+
+	// Overlaps It shares a page with a session of the same item on the same day.
+	Overlaps bool `json:"overlaps"`
+	Version  int  `json:"version"`
+}
+
 // SessionRow defines model for SessionRow.
 type SessionRow struct {
 	// Chapters "Chapter 2, Chapter 3 · finished Chapter 2"
@@ -1905,6 +2257,20 @@ type SignedOut = Problem
 // TooManyTries One error format for every route: RFC 9457 problem details, plus gen 1's error ID and, for forms, the fields to fix (D8). Not-found and wrong-method answers carry no error ID and write no log line (phase 8, pick 3a), so a hidden item's answer is byte-identical to a missing one's (phase 10).
 type TooManyTries = Problem
 
+// DeleteReadingSessionParams defines parameters for DeleteReadingSession.
+type DeleteReadingSessionParams struct {
+	BaseVersion BaseVersion `form:"baseVersion" json:"baseVersion"`
+	OpId        OpId        `form:"opId" json:"opId"`
+}
+
+// GetDailyLogDiaryParams defines parameters for GetDailyLogDiary.
+type GetDailyLogDiaryParams struct {
+	// Month The month as "2026-11". Plain text on purpose, like every ID.
+	Month   string  `form:"month" json:"month"`
+	Before  *string `form:"before,omitempty" json:"before,omitempty"`
+	Through *string `form:"through,omitempty" json:"through,omitempty"`
+}
+
 // GetLogViewParams defines parameters for GetLogView.
 type GetLogViewParams struct {
 	// Story A story's ID to open on. Plain text on purpose, like every ID. If both story and volume are sent, the story wins.
@@ -1934,6 +2300,9 @@ type LogSessionJSONRequestBody = ReadingSessionSave
 
 // ChangeReadingSessionJSONRequestBody defines body for ChangeReadingSession for application/json ContentType.
 type ChangeReadingSessionJSONRequestBody = ReadingSessionChange
+
+// RestoreReadingSessionJSONRequestBody defines body for RestoreReadingSession for application/json ContentType.
+type RestoreReadingSessionJSONRequestBody = SessionRestore
 
 // SignInJSONRequestBody defines body for SignIn for application/json ContentType.
 type SignInJSONRequestBody = SignIn
@@ -1970,12 +2339,18 @@ type ServerInterface interface {
 	// LogSession Log a reading session
 	// (POST /reading-sessions)
 	LogSession(w http.ResponseWriter, r *http.Request)
+	// DeleteReadingSession Delete a logged session (to the Trash)
+	// (DELETE /reading-sessions/{id})
+	DeleteReadingSession(w http.ResponseWriter, r *http.Request, id ReadingSessionId, params DeleteReadingSessionParams)
 	// GetReadingSession A logged session, opened for editing
 	// (GET /reading-sessions/{id})
 	GetReadingSession(w http.ResponseWriter, r *http.Request, id ReadingSessionId)
 	// ChangeReadingSession Save changes to a logged session
 	// (PATCH /reading-sessions/{id})
 	ChangeReadingSession(w http.ResponseWriter, r *http.Request, id ReadingSessionId)
+	// RestoreReadingSession Restore a deleted session from the Trash
+	// (POST /reading-sessions/{id}/restore)
+	RestoreReadingSession(w http.ResponseWriter, r *http.Request, id ReadingSessionId)
 	// SignOut Sign this device out
 	// (DELETE /session)
 	SignOut(w http.ResponseWriter, r *http.Request)
@@ -2000,6 +2375,12 @@ type ServerInterface interface {
 	// ChangeSideStoryStatus Change a story's status
 	// (PATCH /side-stories/{id}/status)
 	ChangeSideStoryStatus(w http.ResponseWriter, r *http.Request, id StoryId)
+	// GetDailyLogView The Daily Log, opened
+	// (GET /views/daily-log)
+	GetDailyLogView(w http.ResponseWriter, r *http.Request)
+	// GetDailyLogDiary A page of the Daily Log's diary
+	// (GET /views/daily-log/diary)
+	GetDailyLogDiary(w http.ResponseWriter, r *http.Request, params GetDailyLogDiaryParams)
 	// GetHomeView Home
 	// (GET /views/home)
 	GetHomeView(w http.ResponseWriter, r *http.Request)
@@ -2124,6 +2505,61 @@ func (siw *ServerInterfaceWrapper) LogSession(w http.ResponseWriter, r *http.Req
 	handler.ServeHTTP(w, r)
 }
 
+// DeleteReadingSession operation middleware
+func (siw *ServerInterfaceWrapper) DeleteReadingSession(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "id" -------------
+	var id ReadingSessionId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "id", r.PathValue("id"), &id, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "id", Err: err})
+		return
+	}
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params DeleteReadingSessionParams
+
+	// ------------- Required query parameter "baseVersion" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, true, "baseVersion", r.URL.Query(), &params.BaseVersion, runtime.BindQueryParameterOptions{Type: "integer", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "baseVersion"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "baseVersion", Err: err})
+		}
+		return
+	}
+
+	// ------------- Required query parameter "opId" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, true, "opId", r.URL.Query(), &params.OpId, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "opId"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "opId", Err: err})
+		}
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.DeleteReadingSession(w, r, id, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
 // GetReadingSession operation middleware
 func (siw *ServerInterfaceWrapper) GetReadingSession(w http.ResponseWriter, r *http.Request) {
 
@@ -2167,6 +2603,32 @@ func (siw *ServerInterfaceWrapper) ChangeReadingSession(w http.ResponseWriter, r
 
 	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		siw.Handler.ChangeReadingSession(w, r, id)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// RestoreReadingSession operation middleware
+func (siw *ServerInterfaceWrapper) RestoreReadingSession(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "id" -------------
+	var id ReadingSessionId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "id", r.PathValue("id"), &id, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "id", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.RestoreReadingSession(w, r, id)
 	}))
 
 	for _, middleware := range siw.HandlerMiddlewares {
@@ -2303,6 +2765,79 @@ func (siw *ServerInterfaceWrapper) ChangeSideStoryStatus(w http.ResponseWriter, 
 
 	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		siw.Handler.ChangeSideStoryStatus(w, r, id)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// GetDailyLogView operation middleware
+func (siw *ServerInterfaceWrapper) GetDailyLogView(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.GetDailyLogView(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// GetDailyLogDiary operation middleware
+func (siw *ServerInterfaceWrapper) GetDailyLogDiary(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params GetDailyLogDiaryParams
+
+	// ------------- Required query parameter "month" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, true, "month", r.URL.Query(), &params.Month, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "month"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "month", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "before" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "before", r.URL.Query(), &params.Before, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "before"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "before", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "through" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "through", r.URL.Query(), &params.Through, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "through"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "through", Err: err})
+		}
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.GetDailyLogDiary(w, r, params)
 	}))
 
 	for _, middleware := range siw.HandlerMiddlewares {
@@ -2558,12 +3093,16 @@ func HandlerWithOptions(si ServerInterface, options StdHTTPServerOptions) http.H
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/views/side-content", wrapper.GetSideContentView)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/views/stories/{id}", wrapper.GetStoryView)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/views/log", wrapper.GetLogView)
+	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/views/daily-log", wrapper.GetDailyLogView)
+	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/views/daily-log/diary", wrapper.GetDailyLogDiary)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/previews/score", wrapper.PreviewScore)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/previews/pages", wrapper.PreviewPages)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/previews/log", wrapper.PreviewLog)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/reading-sessions", wrapper.LogSession)
+	m.HandleFunc(http.MethodDelete+" "+options.BaseURL+"/reading-sessions/{id}", wrapper.DeleteReadingSession)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/reading-sessions/{id}", wrapper.GetReadingSession)
 	m.HandleFunc(http.MethodPatch+" "+options.BaseURL+"/reading-sessions/{id}", wrapper.ChangeReadingSession)
+	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/reading-sessions/{id}/restore", wrapper.RestoreReadingSession)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/settings", wrapper.GetSettings)
 	m.HandleFunc(http.MethodPatch+" "+options.BaseURL+"/settings", wrapper.ChangeSettings)
 	m.HandleFunc(http.MethodPatch+" "+options.BaseURL+"/side-stories/{id}", wrapper.ChangeSideStory)
@@ -3143,6 +3682,108 @@ func (response LogSessiondefaultApplicationProblemPlusJSONResponse) VisitLogSess
 	return err
 }
 
+type DeleteReadingSessionRequestObject struct {
+	Id     ReadingSessionId `json:"id"`
+	Params DeleteReadingSessionParams
+}
+
+type DeleteReadingSessionResponseObject interface {
+	VisitDeleteReadingSessionResponse(w http.ResponseWriter) error
+}
+
+type DeleteReadingSession200JSONResponse SessionDeleted
+
+func (response DeleteReadingSession200JSONResponse) VisitDeleteReadingSessionResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type DeleteReadingSession401ApplicationProblemPlusJSONResponse struct {
+	SignedOutApplicationProblemPlusJSONResponse
+}
+
+func (response DeleteReadingSession401ApplicationProblemPlusJSONResponse) VisitDeleteReadingSessionResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.SignedOutApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type DeleteReadingSession403ApplicationProblemPlusJSONResponse struct {
+	CrossSiteApplicationProblemPlusJSONResponse
+}
+
+func (response DeleteReadingSession403ApplicationProblemPlusJSONResponse) VisitDeleteReadingSessionResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.CrossSiteApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type DeleteReadingSession409ApplicationProblemPlusJSONResponse SessionConflict
+
+func (response DeleteReadingSession409ApplicationProblemPlusJSONResponse) VisitDeleteReadingSessionResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(409)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type DeleteReadingSession422ApplicationProblemPlusJSONResponse struct {
+	ProblemApplicationProblemPlusJSONResponse
+}
+
+func (response DeleteReadingSession422ApplicationProblemPlusJSONResponse) VisitDeleteReadingSessionResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.ProblemApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(422)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type DeleteReadingSessiondefaultApplicationProblemPlusJSONResponse struct {
+	Body       Problem
+	StatusCode int
+}
+
+func (response DeleteReadingSessiondefaultApplicationProblemPlusJSONResponse) VisitDeleteReadingSessionResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(response.StatusCode)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type GetReadingSessionRequestObject struct {
 	Id ReadingSessionId `json:"id"`
 }
@@ -3289,6 +3930,108 @@ type ChangeReadingSessiondefaultApplicationProblemPlusJSONResponse struct {
 }
 
 func (response ChangeReadingSessiondefaultApplicationProblemPlusJSONResponse) VisitChangeReadingSessionResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(response.StatusCode)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type RestoreReadingSessionRequestObject struct {
+	Id   ReadingSessionId `json:"id"`
+	Body *RestoreReadingSessionJSONRequestBody
+}
+
+type RestoreReadingSessionResponseObject interface {
+	VisitRestoreReadingSessionResponse(w http.ResponseWriter) error
+}
+
+type RestoreReadingSession200JSONResponse SessionRestored
+
+func (response RestoreReadingSession200JSONResponse) VisitRestoreReadingSessionResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type RestoreReadingSession401ApplicationProblemPlusJSONResponse struct {
+	SignedOutApplicationProblemPlusJSONResponse
+}
+
+func (response RestoreReadingSession401ApplicationProblemPlusJSONResponse) VisitRestoreReadingSessionResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.SignedOutApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type RestoreReadingSession403ApplicationProblemPlusJSONResponse struct {
+	CrossSiteApplicationProblemPlusJSONResponse
+}
+
+func (response RestoreReadingSession403ApplicationProblemPlusJSONResponse) VisitRestoreReadingSessionResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.CrossSiteApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type RestoreReadingSession409ApplicationProblemPlusJSONResponse SessionConflict
+
+func (response RestoreReadingSession409ApplicationProblemPlusJSONResponse) VisitRestoreReadingSessionResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(409)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type RestoreReadingSession422ApplicationProblemPlusJSONResponse struct {
+	ProblemApplicationProblemPlusJSONResponse
+}
+
+func (response RestoreReadingSession422ApplicationProblemPlusJSONResponse) VisitRestoreReadingSessionResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.ProblemApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(422)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type RestoreReadingSessiondefaultApplicationProblemPlusJSONResponse struct {
+	Body       Problem
+	StatusCode int
+}
+
+func (response RestoreReadingSessiondefaultApplicationProblemPlusJSONResponse) VisitRestoreReadingSessionResponse(w http.ResponseWriter) error {
 
 	var buf bytes.Buffer
 	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
@@ -3979,6 +4722,115 @@ func (response ChangeSideStoryStatusdefaultApplicationProblemPlusJSONResponse) V
 	return err
 }
 
+type GetDailyLogViewRequestObject struct {
+}
+
+type GetDailyLogViewResponseObject interface {
+	VisitGetDailyLogViewResponse(w http.ResponseWriter) error
+}
+
+type GetDailyLogView200JSONResponse DailyLogView
+
+func (response GetDailyLogView200JSONResponse) VisitGetDailyLogViewResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetDailyLogView401ApplicationProblemPlusJSONResponse struct {
+	SignedOutApplicationProblemPlusJSONResponse
+}
+
+func (response GetDailyLogView401ApplicationProblemPlusJSONResponse) VisitGetDailyLogViewResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.SignedOutApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetDailyLogViewdefaultApplicationProblemPlusJSONResponse struct {
+	Body       Problem
+	StatusCode int
+}
+
+func (response GetDailyLogViewdefaultApplicationProblemPlusJSONResponse) VisitGetDailyLogViewResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(response.StatusCode)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetDailyLogDiaryRequestObject struct {
+	Params GetDailyLogDiaryParams
+}
+
+type GetDailyLogDiaryResponseObject interface {
+	VisitGetDailyLogDiaryResponse(w http.ResponseWriter) error
+}
+
+type GetDailyLogDiary200JSONResponse DlDiaryPage
+
+func (response GetDailyLogDiary200JSONResponse) VisitGetDailyLogDiaryResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetDailyLogDiary401ApplicationProblemPlusJSONResponse struct {
+	SignedOutApplicationProblemPlusJSONResponse
+}
+
+func (response GetDailyLogDiary401ApplicationProblemPlusJSONResponse) VisitGetDailyLogDiaryResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.SignedOutApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetDailyLogDiarydefaultApplicationProblemPlusJSONResponse struct {
+	Body       Problem
+	StatusCode int
+}
+
+func (response GetDailyLogDiarydefaultApplicationProblemPlusJSONResponse) VisitGetDailyLogDiaryResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(response.StatusCode)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type GetHomeViewRequestObject struct {
 }
 
@@ -4274,12 +5126,18 @@ type StrictServerInterface interface {
 	// LogSession Log a reading session
 	// (POST /reading-sessions)
 	LogSession(ctx context.Context, request LogSessionRequestObject) (LogSessionResponseObject, error)
+	// DeleteReadingSession Delete a logged session (to the Trash)
+	// (DELETE /reading-sessions/{id})
+	DeleteReadingSession(ctx context.Context, request DeleteReadingSessionRequestObject) (DeleteReadingSessionResponseObject, error)
 	// GetReadingSession A logged session, opened for editing
 	// (GET /reading-sessions/{id})
 	GetReadingSession(ctx context.Context, request GetReadingSessionRequestObject) (GetReadingSessionResponseObject, error)
 	// ChangeReadingSession Save changes to a logged session
 	// (PATCH /reading-sessions/{id})
 	ChangeReadingSession(ctx context.Context, request ChangeReadingSessionRequestObject) (ChangeReadingSessionResponseObject, error)
+	// RestoreReadingSession Restore a deleted session from the Trash
+	// (POST /reading-sessions/{id}/restore)
+	RestoreReadingSession(ctx context.Context, request RestoreReadingSessionRequestObject) (RestoreReadingSessionResponseObject, error)
 	// SignOut Sign this device out
 	// (DELETE /session)
 	SignOut(ctx context.Context, request SignOutRequestObject) (SignOutResponseObject, error)
@@ -4304,6 +5162,12 @@ type StrictServerInterface interface {
 	// ChangeSideStoryStatus Change a story's status
 	// (PATCH /side-stories/{id}/status)
 	ChangeSideStoryStatus(ctx context.Context, request ChangeSideStoryStatusRequestObject) (ChangeSideStoryStatusResponseObject, error)
+	// GetDailyLogView The Daily Log, opened
+	// (GET /views/daily-log)
+	GetDailyLogView(ctx context.Context, request GetDailyLogViewRequestObject) (GetDailyLogViewResponseObject, error)
+	// GetDailyLogDiary A page of the Daily Log's diary
+	// (GET /views/daily-log/diary)
+	GetDailyLogDiary(ctx context.Context, request GetDailyLogDiaryRequestObject) (GetDailyLogDiaryResponseObject, error)
 	// GetHomeView Home
 	// (GET /views/home)
 	GetHomeView(ctx context.Context, request GetHomeViewRequestObject) (GetHomeViewResponseObject, error)
@@ -4573,6 +5437,33 @@ func (sh *strictHandler) LogSession(w http.ResponseWriter, r *http.Request) {
 	}
 }
 
+// DeleteReadingSession operation middleware
+func (sh *strictHandler) DeleteReadingSession(w http.ResponseWriter, r *http.Request, id ReadingSessionId, params DeleteReadingSessionParams) {
+	var request DeleteReadingSessionRequestObject
+
+	request.Id = id
+	request.Params = params
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.DeleteReadingSession(ctx, request.(DeleteReadingSessionRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "DeleteReadingSession")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(DeleteReadingSessionResponseObject); ok {
+		if err := validResponse.VisitDeleteReadingSessionResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
 // GetReadingSession operation middleware
 func (sh *strictHandler) GetReadingSession(w http.ResponseWriter, r *http.Request, id ReadingSessionId) {
 	var request GetReadingSessionRequestObject
@@ -4625,6 +5516,39 @@ func (sh *strictHandler) ChangeReadingSession(w http.ResponseWriter, r *http.Req
 		sh.options.ResponseErrorHandlerFunc(w, r, err)
 	} else if validResponse, ok := response.(ChangeReadingSessionResponseObject); ok {
 		if err := validResponse.VisitChangeReadingSessionResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// RestoreReadingSession operation middleware
+func (sh *strictHandler) RestoreReadingSession(w http.ResponseWriter, r *http.Request, id ReadingSessionId) {
+	var request RestoreReadingSessionRequestObject
+
+	request.Id = id
+
+	var body RestoreReadingSessionJSONRequestBody
+	if err := runtime.BindJSONBody(r, &body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.RestoreReadingSession(ctx, request.(RestoreReadingSessionRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "RestoreReadingSession")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(RestoreReadingSessionResponseObject); ok {
+		if err := validResponse.VisitRestoreReadingSessionResponse(w); err != nil {
 			sh.options.ResponseErrorHandlerFunc(w, r, err)
 		}
 	} else if response != nil {
@@ -4849,6 +5773,56 @@ func (sh *strictHandler) ChangeSideStoryStatus(w http.ResponseWriter, r *http.Re
 		sh.options.ResponseErrorHandlerFunc(w, r, err)
 	} else if validResponse, ok := response.(ChangeSideStoryStatusResponseObject); ok {
 		if err := validResponse.VisitChangeSideStoryStatusResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// GetDailyLogView operation middleware
+func (sh *strictHandler) GetDailyLogView(w http.ResponseWriter, r *http.Request) {
+	var request GetDailyLogViewRequestObject
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.GetDailyLogView(ctx, request.(GetDailyLogViewRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "GetDailyLogView")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(GetDailyLogViewResponseObject); ok {
+		if err := validResponse.VisitGetDailyLogViewResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// GetDailyLogDiary operation middleware
+func (sh *strictHandler) GetDailyLogDiary(w http.ResponseWriter, r *http.Request, params GetDailyLogDiaryParams) {
+	var request GetDailyLogDiaryRequestObject
+
+	request.Params = params
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.GetDailyLogDiary(ctx, request.(GetDailyLogDiaryRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "GetDailyLogDiary")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(GetDailyLogDiaryResponseObject); ok {
+		if err := validResponse.VisitGetDailyLogDiaryResponse(w); err != nil {
 			sh.options.ResponseErrorHandlerFunc(w, r, err)
 		}
 	} else if response != nil {

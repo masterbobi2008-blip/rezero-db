@@ -67,3 +67,64 @@ INSERT INTO core.work (kind, title, pages)
 VALUES ('other', sqlc.arg(title)::text, sqlc.arg(pages)::integer)
 ON CONFLICT (kind, lower(title)) WHERE deleted_at IS NULL AND title IS NOT NULL DO NOTHING
 RETURNING id;
+
+-- Phase 28: deleting a session, the Trash and Restore (D10). A deleted
+-- session keeps its row with deleted_at set; it is gone for good only when
+-- the Trash is emptied on a later write (PurgeTrash). trash_days is the
+-- 30 days, one constant in Go (saves.TrashDays).
+
+-- name: SoftDeleteSession :one
+-- The track_change trigger raises the version, which is what Undo sends.
+UPDATE core.reading_session
+   SET deleted_at = now()
+ WHERE id = sqlc.arg(id)::uuid
+RETURNING version;
+
+-- name: LockTrashedSession :one
+-- A session in the Trash for less than trash_days whose item still exists.
+-- A malformed ID is the caller's "not found", checked before this runs.
+SELECT s.id, s.version, s.session_date, s.work_id, s.page_from, s.page_to,
+       (SELECT w.kind FROM core.work w WHERE w.id = s.work_id) AS work_kind
+  FROM core.reading_session s
+ WHERE s.id = sqlc.arg(id)::uuid
+   AND s.deleted_at IS NOT NULL
+   AND s.deleted_at > now() - make_interval(days => sqlc.arg(trash_days)::int)
+   AND EXISTS (SELECT 1 FROM core.work w WHERE w.id = s.work_id AND w.deleted_at IS NULL)
+   FOR UPDATE OF s;
+
+-- name: RestoreSession :one
+UPDATE core.reading_session
+   SET deleted_at = NULL
+ WHERE id = sqlc.arg(id)::uuid
+RETURNING version;
+
+-- name: FirstOverlappingSession :one
+-- A live session of the same item on the same day that shares a page with
+-- the range (phase 25's overlap rule), the earliest logged first.
+SELECT page_from, page_to
+  FROM core.reading_session
+ WHERE work_id = sqlc.arg(work_id)::uuid
+   AND session_date = sqlc.arg(session_date)
+   AND deleted_at IS NULL
+   AND id <> sqlc.arg(id)::uuid
+   AND page_from <= sqlc.arg(page_to)::int
+   AND page_to >= sqlc.arg(page_from)::int
+ ORDER BY logged_at, id
+ LIMIT 1;
+
+-- name: PurgeTrash :execrows
+-- Empties the Trash on write: sessions deleted trash_days ago or more are
+-- removed for good. Nothing else points at a session.
+DELETE FROM core.reading_session
+ WHERE deleted_at IS NOT NULL
+   AND deleted_at <= now() - make_interval(days => sqlc.arg(trash_days)::int);
+
+-- name: ListTrash :many
+-- What the Trash shows: deleted within trash_days, the item still there,
+-- the latest deleted first.
+SELECT s.id, s.version, s.work_id, s.page_from, s.page_to, s.deleted_at
+  FROM core.reading_session s
+ WHERE s.deleted_at IS NOT NULL
+   AND s.deleted_at > now() - make_interval(days => sqlc.arg(trash_days)::int)
+   AND EXISTS (SELECT 1 FROM core.work w WHERE w.id = s.work_id AND w.deleted_at IS NULL)
+ ORDER BY s.deleted_at DESC, s.id;

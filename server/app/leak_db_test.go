@@ -101,6 +101,7 @@ func inJourney(t *testing.T, withSession bool, fn func(ctx context.Context, tx p
 		}
 	}
 	for _, ses := range d.Sessions {
+		x.target, x.targetVersion = x.session, x.sessionVersion // the one before the last: the Daily Log's delete and restore
 		x.session, x.sessionVersion, x.sessionWork = ses.ID, ses.Version, ses.Work
 	}
 	if len(x.stories) != 16 || len(x.hidden) != 10 {

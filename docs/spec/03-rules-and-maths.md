@@ -100,8 +100,14 @@ Tooltip and screen-reader label: "Score band 5–5.99 (yellow)". The chip always
 ### Status automation — gen 1 `Data/Services/SessionService`
 - Logging a Side content session for a story that is Upcoming, Bypassed or Dropped sets it to **Reading**.
 - Logging its last page asks "Set Completed?".
-- Re-reads never change status or progress. Deleting a session leaves the status alone.
+- Re-reads never change status or progress. Deleting a session leaves the status alone (it never reverses "Reading" or "Completed"), and so does restoring one.
 - Bypassed and Dropped are set by hand; any status can be changed later.
+
+### Deleting a session, the Trash and Restore (gen 2, phase 28, D10)
+- **Delete** marks the session deleted (soft delete, D6). Every sum ignores it at once: the Daily Log, Home, the item's progress, the reading position and the overlap warning.
+- **The Trash** keeps it for **30 days** (`store.TrashDays`) as "Recently deleted"; **Restore** brings it back as it was (same date, pages, note and place in the log order). After 30 days it is gone for good: the Trash is emptied **on write** (every delete and restore also removes what is 30 days old or more, in the same save); the Trash lists and restores only what is under 30 days either way.
+- **Restore never refuses an overlap.** If the restored session shares a page with another session of the same item on the same day (the overlap rule of Log reading; "Something else" never warns) it is restored and the snackbar says so: "Session restored. Pages 5–9 of <title> now count twice."
+- A session of an item that is itself in the Trash cannot be restored (not found).
 
 ### Session checks
 No date before day 1 or after today. "Pages to" ≥ "pages from", and not past the book's last page when known. Exactly one of volume, story or typed title. Default "pages from" = the item's next page.
@@ -211,7 +217,7 @@ Master-list loading: names Bobi typed in his sheet that have **no** first volume
   - pages done = furthest page − start + 1, clamped to the part's size;
   - pace = pages read ÷ day share.
 - **Current part** = the part holding the next page. Text: "Chapter 3 of 5 · 12 pages to its end" (or the part's name outside numbered chapters).
-- **A session's parts:** covered = parts its range overlaps; finished = parts whose end lies inside its range. Text: "Chapter 2, Chapter 3 · finished Chapter 2".
+- **A session's parts:** covered = parts its range overlaps; finished = parts whose end lies inside its range. **Text (Daily Log, phase 28, Bobi's picks): "Chapter 2–3 · finishes Chapter 2"** (a list that is entirely a run of consecutive numbered chapters is a range; any other keeps its names with commas, "Interlude 1, Chapter 3 · finishes Interlude 1"). Gen 1 wrote "Chapter 2, Chapter 3 · finished Chapter 2"; the story page and the golden check (`10`) keep that older wording (`chapters.Map.SessionText`), the Daily Log uses `SessionLine`.
 - **Ribbon marks:** where each part after the first starts, as a % of the text pages; only once the map is complete.
 - Side stories show a map only with "Track chapters" on. Parked maps (books not in the database) can be attached from a story's editor.
 

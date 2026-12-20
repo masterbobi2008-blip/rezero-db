@@ -54,3 +54,8 @@ func PgDate(d calendar.Date) pgtype.Date {
 	}
 	return pgtype.Date{Time: time.Date(d.Year(), d.Month(), d.Day(), 0, 0, 0, 0, time.UTC), Valid: true}
 }
+
+// TrashDays is how many days a deleted session waits in the Trash before it
+// is gone for good (phase 28, D10). The Trash lists, restores and empties by
+// this one number; the queries take it as an argument so it lives only here.
+const TrashDays = 30

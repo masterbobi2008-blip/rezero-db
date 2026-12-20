@@ -400,8 +400,41 @@ func (m Map) SessionParts(from, to int) (covered, finished []int) {
 	return covered, finished
 }
 
-// SessionText is a session's parts as the Daily Log writes them (03):
-// "Chapter 2, Chapter 3 · finished Chapter 2". Empty when it covers none.
+// SessionLine is a session's parts as the Daily Log writes them since phase
+// 28 (Bobi's picks, docs/design/daily-log-picks.md): "Chapter 2–3 · finishes
+// Chapter 2". A list that is entirely a run of consecutive numbered chapters
+// is written as a range; any other list keeps its names, with commas. Empty
+// when it covers none.
+func (m Map) SessionLine(from, to int) string {
+	covered, finished := m.SessionParts(from, to)
+	text := m.partNames(covered)
+	if len(finished) > 0 {
+		text += " · finishes " + m.partNames(finished)
+	}
+	return text
+}
+
+// partNames lists parts by index: "Chapter 2–3" for a run of consecutive
+// numbered chapters, otherwise their names with commas.
+func (m Map) partNames(idx []int) string {
+	var names []string
+	run := len(idx) > 1
+	for n, i := range idx {
+		p := m.Parts[i]
+		names = append(names, p.Name)
+		if p.Kind != Chapter || p.Number <= 0 || (n > 0 && p.Number != m.Parts[idx[n-1]].Number+1) {
+			run = false
+		}
+	}
+	if run {
+		return "Chapter " + strconv.Itoa(m.Parts[idx[0]].Number) + "–" + strconv.Itoa(m.Parts[idx[len(idx)-1]].Number)
+	}
+	return strings.Join(names, ", ")
+}
+
+// SessionText is a session's parts as gen 1's Daily Log wrote them (03,
+// kept for the story page and the golden check): "Chapter 2, Chapter 3 ·
+// finished Chapter 2". Empty when it covers none.
 func (m Map) SessionText(from, to int) string {
 	covered, finished := m.SessionParts(from, to)
 	list := func(idx []int) string {

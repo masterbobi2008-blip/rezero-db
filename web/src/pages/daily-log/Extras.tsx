@@ -28,9 +28,7 @@ export function OnThisDevice({
           <li key={row.key} className="dl-device-row" data-status={row.status}>
             <div className="dl-row-top">
               <span className="dl-row-title">{row.title}</span>
-              <span className="dl-row-range">
-                {row.range} · <span className="dl-row-pages">{row.pages}</span>
-              </span>
+              <span className="dl-row-range">{row.range}</span>
             </div>
             <p className="dl-device-state">
               <span className="text-muted">{row.day}</span>

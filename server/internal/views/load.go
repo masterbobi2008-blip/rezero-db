@@ -41,6 +41,7 @@ type Data struct {
 	Links       map[string][]Link // work ID → its people and places, in order
 	Files       map[string][]File // work ID → its attached files, in order
 	Sessions    []Session         // in log order
+	Trash       []Trashed         // deleted sessions, latest deleted first
 	Queue       []QueueEntry      // in queue order
 	Maps        map[string]Map    // work ID → its chapter map (parked maps left out)
 	Rubrics     []Rubric
@@ -141,6 +142,17 @@ type Session struct {
 	Reread, Guessed bool
 	Note            string
 	Version         int
+}
+
+// Trashed is a deleted session waiting in the Trash (phase 28): the Trash
+// lists only what was deleted within store.TrashDays, latest first. It
+// counts in no sum.
+type Trashed struct {
+	ID        string
+	Version   int
+	Work      string
+	From, To  int
+	DeletedOn calendar.Date // the Sofia day it was deleted
 }
 
 // QueueEntry is one queue item.
@@ -382,7 +394,17 @@ func (d *Data) loadReading(ctx context.Context, q *store.Queries) error {
 	for _, s := range sessions {
 		d.Sessions = append(d.Sessions, Session{
 			ID: s.ID, Date: store.Date(s.SessionDate), Work: s.WorkID, From: int(s.PageFrom), To: int(s.PageTo),
-			Reread: s.IsReread, Guessed: s.IsEstimated,
+			Reread: s.IsReread, Guessed: s.IsEstimated, Note: text(s.Note), Version: int(s.Version),
+		})
+	}
+	trash, err := q.ListTrash(ctx, store.TrashDays)
+	if err != nil {
+		return err
+	}
+	for _, t := range trash {
+		d.Trash = append(d.Trash, Trashed{
+			ID: t.ID, Version: int(t.Version), Work: t.WorkID, From: int(t.PageFrom), To: int(t.PageTo),
+			DeletedOn: calendar.InSofia(t.DeletedAt.Time),
 		})
 	}
 	queue, err := q.ListQueue(ctx)

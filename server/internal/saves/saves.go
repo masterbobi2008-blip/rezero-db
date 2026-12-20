@@ -157,3 +157,14 @@ func (s *Save) Log(ctx context.Context, table, row string, fields []Field) error
 	}
 	return nil
 }
+
+// LogAction writes the change-log row of a delete or a restore (no field):
+// the row is marked deleted, or brought back from the Trash (D6, phase 28).
+func (s *Save) LogAction(ctx context.Context, table, row, action string) error {
+	if err := s.q.LogChange(ctx, store.LogChangeParams{
+		SaveID: s.id, TableName: table, RowID: row, Action: action, Device: s.device, Actor: Actor,
+	}); err != nil {
+		return oplog.Coded("save.change_log", err)
+	}
+	return nil
+}

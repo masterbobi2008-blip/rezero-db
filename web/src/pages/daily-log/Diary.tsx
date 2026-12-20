@@ -1,12 +1,23 @@
+import { useQueries } from "@tanstack/react-query";
 import { useState, type CSSProperties } from "react";
 import { Dialog } from "react-aria-components/Dialog";
 import { Heading } from "react-aria-components/Heading";
 import { Popover } from "react-aria-components/Popover";
+import { diaryPageQuery } from "../../api/queries";
 import { cx } from "../../components/cx";
 import { Icon } from "../../components/icons";
 import { IconButton } from "../../components/IconButton";
+import { Loading, Skeleton } from "../../components/Skeleton";
 import { Sheet } from "../log/Sheet";
-import type { DailyLogSource, DiaryDay, DiaryEntry, DiaryPage, DiarySession } from "./model";
+import {
+  entryOf,
+  type DailyLogView,
+  type DiaryDay,
+  type DiaryEntry,
+  type DiaryPage,
+  type DiarySession,
+  type MonthDiary,
+} from "./model";
 
 // The diary (Bobi's picks 12 to 15): the reading days newest first on a timeline rail, each
 // with a light sized by its pages; a quiet line for the rest days between; two-line session
@@ -14,21 +25,50 @@ import type { DailyLogSource, DiaryDay, DiaryEntry, DiaryPage, DiarySession } fr
 // the phone) with Edit and Delete. The current month is open; earlier months are folded and
 // open on tap. Each shows 20 reading days at a time.
 
-/** A month's diary as far as it has been opened: its first `blocks` pages of 20 reading days. */
-export function monthDiary(
-  source: DailyLogSource,
+/** Where a month's diary has got to: the cursors of the pages added after its first, and a day it was opened down to. */
+export interface MonthState {
+  befores: readonly string[];
+  through?: string;
+}
+
+/**
+ * A month's diary as far as it is open (phase 28): its first page (the view's own for the
+ * current month, else asked for), or the page that runs down to `through`, then one page for
+ * each cursor `before`. The server cuts the pages and words every line; this only lines them up.
+ */
+export function useMonthDiary(
   month: string,
-  blocks: number,
-): { entries: DiaryEntry[]; more: DiaryPage["more"] } {
-  let page = source.diary(month, null);
-  const entries = [...page.entries];
-  let more = page.more;
-  for (let i = 1; i < blocks && more !== null; i++) {
-    page = source.diary(month, more.cursor);
-    entries.push(...page.entries);
-    more = page.more;
-  }
-  return { entries, more };
+  state: MonthState,
+  first: DiaryPage | undefined,
+): MonthDiary & { retry: () => void } {
+  const results = useQueries({
+    queries: [
+      ...(first === undefined || state.through !== undefined
+        ? [diaryPageQuery(month, state.through === undefined ? {} : { through: state.through })]
+        : []),
+      ...state.befores.map((before) => diaryPageQuery(month, { before })),
+    ],
+  });
+  const fetchedFirst = first === undefined || state.through !== undefined;
+  const pages: (DiaryPage | undefined)[] = [];
+  if (fetchedFirst) pages.push(results[0]?.data ?? first);
+  else pages.push(first);
+  const extras = fetchedFirst ? results.slice(1) : results;
+  for (const r of extras) pages.push(r.data);
+  const entries = pages.flatMap((p) => (p?.entries ?? []).flatMap((e) => entryOf(e) ?? []));
+  const lastIndex = pages.length - 1;
+  const lastResult = fetchedFirst ? results[lastIndex] : results[lastIndex - 1];
+  const last = pages[lastIndex];
+  const failed = last === undefined && lastResult?.isError === true;
+  return {
+    entries,
+    more: last?.more === undefined ? null : { label: last.more.label, before: last.more.before },
+    loading: last === undefined && lastResult !== undefined && !failed,
+    failed,
+    retry: () => {
+      void lastResult?.refetch();
+    },
+  };
 }
 
 /** The id of a day's heading, which "Show this day in the diary" and a delete move the focus to. */
@@ -37,23 +77,22 @@ export function dayHeadingId(date: string): string {
 }
 
 export interface DiarySectionProps {
-  source: DailyLogSource;
+  view: DailyLogView;
   phone: boolean;
   offline: boolean;
-  /** How many pages of 20 reading days each month shows. */
-  blocks: Readonly<Record<string, number>>;
+  months: Readonly<Record<string, MonthState>>;
   openMonths: ReadonlySet<string>;
-  onMore: (month: string) => void;
+  onMore: (month: string, before: string) => void;
   onToggleMonth: (month: string) => void;
   onEdit: (session: DiarySession) => void;
   onDelete: (session: DiarySession, date: string) => void;
 }
 
 export function DiarySection({
-  source,
+  view,
   phone,
   offline,
-  blocks,
+  months,
   openMonths,
   onMore,
   onToggleMonth,
@@ -64,8 +103,7 @@ export function DiarySection({
   const [open, setOpen] = useState<{ session: DiarySession; date: string; row: Element } | null>(
     null,
   );
-  const { current, folded } = source.view.diary;
-  const now = monthDiary(source, current.key, blocks[current.key] ?? 1);
+  const { current, folded } = view.diary;
 
   const rowProps = {
     phone,
@@ -96,20 +134,18 @@ export function DiarySection({
 
   return (
     <>
-      <DiaryList entries={now.entries} {...rowProps} />
-      {now.more !== null && (
-        <MoreButton
-          label={now.more.label}
-          onPress={() => {
-            onMore(current.key);
-          }}
-        />
-      )}
+      <MonthBlock
+        month={current.key}
+        first={current.page}
+        state={months[current.key] ?? none}
+        offline={offline}
+        onMore={onMore}
+        rowProps={rowProps}
+      />
       {folded.length > 0 && (
         <ul className="dl-folded" aria-label="Earlier months">
           {folded.map((month) => {
             const isOpen = openMonths.has(month.key);
-            const diary = isOpen ? monthDiary(source, month.key, blocks[month.key] ?? 1) : null;
             return (
               <li key={month.key}>
                 <button
@@ -125,17 +161,16 @@ export function DiarySection({
                   <span className="dl-month-line">{month.line}</span>
                   <Icon name={isOpen ? "chevron-up" : "chevron-down"} className="dl-chevron" />
                 </button>
-                {diary !== null && (
+                {isOpen && (
                   <div id={`dl-fold-${month.key}`} className="dl-fold-body">
-                    <DiaryList entries={diary.entries} {...rowProps} />
-                    {diary.more !== null && (
-                      <MoreButton
-                        label={diary.more.label}
-                        onPress={() => {
-                          onMore(month.key);
-                        }}
-                      />
-                    )}
+                    <MonthBlock
+                      month={month.key}
+                      first={undefined}
+                      state={months[month.key] ?? none}
+                      offline={offline}
+                      onMore={onMore}
+                      rowProps={rowProps}
+                    />
                   </div>
                 )}
               </li>
@@ -182,10 +217,75 @@ export function DiarySection({
   );
 }
 
-function MoreButton({ label, onPress }: { label: string; onPress: () => void }) {
+const none: MonthState = { befores: [] };
+
+/** One month's open diary: its days, and "Show the other N days" (or the line saying it couldn't load). */
+function MonthBlock({
+  month,
+  first,
+  state,
+  offline,
+  onMore,
+  rowProps,
+}: {
+  month: string;
+  first: DiaryPage | undefined;
+  state: MonthState;
+  offline: boolean;
+  onMore: (month: string, before: string) => void;
+  rowProps: RowProps;
+}) {
+  const diary = useMonthDiary(month, state, first);
+  const empty = diary.entries.length === 0;
+  return (
+    <>
+      <DiaryList entries={diary.entries} {...rowProps} />
+      {empty && diary.loading && (
+        <Loading>
+          <Skeleton className="dl-skel-row" />
+        </Loading>
+      )}
+      {diary.failed && (
+        <p className="dl-offline-line">
+          <Icon name="wifi-off" size={16} className="shrink-0" />
+          {offline ? "These days aren’t on this device." : "Couldn’t load these days."}
+          {!offline && (
+            <button type="button" className="dl-quiet" onClick={diary.retry}>
+              Try again
+            </button>
+          )}
+        </p>
+      )}
+      {diary.more !== null && (
+        <MoreButton
+          label={diary.more.label}
+          busy={diary.loading}
+          onPress={() => {
+            if (diary.more !== null) onMore(month, diary.more.before);
+          }}
+        />
+      )}
+    </>
+  );
+}
+
+function MoreButton({
+  label,
+  busy,
+  onPress,
+}: {
+  label: string;
+  busy: boolean;
+  onPress: () => void;
+}) {
   return (
     <div className="dl-more">
-      <button type="button" className="dl-secondary" onClick={onPress}>
+      <button
+        type="button"
+        className="dl-secondary"
+        aria-disabled={busy}
+        onClick={busy ? undefined : onPress}
+      >
         {label}
       </button>
     </div>
@@ -306,7 +406,7 @@ function SessionRow({
 /** The item's earlier progress and this session's stretch, scaled by CSS from whole page counts. */
 function MiniRibbon({ session }: { session: DiarySession }) {
   const r = session.ribbon;
-  if (r === null) return <span className="dl-mini dl-mini-open" aria-hidden="true" />;
+  if (r === undefined) return <span className="dl-mini dl-mini-open" aria-hidden="true" />;
   return (
     <span
       className="dl-mini"
