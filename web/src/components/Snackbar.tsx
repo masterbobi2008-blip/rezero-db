@@ -46,9 +46,12 @@ function show(content: SnackbarContent, timeout?: number): string {
 }
 
 export const snackbar = {
-  /** A short confirmation that goes away by itself. */
-  success(message: string, action?: SnackbarContent["action"]) {
-    return show({ kind: "success", message, action }, successTime);
+  /**
+   * A short confirmation that goes away by itself. One that can be undone may stay longer
+   * (the Daily Log's "Session deleted" with Undo stays 10 seconds, phase 27).
+   */
+  success(message: string, action?: SnackbarContent["action"], timeout = successTime) {
+    return show({ kind: "success", message, action }, timeout);
   },
   /** Something went wrong: say what to do. It stays until it is closed. */
   error(message: string, action?: SnackbarContent["action"]) {

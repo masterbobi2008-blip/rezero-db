@@ -6,8 +6,15 @@ import { useOnline } from "../outbox/connection";
  * The offline banner (phase 26, D14 FBK-3 and D15 N1): shown while the server can't be reached,
  * and nothing otherwise. Words follow `docs/voice-and-tone.md`.
  */
-export function OfflineBanner({ className }: { className?: string }) {
-  if (useOnline()) return null;
+export function OfflineBanner({
+  className,
+  force = false,
+}: {
+  className?: string;
+  force?: boolean;
+}) {
+  // `force` shows it whatever the connection: the Daily Log's sample "Offline" state (phase 27).
+  if (useOnline() && !force) return null;
   return (
     <div
       role="status"

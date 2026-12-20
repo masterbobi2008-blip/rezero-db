@@ -7,7 +7,8 @@ import type { IconName } from "../components/icons";
  */
 export const sections = [
   { key: "home", label: "Home", to: "/", icon: "home" },
-  { key: "reading", label: "Reading", to: "/reading", icon: "reading" },
+  // The Daily Log belongs to Reading (phase 27, Bobi's picks): it marks Reading as current.
+  { key: "reading", label: "Reading", to: "/reading", icon: "reading", also: ["/daily-log"] },
   { key: "log", label: "Log", to: "/log", icon: "log" },
   { key: "side-content", label: "Side content", to: "/side-content", icon: "side-content" },
   { key: "explore", label: "Explore", to: "/explore", icon: "explore" },
@@ -16,6 +17,8 @@ export const sections = [
   label: string;
   to: string;
   icon: IconName;
+  /** Other pages that belong to this section. */
+  also?: readonly string[];
 }[];
 
 export type Section = (typeof sections)[number];
@@ -25,8 +28,11 @@ export const menuSections = sections.filter((s) => s.key !== "log");
 
 /** How far along the bar's order an address is; anything else (Settings, Account…) comes after. */
 export function sectionIndex(pathname: string): number {
+  const under = (to: string) => pathname === to || pathname.startsWith(`${to}/`);
   const found = sections.findIndex((s) =>
-    s.to === "/" ? pathname === "/" : pathname === s.to || pathname.startsWith(`${s.to}/`),
+    s.to === "/"
+      ? pathname === "/"
+      : under(s.to) || ("also" in s && s.also.some((to) => under(to))),
   );
   return found === -1 ? sections.length : found;
 }

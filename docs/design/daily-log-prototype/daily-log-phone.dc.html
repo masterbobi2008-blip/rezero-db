@@ -1,0 +1,515 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Daily Log on the phone</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Alegreya:wght@400;500&family=Alegreya+Sans:wght@400;500&display=swap">
+<style>
+body{margin:0;background:#0B0B14}
+.dl-scroll::-webkit-scrollbar{display:none}
+button{font:inherit;color:inherit;background:none;border:0;padding:0;margin:0;cursor:pointer;text-align:left}
+button:focus-visible,select:focus-visible{outline:2px solid #F0C86A;outline-offset:3px}
+.dl-row:hover{filter:brightness(1.14)}
+.dl-cell:hover>span{transform:scale(1.18)}
+@keyframes dlpop{from{opacity:0;transform:scale(.2)}to{opacity:1;transform:none}}
+@keyframes dlup{from{transform:translateY(100%)}to{transform:none}}
+@keyframes dlrise{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:none}}
+@keyframes dlfade{from{opacity:0}to{opacity:1}}
+@keyframes dltw{from{opacity:.35}to{opacity:1}}
+.m-full .a-pop{animation:dlpop .5s cubic-bezier(.2,.9,.3,1.15);transform-origin:top center}
+.m-full .a-up{animation:dlup .42s cubic-bezier(.2,.8,.2,1)}
+.m-full .a-rise{animation:dlrise .4s cubic-bezier(.2,.8,.2,1)}
+.m-reduced .a-pop,.m-reduced .a-up,.m-reduced .a-rise{animation:dlfade .3s linear}
+.m-full .tw{animation:dltw 3.2s ease-in-out infinite alternate}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</helmet>
+<div class="{{ rootClass }}" style="background: #0B0B14; color: #EEF2F7; font-family: 'Alegreya Sans', system-ui, sans-serif; {{ rootSize }}">
+<div style="display: flex; flex-wrap: wrap; gap: 8px {{ z.ctlGap }}px; align-items: center; padding: 10px {{ z.ctlPad }}px; border-bottom: 1px solid #26263A; font-size: 13px; color: #B8BCCB">
+<sc-if value="{{ lap }}" hint-placeholder-val="{{ true }}"><span style="font-weight: 500; color: #EEF2F7">Preview</span></sc-if>
+<label style="display: flex; align-items: center; gap: 6px">State <select value="{{ st }}" onChange="{{ onState }}" style="height: 32px; background: #15152A; color: #EEF2F7; border: 1px solid #3A3A55; border-radius: 8px; font: inherit; padding: 0 6px"><sc-for list="{{ stateOpts }}" as="s" hint-placeholder-count="10"><option value="{{ s.v }}">{{ s.t }}</option></sc-for></select></label>
+<label style="display: flex; align-items: center; gap: 6px">Scene <select value="{{ sceneKey }}" onChange="{{ onScene }}" style="height: 32px; background: #15152A; color: #EEF2F7; border: 1px solid #3A3A55; border-radius: 8px; font: inherit; padding: 0 6px"><sc-for list="{{ sceneOpts }}" as="s" hint-placeholder-count="4"><option value="{{ s.v }}">{{ s.t }}</option></sc-for></select></label>
+<label style="display: flex; align-items: center; gap: 6px">Motion <select value="{{ motion }}" onChange="{{ onMotion }}" style="height: 32px; background: #15152A; color: #EEF2F7; border: 1px solid #3A3A55; border-radius: 8px; font: inherit; padding: 0 6px"><option value="full">Full</option><option value="reduced">Reduced</option><option value="off">Off</option></select></label>
+<button type="button" onClick="{{ replay }}" style="height: 32px; padding: 0 10px; border: 1px solid #3A3A55; border-radius: 8px; color: #EEF2F7">Play opening</button>
+</div>
+
+<div style="{{ stageStyle }}">
+<div style="{{ deviceStyle }}">
+<div ref="{{ setScroller }}" class="dl-scroll" style="{{ scrollerStyle }}">
+<div style="position: relative; background: {{ P.g }}; min-height: {{ z.pageMin }}; overflow-x: clip">
+
+<svg aria-hidden="true" viewBox="{{ S.vb }}" preserveAspectRatio="xMidYMid slice" style="position: absolute; left: 0; top: 0; width: 100%; height: {{ S.h }}px; display: block">
+<defs><linearGradient id="{{ S.id }}k" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="{{ S.sky0 }}"></stop><stop offset="0.62" stop-color="{{ S.sky1 }}"></stop></linearGradient><linearGradient id="{{ S.id }}f" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="{{ P.g }}" stop-opacity="0"></stop><stop offset="1" stop-color="{{ P.g }}"></stop></linearGradient></defs>
+<rect width="{{ S.w }}" height="{{ S.h }}" fill="url(#{{ S.id }}k)"></rect>
+<sc-for list="{{ S.stars }}" as="p" hint-placeholder-count="20"><circle cx="{{ p.x }}" cy="{{ p.y }}" r="{{ p.r }}" fill="#FFFFFF" opacity="{{ p.o }}"></circle></sc-for>
+<sc-if value="{{ S.moon }}" hint-placeholder-val="{{ false }}"><circle cx="{{ S.moonX }}" cy="{{ S.moonY }}" r="{{ S.moonR }}" fill="#E6ECF7" opacity="0.92"></circle></sc-if>
+<sc-if value="{{ S.sun }}" hint-placeholder-val="{{ false }}"><circle cx="{{ S.moonX }}" cy="{{ S.sunY }}" r="{{ S.sunR }}" fill="#F6C27A" opacity="0.35"></circle></sc-if>
+<path d="{{ S.h1 }}" fill="{{ S.hill0 }}"></path>
+<path d="{{ S.h2 }}" fill="{{ S.hill1 }}"></path>
+<sc-for list="{{ S.trees }}" as="t" hint-placeholder-count="8"><circle cx="{{ t.x }}" cy="{{ t.y }}" r="{{ t.r }}" fill="{{ S.tree }}"></circle></sc-for>
+<sc-if value="{{ S.cabin }}" hint-placeholder-val="{{ false }}"><path d="{{ S.cabinD }}" fill="#070D1C"></path><rect x="{{ S.winX }}" y="{{ S.winY }}" width="{{ S.winS }}" height="{{ S.winS }}" fill="#F0C86A" opacity="0.9"></rect></sc-if>
+<sc-for list="{{ S.parts }}" as="p" hint-placeholder-count="8"><g class="tw" style="animation-delay: {{ p.d }}s"><circle cx="{{ p.x }}" cy="{{ p.y }}" r="{{ p.halo }}" fill="{{ p.c }}" opacity="{{ p.ho }}"></circle><ellipse cx="{{ p.x }}" cy="{{ p.y }}" rx="{{ p.rx }}" ry="{{ p.ry }}" fill="{{ p.c }}" transform="rotate({{ p.rot }} {{ p.x }} {{ p.y }})"></ellipse></g></sc-for>
+<rect y="{{ S.fadeY }}" width="{{ S.w }}" height="{{ S.fadeH }}" fill="url(#{{ S.id }}f)"></rect>
+</svg>
+
+<sc-if value="{{ lap }}" hint-placeholder-val="{{ true }}">
+<div style="position: sticky; top: 0; z-index: 5; height: 56px; display: flex; align-items: center; gap: 28px; padding: 0 32px; background: {{ P.g70 }}; border-bottom: 1px solid {{ P.l55 }}; backdrop-filter: blur(6px)">
+<span style="font-family: 'Alegreya', Georgia, serif; font-weight: 500; font-size: 20px; margin-right: 12px">Re:Zero DB</span>
+<button type="button" style="height: 56px; font-weight: 500; font-size: 16px; color: #C9D3DE">Home</button>
+<button type="button" aria-current="page" style="height: 56px; font-weight: 500; font-size: 16px; color: #EEF2F7; box-shadow: inset 0 -2px 0 #2EF2FF">Reading</button>
+<button type="button" style="height: 56px; font-weight: 500; font-size: 16px; color: #C9D3DE">Side content</button>
+<button type="button" style="height: 56px; font-weight: 500; font-size: 16px; color: #C9D3DE">Explore</button>
+<span style="flex: 1"></span>
+<button type="button" aria-label="Settings" style="width: 44px; height: 44px; display: grid; place-items: center; color: #C9D3DE"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="{{ I.gear }}"></path></svg></button>
+</div>
+</sc-if>
+
+<div style="position: relative; max-width: {{ z.colMax }}; margin: 0 auto; padding: 0 {{ z.side }}px {{ z.bottomPad }}px; box-sizing: border-box">
+
+<sc-if value="{{ offLap }}" hint-placeholder-val="{{ false }}">
+<div role="status" style="margin-top: 24px; max-width: 760px; display: flex; align-items: center; gap: 10px; min-height: 48px; padding: 6px 16px; border-radius: 12px; background: {{ P.r }}; box-shadow: inset 0 0 0 1px {{ P.l70 }}; font-size: 15px; line-height: 1.35"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#C9D3DE" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex: none"><path d="{{ I.wifiOff }}"></path></svg>You’re offline. Sessions you save wait on this device and are sent when you’re back.</div>
+</sc-if>
+
+<div style="position: relative; display: flex; align-items: {{ z.headAlign }}; justify-content: space-between; gap: 12px; padding-top: {{ z.headTop }}px">
+<div style="position: relative; min-width: 0">
+<span aria-hidden="true" style="position: absolute; left: -60px; top: -40px; width: 520px; height: 240px; background: radial-gradient(closest-side, rgba(6,5,18,0.42), rgba(6,5,18,0)); pointer-events: none"></span>
+<div style="position: relative">
+<h1 style="margin: 0; font-family: 'Alegreya', Georgia, serif; font-weight: 500; font-size: {{ z.title }}px; line-height: 1.1">Daily Log</h1>
+<sc-if value="{{ sub }}" hint-placeholder-val="{{ true }}"><div style="font-weight: 500; font-size: {{ z.sub }}px; color: #C9D3DE; margin-top: {{ z.subGap }}px">{{ sub }}</div></sc-if>
+<sc-if value="{{ loading }}" hint-placeholder-val="{{ false }}"><div style="width: 240px; height: 18px; border-radius: 6px; background: {{ P.r }}; margin-top: 12px"></div></sc-if>
+<sc-if value="{{ offline }}" hint-placeholder-val="{{ false }}"><div style="display: flex; align-items: center; gap: 6px; font-weight: 500; font-size: {{ z.asof }}px; color: #C9D3DE; margin-top: {{ z.subGap }}px"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="#97A6B5" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="{{ I.history }}"></path></svg>As of 19 Dec 2026, 14:05</div></sc-if>
+</div>
+</div>
+<sc-if value="{{ showLog }}" hint-placeholder-val="{{ true }}">
+<button type="button" style="position: relative; flex: none; display: inline-flex; align-items: center; gap: 8px; height: {{ z.btnH }}px; padding: 0 {{ z.btnPad }}px; border-radius: 12px; background: #0F3440; border: 1.5px solid #2EF2FF; box-shadow: 0 0 18px rgb(46 242 255 / 0.3); font-weight: 500; font-size: {{ z.btnF }}px; color: #C8F7FF; white-space: nowrap; box-sizing: border-box; margin-bottom: {{ z.btnMb }}px"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="{{ I.plus }}"></path></svg>Log reading</button>
+</sc-if>
+</div>
+
+<sc-if value="{{ offPh }}" hint-placeholder-val="{{ false }}">
+<div role="status" style="margin-top: 18px; display: flex; align-items: center; gap: 10px; min-height: 52px; padding: 6px 14px; border-radius: 12px; background: {{ P.r }}; box-shadow: inset 0 0 0 1px {{ P.l70 }}; font-size: 14px; line-height: 1.35"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#C9D3DE" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex: none"><path d="{{ I.wifiOff }}"></path></svg>You’re offline. Sessions you save wait on this device and are sent when you’re back.</div>
+</sc-if>
+
+<div style="height: {{ z.afterHead }}px"></div>
+
+<sc-if value="{{ loading }}" hint-placeholder-val="{{ false }}">
+<div role="status" style="position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0)">Loading…</div>
+<div style="display: grid; grid-template-columns: {{ z.stripCols }}; gap: 16px">
+<sc-for list="{{ four }}" as="k" hint-placeholder-count="4"><div style="height: {{ z.skelTile }}px; border-radius: 12px; background: {{ P.r }}; opacity: 0.7"></div></sc-for>
+</div>
+<div style="height: {{ z.gap }}px"></div>
+<div style="width: 140px; height: 24px; border-radius: 6px; background: {{ P.r }}; margin-bottom: 16px"></div>
+<div style="height: {{ z.skelCal }}px; border-radius: 14px; background: {{ P.r }}; opacity: 0.55"></div>
+<div style="height: {{ z.gap }}px"></div>
+<div style="max-width: {{ z.diaryMax }}; display: flex; flex-direction: column; gap: 8px"><sc-for list="{{ four }}" as="k" hint-placeholder-count="4"><div style="height: 76px; border-radius: 12px; background: {{ P.r }}; opacity: 0.55"></div></sc-for></div>
+</sc-if>
+
+<sc-if value="{{ error }}" hint-placeholder-val="{{ false }}">
+<div role="alert" style="max-width: 560px; padding: 28px 0 0">
+<svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#F27D86" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="{{ I.alert }}"></path></svg>
+<h2 style="margin: 10px 0 0; font-family: 'Alegreya', Georgia, serif; font-weight: 500; font-size: {{ z.h2big }}px">Couldn’t load the Daily Log</h2>
+<p style="margin: 8px 0 18px; font-size: {{ z.body }}px; color: #C9D3DE; line-height: 1.45">Check your connection and try again.</p>
+<button type="button" onClick="{{ retry }}" style="display: inline-flex; align-items: center; gap: 8px; height: 48px; padding: 0 18px; border-radius: 12px; box-shadow: inset 0 0 0 1.5px #8A98AD; font-weight: 500; font-size: 16px"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="{{ I.refresh }}"></path></svg>Try again</button>
+<div style="margin-top: 14px; font-size: 14px; color: #97A6B5">Error ID: E-7K2QXM</div>
+</div>
+</sc-if>
+
+<sc-if value="{{ main }}" hint-placeholder-val="{{ true }}">
+
+<sc-if value="{{ lap }}" hint-placeholder-val="{{ true }}">
+<div style="display: grid; grid-template-columns: repeat(4, minmax(0, 1fr))">
+<sc-for list="{{ strip }}" as="s" hint-placeholder-count="4">
+<div style="min-width: 0; {{ s.lapBox }}">
+<div style="font-weight: 500; font-size: 14px; color: #97A6B5">{{ s.k }}</div>
+<div style="margin-top: 6px; white-space: nowrap"><span style="font-family: 'Alegreya', Georgia, serif; font-weight: 500; font-size: 40px; line-height: 1.1">{{ s.v }}</span> <span style="font-weight: 500; font-size: 16px; color: #C9D3DE">{{ s.u }}</span></div>
+<sc-if value="{{ s.lights }}" hint-placeholder-val="{{ false }}"><div role="img" aria-label="{{ lightsLabel }}" style="display: flex; gap: 6px; align-items: center; margin-top: 10px"><sc-for list="{{ lights }}" as="d" hint-placeholder-count="14"><span style="display: block; width: 11px; height: 11px; border-radius: 50%; box-sizing: border-box; {{ d.st }}"></span></sc-for></div></sc-if>
+<div style="font-size: 15px; color: #C9D3DE; margin-top: 8px; line-height: 1.4">{{ s.a }}</div>
+<div style="font-size: 15px; color: #C9D3DE; line-height: 1.4">{{ s.b }}</div>
+</div>
+</sc-for>
+</div>
+</sc-if>
+<sc-if value="{{ ph }}" hint-placeholder-val="{{ false }}">
+<div>
+<sc-for list="{{ strip }}" as="s" hint-placeholder-count="4">
+<div style="display: flex; gap: 14px; align-items: center; padding: 12px 0; {{ s.phBox }}">
+<div style="width: 142px; flex: none">
+<div style="font-weight: 500; font-size: 13px; color: #97A6B5">{{ s.k }}</div>
+<div style="margin-top: 2px; white-space: nowrap"><span style="font-family: 'Alegreya', Georgia, serif; font-weight: 500; font-size: 26px; line-height: 1.1">{{ s.v }}</span> <span style="font-weight: 500; font-size: 14px; color: #C9D3DE">{{ s.u }}</span></div>
+<sc-if value="{{ s.lights }}" hint-placeholder-val="{{ false }}"><div role="img" aria-label="{{ lightsLabel }}" style="display: flex; gap: 3px; align-items: center; margin-top: 8px"><sc-for list="{{ lights }}" as="d" hint-placeholder-count="14"><span style="display: block; width: 7px; height: 7px; border-radius: 50%; box-sizing: border-box; {{ d.st }}"></span></sc-for></div></sc-if>
+</div>
+<div style="font-size: 14px; color: #C9D3DE; line-height: 1.4; min-width: 0"><div>{{ s.a }}</div><div>{{ s.b }}</div></div>
+</div>
+</sc-for>
+</div>
+</sc-if>
+
+<div style="height: {{ z.gap }}px"></div>
+
+<section aria-labelledby="dl-cal" style="position: relative">
+<div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: {{ z.headMb }}px">
+<h2 id="dl-cal" style="margin: 0; font-family: 'Alegreya', Georgia, serif; font-weight: 500; font-size: {{ z.h2 }}px">Calendar</h2>
+<button type="button" onClick="{{ toggleTable }}" aria-pressed="{{ tableOnStr }}" style="display: inline-flex; align-items: center; gap: 6px; height: 44px; padding: 0 12px; border-radius: 12px; font-weight: 500; font-size: {{ z.small }}px; color: #C9D3DE"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="{{ tableIcon }}"></path></svg>{{ tableBtn }}</button>
+</div>
+
+<sc-if value="{{ calOn }}" hint-placeholder-val="{{ true }}">
+<div ref="{{ setCal }}" style="display: flex; flex-direction: column; gap: 20px">
+<sc-for list="{{ calRows }}" as="cr" hint-placeholder-count="1">
+<div style="position: relative; display: flex; gap: {{ z.monthGap }}px; flex-wrap: wrap">
+<sc-for list="{{ cr.months }}" as="m" hint-placeholder-count="6">
+<div>
+<div style="font-weight: 500; font-size: {{ z.monthF }}px; color: #C9D3DE; margin-bottom: 8px">{{ m.name }}</div>
+<div aria-hidden="true" style="display: grid; grid-template-columns: repeat(7, {{ z.cell }}px); gap: 4px; font-size: {{ z.iniF }}px; color: #97A6B5; margin-bottom: 6px"><span style="text-align: center">M</span><span style="text-align: center">T</span><span style="text-align: center">W</span><span style="text-align: center">T</span><span style="text-align: center">F</span><span style="text-align: center">S</span><span style="text-align: center">S</span></div>
+<div style="display: grid; grid-template-columns: repeat(7, {{ z.cell }}px); gap: 4px">
+<sc-for list="{{ m.lead }}" as="x" hint-placeholder-count="2"><span style="width: {{ z.cell }}px; height: {{ z.cell }}px"></span></sc-for>
+<sc-for list="{{ m.cells }}" as="c" hint-placeholder-count="30"><button type="button" class="dl-cell" aria-label="{{ c.label }}" onClick="{{ c.pick }}" style="width: {{ z.cell }}px; height: {{ z.cell }}px; display: grid; place-items: center; border-radius: 50%"><span data-wave="{{ c.wave }}" style="display: block; width: {{ z.cell }}px; height: {{ z.cell }}px; border-radius: 50%; box-sizing: border-box; transition: transform .2s; {{ c.st }}"></span></button></sc-for>
+</div>
+</div>
+</sc-for>
+<sc-if value="{{ cr.pop }}" hint-placeholder-val="{{ false }}">
+<div class="a-pop" role="dialog" aria-label="{{ dayPop.aria }}" style="position: absolute; top: calc(100% + 10px); left: {{ dayPop.left }}px; width: 380px; box-sizing: border-box; z-index: 6; background: {{ P.r }}; border: 1px solid {{ P.l70 }}; border-radius: 16px; padding: 16px 20px 8px; box-shadow: 0 18px 40px rgba(5,5,18,0.55)">
+<div style="display: flex; justify-content: space-between; align-items: flex-start; gap: 12px"><div><div style="font-family: 'Alegreya', Georgia, serif; font-weight: 500; font-size: 22px">{{ dayPop.d }}</div><div style="font-size: 14px; color: #97A6B5; margin-top: 2px">{{ dayPop.meta }}</div></div><button type="button" onClick="{{ closeDay }}" aria-label="Close" style="width: 44px; height: 44px; display: grid; place-items: center; color: #C9D3DE; margin: -8px -12px 0 0"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="{{ I.x }}"></path></svg></button></div>
+<sc-for list="{{ dayPop.rows }}" as="r" hint-placeholder-count="2"><div style="padding: 10px 0; border-top: 1px solid {{ P.l70 }}"><div style="display: flex; justify-content: space-between; gap: 12px; align-items: baseline"><span style="font-weight: 500; font-size: 16px">{{ r.t }}</span><span style="font-size: 15px; color: #C9D3DE; white-space: nowrap">{{ r.r }} · <span style="color: #EEF2F7; font-weight: 500">{{ r.n }}</span></span></div><div style="font-size: 14px; color: #97A6B5; margin-top: 2px">{{ r.sub }}</div></div></sc-for>
+<sc-if value="{{ dayPop.note }}" hint-placeholder-val="{{ false }}"><div style="padding: 10px 0 12px; border-top: 1px solid {{ P.l70 }}; font-size: 15px; color: #C9D3DE">{{ dayPop.note }}</div></sc-if>
+<sc-if value="{{ dayPop.link }}" hint-placeholder-val="{{ true }}"><button type="button" onClick="{{ closeDay }}" style="height: 44px; font-weight: 500; font-size: 15px; color: #2EF2FF">Show this day in the diary</button></sc-if>
+</div>
+</sc-if>
+</div>
+</sc-for>
+</div>
+<div style="display: flex; align-items: center; gap: 7px; flex-wrap: wrap; margin-top: 16px; font-size: {{ z.small }}px; color: #97A6B5">Less <sc-for list="{{ legend }}" as="d" hint-placeholder-count="5"><span style="display: block; width: {{ z.legS }}px; height: {{ z.legS }}px; border-radius: 50%; box-sizing: border-box; {{ d.st }}"></span></sc-for> More<span style="display: inline-flex; align-items: center; gap: 7px; margin-left: 16px"><span style="display: block; width: {{ z.legS }}px; height: {{ z.legS }}px; border-radius: 50%; box-sizing: border-box; {{ todayKey }}"></span>Today</span></div>
+</sc-if>
+
+<sc-if value="{{ tableOn }}" hint-placeholder-val="{{ false }}">
+<div role="group" aria-label="Month" style="display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 14px">
+<sc-for list="{{ monthChips }}" as="mc" hint-placeholder-count="6"><button type="button" onClick="{{ mc.pick }}" aria-pressed="{{ mc.on }}" style="display: inline-flex; align-items: center; gap: 6px; height: 44px; padding: 0 14px; border-radius: 999px; font-weight: 500; font-size: 15px; {{ mc.st }}"><sc-if value="{{ mc.tick }}" hint-placeholder-val="{{ false }}"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="{{ I.check }}"></path></svg></sc-if>{{ mc.t }}</button></sc-for>
+</div>
+<table style="width: 100%; max-width: 560px; border-collapse: collapse; font-size: {{ z.small }}px">
+<caption style="text-align: left; font-size: 14px; color: #97A6B5; padding-bottom: 8px">{{ tableCaption }}</caption>
+<thead><tr><th scope="col" style="text-align: left; font-weight: 500; color: #97A6B5; padding: 8px 10px 8px 0; border-bottom: 1px solid {{ P.l70 }}">Date</th><th scope="col" style="text-align: right; font-weight: 500; color: #97A6B5; padding: 8px 10px; border-bottom: 1px solid {{ P.l70 }}">Pages</th><th scope="col" style="text-align: left; font-weight: 500; color: #97A6B5; padding: 8px 0 8px 10px; border-bottom: 1px solid {{ P.l70 }}">Amount</th></tr></thead>
+<tbody><sc-for list="{{ tableRows }}" as="tr" hint-placeholder-count="10"><tr><th scope="row" style="text-align: left; font-weight: 400; padding: 9px 10px 9px 0; border-bottom: 1px solid {{ P.l35 }}">{{ tr.d }}</th><td style="text-align: right; padding: 9px 10px; border-bottom: 1px solid {{ P.l35 }}">{{ tr.p }}</td><td style="padding: 9px 0 9px 10px; color: #C9D3DE; border-bottom: 1px solid {{ P.l35 }}">{{ tr.a }}</td></tr></sc-for></tbody>
+</table>
+</sc-if>
+</section>
+
+<div style="height: {{ z.gap }}px"></div>
+
+<section aria-labelledby="dl-ses" style="max-width: {{ z.diaryMax }}">
+<h2 id="dl-ses" style="margin: 0 0 {{ z.headMb }}px; font-family: 'Alegreya', Georgia, serif; font-weight: 500; font-size: {{ z.h2 }}px">Sessions</h2>
+
+<sc-if value="{{ empty }}" hint-placeholder-val="{{ false }}">
+<div style="padding-top: 4px">
+<h3 style="margin: 0; font-family: 'Alegreya', Georgia, serif; font-weight: 500; font-size: {{ z.h3 }}px">No sessions yet</h3>
+<p style="margin: 8px 0 18px; font-size: {{ z.body }}px; color: #C9D3DE; line-height: 1.45">Your first session lights the first day.</p>
+<button type="button" style="display: inline-flex; align-items: center; gap: 8px; height: {{ z.btnH }}px; padding: 0 {{ z.btnPad }}px; border-radius: 12px; background: #0F3440; border: 1.5px solid #2EF2FF; box-shadow: 0 0 18px rgb(46 242 255 / 0.3); font-weight: 500; font-size: {{ z.btnF }}px; color: #C8F7FF; box-sizing: border-box"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="{{ I.plus }}"></path></svg>Log reading</button>
+</div>
+</sc-if>
+
+<sc-if value="{{ outbox }}" hint-placeholder-val="{{ false }}">
+<div style="margin: 0 0 {{ z.dayGap }}px; padding-bottom: {{ z.dayGap }}px; border-bottom: 1px solid {{ P.l70 }}">
+<h3 style="margin: 0; font-family: 'Alegreya', Georgia, serif; font-weight: 500; font-size: {{ z.h3 }}px">On this device</h3>
+<p style="margin: 2px 0 10px; font-size: {{ z.meta }}px; color: #97A6B5">Not in your numbers yet.</p>
+<div style="border-radius: 12px; padding: 12px 14px 12px {{ z.rowPadL }}px; border: 1px dashed #8A98AD; margin-bottom: 6px">
+<div style="display: flex; justify-content: space-between; gap: 10px; align-items: baseline"><span style="font-weight: 500; font-size: {{ z.rowT }}px; line-height: 1.3">Volume 5</span><span style="font-size: {{ z.rowP }}px; color: #C9D3DE; white-space: nowrap">p. 121–128 · <span style="color: #EEF2F7; font-weight: 500">8</span></span></div>
+<div style="display: flex; flex-wrap: wrap; gap: 4px 12px; align-items: center; margin-top: 4px; font-size: 14px"><span style="color: #97A6B5">19 Dec</span><span style="display: inline-flex; align-items: center; gap: 5px; font-weight: 500; color: #C9D3DE"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="{{ I.clock }}"></path></svg>Waiting to send</span></div>
+</div>
+<div style="border-radius: 12px; padding: 12px 14px 12px {{ z.rowPadL }}px; border: 1.5px solid #F27D86; background: rgb(242 125 134 / 0.06)">
+<div style="display: flex; justify-content: space-between; gap: 10px; align-items: baseline"><span style="font-weight: 500; font-size: {{ z.rowT }}px; line-height: 1.3">Ashes on the Northern Road</span><span style="font-size: {{ z.rowP }}px; color: #C9D3DE; white-space: nowrap">p. 143–160 · <span style="color: #EEF2F7; font-weight: 500">18</span></span></div>
+<div style="display: flex; flex-wrap: wrap; gap: 4px 12px; align-items: center; margin-top: 4px; font-size: 14px"><span style="color: #97A6B5">18 Dec</span><span style="display: inline-flex; align-items: center; gap: 5px; font-weight: 500; color: #F27D86"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="{{ I.alert }}"></path></svg>Couldn’t send</span></div>
+<div style="font-size: 14px; color: #C9D3DE; margin-top: 4px">Pages to can’t be past the last page (156).</div>
+<div style="display: flex; gap: 8px; margin-top: 10px"><button type="button" style="height: 44px; padding: 0 16px; border-radius: 12px; box-shadow: inset 0 0 0 1px #8A98AD; font-weight: 500; font-size: 15px">Fix it</button><button type="button" style="height: 44px; padding: 0 14px; border-radius: 12px; font-weight: 500; font-size: 15px; color: #F27D86">Discard</button></div>
+</div>
+</div>
+</sc-if>
+
+<sc-for list="{{ items }}" as="it" hint-placeholder-count="6">
+<sc-if value="{{ it.isRest }}" hint-placeholder-val="{{ false }}">
+<div style="position: relative; padding-left: {{ z.RW }}px; padding-bottom: {{ z.dayGap }}px">
+<span aria-hidden="true" style="position: absolute; left: {{ z.railX }}px; top: 0; bottom: 0; width: 2px; background: {{ P.l }}"></span>
+<span aria-hidden="true" style="position: absolute; left: {{ z.restX }}px; top: 6px; width: 8px; height: 8px; border-radius: 50%; box-shadow: inset 0 0 0 1px #8A98AD; background: {{ P.g }}"></span>
+<div style="font-weight: 500; font-size: {{ z.meta }}px; color: #97A6B5">{{ it.t }}</div>
+</div>
+</sc-if>
+<sc-if value="{{ it.isDay }}" hint-placeholder-val="{{ true }}">
+<div style="position: relative; padding-left: {{ z.RW }}px; padding-bottom: {{ z.dayGap }}px">
+<span aria-hidden="true" style="position: absolute; left: {{ z.railX }}px; top: {{ it.railTop }}px; bottom: 0; width: 2px; background: {{ P.l }}"></span>
+<span aria-hidden="true" style="position: absolute; left: 0; width: {{ z.RW }}px; top: {{ z.lightTop }}px; display: flex; justify-content: center"><span style="display: block; border-radius: 50%; box-sizing: border-box; {{ it.light }}"></span></span>
+<h3 style="margin: 0 0 8px; display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; font-weight: 400"><span style="font-family: 'Alegreya', Georgia, serif; font-weight: 500; font-size: {{ z.dayD }}px">{{ it.d }}</span><span style="font-size: {{ z.dayM }}px; color: #97A6B5">{{ it.meta }}</span></h3>
+<div style="display: flex; flex-direction: column; gap: 6px">
+<sc-for list="{{ it.rows }}" as="r" hint-placeholder-count="1">
+<div style="position: relative; {{ r.wrapZ }}">
+<button type="button" class="dl-row" onClick="{{ r.open }}" aria-expanded="{{ r.exp }}" style="width: 100%; display: flex; gap: 8px; align-items: center; background: {{ P.r }}; border-radius: 12px; padding: 12px 10px 12px {{ z.rowPadL }}px; box-sizing: border-box; {{ r.sel }}">
+<span style="display: block; flex: 1; min-width: 0">
+<span style="display: flex; justify-content: space-between; gap: 10px; align-items: baseline"><span style="display: flex; align-items: center; gap: 10px; min-width: 0"><span style="font-weight: 500; font-size: {{ z.rowT }}px; line-height: 1.3">{{ r.t }}</span><sc-if value="{{ lap }}" hint-placeholder-val="{{ true }}"><span style="font-weight: 500; font-size: 13px; line-height: 18px; color: #C9D3DE; border: 1px solid #8A98AD; border-radius: 999px; padding: 1px 9px; white-space: nowrap">{{ r.k }}</span></sc-if></span><span style="font-size: {{ z.rowP }}px; color: #C9D3DE; white-space: nowrap">{{ r.r }} · <span style="color: #EEF2F7; font-weight: 500">{{ r.n }}</span></span></span>
+<sc-if value="{{ r.hasMeta }}" hint-placeholder-val="{{ true }}"><span style="display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; margin-top: 4px">
+<sc-if value="{{ ph }}" hint-placeholder-val="{{ false }}"><span style="font-weight: 500; font-size: 12px; line-height: 17px; color: #C9D3DE; border: 1px solid #8A98AD; border-radius: 999px; padding: 0 8px; white-space: nowrap">{{ r.k }}</span></sc-if>
+<sc-if value="{{ r.ch }}" hint-placeholder-val="{{ false }}"><span style="font-size: {{ z.meta }}px; color: #97A6B5">{{ r.ch }}</span></sc-if>
+<sc-if value="{{ r.re }}" hint-placeholder-val="{{ false }}"><span style="display: inline-flex; align-items: center; gap: 4px; font-weight: 500; font-size: 13px; color: #C9D3DE"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#97A6B5" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="{{ I.repeat }}"></path></svg>Re-read</span></sc-if>
+<sc-if value="{{ r.est }}" hint-placeholder-val="{{ false }}"><span style="display: inline-flex; align-items: center; gap: 4px; font-weight: 500; font-size: 13px; color: #C9D3DE"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#97A6B5" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="{{ I.ruler }}"></path></svg>Estimated</span></sc-if>
+<sc-if value="{{ r.note }}" hint-placeholder-val="{{ false }}"><span style="display: inline-flex; align-items: center; gap: 4px; font-size: 14px; color: #C9D3DE"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#97A6B5" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="{{ I.note }}"></path></svg>{{ r.note }}</span></sc-if>
+</span></sc-if>
+<span aria-hidden="true" style="display: block; position: relative; height: 4px; margin-top: 9px; border-radius: 2px; {{ r.track }}"><span style="position: absolute; left: 0; top: 0; bottom: 0; border-radius: 2px; background: linear-gradient(90deg, rgb(79 124 255 / 0.55), rgb(154 168 255 / 0.55)); width: {{ r.s0 }}%"></span><span style="position: absolute; top: 0; bottom: 0; border-radius: 2px; background: #2EF2FF; left: {{ r.s0 }}%; width: {{ r.w }}%; opacity: {{ r.a }}"></span></span>
+</span>
+<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#97A6B5" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex: none"><path d="{{ I.chevR }}"></path></svg>
+</button>
+<sc-if value="{{ r.popLap }}" hint-placeholder-val="{{ false }}">
+<div class="a-pop" role="dialog" aria-label="{{ sess.t }}" style="position: absolute; right: 0; top: calc(100% + 8px); width: 400px; box-sizing: border-box; z-index: 7; background: {{ P.r }}; border: 1px solid {{ P.l70 }}; border-radius: 16px; padding: 18px 20px 20px; box-shadow: 0 18px 40px rgba(5,5,18,0.6)">
+<div style="display: flex; justify-content: space-between; align-items: flex-start; gap: 12px"><div><div style="font-family: 'Alegreya', Georgia, serif; font-weight: 500; font-size: 22px">{{ sess.t }}</div><div style="font-size: 14px; color: #97A6B5; margin-top: 4px">{{ sess.meta }}</div></div><button type="button" onClick="{{ closeRow }}" aria-label="Close" style="width: 44px; height: 44px; flex: none; display: grid; place-items: center; color: #C9D3DE; margin: -8px -12px 0 0"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="{{ I.x }}"></path></svg></button></div>
+<div style="font-size: 17px; margin-top: 14px">{{ sess.pages }}</div>
+<sc-if value="{{ sess.ch }}" hint-placeholder-val="{{ false }}"><div style="font-size: 15px; color: #97A6B5; margin-top: 4px">{{ sess.ch }}</div></sc-if>
+<sc-if value="{{ sess.note }}" hint-placeholder-val="{{ false }}"><div style="display: flex; gap: 8px; align-items: flex-start; margin-top: 12px; padding: 10px 12px; border-radius: 10px; background: rgba(4,4,16,0.22); font-size: 15px; color: #C9D3DE"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="#97A6B5" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex: none; margin-top: 1px"><path d="{{ I.note }}"></path></svg>{{ sess.note }}</div></sc-if>
+<div style="display: flex; gap: 10px; margin-top: 18px"><button type="button" aria-disabled="{{ sess.dis }}" style="flex: 1; display: flex; align-items: center; justify-content: center; gap: 8px; height: 48px; border-radius: 12px; box-shadow: inset 0 0 0 1.5px #8A98AD; font-weight: 500; font-size: 16px; {{ sess.disSt }}"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="{{ I.pencil }}"></path></svg>Edit session</button><button type="button" onClick="{{ sess.del }}" aria-disabled="{{ sess.dis }}" style="flex: 1; display: flex; align-items: center; justify-content: center; gap: 8px; height: 48px; border-radius: 12px; box-shadow: inset 0 0 0 1.5px #F27D86; font-weight: 500; font-size: 16px; color: #F27D86; {{ sess.disSt }}"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="{{ I.trash }}"></path></svg>Delete session</button></div>
+<sc-if value="{{ offline }}" hint-placeholder-val="{{ false }}"><div style="display: flex; gap: 8px; align-items: center; margin-top: 12px; font-size: 15px; color: #C9D3DE"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="#97A6B5" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex: none"><path d="{{ I.wifiOff }}"></path></svg>You can edit and delete sessions when you’re back online.</div></sc-if>
+</div>
+</sc-if>
+</div>
+</sc-for>
+</div>
+</div>
+</sc-if>
+<sc-if value="{{ it.isMonthsTop }}" hint-placeholder-val="{{ false }}"><div style="height: 8px; border-top: 1px solid {{ P.l70 }}"></div></sc-if>
+<sc-if value="{{ it.isMonth }}" hint-placeholder-val="{{ false }}">
+<button type="button" onClick="{{ it.toggle }}" aria-expanded="{{ it.exp }}" style="width: 100%; display: flex; align-items: center; gap: 12px; min-height: 56px; border-bottom: 1px solid {{ P.l70 }}; {{ it.mb }}"><span style="font-family: 'Alegreya', Georgia, serif; font-weight: 500; font-size: {{ z.monthRow }}px">{{ it.t }}</span><span style="flex: 1; font-size: {{ z.meta }}px; color: #97A6B5">{{ it.meta }}</span><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#C9D3DE" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="{{ it.chev }}"></path></svg></button>
+</sc-if>
+<sc-if value="{{ it.isMore }}" hint-placeholder-val="{{ false }}">
+<div style="padding: 0 0 {{ z.dayGap }}px {{ z.RW }}px"><button type="button" style="display: inline-flex; align-items: center; gap: 6px; height: 44px; padding: 0 14px; border-radius: 12px; box-shadow: inset 0 0 0 1px #8A98AD; font-weight: 500; font-size: 15px">{{ it.t }}</button></div>
+</sc-if>
+<sc-if value="{{ it.isNote }}" hint-placeholder-val="{{ false }}">
+<div style="padding: 4px 0 18px; font-size: {{ z.meta }}px; color: #97A6B5">{{ it.t }}</div>
+</sc-if>
+</sc-for>
+
+<sc-if value="{{ showTrashLink }}" hint-placeholder-val="{{ true }}">
+<button type="button" onClick="{{ toggleTrash }}" aria-expanded="{{ trashOpenStr }}" style="display: inline-flex; align-items: center; gap: 8px; height: 44px; margin-top: 16px; font-weight: 500; font-size: 16px; color: #C9D3DE"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="{{ I.trash }}"></path></svg>{{ trashLabel }}</button>
+</sc-if>
+<sc-if value="{{ trashOpen }}" hint-placeholder-val="{{ false }}">
+<div class="a-rise" style="margin-top: 10px; background: {{ P.r }}; border: 1px solid {{ P.l70 }}; border-radius: 16px; padding: 18px 20px 10px">
+<h3 style="margin: 0; font-family: 'Alegreya', Georgia, serif; font-weight: 500; font-size: {{ z.h3 }}px">Recently deleted</h3>
+<p style="margin: 4px 0 8px; font-size: {{ z.meta }}px; color: #97A6B5">Deleted sessions stay here for 30 days, then they’re gone for good.</p>
+<sc-for list="{{ trash }}" as="tr" hint-placeholder-count="2"><div style="display: flex; align-items: center; gap: 12px; padding: 10px 0; border-top: 1px solid {{ P.l70 }}"><div style="flex: 1; min-width: 0"><div style="font-weight: 500; font-size: {{ z.rowT }}px">{{ tr.t }}</div><div style="font-size: 14px; color: #97A6B5; margin-top: 2px">{{ tr.sub }}</div></div><button type="button" onClick="{{ restore }}" style="flex: none; height: 44px; padding: 0 16px; border-radius: 12px; box-shadow: inset 0 0 0 1px #8A98AD; font-weight: 500; font-size: 15px">Restore</button></div></sc-for>
+</div>
+</sc-if>
+</section>
+</sc-if>
+</div>
+
+<sc-if value="{{ snackLap }}" hint-placeholder-val="{{ false }}">
+<div class="a-rise" role="status" style="position: {{ z.snackPos }}; z-index: 9; display: flex; align-items: center; gap: 12px; min-height: 52px; padding: 4px 6px 4px 18px; border-radius: 12px; background: #0E0D24; border: 1px solid {{ P.l70 }}; box-shadow: 0 14px 30px rgba(5,5,18,0.55); box-sizing: border-box; {{ z.snackBox }}"><span style="flex: 1; font-weight: 500; font-size: 16px">{{ snack }}</span><sc-if value="{{ snackUndo }}" hint-placeholder-val="{{ false }}"><button type="button" onClick="{{ undo }}" style="height: 44px; padding: 0 14px; font-weight: 500; font-size: 16px; color: #2EF2FF">Undo</button></sc-if></div>
+</sc-if>
+</div>
+</div>
+
+<sc-if value="{{ ph }}" hint-placeholder-val="{{ false }}">
+<span aria-hidden="true" style="position: absolute; left: 50%; top: 14px; width: 12px; height: 12px; margin-left: -6px; border-radius: 50%; background: #000; z-index: 12"></span>
+<nav aria-label="Sections" style="position: absolute; left: 0; right: 0; bottom: 0; height: 92px; background: {{ P.r }}; border-top: 1px solid {{ P.l70 }}; z-index: 8">
+<div style="display: flex; align-items: center; height: 64px; padding: 0 6px">
+<button type="button" style="flex: 1; display: flex; flex-direction: column; align-items: center; gap: 2px; font-weight: 500; font-size: 12px; color: #97A6B5"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="{{ I.home }}"></path></svg>Home</button>
+<button type="button" aria-current="page" style="flex: 1; display: flex; flex-direction: column; align-items: center; gap: 2px; font-weight: 500; font-size: 12px; color: #EEF2F7"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#2EF2FF" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="{{ I.book }}"></path></svg>Reading</button>
+<span style="flex: 1; display: flex; justify-content: center"><button type="button" aria-label="Log reading" style="width: 58px; height: 58px; margin-top: -26px; border-radius: 50%; background: #0F3440; border: 1.5px solid #2EF2FF; box-shadow: 0 0 18px rgb(46 242 255 / 0.3); display: flex; flex-direction: column; align-items: center; justify-content: center; color: #C8F7FF; font-weight: 500; font-size: 12px; box-sizing: border-box"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="{{ I.plus }}"></path></svg>Log</button></span>
+<button type="button" style="flex: 1; display: flex; flex-direction: column; align-items: center; gap: 2px; font-weight: 500; font-size: 12px; color: #97A6B5"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="{{ I.sparkles }}"></path></svg>Side content</button>
+<button type="button" style="flex: 1; display: flex; flex-direction: column; align-items: center; gap: 2px; font-weight: 500; font-size: 12px; color: #97A6B5"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="{{ I.compass }}"></path></svg>Explore</button>
+</div>
+<span aria-hidden="true" style="position: absolute; left: 50%; bottom: 9px; width: 120px; margin-left: -60px; height: 4px; border-radius: 2px; background: #C9D3DE; opacity: 0.6"></span>
+</nav>
+<sc-if value="{{ snackPh }}" hint-placeholder-val="{{ false }}">
+<div class="a-rise" role="status" style="position: absolute; z-index: 9; display: flex; align-items: center; gap: 12px; min-height: 52px; padding: 4px 6px 4px 18px; border-radius: 12px; background: #0E0D24; border: 1px solid {{ P.l70 }}; box-shadow: 0 14px 30px rgba(5,5,18,0.55); box-sizing: border-box; left: 20px; right: 20px; bottom: 106px"><span style="flex: 1; font-weight: 500; font-size: 16px">{{ snack }}</span><sc-if value="{{ snackUndo }}" hint-placeholder-val="{{ false }}"><button type="button" onClick="{{ undo }}" style="height: 44px; padding: 0 14px; font-weight: 500; font-size: 16px; color: #2EF2FF">Undo</button></sc-if></div>
+</sc-if>
+
+<sc-if value="{{ sheetOn }}" hint-placeholder-val="{{ false }}">
+<button type="button" onClick="{{ closeAll }}" aria-label="{{ scrimLabel }}" style="position: absolute; inset: 0; background: rgba(5,5,18,0.62); z-index: 10"></button>
+<div class="a-up" role="dialog" aria-modal="true" aria-label="{{ sheetAria }}" style="position: absolute; left: 0; right: 0; bottom: 0; z-index: 11; background: {{ P.r }}; border-radius: 22px 22px 0 0; border-top: 1px solid {{ P.l70 }}; padding: 10px 20px 34px">
+<div aria-hidden="true" style="width: 40px; height: 4px; border-radius: 2px; background: #8A98AD; margin: 0 auto 14px"></div>
+<sc-if value="{{ daySheet }}" hint-placeholder-val="{{ false }}">
+<div style="display: flex; justify-content: space-between; align-items: flex-start"><div><h2 style="margin: 0; font-family: 'Alegreya', Georgia, serif; font-weight: 500; font-size: 22px">{{ dayPop.d }}</h2><div style="font-size: 14px; color: #97A6B5; margin-top: 2px">{{ dayPop.meta }}</div></div><button type="button" onClick="{{ closeAll }}" aria-label="Close" style="width: 44px; height: 44px; display: grid; place-items: center; color: #C9D3DE; margin: -6px -10px 0 0"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="{{ I.x }}"></path></svg></button></div>
+<div style="margin-top: 12px"><sc-for list="{{ dayPop.rows }}" as="r" hint-placeholder-count="2"><div style="padding: 10px 0; border-top: 1px solid {{ P.l70 }}"><div style="display: flex; justify-content: space-between; gap: 12px; align-items: baseline"><span style="font-weight: 500; font-size: 16px">{{ r.t }}</span><span style="font-size: 15px; color: #C9D3DE; white-space: nowrap">{{ r.r }} · <span style="color: #EEF2F7; font-weight: 500">{{ r.n }}</span></span></div><div style="font-size: 14px; color: #97A6B5; margin-top: 2px">{{ r.sub }}</div></div></sc-for></div>
+<sc-if value="{{ dayPop.note }}" hint-placeholder-val="{{ false }}"><div style="padding: 10px 0 12px; border-top: 1px solid {{ P.l70 }}; font-size: 15px; color: #C9D3DE">{{ dayPop.note }}</div></sc-if>
+<sc-if value="{{ dayPop.link }}" hint-placeholder-val="{{ true }}"><button type="button" onClick="{{ closeAll }}" style="height: 44px; font-weight: 500; font-size: 15px; color: #2EF2FF">Show this day in the diary</button></sc-if>
+</sc-if>
+<sc-if value="{{ sessSheet }}" hint-placeholder-val="{{ false }}">
+<div style="display: flex; justify-content: space-between; align-items: flex-start; gap: 12px"><div><h2 style="margin: 0; font-family: 'Alegreya', Georgia, serif; font-weight: 500; font-size: 22px">{{ sess.t }}</h2><div style="font-size: 14px; color: #97A6B5; margin-top: 4px">{{ sess.meta }}</div></div><button type="button" onClick="{{ closeAll }}" aria-label="Close" style="width: 44px; height: 44px; flex: none; display: grid; place-items: center; color: #C9D3DE; margin: -8px -10px 0 0"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="{{ I.x }}"></path></svg></button></div>
+<div style="font-size: 17px; margin-top: 14px">{{ sess.pages }}</div>
+<sc-if value="{{ sess.ch }}" hint-placeholder-val="{{ false }}"><div style="font-size: 15px; color: #97A6B5; margin-top: 4px">{{ sess.ch }}</div></sc-if>
+<sc-if value="{{ sess.note }}" hint-placeholder-val="{{ false }}"><div style="display: flex; gap: 8px; align-items: flex-start; margin-top: 12px; padding: 10px 12px; border-radius: 10px; background: rgba(4,4,16,0.22); font-size: 15px; color: #C9D3DE"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="#97A6B5" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex: none; margin-top: 1px"><path d="{{ I.note }}"></path></svg>{{ sess.note }}</div></sc-if>
+<div style="display: flex; gap: 10px; margin-top: 18px"><button type="button" aria-disabled="{{ sess.dis }}" style="flex: 1; display: flex; align-items: center; justify-content: center; gap: 8px; height: 48px; border-radius: 12px; box-shadow: inset 0 0 0 1.5px #8A98AD; font-weight: 500; font-size: 16px; {{ sess.disSt }}"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="{{ I.pencil }}"></path></svg>Edit session</button><button type="button" onClick="{{ sess.del }}" aria-disabled="{{ sess.dis }}" style="flex: 1; display: flex; align-items: center; justify-content: center; gap: 8px; height: 48px; border-radius: 12px; box-shadow: inset 0 0 0 1.5px #F27D86; font-weight: 500; font-size: 16px; color: #F27D86; {{ sess.disSt }}"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="{{ I.trash }}"></path></svg>Delete session</button></div>
+<sc-if value="{{ offline }}" hint-placeholder-val="{{ false }}"><div style="display: flex; gap: 8px; align-items: center; margin-top: 12px; font-size: 15px; color: #C9D3DE"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="#97A6B5" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex: none"><path d="{{ I.wifiOff }}"></path></svg>You can edit and delete sessions when you’re back online.</div></sc-if>
+</sc-if>
+</div>
+</sc-if>
+</sc-if>
+</div>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"device":{"editor":"enum","options":["laptop","phone"],"default":"phone"},"$preview":{"width":452,"height":1050}}'>
+class Component extends DCLogic {
+  constructor(props){super(props);this.state={st:'normal',scene:'summer-evening',motion:'full',day:-1,row:'',table:false,tmonth:11,month:'',trash:false,snack:'',deletedId:''};}
+  componentDidMount(){this.prevSt=this.state.st;setTimeout(()=>this.playOpening(),60);}
+  componentDidUpdate(){const was=['loading','error','empty'];const prev=this.prevSt;this.prevSt=this.state.st;if(prev&&prev!==this.state.st&&was.includes(prev)&&!was.includes(this.state.st))setTimeout(()=>this.playOpening(),30);}
+  playOpening(){const lvl=this.state.motion;const rm=window.matchMedia&&window.matchMedia('(prefers-reduced-motion: reduce)').matches;if(!this.calEl||lvl==='off'||rm)return;
+    (this.anims||[]).forEach(a=>{try{a.cancel()}catch(e){}});this.anims=[];
+    this.calEl.querySelectorAll('[data-wave]').forEach(el=>{const i=+el.getAttribute('data-wave');if(!(i>=0))return;const delay=(171-i)*6;
+      this.anims.push(el.animate(lvl==='full'?[{opacity:0,transform:'scale(0.4)'},{opacity:1,transform:'scale(1)'}]:[{opacity:0},{opacity:1}],{duration:lvl==='full'?500:300,delay,easing:lvl==='full'?'cubic-bezier(0.2,0.9,0.3,1.15)':'linear',fill:'backwards'}));});}
+  renderVals(){
+    const ph=(this.props.device??'phone')==='phone';const lap=!ph;const s=this.state;const st=s.st;
+    const SC={
+      'summer-evening':{P:{g:'#1C1B3A',r:'#25244A',l:'#4A477E'},sky:['#211C46','#43397A'],hill:['#3A3170','#2B2658'],tree:'#141330',stars:1,parts:'fly'},
+      'winter-night':{P:{g:'#0B1228',r:'#121B36',l:'#2E3F6E'},sky:['#050A1C','#1B2B58'],hill:['#34477B','#22335F'],tree:'#08101F',stars:1,parts:'snow',moon:1,cabin:1},
+      'autumn-morning':{P:{g:'#2B2018',r:'#382A20',l:'#6A4C34'},sky:['#3E2A22','#8A5838'],hill:['#6A4428','#4C301C'],tree:'#24160D',parts:'leaf',sun:1},
+      'spring-day':{P:{g:'#0F2C2A',r:'#153A37',l:'#2F6A63'},sky:['#1C4C55','#4C8B87'],hill:['#2C6656','#1D4A40'],tree:'#0B2421',parts:'petal'}};
+    const sc=SC[s.scene];const hx=(h,a)=>{const n=parseInt(h.slice(1),16);return `rgba(${n>>16},${(n>>8)&255},${n&255},${a})`;};
+    const P={...sc.P,g70:hx(sc.P.g,0.7),l70:hx(sc.P.l,0.7),l55:hx(sc.P.l,0.55),l35:hx(sc.P.l,0.35)};
+    const W=ph?412:1280,H=ph?150:300;const R=n=>Math.abs(Math.sin(n*91.345+W*0.013)*47453.5453)%1;const f=v=>+v.toFixed(1);
+    const stars=sc.stars?Array.from({length:Math.round(46*W/1280)+14},(_,i)=>({x:f(R(i)*W),y:f(R(i+500)*H*0.45),r:i%6?0.9:1.5,o:i%3?0.45:0.85})).filter(p=>!(ph&&p.x<230&&p.y>34)):[];
+    const k=Math.max(0.42,Math.min(1,W/1280));const trees=[[0.03,0.86,70],[0.09,0.8,56],[0.14,0.92,62],[0,0.96,80],[0.98,0.6,72],[0.93,0.52,56],[0.89,0.66,60],[1,0.76,84]].map(a=>({x:f(W*a[0]),y:f(H*a[1]),r:f(a[2]*k)}));
+    const PC={fly:['#FBE3A0'],snow:['#F2F6FF'],leaf:['#E08A3C','#C7542E','#F0B04A'],petal:['#F4C3CF','#EBA6B8']};const n=sc.parts==='snow'?Math.round(40*W/1280)+10:(ph?5:9);
+    const parts=Array.from({length:n},(_,i)=>{const t=sc.parts;const x=f(t==='snow'?R(i+70)*W:W*((ph?0.5:0.3)+i*((ph?0.45:0.62)/(n-1)))),y=f(t==='snow'?R(i+170)*H*0.9:ph?H*(0.06+R(i+900)*0.16):H*(0.3+R(i+900)*0.45));const c=PC[t][i%PC[t].length];
+      return {x,y,c,d:f(R(i+33)*3),halo:t==='fly'?7:0,ho:t==='fly'?0.14:0,rx:t==='fly'?2.6:t==='snow'?(i%4?1.2:1.9):t==='leaf'?4:3,ry:t==='fly'?2.6:t==='snow'?(i%4?1.2:1.9):t==='leaf'?2.2:1.8,rot:Math.round(R(i+5)*180)};}).filter(p=>!(ph&&p.x<230&&p.y>30&&p.y<110));
+    const cx=W*0.84,cy=H*0.62,cs=ph?9:18;
+    const S={id:'sc'+(ph?'p':'l'),vb:`0 0 ${W} ${H}`,w:W,h:H,sky0:sc.sky[0],sky1:sc.sky[1],hill0:sc.hill[0],hill1:sc.hill[1],tree:sc.tree,stars,trees,parts,
+      h1:`M0 ${H*0.5} C ${W*0.18} ${H*0.4}, ${W*0.36} ${H*0.56}, ${W*0.56} ${H*0.47} S ${W*0.86} ${H*0.4}, ${W} ${H*0.49} V ${H} H 0 Z`,
+      h2:`M0 ${H*0.66} C ${W*0.22} ${H*0.58}, ${W*0.44} ${H*0.7}, ${W*0.66} ${H*0.62} S ${W*0.9} ${H*0.6}, ${W} ${H*0.66} V ${H} H 0 Z`,
+      moon:!!sc.moon,sun:!!sc.sun,moonX:f(W*0.78),moonY:f(H*0.3),moonR:ph?8:14,sunY:f(H*0.3),sunR:ph?26:52,cabin:!!sc.cabin,
+      cabinD:`M${f(cx)} ${f(cy)} v-${cs} l${cs} -${f(cs*0.8)} l${cs} ${f(cs*0.8)} v${cs} z`,winX:f(cx+cs*0.7),winY:f(cy-cs*0.7),winS:f(cs*0.55),fadeY:H*0.5,fadeH:H*0.5+1};
+    const I={plus:'M12 5v14M5 12h14',x:'M18 6 6 18M6 6l12 12',chevD:'m6 9 6 6 6-6',chevU:'m18 15-6-6-6 6',chevR:'m9 18 6-6-6-6',check:'M20 6 9 17l-5-5',
+      clock:'M12 22a10 10 0 1 0 0-20 10 10 0 0 0 0 20zM12 6v6l4 2',alert:'M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0zM12 9v4M12 17h.01',
+      wifiOff:'M2 2l20 20M8.5 16.4a5 5 0 0 1 7 0M5 12.9a10 10 0 0 1 5.2-2.8M19 12.9a10 10 0 0 0-2.3-1.6M1.4 9a16 16 0 0 1 4.7-2.9M22.6 9A16 16 0 0 0 10.7 5M12 20h.01',
+      history:'M3 12a9 9 0 1 0 9-9 9.8 9.8 0 0 0-6.7 2.7L3 8M3 3v5h5M12 7v5l4 2',trash:'M3 6h18M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2',
+      pencil:'M17 3a2.85 2.85 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z',note:'M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8zM14 2v6h6M16 13H8M16 17H8',
+      repeat:'m17 2 4 4-4 4M3 11v-1a4 4 0 0 1 4-4h14M7 22l-4-4 4-4M21 13v1a4 4 0 0 1-4 4H3',ruler:'M21.3 15.3a2.4 2.4 0 0 1 0 3.4l-2.6 2.6a2.4 2.4 0 0 1-3.4 0L2.7 8.7a2.41 2.41 0 0 1 0-3.4l2.6-2.6a2.41 2.41 0 0 1 3.4 0ZM14.5 12.5l2-2M11.5 9.5l2-2M8.5 6.5l2-2M17.5 15.5l2-2',
+      table:'M12 3v18M3 9h18M3 15h18M5 3h14a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z',grid:'M3 3h7v7H3zM14 3h7v7h-7zM14 14h7v7h-7zM3 14h7v7H3z',
+      refresh:'M3 12a9 9 0 0 1 15-6.7L21 8M21 3v5h-5M21 12a9 9 0 0 1-15 6.7L3 16M3 21v-5h5',
+      gear:'M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2zM12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6z',
+      home:'m3 9 9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2zM9 22V12h6v10',book:'M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H20v20H6.5a2.5 2.5 0 0 1 0-5H20',sparkles:'M12 3l1.9 5.8L20 10.7l-6.1 1.9L12 18.5l-1.9-5.9L4 10.7l6.1-1.9z',compass:'M12 22a10 10 0 1 0 0-20 10 10 0 0 0 0 20zM16.2 7.8l-2.1 6.3-6.3 2.1 2.1-6.3z'};
+    const z=ph?{title:26,sub:16,subGap:6,asof:14,h2:20,h2big:24,h3:19,body:16,small:14,meta:14,headTop:56,headAlign:'flex-start',btnH:44,btnPad:16,btnF:16,btnMb:0,afterHead:24,gap:30,headMb:10,
+        cell:20,monthGap:24,monthF:15,iniF:12,legS:16,dayD:22,dayM:14,rowT:16,rowP:15,rowPadL:14,RW:28,railX:13,restX:10,lightTop:7,dayGap:18,monthRow:19,colMax:'none',side:20,bottomPad:130,diaryMax:'none',
+        stripCols:'1fr',skelTile:58,ctlGap:10,ctlPad:13,skelCal:420,pageMin:'915px',snackPos:'absolute',snackBox:'left: 20px; right: 20px; bottom: 106px'}
+      :{title:34,sub:20,subGap:8,asof:16,h2:24,h2big:30,h3:21,body:17,small:15,meta:15,headTop:st==='offline'?40:64,headAlign:'flex-end',btnH:48,btnPad:20,btnF:17,btnMb:4,afterHead:44,gap:56,headMb:14,
+        cell:22,monthGap:25,monthF:16,iniF:13,legS:18,dayD:26,dayM:15,rowT:17,rowP:16,rowPadL:18,RW:36,railX:17,restX:14,lightTop:9,dayGap:22,monthRow:21,colMax:'1264px',side:32,bottomPad:120,diaryMax:'820px',
+        stripCols:'repeat(4, minmax(0, 1fr))',skelTile:150,ctlGap:14,ctlPad:16,skelCal:240,pageMin:'calc(100vh - 53px)',snackPos:'fixed',snackBox:'left: 24px; bottom: 24px; width: 420px'};
+    const rootSize=ph?'width: 452px; padding-bottom: 14px':'min-height: 100vh';
+    const stageStyle=ph?'padding: 14px 13px 0':'';
+    const deviceStyle=ph?'position: relative; width: 412px; height: 915px; border: 7px solid #08080F; border-radius: 40px; overflow: hidden':'position: relative';
+    const scrollerStyle=ph?'position: absolute; inset: 0; overflow-y: auto; overflow-x: hidden; scrollbar-width: none':'';
+    // ---- days and heatmap
+    const OV={'12-1':16,'12-2':0,'12-3':14,'12-4':13,'12-5':0,'12-6':15,'12-7':13,'12-8':0,'12-9':35,'12-10':6,'12-11':18,'12-12':40,'12-13':0,'12-14':0,'12-15':30,'12-16':9,'12-17':22,'12-18':14,'12-19':0,'8-10':65,'11-24':18,'11-25':0,'11-26':30,'11-27':18,'11-28':12,'11-29':0,'11-30':19};
+    const MON=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'],MONL=['January','February','March','April','May','June','July','August','September','October','November','December'],WD=['Monday','Tuesday','Wednesday','Thursday','Friday','Saturday','Sunday'];
+    const deleted=st==='deleted'?(s.deletedId||'d17b'):'';
+    const DIARY=[
+      {k:'12-19',d:'19 Dec',w:'Saturday',n:172,rows:[{id:'d19',t:'Volume 5',k:'Volume',a:121,b:128,ch:'Chapter 3',s0:44.4,s1:47.6}],only:'logged'},
+      {k:'12-18',d:'18 Dec',w:'Friday',n:171,rows:[{id:'d18',t:'Volume 5',k:'Volume',a:107,b:120,ch:'Chapter 3',s0:38.7,s1:44.4}]},
+      {k:'12-17',d:'17 Dec',w:'Thursday',n:170,rows:[{id:'d17a',t:'Volume 5',k:'Volume',a:95,b:106,ch:'Chapter 2–3 · finishes Chapter 2',s0:33.9,s1:38.7},{id:'d17b',t:'Ashes on the Northern Road',k:'Side story',a:133,b:142,s0:84.6,s1:91}]},
+      {k:'12-16',d:'16 Dec',w:'Wednesday',n:169,rows:[{id:'d16',t:'Volume 5',k:'Volume',a:86,b:94,ch:'Chapter 2',s0:30.2,s1:33.9}]},
+      {k:'12-15',d:'15 Dec',w:'Tuesday',n:168,rows:[{id:'d15',t:'A Quiet Week at the Mill',k:'Side story',a:1,b:30,re:1,s0:0,s1:100}]},
+      {rest:'2 rest days · 13–14 Dec'},
+      {k:'12-12',d:'12 Dec',w:'Saturday',n:165,rows:[{id:'d12',t:'Short essay collection',k:'Something else',a:1,b:40,est:1,s0:0,s1:100}]},
+      {k:'12-11',d:'11 Dec',w:'Friday',n:164,rows:[{id:'d11',t:'Ashes on the Northern Road',k:'Side story',a:115,b:132,note:'Read on the train.',s0:73.1,s1:84.6}]},
+      {k:'12-10',d:'10 Dec',w:'Thursday',n:163,rows:[{id:'d10',t:'The Glass Orchard',k:'Side story',a:13,b:18,unk:1}]},
+      {k:'12-9',d:'9 Dec',w:'Wednesday',n:162,rows:[{id:'d9',t:'Volume 5',k:'Volume',a:51,b:85,ch:'Chapter 1–2 · finishes Chapter 1',s0:16.1,s1:30.2}]},
+      {rest:'1 rest day · 8 Dec'},
+      {k:'12-7',d:'7 Dec',w:'Monday',n:160,rows:[{id:'d7',t:'Volume 5',k:'Volume',a:38,b:50,ch:'Chapter 1',s0:10.9,s1:16.1}]},
+      {k:'12-6',d:'6 Dec',w:'Sunday',n:159,rows:[{id:'d6',t:'The Lantern Keeper’s Wager',k:'Side story',a:1,b:15,s0:0,s1:12.5}]},
+      {rest:'1 rest day · 5 Dec'},
+      {k:'12-4',d:'4 Dec',w:'Friday',n:157,rows:[{id:'d4',t:'Volume 5',k:'Volume',a:25,b:37,ch:'Chapter 1',s0:5.6,s1:10.9}]},
+      {k:'12-3',d:'3 Dec',w:'Thursday',n:156,rows:[{id:'d3',t:'Volume 5',k:'Volume',a:11,b:24,ch:'Prologue · finishes Prologue',s0:0,s1:5.6}]},
+      {rest:'1 rest day · 2 Dec'},
+      {k:'12-1',d:'1 Dec',w:'Tuesday',n:154,rows:[{id:'d1',t:'Ashes on the Northern Road',k:'Side story',a:99,b:114,s0:62.8,s1:73.1}]}];
+    const NOV=[
+      {k:'11-30',d:'30 Nov',w:'Monday',n:153,rows:[{id:'n30',t:'Ashes on the Northern Road',k:'Side story',a:80,b:98,s0:50.6,s1:62.8}]},
+      {rest:'1 rest day · 29 Nov'},
+      {k:'11-28',d:'28 Nov',w:'Saturday',n:151,rows:[{id:'n28',t:'The Glass Orchard',k:'Side story',a:1,b:12,unk:1}]},
+      {k:'11-27',d:'27 Nov',w:'Friday',n:150,rows:[{id:'n27',t:'Ashes on the Northern Road',k:'Side story',a:62,b:79,s0:39.1,s1:50.6}]},
+      {k:'11-26',d:'26 Nov',w:'Thursday',n:149,rows:[{id:'n26',t:'A Quiet Week at the Mill',k:'Side story',a:1,b:30,s0:0,s1:100}]},
+      {rest:'1 rest day · 25 Nov'},
+      {k:'11-24',d:'24 Nov',w:'Tuesday',n:147,rows:[{id:'n24',t:'Ashes on the Northern Road',k:'Side story',a:44,b:61,s0:27.6,s1:39.1}]}];
+    const dayPages=dd=>dd.rows.filter(r=>r.id!==deleted).reduce((t,r)=>t+r.b-r.a+1,0);
+    const OVs={...OV};if(st==='logged')OVs['12-19']=8;if(deleted){const dd=DIARY.find(x=>x.rows&&x.rows.some(r=>r.id===deleted));if(dd)OVs[dd.k]=dayPages(dd);}
+    const shade=p=>p===0?0:p<10?1:p<20?2:p<35?3:4;
+    const empty=st==='empty';
+    const DAYS=[];const start=Date.UTC(2026,6,1);
+    for(let i=0;i<172;i++){const d=new Date(start+i*864e5);const key=(d.getUTCMonth()+1)+'-'+d.getUTCDate();let p;
+      if(key in OVs)p=OVs[key];else{const r=Math.abs(Math.sin(i*12.9898+4.1)*43758.5453)%1;const r2=Math.abs(Math.sin(i*78.233+1.7)*12345.678)%1;p=r<0.31?0:r2<0.3?Math.round(3+r2*20):r2<0.62?Math.round(10+r2*14):r2<0.88?Math.round(20+r2*14):Math.round(35+r2*12);}
+      DAYS.push({i,key,p,sh:shade(p),m:d.getUTCMonth(),dn:d.getUTCDate(),dow:(d.getUTCDay()+6)%7,today:i===171});}
+    const LT=['','#1D5566','#1D8C9E','#22C3D3','#2EF2FF'];
+    const cellSt=(x,sz)=>{let c='';if(x.future)c='border: 1px dotted rgba(138,152,173,0.45);';else if(x.sh===0)c='box-shadow: inset 0 0 0 1px rgba(138,152,173,0.7);';else{const col=LT[x.sh];c=`background: radial-gradient(circle at 50% 45%, ${x.sh===4?'#F4FEFF':col} 0, ${col} ${x.sh===4?'55%':'100%'});`;if(x.sh>=3)c+=`box-shadow: 0 0 ${x.sh===4?Math.round(sz*0.55):Math.round(sz*0.25)}px rgb(46 242 255 / ${x.sh===4?0.6:0.35});`;}
+      if(x.today&&!(x.sh>0))c+='border: 1.5px dotted #EEF2F7;';if(x.today)c+='outline: 1px solid rgb(238 242 247 / 0.45); outline-offset: 2px;';if(x.sel)c+='outline: 2px solid #EEF2F7; outline-offset: 2px;';return c;};
+    const label=x=>`${x.dn} ${MON[x.m]} 2026${x.today?', today':''}: ${x.p===0?(x.today?'no pages yet':'rest day'):x.p+' pages'}`;
+    let calDays=DAYS,monthNames=[6,7,8,9,10,11];
+    if(empty){calDays=[];for(let d=1;d<=31;d++)calDays.push({i:-1,p:0,sh:0,m:6,dn:d,dow:(new Date(Date.UTC(2026,6,d)).getUTCDay()+6)%7,today:d===1,future:d>1});monthNames=[6];}
+    const dayIdx=s.day;const pick=i=>()=>this.setState({day:this.state.day===i?-1:i,row:''});
+    const mkMonth=m=>{const ds=calDays.filter(x=>x.m===m);return {name:MONL[m],lead:Array.from({length:ds[0].dow},()=>0),cells:ds.map(x=>({label:empty&&x.future?`${x.dn} Jul 2026: still to come`:label(x),st:cellSt({...x,sel:x.i===dayIdx&&x.i>=0},ph?20:22),wave:x.i,pick:x.i>=0?pick(x.i):()=>{}}))};};
+    const layoutRows=ph?(empty?[[6]]:[[11,10],[9,8],[7,6]]):[monthNames];
+    const popRowIdx=dayIdx>=0?layoutRows.findIndex(r=>r.includes(DAYS[dayIdx].m)):-1;
+    const calRows=layoutRows.map((r,ri)=>({months:r.map(mkMonth),pop:lap&&ri===popRowIdx}));
+    // day popover data
+    let dayPop={d:'',meta:'',rows:[],note:'',link:false,aria:'',left:0};
+    if(dayIdx>=0){const x=DAYS[dayIdx];const all=[...DIARY,...NOV].filter(e=>e.k===x.key&&(!e.only||e.only===st));const e=all[0];
+      const dn=x.i+1;const wd=WD[x.dow];dayPop.d=`${x.dn} ${MON[x.m]}`;dayPop.meta=x.p?`${wd} · day ${dn} · ${x.p} pages`:`${wd} · day ${dn} · ${x.today?'today':'rest day'}`;dayPop.aria=`${x.dn} ${MON[x.m]} 2026`;
+      if(e){dayPop.rows=e.rows.filter(r=>r.id!==deleted).map(r=>({t:r.t,r:`p. ${r.a}–${r.b}`,n:r.b-r.a+1,sub:[r.k,r.ch,r.re?'Re-read':'',r.est?'Estimated':''].filter(Boolean).join(' · ')}));dayPop.link=true;}
+      else if(x.p===0)dayPop.note=x.today?'Nothing logged yet today.':'No sessions on this day.';
+      else dayPop.note='In the app, this day’s sessions are listed here.';
+      const mi=lap?monthNames.indexOf(x.m):0;dayPop.left=Math.min(mi*203,1200-380);}
+    // strip
+    const base={normal:1,outbox:1,offline:1,trash:1,older:1};
+    let strip=[{k:'Today',v:'Day 172',u:'',a:'19 Dec 2026',b:'Last 7 days: 10.7 pages a day'},{k:'Streaks',v:'4',u:'days now',a:'Longest: 21 days',b:'Today counts once you log',lights:1},{k:'Days',v:'118',u:'reading',a:'54 rest days',b:'of 172 days counted'},{k:'Pages',v:'2,214',u:'in total',a:'18.8 per reading day',b:'Best day: 65 · 10 Aug 2026'}];
+    let sub='118 reading days out of 172';
+    if(st==='logged'){strip[0].b='Last 7 days: 11.9 pages a day';strip[1].v='5';strip[1].b='Today is counted';strip[2].v='119';strip[2].a='53 rest days';strip[3].v='2,222';strip[3].a='18.7 per reading day';sub='119 reading days out of 172';}
+    if(st==='deleted'){strip[0].b='Last 7 days: 9.3 pages a day';strip[3].v='2,204';strip[3].a='18.7 per reading day';}
+    if(empty){strip=[{k:'Today',v:'Day 1',u:'',a:'1 Jul 2026',b:'Last 7 days: no pages yet'},{k:'Streaks',v:'0',u:'days now',a:'Longest: 0 days',b:'Today counts once you log',lights:1},{k:'Days',v:'0',u:'reading',a:'1 rest day',b:'of 1 day counted'},{k:'Pages',v:'0',u:'in total',a:'No reading days yet',b:'Best day: none yet'}];sub='No reading days yet';}
+    if(st==='loading'||st==='error')sub='';
+    strip=strip.map((t,i)=>({...t,lights:!!t.lights,lapBox:i?`border-left: 1px solid ${P.l70}; padding: 4px 24px;`:'padding: 4px 24px 4px 0;',phBox:i?`border-top: 1px solid ${P.l70};`:''}));
+    const L=empty?[2]:[1,0,1,1,1,1,1,0,0,1,1,1,1,st==='logged'?1:2];
+    const lightSt=v=>v===1?'background: radial-gradient(circle, #F4FEFF 0, #2EF2FF 70%); box-shadow: 0 0 6px rgb(46 242 255 / 0.75);':v===0?'box-shadow: inset 0 0 0 1px #8A98AD;':'border: 1.5px dotted #2EF2FF; outline: 1px solid rgb(46 242 255 / 0.35); outline-offset: 2px;';
+    const lights=L.map(v=>({st:lightSt(v)}));const lit=L.filter(v=>v===1).length;
+    const lightsLabel=empty?'Today, not logged yet':`Last 14 days: ${lit} reading days${L[L.length-1]===2?', today not logged yet':''}`;
+    // diary items
+    const offline=st==='offline';const open=s.row;
+    const mkRow=r=>{const sel=open===r.id;return {t:r.t,k:r.k,r:`p. ${r.a}–${r.b}`,n:r.b-r.a+1,ch:r.ch||'',re:!!r.re,est:!!r.est,note:r.note||'',hasMeta:ph||!!(r.ch||r.re||r.est||r.note),
+      track:r.unk?`background: linear-gradient(90deg, ${P.l}, ${hx(P.l,0)});`:`background: ${P.g}; box-shadow: inset 0 0 0 1px ${P.l70};`,s0:r.unk?0:r.s0,w:r.unk?0:+(r.s1-r.s0).toFixed(1),a:r.re?0.45:1,
+      open:()=>this.setState({row:this.state.row===r.id?'':r.id,day:-1}),exp:sel?'true':'false',sel:sel?'box-shadow: 0 0 0 2px #EEF2F7;':'',popLap:lap&&sel,wrapZ:sel?'z-index: 7;':''};};
+    const lightOf=p=>{const sh=shade(p);const sz=[10,10,12,14,16][sh];const col=LT[sh];return `width: ${sz}px; height: ${sz}px; `+(sh?`background: radial-gradient(circle at 50% 45%, ${sh===4?'#F4FEFF':col} 0, ${col} ${sh===4?'55%':'100%'});${sh>=3?` box-shadow: 0 0 ${sh===4?9:4}px rgb(46 242 255 / ${sh===4?0.6:0.35});`:''}`:'border: 1.5px dotted #EEF2F7;');};
+    const mkItems=list=>{const out=[];list.forEach((e,ix)=>{if(e.only&&e.only!==st)return;if(e.rest){out.push({isRest:true,t:e.rest});return;}const rows=e.rows.filter(r=>r.id!==deleted);if(!rows.length)return;const p=rows.reduce((t,r)=>t+r.b-r.a+1,0);
+      out.push({isDay:true,d:e.d,meta:`${e.w} · day ${e.n} · ${p} pages`,rows:rows.map(mkRow),light:lightOf(p),railTop:out.length?0:14});});return out;};
+    let items=[];
+    if(!empty){items=mkItems(DIARY);
+      const curMonth=s.month||(st==='older'?'November 2026':'');
+      const MONTHS=[['November 2026','21 reading days · 386 pages'],['October 2026','20 reading days · 371 pages'],['September 2026','22 reading days · 402 pages'],['August 2026','23 reading days · 455 pages'],['July 2026','19 reading days · 355 pages']];
+      items.push({isMonthsTop:true});
+      MONTHS.forEach(([t,meta])=>{const isOpen=curMonth===t;items.push({isMonth:true,t,meta,exp:isOpen?'true':'false',chev:isOpen?I.chevU:I.chevD,mb:isOpen?`margin-bottom: ${z.dayGap}px;`:'',toggle:()=>this.setState({month:this.state.month===t||(this.state.st==='older'&&t==='November 2026')?'__none':t,st:this.state.st==='older'?'normal':this.state.st})});
+        if(isOpen){if(t==='November 2026'){items.push(...mkItems(NOV));items.push({isMore:true,t:'Show the other 16 days'});}else items.push({isNote:true,t:'In the app, this month’s days are listed here.'});}});
+      if(s.month==='__none')items=items.map(x=>x);}
+    // session detail
+    const allRows=[...DIARY,...NOV].flatMap(e=>(e.rows||[]).map(r=>({...r,e})));const cur=allRows.find(r=>r.id===open);
+    const sess=cur?{t:cur.t,meta:`${cur.k} · ${cur.e.d} 2026 · day ${cur.e.n}`,pages:`p. ${cur.a}–${cur.b} · ${cur.b-cur.a+1} pages`,ch:cur.ch||'',note:cur.note||'',dis:offline?'true':'false',disSt:offline?'opacity: 0.5; cursor: not-allowed;':'',
+      del:offline?()=>{}:()=>this.setState({st:'deleted',deletedId:cur.id,row:'',day:-1,snack:''})}:{t:'',meta:'',pages:'',ch:'',note:'',dis:'false',disSt:'',del:()=>{}};
+    const trashOpen=st==='trash'||s.trash;
+    const trashN=st==='deleted'?3:2;
+    const trash=[{t:'The Lantern Keeper’s Wager',sub:'p. 1–5 · deleted 18 Dec'},{t:'Volume 5',sub:'p. 107–110 · deleted 18 Dec'}];
+    const snack=st==='deleted'?'Session deleted':(s.snack||'');
+    const tableOn=s.table&&!empty;const tm=s.tmonth;
+    const amount=p=>p===0?'Rest day':p<10?'1–9 pages':p<20?'10–19 pages':p<35?'20–34 pages':'35 or more';
+    const tableRows=(empty?calDays.slice(0,1):DAYS.filter(x=>x.m===tm)).map(x=>({d:`${x.dn} ${MON[x.m]}${x.today?' (today)':''}`,p:x.p,a:x.today&&x.p===0?'Not logged yet':amount(x.p)}));
+    const monthChips=[6,7,8,9,10,11].map(m=>({t:MON[m],on:tm===m?'true':'false',tick:tm===m,st:tm===m?'box-shadow: inset 0 0 0 1.5px #2EF2FF; color: #EEF2F7;':'box-shadow: inset 0 0 0 1px #8A98AD; color: #C9D3DE;',pick:()=>this.setState({tmonth:m})}));
+    const legend=[0,1,2,3,4].map(i=>({st:cellSt({sh:i},18)}));
+    const main=!['loading','error'].includes(st);
+    const sheetOn=ph&&(dayIdx>=0||!!cur);
+    const stateOpts=[['normal','1. Normal'],['logged','2. Today logged'],['outbox','3. Waiting, couldn’t send'],['offline','4. Offline'],['deleted','5. Just deleted'],['trash','6. Trash open'],['loading','7. Loading'],['empty','8. Day 1, empty'],['error','9. Failed to load'],['older','10. Older month open']].map(([v,t])=>({v,t}));
+    const sceneOpts=[['summer-evening','Summer evening'],['winter-night','Winter night'],['autumn-morning','Autumn morning'],['spring-day','Spring day']].map(([v,t])=>({v,t}));
+    return {ph,lap,st,P,S,I,z,rootClass:'m-'+s.motion,rootSize,stageStyle,deviceStyle,scrollerStyle,sceneKey:s.scene,motion:s.motion,stateOpts,sceneOpts,
+      onState:e=>this.setState({st:e.target.value,day:-1,row:'',month:'',trash:false,snack:'',deletedId:''}),onScene:e=>this.setState({scene:e.target.value}),onMotion:e=>this.setState({motion:e.target.value}),
+      replay:()=>this.playOpening(),setCal:el=>{this.calEl=el;},setScroller:el=>{this.scrollEl=el;},
+      offline,offLap:offline&&lap,offPh:offline&&ph,sub,loading:st==='loading',error:st==='error',main,empty,showLog:!empty&&st!=='error',retry:()=>this.setState({st:'normal'}),four:[0,1,2,3],
+      strip,lights,lightsLabel,calOn:!tableOn,tableOn,tableOnStr:tableOn?'true':'false',tableBtn:tableOn?'View as calendar':'View as table',tableIcon:tableOn?I.grid:I.table,toggleTable:()=>this.setState({table:!this.state.table,day:-1}),
+      calRows,legend,todayKey:cellSt({sh:0,today:1},18),dayPop,closeDay:()=>this.setState({day:-1}),monthChips,tableRows,tableCaption:empty?'Pages read each day, July 2026':`Pages read each day, ${MONL[tm]} 2026`,
+      outbox:st==='outbox',items,sess,closeRow:()=>this.setState({row:''}),
+      showTrashLink:!empty,trashOpen,trashOpenStr:trashOpen?'true':'false',trashLabel:`Recently deleted (${trashN})`,toggleTrash:()=>this.setState(st==='trash'?{st:'normal'}:{trash:!this.state.trash}),trash,
+      restore:()=>this.setState({st:'normal',trash:false,snack:'Session restored'}),snack,snackLap:lap&&!!snack?snack:'',snackPh:ph&&!!snack?snack:'',snackUndo:st==='deleted',undo:()=>this.setState({st:'normal',deletedId:'',snack:''}),
+      sheetOn,daySheet:ph&&dayIdx>=0,sessSheet:ph&&!!cur&&dayIdx<0,sheetAria:dayIdx>=0?dayPop.aria:sess.t,scrimLabel:dayIdx>=0?'Close the day':'Close the session',closeAll:()=>this.setState({day:-1,row:''})};
+  }
+}
+</script>
+</body>
+</html>

@@ -51,13 +51,17 @@ export function AppShell({ children, wide }: { children: ReactNode; wide: boolea
   const narrow = useMediaQuery(phoneQuery);
   const installed = useInstalledApp();
   const mode = shellMode(signedIn, narrow, installed);
-  // A page that draws its own width and band (Log reading, phase 24) says so in its route.
-  const logPage =
-    useMatches({
-      select: (matches) => matches.some((m) => m.staticData.layout === "log"),
-    }) && signedIn;
-  // In the installed app that page has its own Save bar: no top bar and no bottom bar.
+  // A page that draws its own width and band (Log reading, phase 24; the Daily Log, phase 27)
+  // says so in its route.
+  const layout = useMatches({
+    select: (matches) => matches.find((m) => m.staticData.layout !== undefined)?.staticData.layout,
+  });
+  const logPage = layout === "log" && signedIn;
+  const bandPage = (layout === "log" || layout === "band") && signedIn;
+  // In the installed app Log reading has its own Save bar: no top bar and no bottom bar.
   const bars = !(logPage && mode === "bottom");
+  // A band page in the installed app runs its scene behind the camera cut-out: no top bar.
+  const topBar = bars && !(bandPage && mode === "bottom");
 
   // After a page change the focus goes to the new page, so a keyboard or a screen
   // reader starts there and not at the link that was pressed (not on first load).
@@ -74,18 +78,18 @@ export function AppShell({ children, wide }: { children: ReactNode; wide: boolea
     <div className="min-h-dvh">
       <SkipLink />
       <SnackbarRegion />
-      {bars && (
+      {topBar && (
         <header
           className={cx(
             "shell-top sticky top-0 z-40 border-b pt-[env(safe-area-inset-top,0px)] pr-[env(safe-area-inset-right,0px)] pl-[env(safe-area-inset-left,0px)]",
             // Over a scene band the bar is see-through, so the painting runs up under it.
-            logPage ? "border-line/55 bg-ground/70" : "border-line bg-ground",
+            bandPage ? "border-line/55 bg-ground/70" : "border-line bg-ground",
           )}
         >
           <div
             className={cx(
               "mx-auto flex h-14 items-center gap-2",
-              logPage
+              bandPage
                 ? "w-[min(79rem,calc(100%-4rem))] max-[700px]:w-[calc(100%-2.5rem)]"
                 : cx("px-4", width),
             )}
@@ -114,8 +118,8 @@ export function AppShell({ children, wide }: { children: ReactNode; wide: boolea
           </div>
         </header>
       )}
-      {/* Log reading draws its own banner in its header. */}
-      {signedIn && !logPage && (
+      {/* Log reading and the Daily Log draw their own banner in their header. */}
+      {signedIn && !bandPage && (
         <OfflineBanner className={cx("mx-auto mt-4 w-[calc(100%-2rem)]", width)} />
       )}
       <main
@@ -124,7 +128,7 @@ export function AppShell({ children, wide }: { children: ReactNode; wide: boolea
         className={cx(
           "page mx-auto outline-none",
           // The developer pages draw their own width and spacing.
-          wide || logPage
+          wide || bandPage
             ? ""
             : cx(
                 "pt-10 pr-[max(1rem,env(safe-area-inset-right,0px))] pb-[calc(7rem+env(safe-area-inset-bottom,0px))] pl-[max(1rem,env(safe-area-inset-left,0px))]",

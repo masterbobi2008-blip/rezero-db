@@ -42,7 +42,9 @@ declare module "@tanstack/react-router" {
      * A page that draws its own width and a scene band under the top bar (Log reading,
      * phase 24): the shell gives it the room, drops the round Log button and, in the
      * installed app, the bars (the page has its own Save bar).
+     * `band` (the Daily Log, phase 27): the same room and band, but the round Log button
+     * and the bottom bar stay; in the installed app on a phone there is no top bar.
      */
-    layout?: "log";
+    layout?: "log" | "band";
   }
 }

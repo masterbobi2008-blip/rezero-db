@@ -1,7 +1,7 @@
-import { Link } from "@tanstack/react-router";
+import { Link, useRouterState } from "@tanstack/react-router";
 import { Icon } from "../components/icons";
 import { LogButton } from "./LogButton";
-import { sections } from "./sections";
+import { sectionIndex, sections } from "./sections";
 
 /**
  * The installed app's bottom bar (D10 G4): Home, Reading, Log in the middle (round
@@ -9,6 +9,7 @@ import { sections } from "./sections";
  * (`env(safe-area-inset-bottom)`) and the cut-out at either side in landscape (phase 20).
  */
 export function BottomBar() {
+  const here = sectionIndex(useRouterState({ select: (s) => s.location.pathname }));
   return (
     <nav
       aria-label="Sections"
@@ -25,7 +26,9 @@ export function BottomBar() {
               <Link
                 to={section.to}
                 activeOptions={{ exact: section.to === "/" }}
-                className="flex min-h-14 flex-col items-center justify-center gap-0.5 rounded-xl px-1 text-center text-label leading-tight text-text-2 outline-none focus-visible:outline-3 focus-visible:-outline-offset-3 focus-visible:outline-focus data-[status=active]:font-medium data-[status=active]:text-text"
+                data-current={sections.indexOf(section) === here ? "" : undefined}
+                aria-current={sections.indexOf(section) === here ? "page" : undefined}
+                className="flex min-h-14 flex-col items-center justify-center gap-0.5 rounded-xl px-1 text-center text-label leading-tight text-text-2 outline-none focus-visible:outline-3 focus-visible:-outline-offset-3 focus-visible:outline-focus data-[status=active]:font-medium data-[status=active]:text-text data-current:font-medium data-current:text-text"
               >
                 <Icon name={section.icon} />
                 <span>{section.label}</span>
