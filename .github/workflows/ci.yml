@@ -276,7 +276,7 @@ jobs:
         run: bash .github/scripts/contract.sh canaries "$RUNNER_TEMP/schemathesis.har" "$RUNNER_TEMP/serve.log"
 
   browser:
-    name: Browser (Playwright: flows, accessibility, spoilers, 320 px and zoom)
+    name: Browser (Playwright flows, accessibility, spoilers, 320 px and zoom)
     # Phase 30 (D12 S2, TEST-2, TEST-3, A11Y-5). The built web app in a real
     # Chromium, on this runner, against the Go API and made-up data (a CI
     # runner cannot sign in to a deployed site). Production waits for it; the
