@@ -62,7 +62,11 @@ test("a session shows on the calendar and in the diary; delete has Undo; Recentl
 
 test("a session can be edited, and deleted from its edit page with Undo in the Daily Log", async ({
   page,
+  guard,
 }, info) => {
+  // After the delete the edit page asks for its session once more and gets the plain “not found” the app
+  // handles; the browser writes that 404 in the console, which is not an error of the app.
+  guard.allowConsole(/status of 404/);
   const { from, to } = await logPages(page, 2);
   const range = `p. ${String(from)}–${String(to)}`;
 

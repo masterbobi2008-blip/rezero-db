@@ -19,6 +19,13 @@ export interface A11yException {
 
 export const exceptions: readonly A11yException[] = [
   {
+    rule: "color-contrast",
+    selector: ".lg-name",
+    reason:
+      "Found by this phase: on Log reading in the Light theme the current chapter’s name under the thread is the gold reading colour on a pale panel (about 1.3 to 1, needs 4.5 to 1). The spirit colours are Bobi’s picks, so the fix (an ink-coloured name with the gold as a marker) is his decision, in its own chat.",
+    decision: "D12, phase 30 (left over; remove this entry when it is fixed)",
+  },
+  {
     rule: "label-content-name-mismatch",
     selector: "react-aria",
     html: 'aria-label="One page ',
