@@ -264,6 +264,15 @@ jobs:
           echo "SESSION_TOKEN=$token" >> "$GITHUB_ENV"
       - name: Home's API answer is quick enough (PERF-5, phase 29)
         run: bash .github/scripts/contract.sh speed
+      - name: Schemathesis, reads only (every answer checked against the contract, then searched strictly)
+        # A request that only reads cannot change what the reveal rules show
+        # (a save can: the queue's current item is shown by design, phase 5,
+        # pick 4a), so this run's answers must never hold a hidden value.
+        run: >-
+          uvx schemathesis@4.35.3 --config-file contract/schemathesis.toml
+          run contract/openapi.yaml --url http://127.0.0.1:8080/api/v1
+          --include-method GET
+          --report har --report-har-path "$RUNNER_TEMP/schemathesis-reads.har" --no-color
       - name: Schemathesis (generated requests, every answer checked against the contract)
         # Settings and their reasons: contract/schemathesis.toml. The seed is
         # printed at the end, so a red run can be replayed with --seed.
@@ -273,7 +282,11 @@ jobs:
           --report har --report-har-path "$RUNNER_TEMP/schemathesis.har" --no-color
       - name: No hidden value in any answer Schemathesis recorded, or in the API's log
         if: ${{ !cancelled() }}
-        run: bash .github/scripts/contract.sh canaries "$RUNNER_TEMP/schemathesis.har" "$RUNNER_TEMP/serve.log"
+        run: |
+          status=0
+          bash .github/scripts/contract.sh canaries "$RUNNER_TEMP/schemathesis-reads.har" "$RUNNER_TEMP/serve.log" || status=1
+          bash .github/scripts/contract.sh canaries-before-saves "$RUNNER_TEMP/schemathesis.har" || status=1
+          exit $status
 
   browser:
     name: Browser (Playwright flows, accessibility, spoilers, 320 px and zoom)
