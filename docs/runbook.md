@@ -479,3 +479,27 @@ The loader adds the master lists' and research files' missing names and chapter 
 
 ### Production (not in this phase)
 After the real data is on production (the move's "Production"), set `REF_DATABASE_URL` to production's `rezero_ref` (reset its password on the `production` branch, the same command with `--branch production` and `connection-string production`), run `load --check --production`, then `load --production`, type the words, and reset the password again so the wall closes.
+
+## The browser tests (phase 30)
+
+### What runs, and where
+A real Chromium (Playwright) opens the **built** web app, which talks to the Go API on made-up data, at laptop size (1280 × 800), phone size (360 × 780, touch), 320 px wide and 640 × 400 (a laptop at 200 % zoom). It runs only in CI, in the **Browser** job (a throwaway Postgres, `.github/scripts/browser.sh start`). **Never against the dev or production database**: the tests write sessions. The laptop has no database, so `npm run e2e` stops with a plain message instead of running.
+
+### Read a run
+1. Open the run on GitHub (Actions → CI → the push). The **Browser** job's summary lists the tests that passed only on a retry ("flaky"), what axe could not decide, the known findings, and Home's timing in a throttled browser.
+2. Download the report and open it in your normal browser (the report holds the log-pages **video** and **trace**, and a failed test's screenshot, video and trace):
+   ```powershell
+   gh run list --workflow CI --branch phase-30 --limit 3
+   gh run download <run id> --name browser-report --dir $env:TEMP\browser-report
+   cd web; npx playwright show-report $env:TEMP\browser-report\playwright-report
+   ```
+   The report is kept 14 days. Click a test, then its trace: every step, the page at that moment, the network and the console.
+3. A failure's message says what broke in plain words: an accessibility rule with the element, "a hidden value's marker in …" (a place, never the value), "text clipped in …", "a Tab stop is covered by …", a console error, a failed request.
+
+### Replay a flaky test
+Run the workflow by hand on the branch with a test repeated (Actions → CI → Run workflow), or ask Claude to; `--repeat-each 10 -g "<test name>"` is the command it uses (in CI only). A test that passes only on a retry is a bug to fix before the merge.
+
+### Add a page's flow (every page phase, from phase 30)
+1. Add the page's states to `web/e2e/support/pages.ts` (its address, a name, how to open each popover or sheet). The accessibility, spoiler, 320 px and 200 % zoom sweeps then cover it at once.
+2. Add a flow file in `web/e2e/flows/` for what the page does. Made-up names only; check numbers relative to before ("went up by 3"); never finish Volume 7 (that moves the reading position); no fixed sleeps, wait for something on screen.
+3. An accessibility finding is fixed in the app. Only if it can't be, add an entry to `web/e2e/support/a11y-exceptions.ts` with the reason and the decision, and say so in the phase's notes.

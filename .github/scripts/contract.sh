@@ -10,7 +10,14 @@
 #                            any of the files (Schemathesis's recorded
 #                            answers, the server's log)
 #
-#   contract.sh speed        Home's API time (PERF-5, phase 29): GET /views/home
+#   contract.sh canaries-before-saves <file.har>
+#                            the same for the full Schemathesis run, which also
+#                            saves: only its answers up to the first save that
+#                            worked are searched (a save can show the queue's
+#                            current item on purpose; the reads-only run covers
+#                            every read strictly)
+#
+#   contract.sh speed       Home's API time (PERF-5, phase 29): GET /views/home
 #                            20 times with the made-up session (SESSION_TOKEN);
 #                            the median must be at most 300 ms
 #
@@ -87,6 +94,39 @@ case "${1:-}" in
     done
     if [ -n "$found" ]; then
       echo "::error::A hidden value (CANARY#) reached an answer or the log during the Schemathesis run."
+      exit 1
+    fi
+    ;;
+
+  canaries-before-saves)
+    # The full Schemathesis run also saves (a session, a story's status, the
+    # settings). A save can change what the reveal rules show, on purpose: the
+    # queue's current item is shown (phase 5, pick 4a) and its title carries the
+    # marker. So its answers are searched only up to the first save that worked;
+    # the reads-only run covers every read strictly, and the Go leak tests cover
+    # answers after a save. Counts and routes only, never a value.
+    f="${2:?usage: contract.sh canaries-before-saves FILE.har}"
+    if [ ! -s "$f" ]; then
+      echo "::error::$f is missing or empty: nothing was checked."
+      exit 1
+    fi
+    counts="$(jq -r --arg c "$CANARY" '
+      def saved: .request.method != "GET" and .response.status >= 200 and .response.status < 300
+                 and (.request.url | test("/(reading-sessions|side-stories|settings)"));
+      [.log.entries[]] as $e
+      | ([$e | to_entries[] | select(.value | saved) | .key] | first // ($e | length)) as $cut
+      | ($e[:$cut] | map(select(((.response.content.text // "") | contains($c))
+                               or ((.request.postData.text // "") | contains($c)))) | length) as $hits
+      | "\($cut) \($e | length) \($hits)"' "$f")"
+    read -r cut total hits <<<"$counts"
+    echo "$f: searched the first $cut of $total recorded requests (up to the first save that worked): $hits held a hidden value's marker."
+    echo "Writes that worked, by route (what follows the first save is not searched here):"
+    jq -r '.log.entries[]
+           | select(.request.method != "GET" and .response.status >= 200 and .response.status < 300)
+           | "\(.request.method) \(.request.url | sub("\\?.*$"; "") | sub("^https?://[^/]+"; "")) \(.response.status)"' "$f" \
+      | sed -E 's/[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}/{id}/g' | sort | uniq -c | sort -rn | head -20 || true
+    if [ "$hits" != "0" ]; then
+      echo "::error::A hidden value (CANARY#) reached an answer before any save changed what is shown."
       exit 1
     fi
     ;;

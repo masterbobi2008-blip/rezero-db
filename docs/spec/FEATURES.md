@@ -173,7 +173,7 @@ Notes flag overlaps with what's built or decided, and possible clashes with the 
 | --- | --- | --- | --- | --- |
 | A11Y-2 | Focus never hidden | S | Must | Not added to 28 (Bobi's choice, 6 Dec 2026) |
 | A11Y-4 | Live announcements | S | Nice | |
-| A11Y-5 | Reflow and zoom checks | S | Nice | Not added to 28 (Bobi's choice, 6 Dec 2026) |
+| A11Y-5 | Reflow and zoom checks | S | Nice | Not added to 28 (Bobi's choice, 6 Dec 2026). Approved for gen 2 (D14); built in phase 30 |
 | A11Y-6 | Accessible sign-in | S | Must if SEC-2 | Only with SEC-2 |
 
 ### Phone
@@ -221,8 +221,8 @@ Notes flag overlaps with what's built or decided, and possible clashes with the 
 | ID | Feature | Size | Priority | Note |
 | --- | --- | --- | --- | --- |
 | TEST-1 | bUnit component tests | M | Nice | |
-| TEST-2 | Playwright end-to-end tests | M | Nice | |
-| TEST-3 | Automated accessibility scans | S | Nice | |
+| TEST-2 | Playwright end-to-end tests | M | Nice | Approved (D12 S2); built in phase 30 |
+| TEST-3 | Automated accessibility scans | S | Nice | Approved (D12 S2); built in phase 30 |
 | TEST-4 | Visual regression | M | Optional | |
 | TEST-5 | Real MySQL integration tests | M | Nice | Testcontainers needs Docker Desktop |
 | TEST-6 | Analyzers and formatting | S | Must | |

@@ -225,7 +225,7 @@ Each item gives what it is, where professional apps do it, how it would look in 
 
 **A11Y-4 Live announcements.** Proposed, needs Bobi's approval | IMPROVEMENT | S | Nice-to-have. *What:* screen readers announce snackbars, the live score preview and "Saved" (polite aria-live regions).
 
-**A11Y-5 Reflow and zoom checks.** Proposed, needs Bobi's approval | IMPROVEMENT of Phase 22 walkthrough | S | Nice-to-have. *What:* test every page at 320 px width and 200 percent zoom (WCAG 1.4.10).
+**A11Y-5 Reflow and zoom checks.** Approved (D14), built in phase 30 | IMPROVEMENT of Phase 22 walkthrough | S | Nice-to-have. *What:* test every page at 320 px width and 200 percent zoom (WCAG 1.4.10).
 
 **A11Y-6 Accessible sign-in.** Proposed, needs Bobi's approval | NEW (only with SEC-2) | S | Must-have if SEC-2 is approved. *What:* allow password managers and paste, no puzzles. Passkeys qualify (SC 3.3.8).
 
@@ -303,9 +303,9 @@ Each item gives what it is, where professional apps do it, how it would look in 
 
 **TEST-1 bUnit component tests.** Proposed, needs Bobi's approval | NEW | M | Nice-to-have. *What:* tests for the Log dialog, score preview, filters and status icons.
 
-**TEST-2 Playwright end-to-end smoke tests.** Proposed, needs Bobi's approval | NEW | M | Nice-to-have. *What:* C# Playwright scripts that log a session, add a story and check the dashboard, at both phone and desktop sizes. The sheet is faked in tests.
+**TEST-2 Playwright end-to-end smoke tests.** Approved (D12 S2), built in phase 30 | NEW | M | Nice-to-have. *What:* C# Playwright scripts that log a session, add a story and check the dashboard, at both phone and desktop sizes. The sheet is faked in tests.
 
-**TEST-3 Automated accessibility scans.** Proposed, needs Bobi's approval | NEW | S | Nice-to-have. *What:* Deque.AxeCore.Playwright (NuGet 4.14.0, "automated accessibility testing via axe for tests written with Microsoft Playwright .NET") on every page, including the WCAG 2.2 AA rules.\[54\]\[55\]
+**TEST-3 Automated accessibility scans.** Approved (D12 S2), built in phase 30 | NEW | S | Nice-to-have. *What:* Deque.AxeCore.Playwright (NuGet 4.14.0, "automated accessibility testing via axe for tests written with Microsoft Playwright .NET") on every page, including the WCAG 2.2 AA rules.\[54\]\[55\]
 
 **TEST-4 Visual regression.** Proposed, needs Bobi's approval | IMPROVEMENT of Phase 22 before/after screenshots | M | Optional. *What:* Playwright screenshot comparisons of key pages that flag any unintended visual change.
 

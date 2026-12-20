@@ -1,5 +1,6 @@
 // Vite builds the web app into dist/ (D11 F1): static files Vercel serves
 // next to the Go API (vercel.json). Vitest reads its settings from here too.
+import { readFileSync } from "node:fs";
 import tailwindcss from "@tailwindcss/vite";
 import { tanstackRouter } from "@tanstack/router-plugin/vite";
 import react from "@vitejs/plugin-react";
@@ -54,6 +55,22 @@ function serviceWorker(): Plugin {
 // Go's local server (go run ./server/cmd/serve) answers these on the laptop.
 const goServer = "http://127.0.0.1:8080";
 
+// The security headers vercel.json gives the site's static files (the policy above all). The
+// browser tests (phase 30) open the built app with `vite preview`, which sends none of
+// vercel.json's headers by itself; giving it the same ones makes the real browser enforce the
+// real policy, so a script, style or request it forbids fails a test and not only the live site.
+function staticHeaders(): Record<string, string> {
+  const config = JSON.parse(readFileSync(new URL("../vercel.json", import.meta.url), "utf8")) as {
+    headers: { source: string; headers: { key: string; value: string }[] }[];
+  };
+  // The rule for every address but Go's own (api/, golden, dev/views): the first one.
+  const rule = config.headers.find((entry) =>
+    entry.headers.some((h) => h.key === "Content-Security-Policy"),
+  );
+  if (rule === undefined) throw new Error("vercel.json has no Content-Security-Policy rule");
+  return Object.fromEntries(rule.headers.map((h) => [h.key, h.value]));
+}
+
 export default defineConfig({
   plugins: [
     // File-based routes in src/routes/, each page loaded only when opened.
@@ -71,6 +88,18 @@ export default defineConfig({
     port: 5173,
     strictPort: true,
     proxy: { "/api": goServer, "/golden": goServer, "/dev/views": goServer },
+  },
+  // `npm run preview` serves the build (dist/) on its own port, for the browser tests (phase 30,
+  // web/playwright.config.ts). It sends Go's routes to the same local server as `npm run dev`
+  // (server.proxy is its default) and the site's own security headers. No CORS headers: Vercel
+  // sends none, and Vite's would add `Vary: Origin`, which makes the service worker's kept copy
+  // of a script miss when the browser asks for it as a module (so the app would not open offline).
+  preview: {
+    host: "127.0.0.1",
+    port: 4173,
+    strictPort: true,
+    cors: false,
+    headers: staticHeaders(),
   },
   build: {
     // No source maps are published: the source is on GitHub anyway, and the

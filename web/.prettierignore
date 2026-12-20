@@ -1,4 +1,7 @@
 dist/
+playwright-report/
+test-results/
+e2e/.auth/
 node_modules/
 package-lock.json
 src/**/*.gen.ts
