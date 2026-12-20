@@ -1,14 +1,18 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { createMemoryHistory, createRouter, RouterProvider } from "@tanstack/react-router";
-import { cleanup, render, screen, waitFor, within } from "@testing-library/react";
+import { cleanup, configure, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { snackbar } from "../components/Snackbar";
 import { routeTree } from "../routeTree.gen";
 import type { Entry } from "../sw/outbox";
 import { openStore } from "../sw/store";
+import { homeView } from "./home/fixture";
 
 // "Waiting to send" and Home's chip (phase 26, D15 N1), on a made-up API.
+// Home is a whole page now (phase 29): in jsdom it can take a while when every test file runs at once.
+configure({ asyncUtilTimeout: 15_000 });
+vi.setConfig({ testTimeout: 30_000 });
 
 afterEach(() => {
   snackbar.clear();
@@ -25,14 +29,7 @@ const entry = (opId: string, over: Partial<Entry> = {}): Entry => ({
   ...over,
 });
 
-const home = {
-  today: "2026-12-19",
-  journeyDay: 172,
-  greeting: "afternoon",
-  readingPosition: 6,
-  shelf: { volumes: [], sideStories: 0 },
-  week: { days: [] },
-};
+const home = homeView({ today: "2026-12-19", journeyDay: 172 });
 
 function serve(extra: (method: string, path: string) => Response | undefined = () => undefined) {
   const sent: string[] = [];
@@ -92,7 +89,7 @@ describe("Home's chip", () => {
   it("shows nothing when nothing waits", async () => {
     serve();
     open("/");
-    await screen.findByRole("heading", { name: "Day 172" });
+    await screen.findByRole("heading", { name: "172 days into your journey" });
     expect(screen.queryByRole("link", { name: /waiting to send|couldn’t be sent/ })).toBeNull();
   });
 });

@@ -11,24 +11,18 @@ export const Route = createRootRouteWithContext<RouterContext>()({ component: Ro
 const widePages = ["/dev/tokens", "/dev/components"];
 
 /**
- * The frame every page sits in. The design concept (phases 14 to 16.1) keeps its own
- * floating header; every other page, the developer pages included, sits in the app
- * shell (phase 19): skip link, top bar, `main`, the bottom bar or the Log button.
+ * The frame every page sits in, the developer pages included: the app shell (phase 19):
+ * skip link, top bar, `main`, the bottom bar or the Log button.
  */
 function Root() {
   const crash = useGlobalCrash();
   useRouteTitle();
   const pathname = useRouterState({ select: (s) => s.location.pathname });
-  const concept = pathname.startsWith("/concept/");
   const content =
     crash !== null && (crash.kind === "script" || crash.kind === "promise") ? (
       <WindowCrash error={crash.error} kind={crash.kind} />
     ) : (
       <Outlet />
     );
-  return concept ? (
-    <main id="main">{content}</main>
-  ) : (
-    <AppShell wide={widePages.includes(pathname)}>{content}</AppShell>
-  );
+  return <AppShell wide={widePages.includes(pathname)}>{content}</AppShell>;
 }

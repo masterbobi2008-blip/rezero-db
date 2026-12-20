@@ -36,6 +36,7 @@ export default defineConfig(
             "eslint.config.js",
             "scripts/gen-tokens.ts",
             "scripts/gen-icons.ts",
+            "scripts/speed-budget.ts",
           ],
           defaultProject: "tsconfig.node.json",
         },

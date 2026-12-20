@@ -1,6 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { requireSignIn } from "../auth/guard";
-import { sceneFrom, defaultScene, type SceneKey } from "../pages/concept3/scenes";
+import { sceneFrom, defaultScene, type SceneKey } from "../scenes/scenes";
 import { LogReading } from "../pages/log/LogReading";
 
 /** The address's search part: the item to open on, the scene (until the clock phase) and where to go back to. */

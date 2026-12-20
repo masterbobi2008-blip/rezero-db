@@ -1,6 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { requireSignIn } from "../auth/guard";
-import { defaultScene, sceneFrom, type SceneKey } from "../pages/concept3/scenes";
+import { defaultScene, sceneFrom, type SceneKey } from "../scenes/scenes";
 import { DailyLogLive } from "../pages/daily-log/DailyLogLive";
 
 /** The address's search part: the scene (until the clock phase). */

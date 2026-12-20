@@ -76,6 +76,9 @@ export default defineConfig({
     // No source maps are published: the source is on GitHub anyway, and the
     // built files are what the canary scan checks (D8).
     sourcemap: false,
+    // The list of what each page needs (dist/.vite/manifest.json): the speed budget (phase 29,
+    // PERF-5, scripts/speed-budget.ts) reads it to find what Home loads before it is usable.
+    manifest: true,
   },
   test: {
     environment: "jsdom",

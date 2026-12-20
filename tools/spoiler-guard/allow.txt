@@ -25,7 +25,6 @@ ef9a0516 *
 aa5a8887 docs/go-intro.md
 f5bb714e docs/spec/CATALOGUE.md
 2c4c7ce3 tools/move/tests/test_safe_output.py
-b7d951f8 web/src/pages/concept3/shared.tsx
 # The same plain word, inside the third-party libraries of the built web app
 # (focus, popover and menu code): CI scans web/dist, library code included.
 f5bb714e web/dist/assets/*

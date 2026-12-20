@@ -1,6 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { requireSignIn } from "../auth/guard";
-import { sceneFrom, defaultScene, type SceneKey } from "../pages/concept3/scenes";
+import { sceneFrom, defaultScene, type SceneKey } from "../scenes/scenes";
 import { EditSession } from "../pages/log/LogReading";
 
 interface EditSearch {

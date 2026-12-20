@@ -1,0 +1,149 @@
+/* The painted scene at the top of Home (design concept 3, phases 16 and 16.1; moved here
+   in phase 29) and what falls inside it. The painting fills the first screen and melts into
+   the page's ground (the scene's own colour, `--ground`). The scene is wider than the screen
+   on a phone, so a slice around its subject (`--focal`, from 0 at the left to 1 at the right)
+   is what shows. Only transform and opacity move. */
+
+.st-stage {
+  position: relative;
+  height: max(34rem, 92svh);
+  overflow: hidden;
+  background: var(--st-sky, color-mix(in srgb, var(--ground) 55%, black));
+  container-type: size;
+}
+
+.st-stage::after {
+  content: "";
+  position: absolute;
+  inset: auto 0 0;
+  z-index: 2;
+  height: 36%;
+  background: linear-gradient(to bottom, transparent, var(--ground) 94%);
+  pointer-events: none;
+}
+
+.st-layer {
+  position: absolute;
+  inset: 0;
+}
+
+.st-layer svg {
+  position: absolute;
+  top: 0;
+  left: calc((100cqw - max(100cqw, 160cqh)) * var(--focal, 0.5));
+  display: block;
+  width: max(100cqw, 160cqh);
+  height: max(62.5cqw, 100cqh);
+  /* A new scene fades in over the old one, which is taken away afterwards. */
+  animation: st-fade-in 1100ms ease both;
+}
+
+@keyframes st-fade-in {
+  from {
+    opacity: 0;
+  }
+}
+
+/* What the scene lets fall inside it: petals, fireflies, leaves or snow. The layer is the
+   scene's size, clips what leaves it, and fades out with the painting's own bottom edge, so
+   nothing ever reaches the page below. */
+.st-motes {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  overflow: hidden;
+  container-type: size;
+  pointer-events: none;
+  -webkit-mask-image: linear-gradient(to bottom, black 55%, transparent 88%);
+  mask-image: linear-gradient(to bottom, black 55%, transparent 88%);
+}
+
+.st-mote {
+  position: absolute;
+  top: 0;
+  left: var(--x);
+  width: var(--s);
+  height: var(--s);
+  opacity: 0;
+  animation: st-mote var(--dur) var(--del) linear infinite;
+}
+
+@keyframes st-mote {
+  0% {
+    opacity: 0;
+    transform: translate(0, -6cqh) rotate(0deg);
+  }
+  8%,
+  88% {
+    opacity: var(--o);
+  }
+  100% {
+    opacity: 0;
+    transform: translate(var(--dx), 106cqh) rotate(var(--rot));
+  }
+}
+
+/* The particles are painted with the scenes' own colours (artwork, not interface). */
+.st-motes[data-season="spring"] .st-mote {
+  height: calc(var(--s) * 0.7);
+  border-radius: 70% 0 70% 0;
+  background: rgb(246 201 216);
+}
+
+.st-motes[data-season="autumn"] .st-mote {
+  border-radius: 0 100% 0 100%;
+  background: rgb(217 119 43);
+}
+
+.st-motes[data-season="autumn"] .st-mote:nth-child(3n + 2) {
+  background: rgb(232 178 58);
+}
+
+.st-motes[data-season="autumn"] .st-mote:nth-child(3n) {
+  background: rgb(181 80 42);
+}
+
+.st-motes[data-season="winter"] .st-mote {
+  width: calc(var(--s) * 0.55);
+  height: calc(var(--s) * 0.55);
+  border-radius: 50%;
+  background: rgb(238 246 255);
+  box-shadow: 0 0 6px rgb(220 235 255 / 60%);
+}
+
+/* Fireflies stay in their place and wander a little, glowing on and off. */
+.st-motes[data-season="summer"] .st-mote {
+  --dy: -26px;
+  top: var(--y);
+  width: calc(var(--s) * 0.5);
+  height: calc(var(--s) * 0.5);
+  border-radius: 50%;
+  background: rgb(255 243 166);
+  box-shadow: 0 0 8px 2px rgb(255 232 120 / 40%);
+  animation: sc-wander calc(var(--dur) * 0.5) var(--del) ease-in-out infinite;
+}
+
+/* The scene keeps only what the motion level allows: the device's reduce-motion setting wins;
+   Reduced keeps the scenes' twinkles and pulses (fades), Off stops every loop; no particles
+   at either level. */
+@media (prefers-reduced-motion: reduce) {
+  .st-stage [class*="sc-"],
+  .st-layer svg {
+    animation: none !important;
+  }
+
+  .st-motes {
+    display: none;
+  }
+}
+
+:root[data-motion="reduced"] .st-stage [class*="sc-"]:not(.sc-twinkle, .sc-pulse),
+:root[data-motion="off"] .st-stage [class*="sc-"],
+:root[data-motion="reduced"] .st-layer svg,
+:root[data-motion="off"] .st-layer svg {
+  animation: none !important;
+}
+
+:root:is([data-motion="reduced"], [data-motion="off"]) .st-motes {
+  display: none;
+}

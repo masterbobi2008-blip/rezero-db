@@ -138,7 +138,7 @@ export interface paths {
         };
         /**
          * Home
-         * @description Today's journey day, what's being read, what's next and when the queue finishes, the finished volumes, and this week. Phase 29 fits it to the Home design Bobi picks.
+         * @description Today's journey day, what's being read, what's next and when the queue finishes, the finished volumes, and this week. Since phase 29 every line Home shows is written here (kind, pages, week, shelf); the page only shows them.
          */
         get: operations["getHomeView"];
         put?: never;
@@ -702,6 +702,12 @@ export interface components {
             kind: components["schemas"]["WorkKind"];
             /** @description A story's title, or "Volume N". */
             title: string;
+            /** @description What it is: "Main volume", "Side story" or "Side story, after Volume 6" (phase 29). */
+            kindLine: string;
+            /** @description How far it has got: "40 of 180 pages", or "40 pages read" when the last page is unknown (phase 29). */
+            pagesLine: string;
+            /** @description What it is and how long: "Side story · 197 pages", or just the kind when the length is unknown (phase 29). */
+            lengthLine: string;
             volume?: number;
             arc?: components["schemas"]["ArcRef"];
             status?: components["schemas"]["StoryStatus"];
@@ -719,6 +725,12 @@ export interface components {
             /** @description One per finished volume. */
             volumes: components["schemas"]["ShelfVolume"][];
             completedStories: number;
+            /** @description The spines Home draws: the last five finished volumes, oldest first (phase 29). */
+            recent: components["schemas"]["ShelfSpine"][];
+            /** @description The volume being read, which stands on the shelf outlined (phase 29). */
+            reading?: components["schemas"]["ShelfSpine"];
+            /** @description "6 volumes finished · 9 side stories completed" (phase 29). */
+            line: string;
             /** @description The volume after the reading position (drawn dashed). */
             nextVolume?: number;
         };
@@ -726,6 +738,8 @@ export interface components {
         Week: {
             days: components["schemas"]["WeekDay"][];
             pagesToday: number;
+            /** @description "23 pages today", "No pages since 18 Nov, 12 days ago" or "No pages logged yet" (phase 29). */
+            line: string;
             /** @description For "No pages since 18 Nov, 12 days ago". */
             lastReadingDate?: components["schemas"]["Date"];
             daysSinceLastReading?: number;
@@ -837,11 +851,23 @@ export interface components {
             /** @description Days taken. */
             days: number;
         };
+        /** @description A spine Home draws (phase 29). */
+        ShelfSpine: {
+            number: number;
+            /** @description For a screen reader: "Volume 3, finished in 12 days", or "Volume 7, reading now". */
+            label: string;
+        };
         WeekDay: {
             date: components["schemas"]["Date"];
             pages: number;
             today: boolean;
             future: boolean;
+            /** @description "Mon" (phase 29). */
+            short: string;
+            /** @description Under the spirit: the day's pages, "–" for a past day without any, empty for a day to come (phase 29). */
+            count: string;
+            /** @description Read out: "Monday, today: 18 pages", "Tuesday: no pages", "Friday: not yet". */
+            label: string;
         };
         StatusCount: {
             status: components["schemas"]["StoryStatus"];

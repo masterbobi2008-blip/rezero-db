@@ -15,6 +15,7 @@ import {
   phoneMaxWidth,
   sceneThemes,
   scenes,
+  spines,
   themeNames,
   themes,
   typeSizes,
@@ -384,6 +385,18 @@ export function buildCss(): string {
       [`:root[data-motion="off"]`],
       Object.keys(durations).map((n) => decl(`--dur-${n}`, "0ms")),
     )}${block([`:root[data-motion="reduced"]`], [decl("--dur-reveal", "0ms"), decl("--dur-stagger", "0ms")])}`,
+  );
+
+  // The shelf's invented spines: the same in every theme.
+  parts.push("\n/* The shelf's invented spines */\n");
+  parts.push(
+    block(
+      [":root"],
+      spines.flatMap((spine, i) => [
+        decl(`--spine-${String(i + 1)}`, spine.base),
+        decl(`--spine-${String(i + 1)}-band`, spine.band),
+      ]),
+    ),
   );
 
   // The scenes' raw colours. :root first, so a data-scene on the root wins by being later.

@@ -4,6 +4,7 @@ import (
 	"strconv"
 
 	"github.com/masterbobi2008-blip/rezero-db/server/internal/api"
+	"github.com/masterbobi2008-blip/rezero-db/server/internal/rules/calendar"
 	"github.com/masterbobi2008-blip/rezero-db/server/internal/rules/journey"
 	"github.com/masterbobi2008-blip/rezero-db/server/internal/rules/queue"
 	"github.com/masterbobi2008-blip/rezero-db/server/internal/wire"
@@ -25,7 +26,8 @@ func Greeting(hour int) api.HomeViewGreeting {
 }
 
 // Home is the Home view (04, "Home"; 03, "Home and Stats"). It carries the
-// facts; phase 29 fits it to the design Bobi picks.
+// facts and, since phase 29, every line the page shows (kind, pages, week,
+// shelf): the page only displays them.
 func (w *World) Home() api.HomeView {
 	v := api.HomeView{
 		Today: wire.NewDate(w.today), JourneyDay: journey.DayNumber(w.start, w.today),
@@ -37,6 +39,10 @@ func (w *World) Home() api.HomeView {
 	if len(reading) > 0 {
 		item := w.homeItem(w.latestLogged(reading))
 		v.Current = &item
+		if item.Kind == api.WorkKindVolume && item.Volume != nil {
+			// The volume being read stands on the shelf, outlined.
+			v.Shelf.Reading = &api.ShelfSpine{Number: *item.Volume, Label: item.Title + ", reading now"}
+		}
 	}
 	if next := w.upNext(reading); next != "" {
 		item := w.homeItem(next)
@@ -104,7 +110,7 @@ func (w *World) upNext(reading map[string]bool) string {
 func (w *World) homeItem(id string) api.HomeItem {
 	book, _ := w.asWork(id)
 	p := w.progress(book)
-	item := api.HomeItem{Work: id, Progress: progressOf(p)}
+	item := api.HomeItem{Work: id, Progress: progressOf(p), PagesLine: pagesLine(p)}
 	if m, _, ok := w.chapterMap(book); ok {
 		item.ChapterLine = some(m.CurrentText(p.NextPage))
 	}
@@ -114,6 +120,8 @@ func (w *World) homeItem(id string) api.HomeItem {
 	if v, ok := w.volByWork[id]; ok {
 		arc := w.arc(v.Arc)
 		item.Kind, item.Title, item.Volume, item.Arc = api.WorkKindVolume, "Volume "+strconv.Itoa(v.Number), &v.Number, &arc
+		item.KindLine = "Main volume"
+		item.LengthLine = lengthLine(item.KindLine, p)
 		item.Cover = cover(w.gate.VolumeCover(v.Number))
 		return item
 	}
@@ -122,12 +130,19 @@ func (w *World) homeItem(id string) api.HomeItem {
 	s, ok := w.storyByWork[id]
 	if !ok {
 		item.Kind = api.WorkKindOther
+		item.KindLine = "Something else"
+		item.LengthLine = lengthLine(item.KindLine, p)
 		return item
 	}
 	arc := w.arc(s.BannerArc)
 	st := api.StoryStatus(s.Status)
 	item.Kind, item.Arc, item.Status, item.Placement = api.WorkKindStory, &arc, &st, some(s.Placement)
 	item.Camp = w.entity(s.Camp)
+	item.KindLine = "Side story"
+	if s.Placement > 0 {
+		item.KindLine += ", after Volume " + strconv.Itoa(s.Placement)
+	}
+	item.LengthLine = lengthLine("Side story", p)
 	item.Cover = cover(w.gate.StoryCover(id))
 	return item
 }
@@ -135,11 +150,18 @@ func (w *World) homeItem(id string) api.HomeItem {
 // shelf is Home's shelf: one spine per finished volume, the completed side
 // stories, and the next volume (drawn dashed).
 func (w *World) shelf() api.Shelf {
-	sh := api.Shelf{Volumes: []api.ShelfVolume{}}
+	sh := api.Shelf{Volumes: []api.ShelfVolume{}, Recent: []api.ShelfSpine{}}
 	for _, v := range w.volumes {
 		if p := w.progress(v.AsWork()); p.LastPageLogged {
 			sh.Volumes = append(sh.Volumes, api.ShelfVolume{Number: v.Number, TextPages: p.TextPages, Days: p.DaysTaken})
 		}
+	}
+	// The spines Home draws: the last few finished volumes (Bobi's picks, 13 Dec 2026).
+	for _, v := range sh.Volumes[max(0, len(sh.Volumes)-shelfSpines):] {
+		sh.Recent = append(sh.Recent, api.ShelfSpine{
+			Number: v.Number,
+			Label:  "Volume " + strconv.Itoa(v.Number) + ", finished in " + count(v.Days, "day"),
+		})
 	}
 	for _, s := range w.d.Stories {
 		if s.Status == "completed" {
@@ -149,7 +171,34 @@ func (w *World) shelf() api.Shelf {
 	if _, ok := w.volume(w.position + 1); ok {
 		sh.NextVolume = some(w.position + 1)
 	}
+	sh.Line = count(len(sh.Volumes), "volume") + " finished · " + storiesCompleted(sh.CompletedStories)
 	return sh
+}
+
+// shelfSpines is how many finished volumes stand on Home's shelf.
+const shelfSpines = 5
+
+func storiesCompleted(n int) string {
+	if n == 1 {
+		return "1 side story completed"
+	}
+	return whole(n) + " side stories completed"
+}
+
+// pagesLine is "40 of 180 pages", or "40 pages read" when the last page is unknown.
+func pagesLine(p journey.Progress) string {
+	if p.TextPages > 0 {
+		return whole(p.PagesDone) + " of " + whole(p.TextPages) + " pages"
+	}
+	return pagesText(p.PagesDone) + " read"
+}
+
+// lengthLine is "Side story · 197 pages", or just the kind when the length is unknown.
+func lengthLine(kind string, p journey.Progress) string {
+	if p.TextPages > 0 {
+		return kind + " · " + pagesText(p.TextPages)
+	}
+	return kind
 }
 
 func (w *World) volume(n int) (Volume, bool) {
@@ -170,9 +219,54 @@ func (w *World) week() api.Week {
 		wk.DaysSinceLastReading = &st.DaysSinceLastReading
 	}
 	for _, d := range journey.WeekStrip(w.today, w.sessions) {
-		wk.Days = append(wk.Days, api.WeekDay{Date: wire.NewDate(d.Date), Pages: d.Pages, Today: d.Date == w.today, Future: d.Future})
+		wk.Days = append(wk.Days, weekDay(d, w.today))
 	}
+	wk.Line = weekLine(wk, st, w.today)
 	return wk
+}
+
+// weekDay writes one day's short name, the count under its spirit and the
+// words a screen reader gets ("Monday, today: 18 pages").
+func weekDay(d journey.StripDay, today calendar.Date) api.WeekDay {
+	out := api.WeekDay{
+		Date: wire.NewDate(d.Date), Pages: d.Pages, Today: d.Date == today, Future: d.Future,
+		Short: d.Date.Weekday().String()[:3],
+	}
+	what := "no pages"
+	switch {
+	case d.Future:
+		what = "not yet"
+	case d.Pages > 0:
+		what = pagesText(d.Pages)
+		out.Count = whole(d.Pages)
+	default:
+		out.Count = "–"
+	}
+	out.Label = d.Date.Weekday().String()
+	if out.Today {
+		out.Label += ", today"
+	}
+	out.Label += ": " + what
+	return out
+}
+
+// weekLine is the line over the week (03, "Weeks"): "23 pages today", "No
+// pages since 18 Nov, 12 days ago" (the year only when it isn't this one) or
+// "No pages logged yet".
+func weekLine(wk api.Week, st journey.Stats, today calendar.Date) string {
+	switch {
+	case wk.PagesToday > 0:
+		return pagesText(wk.PagesToday) + " today"
+	case st.LastReadingDate.IsZero():
+		return "No pages logged yet"
+	case st.DaysSinceLastReading > 0:
+		last := st.LastReadingDate.Display()
+		if st.LastReadingDate.Year() == today.Year() {
+			last = st.LastReadingDate.Short()
+		}
+		return "No pages since " + last + ", " + count(st.DaysSinceLastReading, "day") + " ago"
+	}
+	return ""
 }
 
 // Plan is the queue's projection (the dev page shows its pace).

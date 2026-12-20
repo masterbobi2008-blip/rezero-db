@@ -1,13 +1,14 @@
 import { Suspense, useEffect, useState, type CSSProperties } from "react";
 import { scenes, type SceneKey } from "./scenes";
+import "./stage.css";
 
 /**
- * The painted scene at the top of a page (design concept 3, phase 16). Only
- * the shown scene's module is loaded. Choosing another one fades it in over the
- * old one, which is taken away once it is covered. The scene is decoration:
- * hidden from screen readers.
+ * The painted scene at the top of Home (design concept 3, phase 16; Home since phase 29). Only
+ * the shown scene's module is loaded. Choosing another one (`?scene=`) fades it in over the
+ * old one, which is taken away once it is covered. The scene is decoration: hidden from screen
+ * readers. Its bottom edge melts into the page's ground.
  */
-export function SceneStage({ scene, short = false }: { scene: SceneKey; short?: boolean }) {
+export function SceneStage({ scene }: { scene: SceneKey }) {
   const [state, setState] = useState<{ now: SceneKey; before: SceneKey | null }>({
     now: scene,
     before: null,
@@ -27,8 +28,8 @@ export function SceneStage({ scene, short = false }: { scene: SceneKey; short?: 
 
   return (
     <div
-      className={short ? "sp-stage sp-stage--short" : "sp-stage"}
-      style={{ "--sp-sky": scenes[scene].sky } as CSSProperties}
+      className="st-stage"
+      style={{ "--st-sky": scenes[scene].sky } as CSSProperties}
       aria-hidden="true"
     >
       {before !== null && before !== scene && <Layer scene={before} />}
@@ -40,7 +41,7 @@ export function SceneStage({ scene, short = false }: { scene: SceneKey; short?: 
 function Layer({ scene }: { scene: SceneKey }) {
   const { Scene, focal } = scenes[scene];
   return (
-    <div className="sp-layer" data-scene={scene} style={{ "--focal": focal } as CSSProperties}>
+    <div className="st-layer" data-scene={scene} style={{ "--focal": focal } as CSSProperties}>
       <Suspense fallback={null}>
         <Scene />
       </Suspense>

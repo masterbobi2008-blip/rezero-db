@@ -13,6 +13,7 @@ import { Route as IndexRouteImport } from './routes/index'
 import { Route as AccountRouteImport } from './routes/account'
 import { Route as DailyLogRouteImport } from './routes/daily-log'
 import { Route as ExploreRouteImport } from './routes/explore'
+import { Route as JourneyRouteImport } from './routes/journey'
 import { Route as LogRouteImport } from './routes/log'
 import { Route as ReadingRouteImport } from './routes/reading'
 import { Route as SettingsRouteImport } from './routes/settings'
@@ -20,14 +21,12 @@ import { Route as SideContentRouteImport } from './routes/side-content'
 import { Route as SignInRouteImport } from './routes/sign-in'
 import { Route as WaitingRouteImport } from './routes/waiting'
 import { Route as WhatsNewRouteImport } from './routes/whats-new'
-import { Route as Concept3RouteImport } from './routes/concept.3'
+import { Route as ConceptSplatRouteImport } from './routes/concept.$'
 import { Route as DevComponentsRouteImport } from './routes/dev.components'
 import { Route as DevCrashRouteImport } from './routes/dev.crash'
 import { Route as DevTokensRouteImport } from './routes/dev.tokens'
-import { Route as Concept3IndexRouteImport } from './routes/concept.3.index'
-import { Route as Concept3JourneyRouteImport } from './routes/concept.3.journey'
+import { Route as VolumesNumberRouteImport } from './routes/volumes.$number'
 import { Route as LogIdEditRouteImport } from './routes/log_.$id.edit'
-import { Route as Concept3VolumeNumberRouteImport } from './routes/concept.3.volume.$number'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -47,6 +46,11 @@ const DailyLogRoute = DailyLogRouteImport.update({
 const ExploreRoute = ExploreRouteImport.update({
   id: '/explore',
   path: '/explore',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const JourneyRoute = JourneyRouteImport.update({
+  id: '/journey',
+  path: '/journey',
   getParentRoute: () => rootRouteImport,
 } as any)
 const LogRoute = LogRouteImport.update({
@@ -84,9 +88,9 @@ const WhatsNewRoute = WhatsNewRouteImport.update({
   path: '/whats-new',
   getParentRoute: () => rootRouteImport,
 } as any)
-const Concept3Route = Concept3RouteImport.update({
-  id: '/concept/3',
-  path: '/concept/3',
+const ConceptSplatRoute = ConceptSplatRouteImport.update({
+  id: '/concept/$',
+  path: '/concept/$',
   getParentRoute: () => rootRouteImport,
 } as any)
 const DevComponentsRoute = DevComponentsRouteImport.update({
@@ -104,25 +108,15 @@ const DevTokensRoute = DevTokensRouteImport.update({
   path: '/dev/tokens',
   getParentRoute: () => rootRouteImport,
 } as any)
-const Concept3IndexRoute = Concept3IndexRouteImport.update({
-  id: '/',
-  path: '/',
-  getParentRoute: () => Concept3Route,
-} as any)
-const Concept3JourneyRoute = Concept3JourneyRouteImport.update({
-  id: '/journey',
-  path: '/journey',
-  getParentRoute: () => Concept3Route,
+const VolumesNumberRoute = VolumesNumberRouteImport.update({
+  id: '/volumes/$number',
+  path: '/volumes/$number',
+  getParentRoute: () => rootRouteImport,
 } as any)
 const LogIdEditRoute = LogIdEditRouteImport.update({
   id: '/log_/$id/edit',
   path: '/log/$id/edit',
   getParentRoute: () => rootRouteImport,
-} as any)
-const Concept3VolumeNumberRoute = Concept3VolumeNumberRouteImport.update({
-  id: '/volume/$number',
-  path: '/volume/$number',
-  getParentRoute: () => Concept3Route,
 } as any)
 
 export interface FileRoutesByFullPath {
@@ -130,6 +124,7 @@ export interface FileRoutesByFullPath {
   '/account': typeof AccountRoute
   '/daily-log': typeof DailyLogRoute
   '/explore': typeof ExploreRoute
+  '/journey': typeof JourneyRoute
   '/log': typeof LogRoute
   '/reading': typeof ReadingRoute
   '/settings': typeof SettingsRoute
@@ -137,20 +132,19 @@ export interface FileRoutesByFullPath {
   '/sign-in': typeof SignInRoute
   '/waiting': typeof WaitingRoute
   '/whats-new': typeof WhatsNewRoute
-  '/concept/3': typeof Concept3RouteWithChildren
+  '/concept/$': typeof ConceptSplatRoute
   '/dev/components': typeof DevComponentsRoute
   '/dev/crash': typeof DevCrashRoute
   '/dev/tokens': typeof DevTokensRoute
-  '/concept/3/journey': typeof Concept3JourneyRoute
+  '/volumes/$number': typeof VolumesNumberRoute
   '/log/$id/edit': typeof LogIdEditRoute
-  '/concept/3/': typeof Concept3IndexRoute
-  '/concept/3/volume/$number': typeof Concept3VolumeNumberRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/account': typeof AccountRoute
   '/daily-log': typeof DailyLogRoute
   '/explore': typeof ExploreRoute
+  '/journey': typeof JourneyRoute
   '/log': typeof LogRoute
   '/reading': typeof ReadingRoute
   '/settings': typeof SettingsRoute
@@ -158,13 +152,12 @@ export interface FileRoutesByTo {
   '/sign-in': typeof SignInRoute
   '/waiting': typeof WaitingRoute
   '/whats-new': typeof WhatsNewRoute
+  '/concept/$': typeof ConceptSplatRoute
   '/dev/components': typeof DevComponentsRoute
   '/dev/crash': typeof DevCrashRoute
   '/dev/tokens': typeof DevTokensRoute
-  '/concept/3/journey': typeof Concept3JourneyRoute
+  '/volumes/$number': typeof VolumesNumberRoute
   '/log/$id/edit': typeof LogIdEditRoute
-  '/concept/3': typeof Concept3IndexRoute
-  '/concept/3/volume/$number': typeof Concept3VolumeNumberRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -172,6 +165,7 @@ export interface FileRoutesById {
   '/account': typeof AccountRoute
   '/daily-log': typeof DailyLogRoute
   '/explore': typeof ExploreRoute
+  '/journey': typeof JourneyRoute
   '/log': typeof LogRoute
   '/reading': typeof ReadingRoute
   '/settings': typeof SettingsRoute
@@ -179,14 +173,12 @@ export interface FileRoutesById {
   '/sign-in': typeof SignInRoute
   '/waiting': typeof WaitingRoute
   '/whats-new': typeof WhatsNewRoute
-  '/concept/3': typeof Concept3RouteWithChildren
+  '/concept/$': typeof ConceptSplatRoute
   '/dev/components': typeof DevComponentsRoute
   '/dev/crash': typeof DevCrashRoute
   '/dev/tokens': typeof DevTokensRoute
-  '/concept/3/journey': typeof Concept3JourneyRoute
+  '/volumes/$number': typeof VolumesNumberRoute
   '/log_/$id/edit': typeof LogIdEditRoute
-  '/concept/3/': typeof Concept3IndexRoute
-  '/concept/3/volume/$number': typeof Concept3VolumeNumberRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -195,6 +187,7 @@ export interface FileRouteTypes {
     | '/account'
     | '/daily-log'
     | '/explore'
+    | '/journey'
     | '/log'
     | '/reading'
     | '/settings'
@@ -202,20 +195,19 @@ export interface FileRouteTypes {
     | '/sign-in'
     | '/waiting'
     | '/whats-new'
-    | '/concept/3'
+    | '/concept/$'
     | '/dev/components'
     | '/dev/crash'
     | '/dev/tokens'
-    | '/concept/3/journey'
+    | '/volumes/$number'
     | '/log/$id/edit'
-    | '/concept/3/'
-    | '/concept/3/volume/$number'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
     | '/account'
     | '/daily-log'
     | '/explore'
+    | '/journey'
     | '/log'
     | '/reading'
     | '/settings'
@@ -223,19 +215,19 @@ export interface FileRouteTypes {
     | '/sign-in'
     | '/waiting'
     | '/whats-new'
+    | '/concept/$'
     | '/dev/components'
     | '/dev/crash'
     | '/dev/tokens'
-    | '/concept/3/journey'
+    | '/volumes/$number'
     | '/log/$id/edit'
-    | '/concept/3'
-    | '/concept/3/volume/$number'
   id:
     | '__root__'
     | '/'
     | '/account'
     | '/daily-log'
     | '/explore'
+    | '/journey'
     | '/log'
     | '/reading'
     | '/settings'
@@ -243,14 +235,12 @@ export interface FileRouteTypes {
     | '/sign-in'
     | '/waiting'
     | '/whats-new'
-    | '/concept/3'
+    | '/concept/$'
     | '/dev/components'
     | '/dev/crash'
     | '/dev/tokens'
-    | '/concept/3/journey'
+    | '/volumes/$number'
     | '/log_/$id/edit'
-    | '/concept/3/'
-    | '/concept/3/volume/$number'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -258,6 +248,7 @@ export interface RootRouteChildren {
   AccountRoute: typeof AccountRoute
   DailyLogRoute: typeof DailyLogRoute
   ExploreRoute: typeof ExploreRoute
+  JourneyRoute: typeof JourneyRoute
   LogRoute: typeof LogRoute
   ReadingRoute: typeof ReadingRoute
   SettingsRoute: typeof SettingsRoute
@@ -265,10 +256,11 @@ export interface RootRouteChildren {
   SignInRoute: typeof SignInRoute
   WaitingRoute: typeof WaitingRoute
   WhatsNewRoute: typeof WhatsNewRoute
-  Concept3Route: typeof Concept3RouteWithChildren
+  ConceptSplatRoute: typeof ConceptSplatRoute
   DevComponentsRoute: typeof DevComponentsRoute
   DevCrashRoute: typeof DevCrashRoute
   DevTokensRoute: typeof DevTokensRoute
+  VolumesNumberRoute: typeof VolumesNumberRoute
   LogIdEditRoute: typeof LogIdEditRoute
 }
 
@@ -300,6 +292,13 @@ declare module '@tanstack/react-router' {
       path: '/explore'
       fullPath: '/explore'
       preLoaderRoute: typeof ExploreRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/journey': {
+      id: '/journey'
+      path: '/journey'
+      fullPath: '/journey'
+      preLoaderRoute: typeof JourneyRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/log': {
@@ -351,11 +350,11 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof WhatsNewRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/concept/3': {
-      id: '/concept/3'
-      path: '/concept/3'
-      fullPath: '/concept/3'
-      preLoaderRoute: typeof Concept3RouteImport
+    '/concept/$': {
+      id: '/concept/$'
+      path: '/concept/$'
+      fullPath: '/concept/$'
+      preLoaderRoute: typeof ConceptSplatRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/dev/components': {
@@ -379,19 +378,12 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof DevTokensRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/concept/3/': {
-      id: '/concept/3/'
-      path: '/'
-      fullPath: '/concept/3/'
-      preLoaderRoute: typeof Concept3IndexRouteImport
-      parentRoute: typeof Concept3Route
-    }
-    '/concept/3/journey': {
-      id: '/concept/3/journey'
-      path: '/journey'
-      fullPath: '/concept/3/journey'
-      preLoaderRoute: typeof Concept3JourneyRouteImport
-      parentRoute: typeof Concept3Route
+    '/volumes/$number': {
+      id: '/volumes/$number'
+      path: '/volumes/$number'
+      fullPath: '/volumes/$number'
+      preLoaderRoute: typeof VolumesNumberRouteImport
+      parentRoute: typeof rootRouteImport
     }
     '/log_/$id/edit': {
       id: '/log_/$id/edit'
@@ -400,37 +392,15 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof LogIdEditRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/concept/3/volume/$number': {
-      id: '/concept/3/volume/$number'
-      path: '/volume/$number'
-      fullPath: '/concept/3/volume/$number'
-      preLoaderRoute: typeof Concept3VolumeNumberRouteImport
-      parentRoute: typeof Concept3Route
-    }
   }
 }
-
-interface Concept3RouteChildren {
-  Concept3JourneyRoute: typeof Concept3JourneyRoute
-  Concept3IndexRoute: typeof Concept3IndexRoute
-  Concept3VolumeNumberRoute: typeof Concept3VolumeNumberRoute
-}
-
-const Concept3RouteChildren: Concept3RouteChildren = {
-  Concept3JourneyRoute: Concept3JourneyRoute,
-  Concept3IndexRoute: Concept3IndexRoute,
-  Concept3VolumeNumberRoute: Concept3VolumeNumberRoute,
-}
-
-const Concept3RouteWithChildren = Concept3Route._addFileChildren(
-  Concept3RouteChildren,
-)
 
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   AccountRoute: AccountRoute,
   DailyLogRoute: DailyLogRoute,
   ExploreRoute: ExploreRoute,
+  JourneyRoute: JourneyRoute,
   LogRoute: LogRoute,
   ReadingRoute: ReadingRoute,
   SettingsRoute: SettingsRoute,
@@ -438,10 +408,11 @@ const rootRouteChildren: RootRouteChildren = {
   SignInRoute: SignInRoute,
   WaitingRoute: WaitingRoute,
   WhatsNewRoute: WhatsNewRoute,
-  Concept3Route: Concept3RouteWithChildren,
+  ConceptSplatRoute: ConceptSplatRoute,
   DevComponentsRoute: DevComponentsRoute,
   DevCrashRoute: DevCrashRoute,
   DevTokensRoute: DevTokensRoute,
+  VolumesNumberRoute: VolumesNumberRoute,
   LogIdEditRoute: LogIdEditRoute,
 }
 export const routeTree = rootRouteImport

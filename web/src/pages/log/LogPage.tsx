@@ -22,7 +22,7 @@ import { useEffectiveMotion } from "../../shell/prefs";
 import { useInstalledApp } from "../../shell/installed";
 import { useMediaQuery } from "../../shell/useMediaQuery";
 import type { Saved } from "../../sw/outbox";
-import type { SceneKey } from "../concept3/scenes";
+import type { SceneKey } from "../../scenes/scenes";
 import { deleteSession } from "../daily-log/trash";
 import { Band } from "./Band";
 import { DateChips, MoreOptions, PagesFields, QuickButtons, LogField } from "./Fields";

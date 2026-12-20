@@ -7,7 +7,7 @@ import { safeNext } from "../../auth/next";
 import { Button } from "../../components/Button";
 import { Loading, Skeleton } from "../../components/Skeleton";
 import { useDocumentTitle } from "../../shell/title";
-import type { SceneKey } from "../concept3/scenes";
+import type { SceneKey } from "../../scenes/scenes";
 import { LoadFailed } from "../LoadFailed";
 import { useFixing } from "./fix";
 import { LogPage } from "./LogPage";

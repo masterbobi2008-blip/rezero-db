@@ -9,7 +9,7 @@ import { OfflineBanner } from "../../shell/OfflineBanner";
 import { useEffectiveMotion } from "../../shell/prefs";
 import { useInstalledApp } from "../../shell/installed";
 import { useMediaQuery } from "../../shell/useMediaQuery";
-import type { SceneKey } from "../concept3/scenes";
+import type { SceneKey } from "../../scenes/scenes";
 import { Band } from "../log/Band";
 import "../log/log.css";
 import { CalendarSection } from "./Calendar";

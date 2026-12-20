@@ -975,6 +975,15 @@ type HomeItem struct {
 	Cover Cover    `json:"cover"`
 	Kind  WorkKind `json:"kind"`
 
+	// KindLine What it is: "Main volume", "Side story" or "Side story, after Volume 6" (phase 29).
+	KindLine string `json:"kindLine"`
+
+	// LengthLine What it is and how long: "Side story · 197 pages", or just the kind when the length is unknown (phase 29).
+	LengthLine string `json:"lengthLine"`
+
+	// PagesLine How far it has got: "40 of 180 pages", or "40 pages read" when the last page is unknown (phase 29).
+	PagesLine string `json:"pagesLine"`
+
 	// Placement "after Volume N"
 	Placement *int `json:"placement,omitempty"`
 
@@ -1914,11 +1923,27 @@ type SettingsChangedElsewhere struct {
 type Shelf struct {
 	CompletedStories int `json:"completedStories"`
 
+	// Line "6 volumes finished · 9 side stories completed" (phase 29).
+	Line string `json:"line"`
+
 	// NextVolume The volume after the reading position (drawn dashed).
 	NextVolume *int `json:"nextVolume,omitempty"`
 
+	// Reading The volume being read, which stands on the shelf outlined (phase 29).
+	Reading *ShelfSpine `json:"reading,omitempty"`
+
+	// Recent The spines Home draws: the last five finished volumes, oldest first (phase 29).
+	Recent []ShelfSpine `json:"recent"`
+
 	// Volumes One per finished volume.
 	Volumes []ShelfVolume `json:"volumes"`
+}
+
+// ShelfSpine A spine Home draws (phase 29).
+type ShelfSpine struct {
+	// Label For a screen reader: "Volume 3, finished in 12 days", or "Volume 7, reading now".
+	Label  string `json:"label"`
+	Number int    `json:"number"`
 }
 
 // ShelfVolume defines model for ShelfVolume.
@@ -2170,18 +2195,30 @@ type Week struct {
 	//
 	// Examples: 2026-11-28
 	LastReadingDate *Date `json:"lastReadingDate,omitempty"`
-	PagesToday      int   `json:"pagesToday"`
+
+	// Line "23 pages today", "No pages since 18 Nov, 12 days ago" or "No pages logged yet" (phase 29).
+	Line       string `json:"line"`
+	PagesToday int    `json:"pagesToday"`
 }
 
 // WeekDay defines model for WeekDay.
 type WeekDay struct {
+	// Count Under the spirit: the day's pages, "–" for a past day without any, empty for a day to come (phase 29).
+	Count string `json:"count"`
+
 	// Date A plain date, such as "2026-11-28".
 	//
 	// Examples: 2026-11-28
 	Date   Date `json:"date"`
 	Future bool `json:"future"`
-	Pages  int  `json:"pages"`
-	Today  bool `json:"today"`
+
+	// Label Read out: "Monday, today: 18 pages", "Tuesday: no pages", "Friday: not yet".
+	Label string `json:"label"`
+	Pages int    `json:"pages"`
+
+	// Short "Mon" (phase 29).
+	Short string `json:"short"`
+	Today bool   `json:"today"`
 }
 
 // WhatsNew Every finished phase's notes, newest first (phase 13). Phase 1.1 comes after phase 1 and before phase 2.

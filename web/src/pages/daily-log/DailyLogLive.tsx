@@ -7,7 +7,7 @@ import { dailyLogQuery } from "../../api/queries";
 import { useOnline } from "../../outbox/connection";
 import { discard, refusedIn, useOutbox, waitingIn } from "../../outbox/queue";
 import { entryDay, entryPages, refusalWords } from "../../outbox/words";
-import type { SceneKey } from "../concept3/scenes";
+import type { SceneKey } from "../../scenes/scenes";
 import { DailyLogPage } from "./DailyLog";
 import type { DeviceRow } from "./model";
 import { deleteSession, restoreSession } from "./trash";
