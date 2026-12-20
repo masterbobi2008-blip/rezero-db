@@ -1,11 +1,16 @@
 // Runs once before the suite: the suite needs the Go API on 127.0.0.1:8080 with the made-up data and
 // the throwaway account's passphrase in a file (CI's "Browser" job starts both, .github/scripts/browser.sh).
 // The laptop has no database, so without them the suite stops here, with the way to read a CI run instead.
-import { existsSync } from "node:fs";
+import { existsSync, mkdirSync, writeFileSync } from "node:fs";
+import { dirname } from "node:path";
+import { exceptionsUsedFile } from "./support/paths.ts";
 
 const api = "http://127.0.0.1:8080/api/v1/health";
 
 export default async function globalSetup(): Promise<void> {
+  // A new run starts with no exception counted as used.
+  mkdirSync(dirname(exceptionsUsedFile), { recursive: true });
+  writeFileSync(exceptionsUsedFile, "");
   const why: string[] = [];
   try {
     const answer = await fetch(api, { signal: AbortSignal.timeout(3_000) });

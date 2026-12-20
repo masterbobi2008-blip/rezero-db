@@ -5,12 +5,16 @@
 // a11y-exceptions.ts with its reason, and a test fails when one no longer matches anything.
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
+import { appendFileSync, existsSync, mkdirSync, readFileSync } from "node:fs";
+import { dirname } from "node:path";
 import { exceptions } from "./a11y-exceptions.ts";
+import { exceptionsUsedFile } from "./paths.ts";
 
 const tags = ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"];
 
 /** The exceptions that matched something in this run (a stale one is a failure, see staleExceptions). */
-const used = new Set<string>();
+const usedKey = (project: string, rule: string, selector: string) =>
+  `${project} ${rule} ${selector}`;
 
 export interface Violation {
   rule: string;
@@ -36,7 +40,10 @@ export async function findViolations(
           (e.html === undefined || node.html.includes(e.html)) &&
           (e.projects === undefined || e.projects.includes(project)),
       );
-      if (match !== undefined) used.add(`${match.rule} ${match.selector}`);
+      if (match !== undefined) {
+        mkdirSync(dirname(exceptionsUsedFile), { recursive: true });
+        appendFileSync(exceptionsUsedFile, `${usedKey(project, match.rule, match.selector)}\n`);
+      }
       return match === undefined;
     });
     if (nodes.length === 0) continue;
@@ -73,8 +80,11 @@ export async function checkAccessibility(
 
 /** Exceptions that matched nothing in this run: remove them (they were fixed). */
 export function staleExceptions(project: string): string[] {
+  const used = new Set(
+    existsSync(exceptionsUsedFile) ? readFileSync(exceptionsUsedFile, "utf8").split("\n") : [],
+  );
   return exceptions
     .filter((e) => e.projects === undefined || e.projects.includes(project))
-    .map((e) => `${e.rule} ${e.selector}`)
-    .filter((key) => !used.has(key));
+    .filter((e) => !used.has(usedKey(project, e.rule, e.selector)))
+    .map((e) => `${e.rule} ${e.selector}`);
 }

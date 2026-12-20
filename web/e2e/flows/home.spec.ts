@@ -1,6 +1,6 @@
 // Home (phase 29, D10): the picked Home on the API's words, in the shell, in Dark and in Light.
 import { homeIsDrawn } from "../support/flows.ts";
-import { expect, test } from "../support/test.ts";
+import { expect, isPhoneLayout, test } from "../support/test.ts";
 
 test("Home draws every part from the API's words, and its links lead somewhere", async ({
   page,
@@ -33,7 +33,9 @@ test("Home follows the device's appearance, and ?scene= still picks a painting",
   await page.emulateMedia({ colorScheme: "dark" });
   await page.goto("/");
   await homeIsDrawn(page);
-  const ground = () => page.evaluate(() => getComputedStyle(document.body).backgroundColor);
+  // The page's ground colour is a token on the root (the body itself is see-through).
+  const ground = () =>
+    page.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue("--ground"));
   const dark = await ground();
   await page.emulateMedia({ colorScheme: "light" });
   await expect.poll(ground).not.toBe(dark);
@@ -46,8 +48,9 @@ test("Home follows the device's appearance, and ?scene= still picks a painting",
 test("the section links in the top bar or the Menu reach the stand-in pages", async ({ page }) => {
   await page.goto("/");
   await homeIsDrawn(page);
-  const menu = page.getByRole("button", { name: "Menu" });
-  if (await menu.isVisible()) {
+  // The phone layout has the Menu button (it loads a moment after the page, so it is waited for).
+  if (isPhoneLayout(page)) {
+    const menu = page.getByRole("button", { name: "Menu" });
     await menu.click();
     await page.getByRole("menuitem", { name: "Reading" }).click();
   } else {

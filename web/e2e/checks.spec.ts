@@ -73,10 +73,12 @@ test("the accessibility scan finds a violation put on a page on purpose", async 
   await page.goto("/sign-in");
   await expect(page.getByRole("heading", { name: "Sign in", level: 1 })).toBeVisible();
   await page.evaluate(() => {
-    document
-      .querySelector("main")
-      ?.insertAdjacentHTML("beforeend", '<img src="data:image/gif;base64,R0lGODlhAQABAAAAACw=">');
+    // The app's own icon (the page's CSP allows only its own files), with no alternative text.
+    const img = document.createElement("img");
+    img.src = "/icons/icon-192.png";
+    document.querySelector("main")?.append(img);
   });
+  await expect(page.locator("main img")).toHaveJSProperty("complete", true);
   const { violations } = await findViolations(page, info.project.name);
   expect(violations.map((v) => v.rule)).toContain("image-alt");
 });
@@ -86,14 +88,21 @@ test("the reflow check and the focus walk find a wide box, clipped text and a co
 }) => {
   await page.goto("/sign-in");
   await expect(page.getByRole("heading", { name: "Sign in", level: 1 })).toBeVisible();
+  // The page's CSP forbids a style attribute in markup, so the planted boxes get their style from the
+  // CSS object model (which it allows), the way React does.
   await page.evaluate(() => {
-    document
-      .querySelector("main")
-      ?.insertAdjacentHTML(
-        "beforeend",
-        '<div id="planted-wide" style="width:3000px;height:10px"></div>' +
-          '<div id="planted-clip" style="width:40px;overflow:hidden;white-space:nowrap">A long line of words that cannot fit</div>',
-      );
+    const main = document.querySelector("main");
+    const wide = document.createElement("div");
+    wide.id = "planted-wide";
+    wide.style.width = "3000px";
+    wide.style.height = "10px";
+    const clip = document.createElement("div");
+    clip.id = "planted-clip";
+    clip.style.width = "40px";
+    clip.style.overflow = "hidden";
+    clip.style.whiteSpace = "nowrap";
+    clip.textContent = "A long line of words that cannot fit";
+    main?.append(wide, clip);
   });
   const problems = (await findReflowProblems(page)).join(" ");
   expect(problems).toContain("scrolls sideways");
@@ -101,10 +110,13 @@ test("the reflow check and the focus walk find a wide box, clipped text and a co
 
   await page.evaluate(() => {
     document.getElementById("planted-wide")?.remove();
-    document.body.insertAdjacentHTML(
-      "beforeend",
-      '<div id="planted-cover" style="position:fixed;inset:0;z-index:9999;background:transparent"></div>',
-    );
+    const cover = document.createElement("div");
+    cover.id = "planted-cover";
+    cover.style.position = "fixed";
+    cover.style.inset = "0";
+    cover.style.zIndex = "9999";
+    cover.style.background = "transparent";
+    document.body.append(cover);
   });
   const walk = (await walkFocus(page, 4)).join(" ");
   expect(walk).toContain("is covered by");

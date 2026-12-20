@@ -91,11 +91,14 @@ export default defineConfig({
   },
   // `npm run preview` serves the build (dist/) on its own port, for the browser tests (phase 30,
   // web/playwright.config.ts). It sends Go's routes to the same local server as `npm run dev`
-  // (server.proxy is its default) and the site's own security headers.
+  // (server.proxy is its default) and the site's own security headers. No CORS headers: Vercel
+  // sends none, and Vite's would add `Vary: Origin`, which makes the service worker's kept copy
+  // of a script miss when the browser asks for it as a module (so the app would not open offline).
   preview: {
     host: "127.0.0.1",
     port: 4173,
     strictPort: true,
+    cors: false,
     headers: staticHeaders(),
   },
   build: {

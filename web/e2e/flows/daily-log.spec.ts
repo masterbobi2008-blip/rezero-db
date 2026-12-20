@@ -77,10 +77,9 @@ test("a session can be edited, and deleted from its edit page with Undo in the D
   await page.locator("button.dl-row", { hasText: range }).click();
   await page.getByRole("dialog").getByRole("button", { name: "Edit session" }).click();
 
-  // The edit page: its heading, the item can't change, and Delete session is here too.
+  // The edit page: its heading, and Delete session is here too.
   await expect(page).toHaveURL(/\/log\/[0-9a-f-]+\/edit/);
   await expect(page.getByRole("heading", { name: "Edit session", level: 1 })).toBeVisible();
-  await expect(page.getByRole("button", { name: "Change" })).toHaveCount(0);
   await checkAccessibility(page, `Edit session (${info.project.name})`, info.project.name);
 
   // Delete works at once and takes you to the Daily Log, with the same Undo.

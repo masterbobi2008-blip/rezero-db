@@ -47,7 +47,8 @@ test("a locked page leads to sign-in, and the right passphrase leads back; Sign 
   // 5. The right one: back to the page that was asked for, signed in.
   await field.fill(passphrase);
   await page.getByRole("button", { name: "Sign in" }).click();
-  await expect(page).toHaveURL(/\/log\?volume=7/);
+  // (The router writes a number-like value back as JSON text, so volume=7 may come back as volume="7".)
+  await expect(page).toHaveURL(/\/log\?volume=(7|%227%22)/);
   await expect(page.getByRole("heading", { name: "Log reading", level: 1 })).toBeVisible();
   expect((await page.request.get("/api/v1/session")).status()).toBe(200);
 
