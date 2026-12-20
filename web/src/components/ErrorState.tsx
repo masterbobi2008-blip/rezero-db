@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 import { Button } from "./Button";
-import { Icon } from "./icons";
+import { Icon, type IconName } from "./icons";
 
 /**
  * A place that failed (05 section 5): what happened, then what to do, with no
@@ -15,7 +15,7 @@ export function ErrorState({
   title: string;
   /** What to do next. */
   children: ReactNode;
-  action?: { label: string; onPress: () => void };
+  action?: { label: string; onPress: () => void; icon?: IconName };
 }) {
   return (
     <section
@@ -30,6 +30,7 @@ export function ErrorState({
       {action !== undefined && (
         <div className="mt-2">
           <Button variant="secondary" onPress={action.onPress}>
+            {action.icon !== undefined && <Icon name={action.icon} size={20} />}
             {action.label}
           </Button>
         </div>

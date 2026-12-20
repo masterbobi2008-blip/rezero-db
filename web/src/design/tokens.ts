@@ -146,6 +146,12 @@ export interface Theme {
   wood: { top: string; body: string; dark: string };
   /** The seven spirit colours, sapphire to electric cyan, exactly as Bobi picked them. */
   spirits: readonly [string, string, string, string, string, string, string];
+  /**
+   * The Daily Log heatmap (phase 27, Bobi's picks): pages 1–9, 10–19, 20–34 and 35+ as
+   * fills, and the pale core of the brightest light. Decoration: every cell has a label,
+   * the table view lists every day, and rest days are hollow rings.
+   */
+  heat: { steps: readonly [string, string, string, string]; core: string };
   /** The seven score bands, 0–1.99 up to 9–10 (03): red, orange, yellow, green, teal, ocean, sapphire. */
   bands: readonly [
     BandColour,
@@ -209,6 +215,7 @@ export const themes: Record<ThemeName, Theme> = {
     wood,
     spirits,
     bands: colourBands,
+    heat: { steps: ["#1d5566", "#1d8c9e", "#22c3d3", "#2ef2ff"], core: "#f4feff" },
     bandOutline: null,
     mediaFilter: "none",
   },
@@ -234,6 +241,7 @@ export const themes: Record<ThemeName, Theme> = {
     wood,
     spirits,
     bands: colourBands,
+    heat: { steps: ["#9fdbe2", "#3fb6c4", "#0a8796", "#00606b"], core: "#0aa3b3" },
     bandOutline: "#4a5662",
     mediaFilter: "none",
   },
@@ -268,6 +276,7 @@ export const themes: Record<ThemeName, Theme> = {
       { fill: "#b0dcfd", ink: "#000000" },
       { fill: "#81a7fe", ink: "#000000" },
     ],
+    heat: { steps: ["#2f6f7d", "#45b3c4", "#86e8f2", "#d9fbff"], core: "#ffffff" },
     bandOutline: null,
     mediaFilter: "none",
   },
@@ -305,6 +314,7 @@ export const themes: Record<ThemeName, Theme> = {
       { fill: "#dcdcdc", ink: "#000000" },
       { fill: "#ffffff", ink: "#000000" },
     ],
+    heat: { steps: ["#4d4d4d", "#7d7d7d", "#b3b3b3", "#e6e6e6"], core: "#ffffff" },
     bandOutline: null,
     mediaFilter: "grayscale(1)",
   },

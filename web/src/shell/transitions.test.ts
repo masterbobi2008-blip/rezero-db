@@ -31,6 +31,8 @@ describe("the order of the sections", () => {
     expect(sectionIndex("/")).toBe(0);
     expect(sectionIndex("/reading")).toBe(1);
     expect(sectionIndex("/reading/anything")).toBe(1);
+    expect(sectionIndex("/daily-log")).toBe(1); // part of Reading (phase 27)
+    expect(sectionIndex("/daily-logs")).toBe(5);
     expect(sectionIndex("/log")).toBe(2);
     expect(sectionIndex("/side-content")).toBe(3);
     expect(sectionIndex("/explore")).toBe(4);
