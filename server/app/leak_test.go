@@ -198,6 +198,8 @@ type ids struct {
 	session         string // a logged session (the edit page's)
 	sessionVersion  int
 	sessionWork     string // the work that session belongs to
+	target          string // another logged session: the one the delete and restore calls use
+	targetVersion   int
 }
 
 // notThere are IDs no row has: a well-formed one and malformed ones.
@@ -356,6 +358,50 @@ func everyCall(x ids) []call {
 			missing(api("ChangeReadingSession", http.MethodPatch, "/reading-sessions/"+id, `{"baseVersion":1,"work":"other","from":"1","to":"2"}`)),
 		)
 	}
+
+	// The Daily Log (phase 28): the view, the diary's pages, and delete and
+	// restore (the target session goes to the Trash and comes back).
+	add(api("GetDailyLogView", http.MethodGet, "/views/daily-log", ""))
+	add(
+		api("GetDailyLogDiary", http.MethodGet, "/views/daily-log/diary?month=2026-12", ""),
+		api("GetDailyLogDiary", http.MethodGet, "/views/daily-log/diary?month=2026-12&before=2026-12-10", ""),
+		api("GetDailyLogDiary", http.MethodGet, "/views/daily-log/diary?month=2026-12&through=2026-12-03", ""),
+		api("GetDailyLogDiary", http.MethodGet, "/views/daily-log/diary?month=2026-11&through=2026-11-30&before=2026-11-20", ""),
+		api("GetDailyLogDiary", http.MethodGet, "/views/daily-log/diary", ""),
+	)
+	for _, bad := range append(slices.Clone(x.hidden), notThere...) {
+		add(missing(api("GetDailyLogDiary", http.MethodGet, "/views/daily-log/diary?month="+url.QueryEscape(bad), "")))
+	}
+	for _, query := range []string{"month=2026-13", "month=2026-12&before=nope", "month=2026-12&through=%27%3B--", "month=0000-00", "month=2026-12&before=2026-02-30"} {
+		add(missing(api("GetDailyLogDiary", http.MethodGet, "/views/daily-log/diary?"+query, "")))
+	}
+	if x.target != "" {
+		tv, tv1 := strconv.Itoa(x.targetVersion), strconv.Itoa(x.targetVersion+1)
+		path := "/reading-sessions/" + x.target
+		op := func(n string) string { return "0192f3a8-5b1c-7c3e-9a4d-2f6e8b1d0c" + n }
+		add(
+			api("DeleteReadingSession", http.MethodDelete, path+"?baseVersion=999&opId="+op("60"), ""),
+			api("DeleteReadingSession", http.MethodDelete, path+"?baseVersion=0&opId="+op("61"), ""),
+			api("DeleteReadingSession", http.MethodDelete, path+"?baseVersion="+tv+"&opId=not-an-op", ""),
+			api("DeleteReadingSession", http.MethodDelete, path+"?baseVersion="+tv+"&opId="+op("62"), ""),
+			api("DeleteReadingSession", http.MethodDelete, path+"?baseVersion="+tv+"&opId="+op("62"), ""),  // the same again: the first answer
+			api("DeleteReadingSession", http.MethodDelete, path+"?baseVersion=999&opId="+op("62"), ""),     // the same ID, another request: refused
+			api("DeleteReadingSession", http.MethodDelete, path+"?baseVersion="+tv1+"&opId="+op("63"), ""), // already in the Trash
+			api("DeleteReadingSession", http.MethodDelete, path, ""),
+			api("RestoreReadingSession", http.MethodPost, path+"/restore", `{"baseVersion":999,"opId":"`+op("64")+`"}`),
+			api("RestoreReadingSession", http.MethodPost, path+"/restore", `{"baseVersion":0,"opId":"x"}`),
+			api("RestoreReadingSession", http.MethodPost, path+"/restore", `{"opId":"`+op("65")+`"}`),
+			api("RestoreReadingSession", http.MethodPost, path+"/restore", `{"baseVersion":`+tv1+`,"opId":"`+op("66")+`"}`),
+			api("RestoreReadingSession", http.MethodPost, path+"/restore", `{"baseVersion":`+tv1+`,"opId":"`+op("66")+`"}`), // the same again
+			api("RestoreReadingSession", http.MethodPost, path+"/restore", `{"baseVersion":`+tv1+`,"opId":"`+op("67")+`"}`), // no longer in the Trash
+		)
+	}
+	for _, id := range append(slices.Clone(x.hidden), notThere...) {
+		add(
+			missing(api("DeleteReadingSession", http.MethodDelete, "/reading-sessions/"+id+"?baseVersion=1&opId="+"0192f3a8-5b1c-7c3e-9a4d-2f6e8b1d0c68", "")),
+			missing(api("RestoreReadingSession", http.MethodPost, "/reading-sessions/"+id+"/restore", `{"baseVersion":1,"opId":"0192f3a8-5b1c-7c3e-9a4d-2f6e8b1d0c69"}`)),
+		)
+	}
 	if x.story != "" {
 		add(
 			api("ChangeSideStoryStatus", http.MethodPatch, "/side-stories/"+x.story+"/status", `{"baseVersion":`+sv+`,"status":"completed"}`),
@@ -449,6 +495,7 @@ var someIDs = ids{
 	hidden: []string{"8b1d2c3b-4a59-4e8f-9d7c-1b2a3c4d5e6f"}, story: "6f1d2c3b-4a59-4e8f-9d7c-1b2a3c4d5e6f",
 	storyVersion: 1, settingsVersion: 1,
 	session: "9c1d2c3b-4a59-4e8f-9d7c-1b2a3c4d5e6f", sessionVersion: 1, sessionWork: "7a1d2c3b-4a59-4e8f-9d7c-1b2a3c4d5e6f",
+	target: "9d1d2c3b-4a59-4e8f-9d7c-1b2a3c4d5e6f", targetVersion: 1,
 }
 
 // plantLeaks is true when the planted leaks join the real checks (the

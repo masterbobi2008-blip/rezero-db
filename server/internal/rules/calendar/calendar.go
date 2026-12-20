@@ -162,3 +162,20 @@ func (d Date) Display() string {
 	}
 	return strconv.Itoa(d.day) + " " + months[d.month-1] + " " + strconv.Itoa(d.year)
 }
+
+// Short writes the date without its year, as the Daily Log's diary does
+// ("17 Dec", phase 28); the web app's formatShortDate writes the same.
+func (d Date) Short() string {
+	if d.IsZero() {
+		return ""
+	}
+	return strconv.Itoa(d.day) + " " + months[d.month-1]
+}
+
+// MonthKey is the year and month as "2026-12": the Daily Log's month keys.
+func (d Date) MonthKey() string {
+	if d.IsZero() {
+		return ""
+	}
+	return d.time().Format("2006-01")
+}

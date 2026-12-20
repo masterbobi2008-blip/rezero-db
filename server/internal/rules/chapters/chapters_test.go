@@ -262,3 +262,29 @@ func TestRibbonMarks(t *testing.T) {
 		t.Errorf("marks %v, want %v", got, w)
 	}
 }
+
+// The Daily Log's wording since phase 28 (Bobi's picks): a run of numbered
+// chapters is "Chapter 2–3", "finishes" is in the present tense, and parts
+// that are not all one run stay as names with commas.
+func TestSessionLine(t *testing.T) {
+	m := Build(cedar, cedarParts())
+	tests := []struct {
+		from, to int
+		want     string
+	}{
+		{5, 20, "Prologue, Chapter 1 · finishes Prologue"},
+		{21, 45, "Chapter 1–2 · finishes Chapter 1"},
+		{46, 61, "Chapter 2 · finishes Chapter 2"},
+		{62, 75, "Interlude 1, Chapter 3 · finishes Interlude 1"},
+		{30, 30, "Chapter 1"},
+		{21, 75, "Chapter 1, Chapter 2, Interlude 1, Chapter 3 · finishes Chapter 1, Chapter 2, Interlude 1"}, // a mixed list stays as names
+	}
+	for _, tt := range tests {
+		if got := m.SessionLine(tt.from, tt.to); got != tt.want {
+			t.Errorf("pages %d–%d: %q, want %q", tt.from, tt.to, got, tt.want)
+		}
+	}
+	if got := (Map{}).SessionLine(1, 5); got != "" {
+		t.Errorf("a map with no parts: %q", got)
+	}
+}

@@ -521,7 +521,45 @@ describe("Edit session", { timeout: 20000 }, () => {
     expect(box("Pages to").value).toBe("130");
     expect(within(panel()).getByRole("button", { name: "Save changes" })).toBeTruthy();
     expect(screen.queryByRole("button", { name: "Change" })).toBeNull();
-    expect(screen.getByText(/Deleting a session comes with the Daily Log/)).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Delete session" })).toBeTruthy();
+  });
+
+  it("deletes at once with no question, goes to the Daily Log, and says so with Undo", async () => {
+    const user = userEvent.setup();
+    const sent = serve((s) =>
+      s.method === "DELETE" && s.path === "/api/v1/reading-sessions/s1"
+        ? { status: 200, body: { id: "s1", version: 4, message: "Session deleted" } }
+        : handler(s, 1),
+    );
+    const router = open("/log/s1/edit?from=/reading");
+    await screen.findByRole("heading", { level: 1, name: "Edit session" });
+    await user.click(screen.getByRole("button", { name: "Delete session" }));
+    await waitFor(() => {
+      expect(router.state.location.pathname).toBe("/daily-log");
+    });
+    expect(await screen.findByText("Session deleted")).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Undo" })).toBeTruthy();
+    const del = sent.find((s) => s.method === "DELETE");
+    expect(del?.query).toContain("baseVersion=3");
+    expect(del?.query).toMatch(/opId=[0-9a-f-]{36}/);
+  });
+
+  it("stays on the page and says so when the session changed somewhere else", async () => {
+    const user = userEvent.setup();
+    serve((s) =>
+      s.method === "DELETE"
+        ? { status: 409, body: { status: 409, title: "Changed" } }
+        : handler(s, 1),
+    );
+    const router = open("/log/s1/edit");
+    await screen.findByRole("heading", { level: 1, name: "Edit session" });
+    await user.click(screen.getByRole("button", { name: "Delete session" }));
+    expect(
+      await screen.findByText(
+        "This session was changed somewhere else. Reload the page to see it.",
+      ),
+    ).toBeTruthy();
+    expect(router.state.location.pathname).toBe("/log/s1/edit");
   });
 
   it("saves a change with the version it opened on", async () => {

@@ -1,6 +1,8 @@
 import { queryOptions } from "@tanstack/react-query";
 import {
   ApiProblem,
+  fetchDailyLog,
+  fetchDiaryPage,
   fetchHome,
   fetchLogView,
   fetchReadingSession,
@@ -71,6 +73,35 @@ export function readingSessionQuery(id: string) {
     queryFn: () => fetchReadingSession(id),
     staleTime: Infinity,
     gcTime: 0,
+    retry: (count, error) => !(error instanceof ApiProblem) && count < 2,
+  });
+}
+
+// The Daily Log (phase 28): the view keeps a copy for offline like Home; a diary page is asked for
+// by month and by where it starts, and the pages already seen are kept too, so a folded month
+// that was open opens again offline. A month that isn't there is a 404: no retry.
+const dailyLogKey = ["views", "daily-log"] as const;
+export const dailyLogQuery = queryOptions({
+  queryKey: dailyLogKey,
+  queryFn: () => kept(dailyLogKey, fetchDailyLog),
+  networkMode: "always",
+});
+
+/** One diary page of a month: its first (no `from`), the one after `before`, or down to `through`. */
+export function diaryPageQuery(month: string, from: { before?: string; through?: string } = {}) {
+  const key = [
+    "views",
+    "daily-log",
+    "diary",
+    month,
+    from.before ?? "",
+    from.through ?? "",
+  ] as const;
+  return queryOptions({
+    queryKey: key,
+    queryFn: () => kept(key, () => fetchDiaryPage(month, from)),
+    networkMode: "always",
+    staleTime: Infinity,
     retry: (count, error) => !(error instanceof ApiProblem) && count < 2,
   });
 }

@@ -1,4 +1,4 @@
-import { keepPreviousData, useQuery } from "@tanstack/react-query";
+import { keepPreviousData, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useRouter } from "@tanstack/react-router";
 import { useEffect, useRef, useState } from "react";
 import {
@@ -9,6 +9,8 @@ import {
 } from "../../api/client";
 import { newOpId } from "../../api/opId";
 import { safeNext } from "../../auth/next";
+import { Button } from "../../components/Button";
+import { Icon } from "../../components/icons";
 import { snackbar } from "../../components/Snackbar";
 import { formatLongDate } from "../../format/format";
 import { AsOf } from "../../outbox/AsOf";
@@ -21,6 +23,7 @@ import { useInstalledApp } from "../../shell/installed";
 import { useMediaQuery } from "../../shell/useMediaQuery";
 import type { Saved } from "../../sw/outbox";
 import type { SceneKey } from "../concept3/scenes";
+import { deleteSession } from "../daily-log/trash";
 import { Band } from "./Band";
 import { DateChips, MoreOptions, PagesFields, QuickButtons, LogField } from "./Fields";
 import { ItemRow } from "./ItemPicker";
@@ -408,7 +411,16 @@ export function LogPage({
               }}
               onChange={change}
             />
-            {editing !== undefined && <DeleteLater />}
+            {editing !== undefined && (
+              <DeleteSession
+                id={editing.id}
+                version={editing.version}
+                offline={!online}
+                onDeleted={() => {
+                  router.history.push("/daily-log");
+                }}
+              />
+            )}
           </section>
 
           <ThisSession
@@ -444,13 +456,48 @@ export function LogPage({
   );
 }
 
-/** "Delete session" is worded now and built with the Daily Log's undo and Trash (phase 28). */
-function DeleteLater() {
+/**
+ * "Delete session" on the edit page (phase 28): it works at once, no question asked, and the Daily
+ * Log it goes to says "Session deleted" with Undo (the same words and ten seconds as there). It
+ * needs the server, so offline it is unavailable, with its line.
+ */
+function DeleteSession({
+  id,
+  version,
+  offline,
+  onDeleted,
+}: {
+  id: string;
+  version: number;
+  offline: boolean;
+  onDeleted: () => void;
+}) {
+  const client = useQueryClient();
+  const [deleting, setDeleting] = useState(false);
   return (
-    <div className="border-t border-line/70 pt-3">
-      <p className="text-label text-muted">
-        Deleting a session comes with the Daily Log, where it can be undone from the Trash.
-      </p>
+    <div className="space-y-2 border-t border-line/70 pt-3">
+      <Button
+        variant="destructive"
+        isPending={deleting}
+        aria-disabled={offline}
+        onPress={() => {
+          if (offline || deleting) return;
+          setDeleting(true);
+          void deleteSession(client, id, version).then((done) => {
+            setDeleting(false);
+            if (done) onDeleted();
+          });
+        }}
+      >
+        <Icon name="bin" size={16} />
+        Delete session
+      </Button>
+      {offline && (
+        <p className="flex items-center gap-2 text-label text-muted">
+          <Icon name="wifi-off" size={16} className="shrink-0" />
+          You can delete sessions when you’re back online.
+        </p>
+      )}
     </div>
   );
 }

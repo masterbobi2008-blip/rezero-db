@@ -116,11 +116,17 @@ func unreadable(w http.ResponseWriter, r *http.Request, err error) {
 }
 
 // badParameter handles an address parameter that doesn't fit the contract
-// (the router's ErrorHandlerFunc). No route has parameters yet.
+// (the router's ErrorHandlerFunc). The generated wrapper binds the
+// parameters before the middlewares run, so the answer passes through the
+// same ones here (cross-site, session, route noted for the log): a visitor
+// with no session gets the plain 401 whatever was wrong with the address
+// (phase 28, the first required query parameters).
 func badParameter(w http.ResponseWriter, r *http.Request, _ error) {
-	writeProblem(w, logged(r.Context(), api.Problem{
-		Type: typeUnreadable, Title: "A value in the address doesn't fit.", Status: http.StatusBadRequest,
-	}, oplog.Warning, "request.unreadable", "parameter", nil))
+	crossOrigin(requireSession(rememberRoute(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		writeProblem(w, logged(r.Context(), api.Problem{
+			Type: typeUnreadable, Title: "A value in the address doesn't fit.", Status: http.StatusBadRequest,
+		}, oplog.Warning, "request.unreadable", "parameter", nil))
+	})))).ServeHTTP(w, r)
 }
 
 // wrongKindMessage says what a field should have been.

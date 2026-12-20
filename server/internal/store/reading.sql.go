@@ -69,6 +69,47 @@ func (q *Queries) FindOtherWork(ctx context.Context, title string) (string, erro
 	return id, err
 }
 
+const firstOverlappingSession = `-- name: FirstOverlappingSession :one
+SELECT page_from, page_to
+  FROM core.reading_session
+ WHERE work_id = $1::uuid
+   AND session_date = $2
+   AND deleted_at IS NULL
+   AND id <> $3::uuid
+   AND page_from <= $4::int
+   AND page_to >= $5::int
+ ORDER BY logged_at, id
+ LIMIT 1
+`
+
+type FirstOverlappingSessionParams struct {
+	WorkID      string
+	SessionDate pgtype.Date
+	ID          string
+	PageTo      int32
+	PageFrom    int32
+}
+
+type FirstOverlappingSessionRow struct {
+	PageFrom int32
+	PageTo   int32
+}
+
+// A live session of the same item on the same day that shares a page with
+// the range (phase 25's overlap rule), the earliest logged first.
+func (q *Queries) FirstOverlappingSession(ctx context.Context, arg FirstOverlappingSessionParams) (FirstOverlappingSessionRow, error) {
+	row := q.db.QueryRow(ctx, firstOverlappingSession,
+		arg.WorkID,
+		arg.SessionDate,
+		arg.ID,
+		arg.PageTo,
+		arg.PageFrom,
+	)
+	var i FirstOverlappingSessionRow
+	err := row.Scan(&i.PageFrom, &i.PageTo)
+	return i, err
+}
+
 const insertOtherWork = `-- name: InsertOtherWork :one
 INSERT INTO core.work (kind, title, pages)
 VALUES ('other', $1::text, $2::integer)
@@ -276,6 +317,53 @@ func (q *Queries) ListSessions(ctx context.Context) ([]ListSessionsRow, error) {
 	return items, nil
 }
 
+const listTrash = `-- name: ListTrash :many
+SELECT s.id, s.version, s.work_id, s.page_from, s.page_to, s.deleted_at
+  FROM core.reading_session s
+ WHERE s.deleted_at IS NOT NULL
+   AND s.deleted_at > now() - make_interval(days => $1::int)
+   AND EXISTS (SELECT 1 FROM core.work w WHERE w.id = s.work_id AND w.deleted_at IS NULL)
+ ORDER BY s.deleted_at DESC, s.id
+`
+
+type ListTrashRow struct {
+	ID        string
+	Version   int32
+	WorkID    string
+	PageFrom  int32
+	PageTo    int32
+	DeletedAt pgtype.Timestamptz
+}
+
+// What the Trash shows: deleted within trash_days, the item still there,
+// the latest deleted first.
+func (q *Queries) ListTrash(ctx context.Context, trashDays int32) ([]ListTrashRow, error) {
+	rows, err := q.db.Query(ctx, listTrash, trashDays)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []ListTrashRow{}
+	for rows.Next() {
+		var i ListTrashRow
+		if err := rows.Scan(
+			&i.ID,
+			&i.Version,
+			&i.WorkID,
+			&i.PageFrom,
+			&i.PageTo,
+			&i.DeletedAt,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const lockSession = `-- name: LockSession :one
 SELECT id, version, session_date, work_id, page_from, page_to, is_reread, is_estimated, note
   FROM core.reading_session
@@ -311,6 +399,99 @@ func (q *Queries) LockSession(ctx context.Context, id string) (LockSessionRow, e
 		&i.Note,
 	)
 	return i, err
+}
+
+const lockTrashedSession = `-- name: LockTrashedSession :one
+SELECT s.id, s.version, s.session_date, s.work_id, s.page_from, s.page_to,
+       (SELECT w.kind FROM core.work w WHERE w.id = s.work_id) AS work_kind
+  FROM core.reading_session s
+ WHERE s.id = $1::uuid
+   AND s.deleted_at IS NOT NULL
+   AND s.deleted_at > now() - make_interval(days => $2::int)
+   AND EXISTS (SELECT 1 FROM core.work w WHERE w.id = s.work_id AND w.deleted_at IS NULL)
+   FOR UPDATE OF s
+`
+
+type LockTrashedSessionParams struct {
+	ID        string
+	TrashDays int32
+}
+
+type LockTrashedSessionRow struct {
+	ID          string
+	Version     int32
+	SessionDate pgtype.Date
+	WorkID      string
+	PageFrom    int32
+	PageTo      int32
+	WorkKind    string
+}
+
+// A session in the Trash for less than trash_days whose item still exists.
+// A malformed ID is the caller's "not found", checked before this runs.
+func (q *Queries) LockTrashedSession(ctx context.Context, arg LockTrashedSessionParams) (LockTrashedSessionRow, error) {
+	row := q.db.QueryRow(ctx, lockTrashedSession, arg.ID, arg.TrashDays)
+	var i LockTrashedSessionRow
+	err := row.Scan(
+		&i.ID,
+		&i.Version,
+		&i.SessionDate,
+		&i.WorkID,
+		&i.PageFrom,
+		&i.PageTo,
+		&i.WorkKind,
+	)
+	return i, err
+}
+
+const purgeTrash = `-- name: PurgeTrash :execrows
+DELETE FROM core.reading_session
+ WHERE deleted_at IS NOT NULL
+   AND deleted_at <= now() - make_interval(days => $1::int)
+`
+
+// Empties the Trash on write: sessions deleted trash_days ago or more are
+// removed for good. Nothing else points at a session.
+func (q *Queries) PurgeTrash(ctx context.Context, trashDays int32) (int64, error) {
+	result, err := q.db.Exec(ctx, purgeTrash, trashDays)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
+}
+
+const restoreSession = `-- name: RestoreSession :one
+UPDATE core.reading_session
+   SET deleted_at = NULL
+ WHERE id = $1::uuid
+RETURNING version
+`
+
+func (q *Queries) RestoreSession(ctx context.Context, id string) (int32, error) {
+	row := q.db.QueryRow(ctx, restoreSession, id)
+	var version int32
+	err := row.Scan(&version)
+	return version, err
+}
+
+const softDeleteSession = `-- name: SoftDeleteSession :one
+
+UPDATE core.reading_session
+   SET deleted_at = now()
+ WHERE id = $1::uuid
+RETURNING version
+`
+
+// Phase 28: deleting a session, the Trash and Restore (D10). A deleted
+// session keeps its row with deleted_at set; it is gone for good only when
+// the Trash is emptied on a later write (PurgeTrash). trash_days is the
+// 30 days, one constant in Go (saves.TrashDays).
+// The track_change trigger raises the version, which is what Undo sends.
+func (q *Queries) SoftDeleteSession(ctx context.Context, id string) (int32, error) {
+	row := q.db.QueryRow(ctx, softDeleteSession, id)
+	var version int32
+	err := row.Scan(&version)
+	return version, err
 }
 
 const updateSession = `-- name: UpdateSession :one

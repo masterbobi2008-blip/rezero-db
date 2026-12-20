@@ -42,6 +42,15 @@ func checkMadeUpViews(t *testing.T, d *Data) {
 	noCanary("home", home)
 	side := w.SideContent()
 	noCanary("side content", side)
+	daily := w.DailyLog()
+	noCanary("daily log", daily)
+	for _, m := range daily.Calendar.Months {
+		page, err := w.DiaryPage(m.Key, "", "")
+		if err != nil {
+			t.Fatalf("diary %s: %v", m.Key, err)
+		}
+		noCanary("diary "+m.Key, page)
+	}
 	ids := map[string]string{}
 	stories := map[string]api.StoryView{}
 	for _, row := range side.Stories {

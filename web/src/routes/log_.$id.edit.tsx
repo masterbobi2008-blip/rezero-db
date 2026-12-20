@@ -9,7 +9,7 @@ interface EditSearch {
 }
 
 // Edit session (phase 25): a logged session as it was saved, on Log reading's page. Its
-// item can't change; deleting waits for the Daily Log (phase 28).
+// item can't change; Delete session works at once and goes to the Daily Log, with Undo (phase 28).
 export const Route = createFileRoute("/log_/$id/edit")({
   beforeLoad: requireSignIn,
   staticData: { title: "Edit session", layout: "log" },

@@ -220,3 +220,61 @@ export async function changeStoryStatus(
   if (response.status === 409) return { kind: "conflict" };
   throw problemFrom(response.status, error);
 }
+
+// --- The Daily Log (phase 28) ----------------------------------------------------------------
+
+export type DailyLogView = Schemas["DailyLogView"];
+export type DiaryPage = Schemas["DlDiaryPage"];
+export type SessionDeleted = Schemas["SessionDeleted"];
+export type SessionRestored = Schemas["SessionRestored"];
+
+/** The Daily Log's view: the strip, the calendar, the first diary page, the Trash. */
+export async function fetchDailyLog(): Promise<DailyLogView> {
+  const { data, error, response } = await api.GET("/views/daily-log");
+  if (data !== undefined) return data;
+  throw problemFrom(response.status, error);
+}
+
+/**
+ * A month's diary page: the first 20 reading days, the next 20 after `before` (the cursor the
+ * previous page sent), or everything down to `through` ("Show this day in the diary").
+ */
+export async function fetchDiaryPage(
+  month: string,
+  from: { before?: string; through?: string } = {},
+): Promise<DiaryPage> {
+  const { data, error, response } = await api.GET("/views/daily-log/diary", {
+    params: { query: { month, before: from.before, through: from.through } },
+  });
+  if (data !== undefined) return data;
+  throw problemFrom(response.status, error);
+}
+
+/** Moves a session to the Trash. `conflict` means it changed elsewhere; a 404 is "not there". */
+export async function deleteReadingSession(
+  id: string,
+  baseVersion: number,
+  opId: string,
+): Promise<SaveResult<SessionDeleted>> {
+  const { data, error, response } = await api.DELETE("/reading-sessions/{id}", {
+    params: { path: { id }, query: { baseVersion, opId } },
+  });
+  if (data !== undefined) return { kind: "saved", data };
+  if (response.status === 409) return { kind: "conflict" };
+  throw problemFrom(response.status, error);
+}
+
+/** Brings a session back from the Trash (never refused for overlapping pages: it warns). */
+export async function restoreReadingSession(
+  id: string,
+  baseVersion: number,
+  opId: string,
+): Promise<SaveResult<SessionRestored>> {
+  const { data, error, response } = await api.POST("/reading-sessions/{id}/restore", {
+    params: { path: { id } },
+    body: { baseVersion, opId },
+  });
+  if (data !== undefined) return { kind: "saved", data };
+  if (response.status === 409) return { kind: "conflict" };
+  throw problemFrom(response.status, error);
+}

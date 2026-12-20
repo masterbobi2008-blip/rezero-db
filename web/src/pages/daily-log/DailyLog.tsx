@@ -14,34 +14,39 @@ import { Band } from "../log/Band";
 import "../log/log.css";
 import { CalendarSection } from "./Calendar";
 import "./daily-log.css";
-import { dayHeadingId, DiarySection, monthDiary } from "./Diary";
+import { dayHeadingId, DiarySection, type MonthState } from "./Diary";
 import { OnThisDevice, Trash } from "./Extras";
-import type { DailyLogSource, DeviceRow, DiarySession, Strip, StripTile } from "./model";
+import {
+  type DailyLogView,
+  type DeviceRow,
+  type DiarySession,
+  type Strip,
+  type StripTile,
+} from "./model";
 
 // The Daily Log (phase 27, Bobi's picks in docs/design/daily-log-picks.md): under the short
 // scene band, the title with its line and Log reading; the strip of four (today, streaks,
 // days, pages); the calendar heatmap; and the sessions as a diary. Everything it shows comes
-// ready-made from its source (`model.ts`): the made-up sample in phase 27, the server from
-// phase 28. The page itself works nothing out.
+// ready-made from the server (`model.ts` re-exports the contract's types; phase 28). The page
+// itself works nothing out.
 
 export interface DailyLogPageProps {
   scene: SceneKey;
   status: "ready" | "loading" | "failed";
-  source: DailyLogSource | null;
+  view: DailyLogView | undefined;
   /** The server can't be reached: the page shows the kept copy, "As of …". */
   offline: boolean;
   /** When the kept copy was made (offline only). */
   asOf?: string;
   errorId?: string;
   deviceRows: readonly DeviceRow[];
-  /** Opened at the start (the sample's states 6 and 10). */
+  /** Opened at the start (a test, or an address that asks for it). */
   startTrashOpen?: boolean;
   startOpenMonth?: string;
-  /** The sample's switches, above the header. */
-  sampleStrip?: ReactNode;
   onRetry: () => void;
   onEdit: (session: DiarySession) => void;
-  onDelete: (session: DiarySession) => void;
+  /** Resolves when the delete is done and the view has been asked for again (the focus moves then). */
+  onDelete: (session: DiarySession) => Promise<void>;
   onRestore: (id: string) => void;
   onFix: (key: string) => void;
   onDiscard: (key: string) => void;
@@ -72,14 +77,13 @@ function focusOn(id: string, smooth: boolean) {
 export function DailyLogPage({
   scene,
   status,
-  source,
+  view,
   offline,
   asOf,
   errorId,
   deviceRows,
   startTrashOpen = false,
   startOpenMonth,
-  sampleStrip,
   onRetry,
   onEdit,
   onDelete,
@@ -95,7 +99,7 @@ export function DailyLogPage({
   const [openMonths, setOpenMonths] = useState<ReadonlySet<string>>(
     new Set(startOpenMonth === undefined ? [] : [startOpenMonth]),
   );
-  const [blocks, setBlocks] = useState<Readonly<Record<string, number>>>({});
+  const [months, setMonths] = useState<Readonly<Record<string, MonthState>>>({});
 
   /** After "Show this day in the diary" or a delete, the focus goes to the day's heading
    * (or to "Sessions" when that day is gone), once the page has been drawn again. */
@@ -106,30 +110,33 @@ export function DailyLogPage({
     }, 0);
   };
 
-  const view = source?.view;
   const showLog = status === "ready" && view !== undefined && !view.firstDay;
 
+  /** Waits for a day's heading to be drawn (its page may still be coming), then moves the focus. */
+  const focusWhenThere = (date: string) => {
+    let tries = 0;
+    const look = () => {
+      const id = dayHeadingId(date);
+      if (document.getElementById(id) !== null) focusOn(id, motion === "full");
+      else if (tries++ < 60) setTimeout(look, 50);
+      else focusOn("dl-sessions", motion === "full");
+    };
+    setTimeout(look, 0);
+  };
+
   function showInDiary(date: string) {
-    if (source === null) return;
+    if (view === undefined) return;
     const month = date.slice(0, 7);
-    const isCurrent = month === source.view.diary.current.key;
-    // Open the month (an earlier one is folded) and as many pages of 20 days as it takes.
-    let n = blocks[month] ?? 1;
-    while (
-      n < 20 &&
-      !monthDiary(source, month, n).entries.some((e) => e.kind === "day" && e.date === date)
-    )
-      n += 1;
-    setBlocks((b) => ({ ...b, [month]: n }));
-    if (!isCurrent) setOpenMonths((o) => new Set([...o, month]));
-    focusDay(date);
+    // Ask the server for the month down to this day (it cuts the pages), opening the month if it is folded.
+    setMonths((m) => ({ ...m, [month]: { befores: [], through: date } }));
+    if (month !== view.diary.current.key) setOpenMonths((o) => new Set([...o, month]));
+    focusWhenThere(date);
   }
 
   return (
     <div className={installed ? "lg-page lg-installed dl-page" : "lg-page dl-page"}>
       <Band scene={scene} />
       <div className="lg-wrap">
-        {sampleStrip}
         {!phone && <OfflineBanner force={offline} className="relative mt-4" />}
         <header
           className="dl-head"
@@ -171,7 +178,7 @@ export function DailyLogPage({
             </ErrorState>
             {errorId !== undefined && <p className="dl-error-id">Error ID: {errorId}</p>}
           </div>
-        ) : status === "loading" || view === undefined || source === null ? (
+        ) : status === "loading" || view === undefined ? (
           <LoadingBlocks />
         ) : (
           <div className="dl-body">
@@ -203,13 +210,17 @@ export function DailyLogPage({
                 </EmptyState>
               ) : (
                 <DiarySection
-                  source={source}
+                  view={view}
                   phone={phone}
                   offline={offline}
-                  blocks={blocks}
+                  months={months}
                   openMonths={openMonths}
-                  onMore={(month) => {
-                    setBlocks((b) => ({ ...b, [month]: (b[month] ?? 1) + 1 }));
+                  onMore={(month, before) => {
+                    setMonths((m) => {
+                      const now = m[month] ?? { befores: [] };
+                      if (now.befores.includes(before)) return m;
+                      return { ...m, [month]: { ...now, befores: [...now.befores, before] } };
+                    });
                   }}
                   onToggleMonth={(month) => {
                     setOpenMonths((o) => {
@@ -221,8 +232,9 @@ export function DailyLogPage({
                   }}
                   onEdit={onEdit}
                   onDelete={(session, date) => {
-                    onDelete(session);
-                    focusDay(date);
+                    void onDelete(session).then(() => {
+                      focusDay(date);
+                    });
                   }}
                 />
               )}

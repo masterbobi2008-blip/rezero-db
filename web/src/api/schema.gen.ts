@@ -209,6 +209,46 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/views/daily-log": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The Daily Log, opened
+         * @description Phase 28 (D10, Bobi's picks in docs/design/daily-log-picks.md). The whole page, every word and number ready-made: the header's line, the strip of four, the calendar's months with every cell's label, the table view's rows, every counted day's popover (sent with the page, so it opens offline), the diary's first 20 reading days of the current month, the earlier months folded, and the Trash. Today is Sofia's. Sessions in the Trash count nowhere. Names and titles go through the reveal rules like every view.
+         */
+        get: operations["getDailyLogView"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/views/daily-log/diary": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * A page of the Daily Log's diary
+         * @description Phase 28. Up to 20 reading days of one month, newest first, with the rest-day lines between them. Without `before` the page starts at the month's newest day; with `before` (a date: the last day already shown) it starts at the next older reading day, so a session added or deleted meanwhile never repeats or skips a day. With `through` (a date) the page holds every reading day down to that day, rounded up to a multiple of 20: what "Show this day in the diary" asks for in a folded month. If both are sent, `through` wins. A `through` that isn't a reading day of the month gives the month's first page. A month that isn't a counted month, and a malformed month or date, get the same plain "not found".
+         */
+        get: operations["getDailyLogDiary"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/previews/score": {
         parameters: {
             query?: never;
@@ -303,14 +343,38 @@ export interface paths {
         get: operations["getReadingSession"];
         put?: never;
         post?: never;
-        delete?: never;
+        /**
+         * Delete a logged session (to the Trash)
+         * @description Phase 28 (D10). A soft delete: the session leaves every sum (the Daily Log, Home, the item's progress) and waits in the Trash for 30 days, where it can be restored. It never moves a story's status. One transaction: the version check, a "delete" change-log row, and the clean-up of sessions deleted more than 30 days ago (the Trash is emptied on write, D13 O2). Send the version the page started from (baseVersion). **Safe to repeat:** opId is made on the device; a second request with the same opId gets the first answer back and writes nothing. A session that doesn't exist, is already in the Trash or has a malformed ID gets the same "not found" answer.
+         */
+        delete: operations["deleteReadingSession"];
         options?: never;
         head?: never;
         /**
          * Save changes to a logged session
-         * @description Phase 25 (D8). The same checks and words as logging. The item can't be changed; the pages, the date, Re-read, Estimated and the note can. Editing never moves a story's status. Every changed field goes into the change log, under one save. Send the version the page started from. Deleting a session comes with the Daily Log (phase 28).
+         * @description Phase 25 (D8). The same checks and words as logging. The item can't be changed; the pages, the date, Re-read, Estimated and the note can. Editing never moves a story's status. Every changed field goes into the change log, under one save. Send the version the page started from. Deleting a session is the DELETE route below (phase 28).
          */
         patch: operations["changeReadingSession"];
+        trace?: never;
+    };
+    "/reading-sessions/{id}/restore": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Restore a deleted session from the Trash
+         * @description Phase 28 (D10). Brings the session back as it was, if it was deleted within the last 30 days: a "restore" change-log row, and the same clean-up as a delete. It never moves a story's status. **Restore never refuses an overlap:** if the session shares a page with another session of the same item on the same day, logged since, it is restored and the answer's message says so ("Pages 5–9 of … now count twice."). Send the version the session had in the Trash (the delete's answer, or the Trash's item). Safe to repeat with the same opId. A session that isn't in the Trash, is older than 30 days, belongs to an item that is gone, or has a malformed ID gets the same "not found" answer.
+         */
+        post: operations["restoreReadingSession"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
         trace?: never;
     };
     "/settings": {
@@ -1225,6 +1289,193 @@ export interface components {
             /** @description The snackbar's words. */
             message: string;
         };
+        /** @description One tile of the strip, with its label, the big value with its unit word, and two lines. */
+        DlStripTile: {
+            label: string;
+            value: string;
+            unit: string;
+            lines: string[];
+        };
+        /** @description The Streaks tile is a tile with the last 14 days as lights, and their one label. */
+        DlStreakTile: components["schemas"]["DlStripTile"] & {
+            /** @description Oldest first, today last. */
+            lights: ("lit" | "rest" | "today-unlogged")[];
+            /** @description What a screen reader hears for the lights. */
+            lightsLabel: string;
+        };
+        DlStrip: {
+            today: components["schemas"]["DlStripTile"];
+            streaks: components["schemas"]["DlStreakTile"];
+            days: components["schemas"]["DlStripTile"];
+            pages: components["schemas"]["DlStripTile"];
+        };
+        DlCalendarDay: {
+            date: components["schemas"]["Date"];
+            /** @description 0 a rest day (or a day to come), then 1–9, 10–19, 20–34 and 35 or more pages. */
+            shade: number;
+            /** @description What a screen reader hears: "17 Dec 2026: 22 pages". */
+            label: string;
+            today: boolean;
+            /** @description A day still to come (day 1's month only), drawn, not a button. */
+            toCome: boolean;
+        };
+        DlTableRow: {
+            date: components["schemas"]["Date"];
+            dateText: string;
+            pages: string;
+            amount: string;
+        };
+        DlCalendarMonth: {
+            /** @description "2026-12". */
+            key: string;
+            name: string;
+            /** @description Empty cells before the 1st (weeks start on Monday). */
+            blanks: number;
+            days: components["schemas"]["DlCalendarDay"][];
+            caption: string;
+            chip: string;
+            rows: components["schemas"]["DlTableRow"][];
+        };
+        DlCalendar: {
+            /** @description Oldest first. */
+            months: components["schemas"]["DlCalendarMonth"][];
+            /** @description The laptop's rows of months (half-years), newest row first; each row lists month keys oldest to newest. */
+            rows: string[][];
+        };
+        DlDaySession: {
+            id: string;
+            title: string;
+            range: string;
+            pages: string;
+            /** @description "Volume · Chapter 2–3 · finishes Chapter 2". */
+            line: string;
+        };
+        DlDayDetail: {
+            date: components["schemas"]["Date"];
+            heading: string;
+            meta: string;
+            sessions: components["schemas"]["DlDaySession"][];
+            /** @description "No sessions on this day." or "Nothing logged yet today."; only without sessions. */
+            empty?: string;
+        };
+        /** @description The mini ribbon under a session row, in whole pages that CSS scales: the item's pages before this session, up to the end of it, and its text pages. */
+        DlRibbon: {
+            done: number;
+            to: number;
+            total: number;
+            reread: boolean;
+        };
+        DlDiarySession: {
+            id: string;
+            version: number;
+            title: string;
+            /** @description "Volume", "Side story" or "Something else". */
+            kind: string;
+            range: string;
+            pages: string;
+            /** @description "Chapter 2–3 · finishes Chapter 2", when the item has a chapter map. */
+            chapters?: string;
+            reread: boolean;
+            estimated: boolean;
+            note?: string;
+            /** @description Left out when the item's last page isn't known. */
+            ribbon?: components["schemas"]["DlRibbon"];
+            /** @description The session popover line: "Volume · 17 Dec 2026 · day 170". */
+            meta: string;
+            /** @description "p. 95–106 · 12 pages". */
+            pagesLine: string;
+        };
+        /** @description One line of the diary. kind "day": date, heading, meta, shade (1–4) and sessions. kind "rest": text ("2 rest days · 13–14 Dec"). */
+        DlDiaryEntry: {
+            /** @enum {string} */
+            kind: "day" | "rest";
+            key: string;
+            text?: string;
+            date?: components["schemas"]["Date"];
+            heading?: string;
+            meta?: string;
+            shade?: number;
+            sessions?: components["schemas"]["DlDiarySession"][];
+        };
+        DlMore: {
+            label: string;
+            /** @description The last day shown; send it as `before` for the next page. */
+            before: components["schemas"]["Date"];
+        };
+        DlDiaryPage: {
+            entries: components["schemas"]["DlDiaryEntry"][];
+            /** @description Left out when there are no more days. */
+            more?: components["schemas"]["DlMore"];
+        };
+        DlFoldedMonth: {
+            key: string;
+            name: string;
+            /** @description "21 reading days · 386 pages". */
+            line: string;
+        };
+        DlTrashItem: {
+            id: string;
+            /** @description The version to send to restore it. */
+            version: number;
+            title: string;
+            /** @description "p. 1–5 · deleted 18 Dec". */
+            line: string;
+        };
+        DlTrash: {
+            /** @description "Recently deleted (2)". */
+            label: string;
+            items: components["schemas"]["DlTrashItem"][];
+        };
+        DlCurrentMonth: {
+            key: string;
+            name: string;
+            page: components["schemas"]["DlDiaryPage"];
+        };
+        DlDiary: {
+            current: components["schemas"]["DlCurrentMonth"];
+            /** @description Earlier months, newest first. */
+            folded: components["schemas"]["DlFoldedMonth"][];
+        };
+        DailyLogView: {
+            today: components["schemas"]["Date"];
+            /** @description The reading position, so the web app can drop views made for an earlier one. */
+            readingPosition: number;
+            /** @description "118 reading days out of 172", or "No reading days yet". */
+            subtitle: string;
+            /** @description Day 1 (the header's Log reading button gives way to the empty state's). */
+            firstDay: boolean;
+            strip: components["schemas"]["DlStrip"];
+            calendar: components["schemas"]["DlCalendar"];
+            /** @description Every counted day's popover, by date. */
+            days: {
+                [key: string]: components["schemas"]["DlDayDetail"];
+            };
+            diary: components["schemas"]["DlDiary"];
+            trash: components["schemas"]["DlTrash"];
+        };
+        SessionDeleted: {
+            id: string;
+            /** @description The session's version in the Trash, to send to Restore (Undo). */
+            version: number;
+            /** @description The snackbar's words, "Session deleted". */
+            message: string;
+        };
+        SessionRestore: {
+            baseVersion: components["schemas"]["BaseVersion"];
+            opId: components["schemas"]["OpId"];
+        };
+        SessionRestored: {
+            id: string;
+            version: number;
+            /** @description The snackbar's words: "Session restored", or "Session restored. Pages 5–9 of … now count twice." */
+            message: string;
+            /** @description It shares a page with a session of the same item on the same day. */
+            overlaps: boolean;
+        };
+        /** @description A delete or restore that was refused with 409: the session changed elsewhere (currentVersion is sent), or the operation ID was used for a different request (no currentVersion). */
+        SessionConflict: components["schemas"]["Problem"] & {
+            currentVersion?: number;
+        };
         StoryStatusChange: {
             baseVersion: components["schemas"]["BaseVersion"];
             status: components["schemas"]["StoryStatus"];
@@ -1596,6 +1847,55 @@ export interface operations {
             default: components["responses"]["Problem"];
         };
     };
+    getDailyLogView: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The page. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DailyLogView"];
+                };
+            };
+            401: components["responses"]["SignedOut"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    getDailyLogDiary: {
+        parameters: {
+            query: {
+                /** @description The month as "2026-11". Plain text on purpose, like every ID. */
+                month: string;
+                before?: string;
+                through?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The page. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DlDiaryPage"];
+                };
+            };
+            401: components["responses"]["SignedOut"];
+            default: components["responses"]["Problem"];
+        };
+    };
     previewScore: {
         parameters: {
             query?: never;
@@ -1740,6 +2040,45 @@ export interface operations {
             default: components["responses"]["Problem"];
         };
     };
+    deleteReadingSession: {
+        parameters: {
+            query: {
+                baseVersion: components["schemas"]["BaseVersion"];
+                opId: components["schemas"]["OpId"];
+            };
+            header?: never;
+            path: {
+                /** @description A logged session's ID. Plain text on purpose: a malformed ID gets the same "not found" as a missing session. */
+                id: components["parameters"]["ReadingSessionId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Deleted (or deleted before, and then the first answer again). */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SessionDeleted"];
+                };
+            };
+            401: components["responses"]["SignedOut"];
+            403: components["responses"]["CrossSite"];
+            /** @description Changed elsewhere since baseVersion (currentVersion is sent), or this opId was used for a different request; nothing was deleted. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["SessionConflict"];
+                };
+            };
+            422: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
     changeReadingSession: {
         parameters: {
             query?: never;
@@ -1774,6 +2113,46 @@ export interface operations {
                 };
                 content: {
                     "application/problem+json": components["schemas"]["ChangedElsewhere"];
+                };
+            };
+            422: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    restoreReadingSession: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description A logged session's ID. Plain text on purpose: a malformed ID gets the same "not found" as a missing session. */
+                id: components["parameters"]["ReadingSessionId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SessionRestore"];
+            };
+        };
+        responses: {
+            /** @description Restored (or restored before, and then the first answer again). */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SessionRestored"];
+                };
+            };
+            401: components["responses"]["SignedOut"];
+            403: components["responses"]["CrossSite"];
+            /** @description Changed elsewhere since baseVersion (currentVersion is sent), or this opId was used for a different request; nothing was restored. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["SessionConflict"];
                 };
             };
             422: components["responses"]["Problem"];

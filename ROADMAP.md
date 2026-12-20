@@ -223,6 +223,7 @@ Left over for phase 1.1: Vercel's function region (Frankfurt, next to Neon).
 - Builds: the strip (today, streaks, days, pages), the heatmap from 1 Jul, sessions as a diary with the chapters each covered and finished, 20 days at a time, editing and deleting sessions.
 - You check: every number matches gen 1's Daily Log on the same day.
 - *Note (20 Dec 2026, `GEN2-DECISIONS.md` D10 "Phase 27"):* the server side of the page phase 27 built: `GET /views/daily-log` and the diary pages (20 reading days at a time, the numbers and words ready-made, the chapter line in the picks' wording), the day details, **delete with Undo (10 s), the Trash ("Recently deleted", 30 days) and Restore**, and the edit page's Delete; the samples and `stand-in.ts` go. Defaults: a delete never moves a status; the edit page's Delete works at once with Undo.
+- *Note (20 Dec 2026, `GEN2-DECISIONS.md` D10 "Phase 28"):* done as the note above says, with the diary cursor by date, every day's details sent with the page, the Trash emptied on write (30 days, no job) and Restore that restores and then warns on overlapping pages. No migration. Version 0.28.
 
 **Phase 29 · Build: Home** · Critical · 9/10
 - Builds: the chosen concept's Home with live data: greeting by Sofia time, Day N, currently reading (cover, detail line, ribbon, chapter line, Log pages), up next with the queue's finish date, your shelf, this week, section links; a speed-budget check in CI.
