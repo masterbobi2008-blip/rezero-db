@@ -95,6 +95,14 @@ describe("the story page on a wide screen", () => {
     expect(screen.getByText("Shift ▲ 0.33")).toBeTruthy();
   });
 
+  it.each(["loading", "failed", "not-found", "no-copy"])(
+    "has its heading in the %s state",
+    async (state) => {
+      open(state);
+      expect(await screen.findByRole("heading", { level: 1 })).toBeTruthy();
+    },
+  );
+
   it("says why a story can't be deleted, and the button stays focusable", async () => {
     const { user } = open();
     await lantern();

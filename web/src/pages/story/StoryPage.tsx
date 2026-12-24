@@ -381,6 +381,9 @@ export function StoryPage(props: StoryPageProps) {
           </Button>
         )}
 
+        {/* A heading per page, before the story’s name has arrived. */}
+        {status === "loading" && <h1 className="sr-only">Story</h1>}
+
         {status === "loading" && (
           <Loading>
             <div className="st-title st-loading">
