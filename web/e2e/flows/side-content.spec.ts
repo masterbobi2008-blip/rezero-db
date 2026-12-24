@@ -34,10 +34,7 @@ test("filters and sort live in the address, and Back undoes them", async ({ page
   await expect(page).toHaveURL(/sort=name-asc/);
 });
 
-test("the view is remembered, and coming back from a story keeps the place", async ({
-  page,
-}, info) => {
-  const phone = info.project.name === "phone";
+test("the view is remembered, and coming back from a story keeps the place", async ({ page }) => {
   await page.goto("/side-content?status=completed");
   const stories = page.locator("[data-story]");
   await expect(stories.first()).toBeVisible();
@@ -50,11 +47,8 @@ test("the view is remembered, and coming back from a story keeps the place", asy
   await last.scrollIntoViewIfNeeded();
   const before = await page.evaluate(() => window.scrollY);
   expect(before).toBeGreaterThan(0);
-  // On the phone a tap opens the peek first.
-  await (phone ? last.locator("button") : last.locator("a").first()).click();
-  if (phone) {
-    await page.getByRole("dialog").getByRole("button", { name: "Open story" }).click();
-  }
+  // In the covers grid a card is a link to its story, on the phone too.
+  await last.getByRole("link").click();
   await expect(page.getByRole("heading", { level: 1, name: "Story" })).toBeVisible();
   await page.goBack();
   await expect(stories.first()).toBeAttached();
