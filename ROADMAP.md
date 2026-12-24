@@ -246,6 +246,7 @@ Left over for phase 1.1: Vercel's function region (Frankfurt, next to Neon).
 
 **Phase 31 · Design: Side content list** · Major · 7/10
 - Builds: the design hand-off, your picks in the desktop app, then the page built from them with sample data (see "How a phase works").
+- *Note (24 Dec 2026, `GEN2-DECISIONS.md` D10 "Phase 31"):* done as above: the picks are `docs/design/side-content-list-picks.md`, and the page at `/side-content` runs on made-up samples until phase 32. Version 0.31.
 
 **Phase 32 · Build: Side content list** · Major · 8/10
 - Builds: search (names, Focus text, characters and aliases, places, camp); status and arc chips with counts; More filters; filter chips with "Showing N of M" and Clear all; arc banners with count and average; rows, phone cards and tablet lines; density; sorting; filters in the address; the covers grid view.

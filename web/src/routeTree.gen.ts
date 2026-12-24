@@ -25,6 +25,8 @@ import { Route as ConceptSplatRouteImport } from './routes/concept.$'
 import { Route as DevComponentsRouteImport } from './routes/dev.components'
 import { Route as DevCrashRouteImport } from './routes/dev.crash'
 import { Route as DevTokensRouteImport } from './routes/dev.tokens'
+import { Route as SideContentIdRouteImport } from './routes/side-content_.$id'
+import { Route as SideContentNewRouteImport } from './routes/side-content_.new'
 import { Route as VolumesNumberRouteImport } from './routes/volumes.$number'
 import { Route as LogIdEditRouteImport } from './routes/log_.$id.edit'
 
@@ -108,6 +110,16 @@ const DevTokensRoute = DevTokensRouteImport.update({
   path: '/dev/tokens',
   getParentRoute: () => rootRouteImport,
 } as any)
+const SideContentIdRoute = SideContentIdRouteImport.update({
+  id: '/side-content_/$id',
+  path: '/side-content/$id',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const SideContentNewRoute = SideContentNewRouteImport.update({
+  id: '/side-content_/new',
+  path: '/side-content/new',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const VolumesNumberRoute = VolumesNumberRouteImport.update({
   id: '/volumes/$number',
   path: '/volumes/$number',
@@ -136,6 +148,8 @@ export interface FileRoutesByFullPath {
   '/dev/components': typeof DevComponentsRoute
   '/dev/crash': typeof DevCrashRoute
   '/dev/tokens': typeof DevTokensRoute
+  '/side-content/$id': typeof SideContentIdRoute
+  '/side-content/new': typeof SideContentNewRoute
   '/volumes/$number': typeof VolumesNumberRoute
   '/log/$id/edit': typeof LogIdEditRoute
 }
@@ -156,6 +170,8 @@ export interface FileRoutesByTo {
   '/dev/components': typeof DevComponentsRoute
   '/dev/crash': typeof DevCrashRoute
   '/dev/tokens': typeof DevTokensRoute
+  '/side-content/$id': typeof SideContentIdRoute
+  '/side-content/new': typeof SideContentNewRoute
   '/volumes/$number': typeof VolumesNumberRoute
   '/log/$id/edit': typeof LogIdEditRoute
 }
@@ -177,6 +193,8 @@ export interface FileRoutesById {
   '/dev/components': typeof DevComponentsRoute
   '/dev/crash': typeof DevCrashRoute
   '/dev/tokens': typeof DevTokensRoute
+  '/side-content_/$id': typeof SideContentIdRoute
+  '/side-content_/new': typeof SideContentNewRoute
   '/volumes/$number': typeof VolumesNumberRoute
   '/log_/$id/edit': typeof LogIdEditRoute
 }
@@ -199,6 +217,8 @@ export interface FileRouteTypes {
     | '/dev/components'
     | '/dev/crash'
     | '/dev/tokens'
+    | '/side-content/$id'
+    | '/side-content/new'
     | '/volumes/$number'
     | '/log/$id/edit'
   fileRoutesByTo: FileRoutesByTo
@@ -219,6 +239,8 @@ export interface FileRouteTypes {
     | '/dev/components'
     | '/dev/crash'
     | '/dev/tokens'
+    | '/side-content/$id'
+    | '/side-content/new'
     | '/volumes/$number'
     | '/log/$id/edit'
   id:
@@ -239,6 +261,8 @@ export interface FileRouteTypes {
     | '/dev/components'
     | '/dev/crash'
     | '/dev/tokens'
+    | '/side-content_/$id'
+    | '/side-content_/new'
     | '/volumes/$number'
     | '/log_/$id/edit'
   fileRoutesById: FileRoutesById
@@ -260,6 +284,8 @@ export interface RootRouteChildren {
   DevComponentsRoute: typeof DevComponentsRoute
   DevCrashRoute: typeof DevCrashRoute
   DevTokensRoute: typeof DevTokensRoute
+  SideContentIdRoute: typeof SideContentIdRoute
+  SideContentNewRoute: typeof SideContentNewRoute
   VolumesNumberRoute: typeof VolumesNumberRoute
   LogIdEditRoute: typeof LogIdEditRoute
 }
@@ -378,6 +404,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof DevTokensRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/side-content_/$id': {
+      id: '/side-content_/$id'
+      path: '/side-content/$id'
+      fullPath: '/side-content/$id'
+      preLoaderRoute: typeof SideContentIdRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/side-content_/new': {
+      id: '/side-content_/new'
+      path: '/side-content/new'
+      fullPath: '/side-content/new'
+      preLoaderRoute: typeof SideContentNewRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/volumes/$number': {
       id: '/volumes/$number'
       path: '/volumes/$number'
@@ -412,6 +452,8 @@ const rootRouteChildren: RootRouteChildren = {
   DevComponentsRoute: DevComponentsRoute,
   DevCrashRoute: DevCrashRoute,
   DevTokensRoute: DevTokensRoute,
+  SideContentIdRoute: SideContentIdRoute,
+  SideContentNewRoute: SideContentNewRoute,
   VolumesNumberRoute: VolumesNumberRoute,
   LogIdEditRoute: LogIdEditRoute,
 }

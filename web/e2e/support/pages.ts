@@ -26,6 +26,66 @@ async function dialogIsOpen(page: Page): Promise<void> {
   await expect(page.getByRole("dialog").first()).toBeVisible();
 }
 
+/** The Side content list runs on its made-up sample until phase 32: its states are in the address. */
+async function sideListIsDrawn(page: Page): Promise<void> {
+  await expect(page.locator("[data-story]").first()).toBeVisible();
+}
+
+const sideContent: readonly PageState[] = [
+  { name: "Side content", path: "/side-content", drawn: sideListIsDrawn },
+  {
+    name: "Side content, installed app",
+    path: "/side-content",
+    drawn: sideListIsDrawn,
+    installed: true,
+    only: "phone",
+  },
+  { name: "Side content, covers", path: "/side-content?view=covers", drawn: sideListIsDrawn },
+  {
+    name: "Side content, compact and sorted",
+    path: "/side-content?view=compact&sort=score-desc&together=0",
+    drawn: sideListIsDrawn,
+    only: "wide",
+  },
+  { name: "Side content, loading", path: "/side-content?state=loading" },
+  { name: "Side content, no stories yet", path: "/side-content?state=empty" },
+  { name: "Side content, nothing matches", path: "/side-content?q=zzz" },
+  { name: "Side content, failed", path: "/side-content?state=error" },
+  { name: "Side content, offline", path: "/side-content?state=offline", drawn: sideListIsDrawn },
+  {
+    name: "Side content, more filters",
+    path: "/side-content?status=completed",
+    drawn: sideListIsDrawn,
+    open: async (page, phone) => {
+      await page.getByRole("button", { name: /More filters/ }).click();
+      if (phone) await dialogIsOpen(page);
+      else await expect(page.getByRole("button", { name: "Hide filters" })).toBeVisible();
+    },
+  },
+  {
+    name: "Side content, a story’s peek",
+    path: "/side-content",
+    drawn: sideListIsDrawn,
+    only: "phone",
+    open: async (page) => {
+      await page.locator("[data-story] button").first().click();
+      await dialogIsOpen(page);
+    },
+  },
+  {
+    name: "Side content, the sort sheet",
+    path: "/side-content",
+    drawn: sideListIsDrawn,
+    only: "phone",
+    open: async (page) => {
+      await page.getByRole("button", { name: "Sort", exact: true }).click();
+      await dialogIsOpen(page);
+    },
+  },
+  { name: "Story (stand-in)", path: "/side-content/sample-1" },
+  { name: "Add entry (stand-in)", path: "/side-content/new" },
+];
+
 export const pageStates: readonly PageState[] = [
   { name: "Home", path: "/", drawn: homeIsDrawn },
   { name: "Home, installed app", path: "/", drawn: homeIsDrawn, installed: true, only: "phone" },
@@ -114,7 +174,7 @@ export const pageStates: readonly PageState[] = [
   { name: "Settings", path: "/settings" },
   { name: "What’s new", path: "/whats-new" },
   { name: "Reading (stand-in)", path: "/reading" },
-  { name: "Side content (stand-in)", path: "/side-content" },
+  ...sideContent,
   { name: "Explore (stand-in)", path: "/explore" },
   { name: "Journey (stand-in)", path: "/journey" },
   { name: "Volume (stand-in)", path: "/volumes/7" },

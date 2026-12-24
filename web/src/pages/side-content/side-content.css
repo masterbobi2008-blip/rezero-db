@@ -1,0 +1,1338 @@
+/* The Side content list (phase 31, Bobi's picks in docs/design/side-content-list-picks.md).
+   It shares Log reading's scene band and sheets (log.css, classes `lg-`); what is its own
+   starts `sl-` (`sc-` belongs to the scenes' loops). Colours are the tokens; tints are
+   color-mix of them. Only transform and opacity move. Motion: Full plays everything; Reduced
+   keeps fades only; Off and the device's reduce-motion setting stop all of it. */
+
+/* --- The page, the band and the top bar ------------------------------------------------ */
+
+.sl-page {
+  --sl-top: var(--shell-top);
+  --sl-stick: calc(var(--sl-top) + 3.75rem);
+  --sl-back: color-mix(in srgb, var(--ground) var(--band-backing), transparent);
+}
+
+.sl-installed {
+  --sl-top: env(safe-area-inset-top, 0px);
+}
+
+/* A focused control is never under the top bar, the slim bar or a sticky arc banner. */
+html:has(.sl-page) {
+  scroll-padding-top: calc(var(--shell-top) + 7.25rem);
+}
+
+html:has(.sl-page) .shell-top {
+  background: color-mix(in srgb, var(--ground) 89%, transparent);
+  backdrop-filter: blur(10px);
+}
+
+.sl-page .lg-band {
+  height: 460px;
+}
+
+.sl-page .lg-band::after {
+  height: 58%;
+  background: linear-gradient(to bottom, transparent, var(--ground) 96%);
+}
+
+.sl-wrap {
+  width: min(1264px, calc(100% - 5rem));
+  padding-bottom: 7.5rem;
+}
+
+/* --- The header ------------------------------------------------------------------------ */
+
+.sl-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 1rem 1.5rem;
+  padding-top: 4rem;
+}
+
+.sl-head[data-offline] {
+  padding-top: 2.5rem;
+}
+
+.sl-head-text {
+  position: relative;
+}
+
+/* A soft shade behind the title block, so it reads over any scene. */
+.sl-head-text::before {
+  content: "";
+  position: absolute;
+  inset: -0.25rem -0.75rem;
+  border-radius: 1rem;
+  background: var(--band-shade);
+  box-shadow: 0 0 3rem 1.5rem var(--band-shade);
+  pointer-events: none;
+}
+
+.sl-head-text > * {
+  position: relative;
+}
+
+.sl-subtitle {
+  margin-top: 0.5rem;
+  font-size: 1.25rem;
+  font-weight: 500;
+  color: var(--text-2);
+}
+
+.sl-asof {
+  display: flex;
+  align-items: center;
+  gap: 0.375rem;
+  margin-top: 0.375rem;
+  font-size: 1rem;
+  font-weight: 500;
+  color: var(--text-2);
+}
+
+.sl-ember {
+  display: inline-block;
+  flex: none;
+  width: 0.5rem;
+  height: 0.5rem;
+  margin-inline: 0.125rem 0.375rem;
+  border-radius: 999px;
+  background: var(--reading-edge);
+}
+
+.sl-head-tools {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  margin-left: auto;
+}
+
+.sl-search {
+  width: 23.75rem;
+  max-width: 100%;
+}
+
+.sl-search input {
+  height: 3rem;
+  background: var(--sl-back);
+}
+
+.sl-add button {
+  min-height: 3rem;
+  padding-inline: 1.25rem;
+  background: var(--sl-back);
+}
+
+.sl-add-off button {
+  cursor: not-allowed;
+}
+
+.sl-add-off button > span {
+  opacity: 0.5;
+}
+
+/* --- The tools ------------------------------------------------------------------------- */
+
+.sl-tools {
+  margin-top: 2.75rem;
+  scroll-margin-top: var(--sl-top);
+}
+
+.sl-tool-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 0.75rem 1rem;
+}
+
+.sl-statuses {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.625rem;
+}
+
+.sl-statuses button,
+.sl-tool-row > button,
+.sl-phone-tools button,
+.sl-phone-search > button {
+  background: var(--sl-back);
+}
+
+.sl-statuses button {
+  font-size: 0.9375rem;
+}
+
+.sl-n {
+  margin-left: 0.25rem;
+  font-weight: 400;
+  color: var(--muted);
+}
+
+/* On a control over the painting the count is a step brighter, so it reads on any sky. */
+.sl-statuses .sl-n {
+  color: var(--text-2);
+}
+
+.sl-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 1.375rem;
+  height: 1.375rem;
+  border: 1px solid var(--action-edge);
+  border-radius: 999px;
+  font-size: 0.8125rem;
+}
+
+/* The focus ring keeps a ring of ground around it, so it shows on a bright sky too. */
+.sl-head :focus-visible,
+.sl-head [data-focus-visible],
+.sl-tools :focus-visible,
+.sl-tools [data-focus-visible] {
+  box-shadow: 0 0 0 6px var(--ground);
+}
+
+.sl-panel {
+  margin-top: 0.875rem;
+  padding: 1.25rem 1.5rem 0.625rem;
+  border-radius: 1rem;
+  background: var(--raised);
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--line) 70%, transparent);
+}
+
+.sl-fgrid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  align-content: start;
+  gap: 1.25rem 2rem;
+  margin-bottom: 1rem;
+}
+
+.sl-fg-label {
+  margin-bottom: 0.5rem;
+  font-size: 0.875rem;
+  font-weight: 500;
+  color: var(--muted);
+}
+
+.sl-fg-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.sl-fg-chips button {
+  min-width: 2.75rem;
+  justify-content: center;
+}
+
+.sl-num {
+  display: inline-block;
+  min-width: 0.75rem;
+  text-align: center;
+}
+
+.sl-dot {
+  width: 0.75rem;
+  height: 0.75rem;
+  border: 1px solid var(--band-outline);
+  border-radius: 999px;
+}
+
+.sl-dot-1 {
+  background: var(--band-1);
+}
+.sl-dot-2 {
+  background: var(--band-2);
+}
+.sl-dot-3 {
+  background: var(--band-3);
+}
+.sl-dot-4 {
+  background: var(--band-4);
+}
+.sl-dot-5 {
+  background: var(--band-5);
+}
+.sl-dot-6 {
+  background: var(--band-6);
+}
+.sl-dot-7 {
+  background: var(--band-7);
+}
+.sl-dot-none {
+  border: 1px dashed var(--edge);
+}
+
+.sl-panel-foot {
+  display: flex;
+  justify-content: flex-end;
+}
+
+/* --- The Showing line, the view toggle and the arc tabs -------------------------------- */
+
+.sl-showing {
+  position: relative;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 1rem;
+  margin-top: 1.125rem;
+  font-size: 1rem;
+  color: var(--text-2);
+}
+
+.sl-showing > p {
+  padding: 0.25rem 0.625rem;
+  margin-left: -0.625rem;
+  border-radius: 0.5rem;
+  background: var(--sl-back);
+}
+
+.sl-showing > button {
+  background: var(--sl-back);
+}
+
+.sl-showing > div:last-child {
+  margin-left: auto;
+}
+
+.sl-views {
+  display: flex;
+  border-radius: 0.75rem;
+  background: var(--sl-back);
+}
+
+.sl-views button {
+  width: 2.75rem;
+  min-width: 2.75rem;
+  padding: 0;
+  border-radius: 0;
+  translate: none;
+}
+
+.sl-views button + button {
+  border-left-width: 0;
+}
+
+.sl-views button:first-child {
+  border-radius: 0.75rem 0 0 0.75rem;
+}
+
+.sl-views button:last-child {
+  border-radius: 0 0.75rem 0.75rem 0;
+}
+
+.sl-views button[data-selected] {
+  border-color: var(--edge);
+  box-shadow: inset 0 0 0 1.5px var(--action-edge);
+}
+
+.sl-arcs {
+  position: relative;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 1.75rem;
+  margin-top: 0.75rem;
+  padding-inline: 0.625rem;
+  margin-inline: -0.625rem;
+  border-bottom: 1px solid var(--line);
+  border-radius: 0.5rem 0.5rem 0 0;
+  background: var(--sl-back);
+}
+
+.sl-arcs button {
+  min-width: 2.75rem;
+  min-height: 3rem;
+  padding: 0;
+  border: 0;
+  border-bottom: 2px solid transparent;
+  border-radius: 0;
+  box-shadow: none;
+  translate: none;
+  font-size: 1.0625rem;
+  color: var(--text-2);
+}
+
+.sl-arcs button[data-selected] {
+  border-bottom-color: var(--action-edge);
+  color: var(--text);
+}
+
+/* --- The list: a table on the laptop and tablet ---------------------------------------- */
+
+.sl-list {
+  position: relative;
+}
+
+.sl-ghosts {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.sl-headrow,
+.sl-row {
+  display: grid;
+  grid-template-columns: minmax(12rem, 1fr) repeat(6, minmax(0, 7.25rem));
+  align-items: center;
+  column-gap: 1.5rem;
+  padding: 0 1.125rem;
+}
+
+.sl-headrow {
+  border-radius: 0.5rem;
+  background: var(--sl-back);
+  font-size: 0.875rem;
+  font-weight: 500;
+  color: var(--muted);
+}
+
+.sl-headrow > * + *,
+.sl-row > [role="cell"] + [role="cell"] {
+  text-align: center;
+}
+
+.sl-th button {
+  gap: 0.25rem;
+  padding: 0;
+  font-size: 0.875rem;
+  color: var(--muted);
+  translate: none;
+}
+
+.sl-th[aria-sort="ascending"] button,
+.sl-th[aria-sort="descending"] button {
+  color: var(--text);
+}
+
+.sl-th[aria-sort="ascending"] svg,
+.sl-th[aria-sort="descending"] svg {
+  color: var(--action-ink);
+}
+
+.sl-row {
+  position: relative;
+  min-height: 4.5rem;
+  margin-bottom: 0.5rem;
+  padding-block: 0.75rem;
+  border-radius: 0.75rem;
+  background: var(--raised);
+  transition: background-color var(--dur-hover) ease;
+}
+
+.sl-row:hover {
+  background: color-mix(in srgb, var(--raised) 97%, var(--text));
+}
+
+.sl-row:has(.sl-popover) {
+  z-index: 6;
+}
+
+.sl-row-reading {
+  padding-bottom: 1.25rem;
+}
+
+.sl-row > [role="cell"] {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.sl-name {
+  position: relative;
+}
+
+.sl-name-line {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.25rem 0.5rem;
+}
+
+.sl-title-wrap {
+  min-width: 0;
+}
+
+.sl-title {
+  font-size: 1.0625rem;
+  font-weight: 500;
+  color: var(--text);
+}
+
+a.sl-title:hover {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.sl-source,
+.sl-uncapped,
+.sl-muted {
+  font-size: 0.875rem;
+  color: var(--muted);
+}
+
+.sl-uncapped {
+  font-size: 0.8125rem;
+}
+
+.sl-sub {
+  font-size: 0.875rem;
+  color: var(--text-2);
+}
+
+.sl-score {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.125rem;
+}
+
+.sl-status {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.375rem;
+}
+
+.sl-compact .sl-row {
+  min-height: 2.75rem;
+  padding-block: 0.25rem;
+  margin-bottom: 0.25rem;
+}
+
+.sl-compact .sl-row-reading {
+  padding-bottom: 0.875rem;
+}
+
+.sl-compact .sl-source,
+.sl-compact .sl-sub,
+.sl-compact .sl-uncapped {
+  display: none;
+}
+
+.sl-compact .sl-row .sl-name-line {
+  flex-wrap: nowrap;
+}
+
+.sl-compact .sl-row a.sl-title {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* The spirit ribbon of a story being read: the track, the gradient, and a cover that slides
+   off it as far as the pages read (CSS divides; React doesn't). */
+.sl-ribbon {
+  position: absolute;
+  right: 1.125rem;
+  bottom: 0.4375rem;
+  left: 1.125rem;
+  display: block;
+  height: 0.25rem;
+  overflow: hidden;
+  border-radius: 999px;
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--line) 70%, transparent);
+}
+
+.sl-ribbon-fill,
+.sl-ribbon-cover {
+  position: absolute;
+  inset: 0;
+}
+
+.sl-ribbon-fill {
+  background: linear-gradient(
+    to right,
+    var(--spirit-1),
+    var(--spirit-2),
+    var(--spirit-3),
+    var(--spirit-4),
+    var(--spirit-5),
+    var(--spirit-6),
+    var(--spirit-7)
+  );
+}
+
+.sl-ribbon-cover {
+  background: var(--ground);
+  transform: translateX(calc(var(--done) / var(--total) * 100%));
+}
+
+/* --- Sections and their banners -------------------------------------------------------- */
+
+.sl-group {
+  display: block;
+  scroll-margin-top: var(--sl-stick);
+}
+
+.sl-group-head {
+  margin: 0.625rem 0 0.5rem;
+}
+
+div.sl-group-head > [role="cell"],
+section > .sl-group-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.25rem 0.875rem;
+  padding: 1rem 0 0.625rem;
+  border-bottom: 1px solid var(--line);
+}
+
+.sl-group-arc .sl-group-head {
+  position: sticky;
+  z-index: 5;
+  top: var(--sl-stick);
+  background: var(--ground);
+}
+
+.sl-group-reading .sl-group-head {
+  background: var(--sl-back);
+}
+
+.sl-group-flat div.sl-group-head > [role="cell"] {
+  padding: 0;
+  border: 0;
+}
+
+.sl-group-title {
+  font-family: var(--font-serif);
+  font-size: 1.5rem;
+  font-weight: 500;
+}
+
+.sl-group-reading .sl-group-title {
+  font-size: 1.375rem;
+}
+
+.sl-group-count {
+  font-size: 0.9375rem;
+  color: var(--muted);
+}
+
+.sl-average {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+/* --- Cards on the phone ---------------------------------------------------------------- */
+
+.sl-cards,
+.sl-covers {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.sl-cards {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.sl-card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  width: 100%;
+  min-height: 2.75rem;
+  padding: 0.75rem 0.875rem;
+  border: 0;
+  border-radius: 0.75rem;
+  background: var(--raised);
+  color: var(--text);
+  text-align: left;
+}
+
+.sl-card-top {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+
+.sl-card-title {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.25rem 0.5rem;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.sl-card .sl-title {
+  font-size: 1rem;
+}
+
+.sl-card .sl-score {
+  flex: none;
+  align-items: flex-end;
+}
+
+.sl-card .sl-uncapped {
+  font-size: 0.75rem;
+}
+
+.sl-card-line {
+  display: flex;
+  align-items: center;
+  gap: 0.375rem;
+  font-size: 0.875rem;
+  color: var(--text-2);
+}
+
+.sl-card .sl-ribbon {
+  position: relative;
+  right: auto;
+  bottom: auto;
+  left: auto;
+  margin-top: 0.25rem;
+}
+
+.sl-compact .sl-card .sl-source {
+  display: none;
+}
+
+/* --- The covers grid ------------------------------------------------------------------- */
+
+.sl-covers {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 1.75rem 1.5rem;
+}
+
+.sl-covercard {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  border-radius: 0.5rem;
+  color: var(--text);
+}
+
+.sl-cover {
+  position: relative;
+  display: flex;
+  aspect-ratio: 2 / 3;
+  border: 1px solid color-mix(in srgb, var(--line) 80%, transparent);
+  border-radius: 0.5rem;
+  overflow: hidden;
+}
+
+.sl-cover .sl-ribbon {
+  right: 0.5rem;
+  bottom: 0.5rem;
+  left: 0.5rem;
+}
+
+.sl-coverbox {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  padding: 0.5rem;
+  background: color-mix(in srgb, var(--raised) 30%, var(--ground));
+  font-size: 0.875rem;
+  color: var(--muted);
+  text-align: center;
+}
+
+.sl-cover-title {
+  display: -webkit-box;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  font-size: 1rem;
+  font-weight: 500;
+}
+
+.sl-cover-line {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.25rem 0.5rem;
+  font-size: 0.875rem;
+  color: var(--text-2);
+}
+
+.sl-cover-line .sl-score {
+  flex-direction: row;
+  gap: 0.375rem;
+}
+
+/* --- The cover popover ----------------------------------------------------------------- */
+
+.sl-popover {
+  position: absolute;
+  z-index: 20;
+  top: -3rem;
+  left: min(16.25rem, 100%);
+  display: flex;
+  padding: 0.625rem;
+  border-radius: 1rem;
+  background: var(--raised);
+  box-shadow:
+    0 0 0 1px color-mix(in srgb, var(--line) 70%, transparent),
+    0 18px 40px color-mix(in srgb, var(--pop-shadow) 55%, transparent);
+  transform-origin: left center;
+}
+
+.sl-popover .sl-coverbox {
+  width: 9.375rem;
+  height: 13.625rem;
+  flex: none;
+  border-radius: 0.5rem;
+}
+
+/* --- The slim bar ---------------------------------------------------------------------- */
+
+.sl-slim {
+  position: fixed;
+  z-index: 30;
+  top: var(--sl-top);
+  right: 0;
+  left: 0;
+  border-bottom: 1px solid var(--line);
+  background: color-mix(in srgb, var(--ground) 96%, transparent);
+  animation: none !important;
+}
+
+.sl-installed .sl-slim {
+  top: 0;
+  padding-top: env(safe-area-inset-top, 0px);
+}
+
+.sl-slim-in {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  width: min(1264px, calc(100% - 5rem));
+  min-height: 3.75rem;
+  margin-inline: auto;
+}
+
+.sl-slim-count {
+  min-width: 0;
+  color: var(--text-2);
+}
+
+.sl-slim-end {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin-left: auto;
+}
+
+/* --- States ---------------------------------------------------------------------------- */
+
+.sl-state {
+  margin-top: 2.5rem;
+}
+
+.sl-errorid {
+  display: block;
+  margin-top: 0.5rem;
+  font-size: 0.875rem;
+  color: var(--muted);
+}
+
+.sl-nomatch {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 3rem 0;
+  color: var(--text-2);
+  text-align: center;
+}
+
+.sl-nomatch h2 {
+  color: var(--text);
+}
+
+.sl-loading {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  margin-top: 2.75rem;
+}
+
+.sl-sub-skeleton {
+  width: 15rem;
+  height: 1.125rem;
+  margin-top: 0.625rem;
+}
+
+.sl-chip-skeleton {
+  width: 8rem;
+  height: 2.75rem;
+  border-radius: 999px;
+}
+
+.sl-showing-skeleton {
+  width: 60%;
+  height: 3rem;
+  margin-block: 0.5rem;
+}
+
+.sl-row-skeleton {
+  height: 4rem;
+  background: var(--raised);
+}
+
+/* --- Sheets ---------------------------------------------------------------------------- */
+
+.sl-sheet {
+  max-height: 82dvh;
+}
+
+.sl-sheet > [role="dialog"] {
+  overflow: hidden;
+}
+
+/* The sheet itself takes the focus on opening; its controls show their own rings. */
+.sl-sheet > [role="dialog"]:focus-visible {
+  outline: none;
+}
+
+.sl-sheet-body {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 0.75rem;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 0.5rem 0.25rem;
+}
+
+.sl-sheet .sl-fgrid {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.sl-sheet .sl-fg-label {
+  font-size: 0.8125rem;
+}
+
+.sl-sheet-foot > button {
+  white-space: nowrap;
+}
+
+.sl-sheet-foot > button:first-child {
+  flex: none;
+}
+
+.sl-sheet-foot {
+  display: flex;
+  gap: 0.75rem;
+  padding-top: 0.625rem;
+  border-top: 1px solid var(--line);
+}
+
+.sl-direction {
+  display: flex;
+  gap: 0.5rem;
+}
+
+.sl-direction > button {
+  flex: 1;
+}
+
+.sl-peek-top {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.75rem;
+}
+
+.sl-peek-cover {
+  display: flex;
+  flex: none;
+  width: 3.75rem;
+  height: 5.5rem;
+  overflow: hidden;
+  border-radius: 0.375rem;
+}
+
+/* The small cover keeps its icon; its words stay for screen readers. */
+.sl-peek-cover .sl-coverbox > span {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+
+.sl-peek-words {
+  flex: 1;
+  min-width: 0;
+}
+
+.sl-peek-title {
+  font-family: var(--font-serif);
+  font-size: 1.25rem;
+  font-weight: 500;
+}
+
+.sl-peek-score {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+  margin-top: 0.375rem;
+}
+
+.sl-peek-score .sl-score {
+  flex-direction: row;
+  gap: 0.375rem;
+}
+
+.sl-peek-line {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  color: var(--text-2);
+}
+
+.sl-peek-line .sl-ember {
+  margin-left: 0.5rem;
+}
+
+.sl-sheet .sl-ribbon {
+  position: relative;
+  right: auto;
+  bottom: auto;
+  left: auto;
+  flex: none;
+}
+
+/* --- The preview's sample states (goes with the sample in phase 32) -------------------- */
+
+.sl-states {
+  position: fixed;
+  z-index: 35;
+  bottom: calc(1.5rem + env(safe-area-inset-bottom, 0px));
+  left: max(1rem, env(safe-area-inset-left, 0px));
+  font-size: 0.875rem;
+  animation: none !important;
+}
+
+.sl-installed ~ .sl-states {
+  bottom: calc(6.5rem + env(safe-area-inset-bottom, 0px));
+}
+
+.sl-states > summary {
+  display: flex;
+  align-items: center;
+  min-height: 2.75rem;
+  padding: 0 0.875rem;
+  border: 1px dashed var(--edge);
+  border-radius: 0.75rem;
+  background: var(--raised);
+  cursor: pointer;
+}
+
+.sl-states-box {
+  position: absolute;
+  bottom: calc(100% + 0.5rem);
+  left: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  width: 16rem;
+  max-height: 60dvh;
+  overflow-y: auto;
+  padding: 0.875rem;
+  border: 1px solid var(--edge);
+  border-radius: 0.75rem;
+  background: var(--raised);
+}
+
+/* --- A tablet -------------------------------------------------------------------------- */
+
+@media (max-width: 1000px) {
+  .sl-page .lg-band {
+    height: 400px;
+  }
+
+  .sl-wrap,
+  .sl-slim-in {
+    width: calc(100% - 3.5rem);
+  }
+
+  .sl-search {
+    width: 16.25rem;
+  }
+
+  .sl-fgrid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .sl-headrow,
+  .sl-row {
+    grid-template-columns: minmax(0, 1fr) repeat(3, 7.25rem);
+  }
+
+  .sl-covers {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+
+/* --- The phone ------------------------------------------------------------------------- */
+
+@media (max-width: 700px) {
+  .sl-page .lg-band {
+    height: 360px;
+  }
+
+  .sl-page.sl-installed .lg-band {
+    height: calc(320px + env(safe-area-inset-top, 0px));
+  }
+
+  .sl-wrap,
+  .sl-slim-in {
+    width: calc(100% - 2.5rem);
+  }
+
+  .sl-wrap {
+    padding-bottom: calc(9.375rem + env(safe-area-inset-bottom, 0px));
+  }
+
+  .sl-head,
+  .sl-head[data-offline] {
+    align-items: flex-start;
+    padding-top: 1.625rem;
+  }
+
+  .sl-installed .sl-head {
+    padding-top: 3.5rem;
+  }
+
+  .sl-subtitle {
+    margin-top: 0.375rem;
+    font-size: 1rem;
+  }
+
+  .sl-asof {
+    font-size: 0.875rem;
+  }
+
+  .sl-add button {
+    min-height: 2.75rem;
+    padding-inline: 1rem;
+  }
+
+  .sl-tools {
+    margin-top: 1.75rem;
+  }
+
+  .sl-phone-tools,
+  .sl-phone-search {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+    margin-bottom: 0.75rem;
+  }
+
+  .sl-phone-search > .sl-search {
+    flex: 1;
+    width: auto;
+  }
+
+  .sl-phone-tools > button:first-child {
+    width: 3rem;
+    min-height: 3rem;
+  }
+
+  .sl-phone-search > button {
+    width: 3rem;
+    min-height: 3rem;
+  }
+
+  .sl-statuses {
+    gap: 0.5rem 0.375rem;
+  }
+
+  .sl-statuses .sl-n {
+    margin-left: 0;
+  }
+
+  .sl-statuses button {
+    gap: 0.25rem;
+    padding-inline: 0.5625rem;
+    font-size: 0.875rem;
+  }
+
+  .sl-showing {
+    font-size: 0.875rem;
+  }
+
+  .sl-showing > p {
+    flex: 1;
+    min-width: 9rem;
+  }
+
+  .sl-arcs {
+    gap: 0 1.375rem;
+  }
+
+  .sl-arcs button {
+    font-size: 1rem;
+  }
+
+  .sl-group-title,
+  .sl-group-reading .sl-group-title {
+    font-size: 1.25rem;
+  }
+
+  .sl-group-count {
+    font-size: 0.875rem;
+  }
+
+  .sl-group-arc .sl-average {
+    margin-left: auto;
+  }
+
+  .sl-covers {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 1.375rem 1rem;
+  }
+
+  .sl-slim-count {
+    font-size: 0.875rem;
+  }
+}
+
+/* A short window (200 % zoom): the banners scroll with the list, so they never take the room. */
+@media (max-height: 500px) {
+  .sl-group-arc .sl-group-head {
+    position: static;
+  }
+
+  html:has(.sl-page) {
+    scroll-padding-top: calc(var(--shell-top) + 3.75rem);
+  }
+}
+
+/* --- Motion ---------------------------------------------------------------------------- */
+
+/* The ring of a row you came back to (it stays, without moving, where motion is off). */
+.sl-glow {
+  position: relative;
+}
+
+.sl-glow::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border: 1.5px solid var(--action);
+  border-radius: 0.75rem;
+  background: color-mix(in srgb, var(--action) 4%, transparent);
+  pointer-events: none;
+}
+
+@keyframes sl-fade {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes sl-out {
+  to {
+    opacity: 0;
+  }
+}
+
+@keyframes sl-rise {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+}
+
+@keyframes sl-drop {
+  from {
+    opacity: 0;
+    transform: translateY(-12px);
+  }
+}
+
+@keyframes sl-pop {
+  from {
+    opacity: 0;
+    transform: scale(0.2);
+  }
+}
+
+@keyframes sl-pulse {
+  50% {
+    opacity: 0.5;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  /* Full */
+  :root:not([data-motion="reduced"], [data-motion="off"]) .sl-entering [data-rise] {
+    animation: sl-rise var(--dur-enter) var(--ease-glide) backwards;
+    animation-delay: calc(var(--sl-i) * 40ms);
+  }
+
+  :root:not([data-motion="reduced"], [data-motion="off"]) .sl-slim {
+    animation: sl-drop var(--dur-leave) var(--ease-glide) both !important;
+  }
+
+  :root:not([data-motion="reduced"], [data-motion="off"]) .sl-popover {
+    animation: sl-pop 500ms var(--ease-spring) both;
+  }
+
+  :root:not([data-motion="reduced"], [data-motion="off"]) .sl-card {
+    transition: scale var(--dur-press) ease;
+  }
+
+  :root:not([data-motion="reduced"], [data-motion="off"]) .sl-card:active {
+    scale: 0.97;
+  }
+
+  /* Reduced: fades only */
+  :root[data-motion="reduced"] .sl-entering [data-rise] {
+    animation: sl-fade 300ms ease backwards;
+  }
+
+  :root[data-motion="reduced"] .sl-slim {
+    animation: sl-fade var(--dur-hover) ease both !important;
+  }
+
+  :root[data-motion="reduced"] .sl-popover {
+    animation: sl-fade 300ms ease both;
+  }
+
+  :root[data-motion="reduced"] .sl-loading span[aria-hidden] {
+    animation: sl-pulse 1.6s ease-in-out infinite;
+  }
+
+  /* Full and Reduced */
+  :root:not([data-motion="off"]) .sl-panel > * {
+    animation: sl-fade var(--dur-hover) ease both;
+  }
+
+  :root:not([data-motion="off"]) .sl-glow::after {
+    animation: sl-out 1.6s ease 0.6s forwards;
+  }
+}
+
+:root[data-motion="off"] .sl-row {
+  transition: none;
+}
+
+/* A switch's and a radio's hidden input stays inside its own row, so tabbing to it scrolls a sheet. */
+.sl-page label,
+.sl-sheet label {
+  position: relative;
+}

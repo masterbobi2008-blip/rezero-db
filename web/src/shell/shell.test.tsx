@@ -134,10 +134,10 @@ describe("the app shell on a laptop", () => {
 
   it("leads each section's stand-in to Home", async () => {
     fakeServer(signedIn);
-    const router = open("/side-content");
+    const router = open("/explore");
     const user = userEvent.setup();
     expect(
-      await screen.findByRole("heading", { name: "Side content arrives in a later phase" }),
+      await screen.findByRole("heading", { name: "Explore arrives in a later phase" }),
     ).toBeTruthy();
     await user.click(screen.getByRole("button", { name: "Go to Home" }));
     await waitFor(() => {
@@ -319,6 +319,8 @@ describe("page titles (NAV-8)", () => {
       "/reading": "Reading",
       "/settings": "Settings",
       "/side-content": "Side content",
+      "/side-content_/$id": "Story",
+      "/side-content_/new": "Add entry",
       "/sign-in": "Sign in",
       "/volumes/$number": "Volumes",
       "/waiting": "Waiting to send",
