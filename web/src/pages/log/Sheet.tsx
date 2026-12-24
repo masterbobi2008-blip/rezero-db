@@ -2,6 +2,7 @@ import { useState, type ReactNode } from "react";
 import { Dialog } from "react-aria-components/Dialog";
 import { Heading } from "react-aria-components/Heading";
 import { Modal, ModalOverlay } from "react-aria-components/Modal";
+import { cx } from "../../components/cx";
 import { IconButton } from "../../components/IconButton";
 
 /**
@@ -20,6 +21,8 @@ export interface SheetProps {
   /** A scrim press or a swipe is not a way out (Set Completed? asks for an answer). */
   isDismissable?: boolean;
   closeLabel?: string;
+  /** Extra classes on the sheet itself (the Side content list caps its height). */
+  className?: string;
   children: ReactNode;
 }
 
@@ -31,6 +34,7 @@ export function Sheet({
   short = false,
   isDismissable = true,
   closeLabel = "Close",
+  className,
   children,
 }: SheetProps) {
   const [drag, setDrag] = useState<{ start: number; dy: number } | null>(null);
@@ -43,7 +47,7 @@ export function Sheet({
       className="lg-scrim"
     >
       <Modal
-        className={short ? "lg-sheet lg-sheet-short" : "lg-sheet"}
+        className={cx(short ? "lg-sheet lg-sheet-short" : "lg-sheet", className)}
         style={
           drag === null || drag.dy === 0 ? undefined : { transform: `translateY(${drag.dy}px)` }
         }

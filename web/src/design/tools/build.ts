@@ -317,6 +317,9 @@ function themeVars(t: Theme): string[] {
     ["--wood-dark", t.wood.dark],
     ["--band-outline", t.bandOutline ?? "transparent"],
     ["--media-filter", t.mediaFilter],
+    ["--band-backing", t.bandBacking],
+    ["--band-shade", t.bandShade],
+    ["--pop-shadow", t.popShadow],
   ];
   t.spirits.forEach((c, i) => v.push([`--spirit-${String(i + 1)}`, c]));
   t.heat.steps.forEach((c, i) => v.push([`--heat-${String(i + 1)}`, c]));

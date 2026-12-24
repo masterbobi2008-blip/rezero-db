@@ -108,6 +108,14 @@ export interface BandColour {
 export interface Theme {
   /** `color-scheme`, so the browser's own controls match. */
   scheme: "dark" | "light";
+  /**
+   * The Side content list (phase 31, Bobi's picks): how much of the scene's ground backs a
+   * control drawn over a painting, the soft shade behind the header's text, and the shadow of
+   * the cover popover. Measured on all twelve painted scenes.
+   */
+  bandBacking: string;
+  bandShade: string;
+  popShadow: string;
   /** Fixed surfaces for the themes that ignore the scene (High contrast, Black and white). */
   fixed?: Surfaces;
   text: string;
@@ -232,6 +240,9 @@ export const themes: Record<ThemeName, Theme> = {
     bands: colourBands,
     heat: { steps: ["#1d5566", "#1d8c9e", "#22c3d3", "#2ef2ff"], core: "#f4feff" },
     bandOutline: null,
+    bandBacking: "87%",
+    bandShade: "rgb(6 5 18 / 0.7)",
+    popShadow: "#050512",
     mediaFilter: "none",
   },
   light: {
@@ -258,6 +269,9 @@ export const themes: Record<ThemeName, Theme> = {
     bands: colourBands,
     heat: { steps: ["#9fdbe2", "#3fb6c4", "#0a8796", "#00606b"], core: "#0aa3b3" },
     bandOutline: "#4a5662",
+    bandBacking: "90%",
+    bandShade: "rgb(255 255 255 / 0.74)",
+    popShadow: "#050512",
     mediaFilter: "none",
   },
   contrast: {
@@ -293,6 +307,9 @@ export const themes: Record<ThemeName, Theme> = {
     ],
     heat: { steps: ["#2f6f7d", "#45b3c4", "#86e8f2", "#d9fbff"], core: "#ffffff" },
     bandOutline: null,
+    bandBacking: "96%",
+    bandShade: "rgb(6 5 18 / 0.7)",
+    popShadow: "#050512",
     mediaFilter: "none",
   },
   mono: {
@@ -331,6 +348,9 @@ export const themes: Record<ThemeName, Theme> = {
     ],
     heat: { steps: ["#4d4d4d", "#7d7d7d", "#b3b3b3", "#e6e6e6"], core: "#ffffff" },
     bandOutline: null,
+    bandBacking: "96%",
+    bandShade: "rgb(6 5 18 / 0.7)",
+    popShadow: "#050512",
     mediaFilter: "grayscale(1)",
   },
 };

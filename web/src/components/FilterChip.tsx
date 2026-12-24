@@ -19,9 +19,16 @@ export interface FilterChipProps extends Omit<
   children: ReactNode;
   /** The chosen chip's outline is the action colour (Log reading's date chips), not the text colour. */
   accent?: boolean;
+  /** The tick takes no room until the chip is chosen (the Side content list's status chips on a phone). */
+  collapseTick?: boolean;
 }
 
-export function FilterChip({ children, accent = false, ...rest }: FilterChipProps) {
+export function FilterChip({
+  children,
+  accent = false,
+  collapseTick = false,
+  ...rest
+}: FilterChipProps) {
   return (
     <RacToggleButton
       {...rest}
@@ -39,7 +46,10 @@ export function FilterChip({ children, accent = false, ...rest }: FilterChipProp
       <Icon
         name="check"
         size={16}
-        className="opacity-0 transition-opacity duration-(--dur-press) group-data-selected:opacity-100"
+        className={cx(
+          "opacity-0 transition-opacity duration-(--dur-press) group-data-selected:opacity-100",
+          collapseTick && "hidden group-data-selected:block",
+        )}
       />
       {children}
     </RacToggleButton>

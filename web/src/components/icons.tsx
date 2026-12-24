@@ -1,5 +1,14 @@
 import {
+  ArrowDown,
+  ArrowUp,
+  ArrowUpDown,
   BookOpen,
+  FunnelX,
+  Image,
+  Rows2,
+  Rows4,
+  SlidersHorizontal,
+  Users,
   ChevronRight,
   Check,
   ChevronDown,
@@ -79,6 +88,17 @@ const fromLucide = {
   refresh: RotateCw,
   history: RotateCcwClock,
   "chevron-right": ChevronRight,
+  // The Side content list (phase 31): filtering, sorting, the view toggle, a cover to come
+  // and a story's characters.
+  filters: SlidersHorizontal,
+  sort: ArrowUpDown,
+  "arrow-up": ArrowUp,
+  "arrow-down": ArrowDown,
+  "rows-comfortable": Rows2,
+  "rows-compact": Rows4,
+  "filter-off": FunnelX,
+  picture: Image,
+  people: Users,
 } as const satisfies Record<string, LucideIcon>;
 
 /** What the app draws itself: its statuses, the "to confirm" mark and the spinner. */

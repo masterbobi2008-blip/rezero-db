@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import { Icon } from "../components/icons";
 import { cx } from "../components/cx";
 import { useOnline } from "../outbox/connection";
@@ -9,9 +10,12 @@ import { useOnline } from "../outbox/connection";
 export function OfflineBanner({
   className,
   force = false,
+  children,
 }: {
   className?: string;
   force?: boolean;
+  /** A page's own words in place of the usual ones (the Side content list, phase 31). */
+  children?: ReactNode;
 }) {
   // `force` shows it whatever the connection: the Daily Log's sample "Offline" state (phase 27).
   if (useOnline() && !force) return null;
@@ -25,7 +29,8 @@ export function OfflineBanner({
     >
       <Icon name="wifi-off" size={20} className="shrink-0" />
       <span>
-        You’re offline. Sessions you save wait on this device and are sent when you’re back.
+        {children ??
+          "You’re offline. Sessions you save wait on this device and are sent when you’re back."}
       </span>
     </div>
   );
