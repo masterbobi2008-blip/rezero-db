@@ -1,10 +1,12 @@
 import { bandRanges } from "../../design/tokens";
 import type { Schemas } from "../../api/client";
-import type { Ref, SideView, Status, Story } from "./model";
+import type { SideView, Status, Story } from "./model";
 
-// Made-up stories for the Side content list until phase 32 sends real ones (Bobi's sample
-// data from the brief: 24 stories in 3 arcs, nothing above Volume 6). Titles, books, names,
-// camps and places are all invented. Every number is written out, none worked out.
+// A made-up stand-in for the server's answer, for tests only (the app never imports it): 24
+// stories in 3 arcs, nothing above Volume 6. Titles, books, names, camps and places are all
+// invented. Every number is written out, none worked out.
+
+type Ref = Schemas["EntityRef"];
 
 const bandNames: Schemas["ScoreBand"]["name"][] = [
   "red",
@@ -73,6 +75,8 @@ interface Row {
   arc: 1 | 2 | 3;
   cover?: "hidden";
   progress?: Story["progress"];
+  /** Characters in the story who aren't main ones. */
+  others?: Ref[];
   places?: Ref[];
   focus?: string;
 }
@@ -303,6 +307,7 @@ const rows: Row[] = [
     pages: 10,
     placement: 5,
     chars: [chars.G],
+    others: [chars.D],
     camp: harbour,
     places: [place.steps],
   },
@@ -409,17 +414,17 @@ const rows: Row[] = [
 
 function story(r: Row): Story {
   const places = r.places ?? [];
+  const everyone = [...r.chars, ...(r.others ?? [])];
   const searchText = [
     r.title,
-    r.type,
-    r.book ?? "",
     r.focus ?? "",
-    ...r.chars.flatMap((c) => [c.name, aliases[c.id] ?? ""]),
+    ...everyone.flatMap((c) => [c.name, aliases[c.id] ?? ""]),
     ...places.map((p) => p.name),
     r.camp?.name ?? "",
   ]
-    .join(" ")
-    .toLowerCase();
+    .join("\n")
+    .toLowerCase()
+    .replace(/['’]/g, "");
   return {
     id: `sample-${String(r.id)}`,
     title: r.title,
@@ -430,6 +435,7 @@ function story(r: Row): Story {
     placement: r.placement,
     source: { type: r.type, book: r.book },
     mainCharacters: r.chars,
+    characterIds: everyone.map((c) => c.id),
     camp: r.camp,
     toConfirm: r.toConfirm === true,
     cover: { shown: false },
@@ -448,10 +454,11 @@ const banner = (number: number, stories: number, scored: number, shown: string, 
 });
 
 export const sampleView: SideView = {
-  rubric: { code: "v3" },
+  rubric: { code: "v3", name: "Made-up rubric", status: "current" },
   stories: rows.map(story),
   arcs: [banner(1, 6, 5, "5.3", 4), banner(2, 10, 10, "3.7", 2), banner(3, 8, 8, "7.5", 5)],
-  options: {
+  statuses: [],
+  filters: {
     placements: [1, 2, 3, 4, 5, 6],
     sources: [
       "Collection",
@@ -465,7 +472,6 @@ export const sampleView: SideView = {
     characters: Object.values(chars),
     places: Object.values(place),
   },
-  madeAt: "2026-12-17T19:40:00Z",
 };
 
 /** The first day: nothing yet. */
@@ -473,5 +479,5 @@ export const emptyView: SideView = {
   ...sampleView,
   stories: [],
   arcs: [],
-  options: { placements: [], sources: [], camps: [], characters: [], places: [] },
+  filters: { placements: [], sources: [], camps: [], characters: [], places: [] },
 };

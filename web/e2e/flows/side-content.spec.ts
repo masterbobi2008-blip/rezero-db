@@ -1,4 +1,4 @@
-// The Side content list (phase 31, D10), on its made-up sample until phase 32 wires it: filters
+// The Side content list (phases 31 and 32), on the made-up data through the API: filters
 // live in the address and Back undoes them, a sort runs from the header (the phone: from its
 // sheet), the view is remembered on the device, and coming back from a story keeps the place.
 import { expect, test } from "../support/test.ts";
@@ -54,4 +54,38 @@ test("the view is remembered, and coming back from a story keeps the place", asy
   await expect(stories.first()).toBeAttached();
   await expect(page).toHaveURL(/status=completed/);
   await expect.poll(() => page.evaluate(() => window.scrollY)).toBeGreaterThan(before / 2);
+});
+
+test("search ignores word order, and a picked character filters the list", async ({ page }) => {
+  await page.goto("/side-content");
+  const stories = page.locator("[data-story]");
+  await expect(stories.first()).toBeVisible();
+  const showing = page.locator(".sl-showing p");
+  await expect(showing).toContainText("scores use rubric");
+  const all = await stories.count();
+
+  // A title from the list itself, its words turned round.
+  const link = await stories.first().locator(".sl-title").first().textContent();
+  const words = (link ?? "").split(" ").reverse().join(" ");
+  await page.goto(`/side-content?q=${encodeURIComponent(words)}`);
+  await expect(stories.first()).toBeVisible();
+  await expect.poll(() => stories.count()).toBeLessThan(all);
+
+  await page.goto("/side-content");
+  await page.getByRole("button", { name: /More filters/ }).click();
+  const box = page.getByRole("searchbox", { name: "Character" });
+  await box.click();
+  await expect(box).toBeFocused();
+  await box.pressSequentially("a");
+  await page.getByRole("option").first().click();
+  await expect(page).toHaveURL(/character=/);
+  await expect(box).toHaveValue("");
+});
+
+test("Log reading from the story sheet opens on that story", async ({ page }, info) => {
+  test.skip(info.project.name !== "phone", "the sheet is the phone's");
+  await page.goto("/side-content?status=upcoming");
+  await page.locator("[data-story] button").first().click();
+  await page.getByRole("dialog").getByRole("button", { name: "Log reading" }).click();
+  await expect(page).toHaveURL(/\/log\?story=/);
 });

@@ -127,7 +127,7 @@ export function PeekSheet({
 }: {
   story: Story | undefined;
   onClose: () => void;
-  onLog: () => void;
+  onLog: (story: Story) => void;
   onOpenStory: (story: Story) => void;
 }) {
   if (story === undefined) return null;
@@ -184,7 +184,12 @@ export function PeekSheet({
       </div>
       <div className="sl-sheet-foot">
         {(story.status === "reading" || story.status === "upcoming") && (
-          <Button variant="secondary" onPress={onLog}>
+          <Button
+            variant="secondary"
+            onPress={() => {
+              onLog(story);
+            }}
+          >
             <Icon name="plus" />
             Log reading
           </Button>

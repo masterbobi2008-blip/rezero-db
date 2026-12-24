@@ -51,19 +51,17 @@ import "./side-content.css";
 // view and "Keep arcs together" live in the address. It only matches, counts and orders the rows
 // it is given: every score and average comes ready.
 
-/** Something to have open when the page arrives (a sample state of the preview). */
-export type Preset = "back" | "more" | "peek" | "scrolled" | undefined;
-
 export interface SideContentProps {
   scene: SceneKey;
   status: "ready" | "loading" | "failed";
   view: SideView | undefined;
   offline: boolean;
+  /** When the kept copy being shown was made; unset for a fresh answer. */
+  asOf?: string;
   errorId?: string;
   search: ListSearch;
   onSearch: (next: ListSearch, replace?: boolean) => void;
   onRetry: () => void;
-  preset?: Preset;
 }
 
 const offlineWords =
@@ -171,11 +169,11 @@ export function SideContentPage({
   status,
   view,
   offline,
+  asOf,
   errorId,
   search,
   onSearch,
   onRetry,
-  preset,
 }: SideContentProps) {
   const navigate = useNavigate();
   const phone = useMediaQuery("(max-width: 700px)");
@@ -188,13 +186,11 @@ export function SideContentPage({
   const viewKey = viewFrom(search.view) ?? storedView();
   const together = search.together === undefined ? storedTogether() : search.together === 1;
 
-  const [panel, setPanel] = useState(preset === "more" && !phone);
-  const [sheet, setSheet] = useState<"filters" | "sort" | null>(
-    preset === "more" && phone ? "filters" : null,
-  );
-  const [peekId, setPeekId] = useState(preset === "peek" && phone ? "sample-22" : undefined);
+  const [panel, setPanel] = useState(false);
+  const [sheet, setSheet] = useState<"filters" | "sort" | null>(null);
+  const [peekId, setPeekId] = useState<string>();
   const [searching, setSearching] = useState(filters.q !== "");
-  const [glow, setGlow] = useState(preset === "back" ? "sample-8" : undefined);
+  const [glow, setGlow] = useState<string>();
   const [tools, setTools] = useState<HTMLDivElement | null>(null);
   const [entered, setEntered] = useState(false);
   const past = useScrolledPast(tools);
@@ -269,21 +265,20 @@ export function SideContentPage({
   useEffect(() => {
     if (!ready) return;
     const was = comeBack();
-    const id = was?.id ?? (preset === "back" ? "sample-8" : undefined);
-    if (id === undefined) return;
+    if (was === null) return;
+    const { id, y } = was;
     const timer = window.setTimeout(() => {
       setGlow(id);
       const row = [...document.querySelectorAll<HTMLElement>(`[data-story="${id}"]`)].at(-1);
       if (row === undefined) return;
-      if (was !== null) window.scrollTo(0, was.y);
-      else row.scrollIntoView({ block: "center" });
+      window.scrollTo(0, y);
       const link = row.querySelector<HTMLElement>("a, button");
       link?.focus({ preventScroll: true });
     }, 120);
     return () => {
       window.clearTimeout(timer);
     };
-  }, [ready, preset]);
+  }, [ready]);
   useEffect(() => {
     if (glow === undefined) return;
     const timer = window.setTimeout(() => {
@@ -293,16 +288,6 @@ export function SideContentPage({
       window.clearTimeout(timer);
     };
   }, [glow]);
-  useEffect(() => {
-    if (!ready || preset !== "scrolled") return;
-    const timer = window.setTimeout(() => {
-      document.getElementById("sl-group-arc-2")?.scrollIntoView({ block: "start" });
-    }, 120);
-    return () => {
-      window.clearTimeout(timer);
-    };
-  }, [ready, preset]);
-
   const toTop = () => {
     window.scrollTo({ top: 0, behavior: motion === "full" ? "smooth" : "auto" });
   };
@@ -508,9 +493,6 @@ export function SideContentPage({
                 i={place(group, i)}
                 tablet={tablet}
                 glow={glow === story.id && group.kind !== "reading"}
-                openCover={
-                  preset === "peek" && story.id === "sample-22" && group.kind !== "reading"
-                }
                 onOpen={open}
               />
             ))}
@@ -555,10 +537,10 @@ export function SideContentPage({
                 )}
               </p>
             )}
-            {offline && view !== undefined && (
+            {asOf !== undefined && view !== undefined && (
               <p className="sl-asof">
                 <Icon name="history" size={16} />
-                {formatAsOf(view.madeAt)}
+                {formatAsOf(asOf)}
               </p>
             )}
           </div>
@@ -677,7 +659,8 @@ export function SideContentPage({
 
             <div className="sl-showing">
               <p>
-                {showing} · scores use rubric {view.rubric.code}
+                {showing}
+                {view.rubric.code !== "" && ` · scores use rubric ${view.rubric.code}`}
               </p>
               <Announce text={showing} />
               {filtered && (
@@ -792,7 +775,7 @@ export function SideContentPage({
         onClose={() => {
           setPeekId(undefined);
         }}
-        onLog={() => void navigate({ to: "/log" })}
+        onLog={(story) => void navigate({ to: "/log", search: { story: story.id } })}
         onOpenStory={openStory}
       />
     </div>

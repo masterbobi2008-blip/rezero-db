@@ -422,6 +422,24 @@ func (e StoryCharacterRole) Valid() bool {
 	}
 }
 
+// Defines values for StoryRowCoverKind.
+const (
+	Coming StoryRowCoverKind = "coming"
+	Hidden StoryRowCoverKind = "hidden"
+)
+
+// Valid indicates whether the value is a known member of the StoryRowCoverKind enum.
+func (e StoryRowCoverKind) Valid() bool {
+	switch e {
+	case Coming:
+		return true
+	case Hidden:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for StoryStatus.
 const (
 	Bypassed  StoryStatus = "bypassed"
@@ -907,6 +925,19 @@ type FileDetails struct {
 	Name      string `json:"name"`
 	SizeBytes int64  `json:"sizeBytes"`
 	Type      string `json:"type"`
+}
+
+// FilterOptions What the More filters groups offer: only values that occur in the list, and only characters, places and camps Bobi has met.
+type FilterOptions struct {
+	Camps      []EntityRef `json:"camps"`
+	Characters []EntityRef `json:"characters"`
+
+	// Placements The volumes stories are placed after, lowest first.
+	Placements []int       `json:"placements"`
+	Places     []EntityRef `json:"places"`
+
+	// Sources Source type names, by name.
+	Sources []string `json:"sources"`
 }
 
 // FormCheck A made-up form (phase 8). Nothing is stored.
@@ -1584,6 +1615,17 @@ type RatingComponent struct {
 	Value *Decimal `json:"value,omitempty"`
 }
 
+// ReadingProgress How far a story being read has got.
+type ReadingProgress struct {
+	// Cell "10 / 197", for the Pages column.
+	Cell  string `json:"cell"`
+	Done  int    `json:"done"`
+	Total int    `json:"total"`
+
+	// Words "10 of 197 pages".
+	Words string `json:"words"`
+}
+
 // ReadingSessionChange defines model for ReadingSessionChange.
 type ReadingSessionChange struct {
 	// BaseVersion The version the page started from (FRM-5). Versions start at 1; any whole number Go reads (64 bits) is taken, and one that isn't the row's version answers 409.
@@ -1970,7 +2012,10 @@ type ShiftDirection string
 // SideContentView defines model for SideContentView.
 type SideContentView struct {
 	// Arcs Arcs 1 to 10, each with its stories' count and average score.
-	Arcs     []ArcBanner   `json:"arcs"`
+	Arcs []ArcBanner `json:"arcs"`
+
+	// Filters What the More filters groups offer: only values that occur in the list, and only characters, places and camps Bobi has met.
+	Filters  FilterOptions `json:"filters"`
 	Rubric   RubricRef     `json:"rubric"`
 	Statuses []StatusCount `json:"statuses"`
 
@@ -2108,15 +2153,30 @@ type StoryRow struct {
 	// Camp A character, place or camp Bobi has met (listed). Unmet ones are never sent.
 	Camp *EntityRef `json:"camp,omitempty"`
 
+	// CharacterIds Every met character in the story, main or supporting, for the Character filter.
+	CharacterIds []string `json:"characterIds"`
+
 	// Cover Whether a cover may be shown (the cover rule, 03). When the rule hides it, only the placeholder is sent ("Vol. 12", "Not reached yet"); nothing says whose cover it would be. Neither set means there is no cover file. The file itself comes from the media service (phase 38).
-	Cover          Cover       `json:"cover"`
-	Id             string      `json:"id"`
-	MainCharacters []EntityRef `json:"mainCharacters"`
-	Pages          *int        `json:"pages,omitempty"`
-	Placement      *int        `json:"placement,omitempty"`
+	Cover Cover `json:"cover"`
+
+	// CoverKind Which placeholder the covers grid draws until the files arrive: "coming" (Cover coming) or "hidden" (Not reached yet).
+	CoverKind      StoryRowCoverKind `json:"coverKind"`
+	Id             string            `json:"id"`
+	MainCharacters []EntityRef       `json:"mainCharacters"`
+	Pages          *int              `json:"pages,omitempty"`
+	Placement      *int              `json:"placement,omitempty"`
+
+	// Places The met places it happens in.
+	Places []EntityRef `json:"places"`
+
+	// Progress Only while the story is being read and its length is known.
+	Progress *ReadingProgress `json:"progress,omitempty"`
 
 	// Score On the Current version; missing when unscored.
 	Score *ScoreLine `json:"score,omitempty"`
+
+	// SearchText What the search matches, lower-cased and without apostrophes: the title, the Focus text, met characters and their aliases, met places and the camp.
+	SearchText string `json:"searchText"`
 
 	// Source The source line, "Tanpenshuu · {book name}".
 	Source    *Source     `json:"source,omitempty"`
@@ -2124,6 +2184,9 @@ type StoryRow struct {
 	Title     string      `json:"title"`
 	ToConfirm bool        `json:"toConfirm"`
 }
+
+// StoryRowCoverKind Which placeholder the covers grid draws until the files arrive: "coming" (Cover coming) or "hidden" (Not reached yet).
+type StoryRowCoverKind string
 
 // StoryStatus defines model for StoryStatus.
 type StoryStatus string

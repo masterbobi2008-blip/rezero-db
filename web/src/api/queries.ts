@@ -7,6 +7,7 @@ import {
   fetchLogView,
   fetchReadingSession,
   fetchSession,
+  fetchSideContent,
   fetchVersion,
   fetchWhatsNew,
 } from "./client";
@@ -21,6 +22,14 @@ const homeKey = ["views", "home"] as const;
 export const homeQuery = queryOptions({
   queryKey: homeKey,
   queryFn: () => kept(homeKey, fetchHome),
+  networkMode: "always",
+});
+// The Side content list (phase 32): the whole list at once, filtered in the page, so the kept copy
+// opens and filters offline.
+const sideContentKey = ["views", "side-content"] as const;
+export const sideContentQuery = queryOptions({
+  queryKey: sideContentKey,
+  queryFn: () => kept(sideContentKey, fetchSideContent),
   networkMode: "always",
 });
 export const versionQuery = queryOptions({

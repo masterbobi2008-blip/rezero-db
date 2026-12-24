@@ -2,6 +2,7 @@ import type { ReactNode } from "react";
 import { cx } from "../../components/cx";
 import { FilterChip } from "../../components/FilterChip";
 import { Select } from "../../components/Select";
+import { SuggestField } from "../../components/SuggestField";
 import { StatusIcon, statusWords } from "../../components/StatusIcon";
 import { Switch } from "../../components/Switch";
 import { bandRanges } from "../../design/tokens";
@@ -66,7 +67,8 @@ export function FilterGroups({
   onChange,
   idPrefix,
 }: FilterProps & { idPrefix: string }) {
-  const { options } = view;
+  const options = view.filters;
+  const picked = options.characters.filter((c) => filters.characters.includes(c.id));
   const chip = (
     key: string,
     values: readonly string[],
@@ -110,8 +112,21 @@ export function FilterGroups({
           {options.camps.map((c) => chip(c.id, filters.camps, camps, c.name))}
           {chip("none", filters.camps, camps, "No camp")}
         </Group>
-        <Group id={`${idPrefix}-character`} label="Main character">
-          {options.characters.map((c) => chip(c.id, filters.characters, characters, c.name))}
+        <Group id={`${idPrefix}-character`} label="Character">
+          {/* Far too many for one chip each: type to find one; the chosen ones are chips. */}
+          <SuggestField
+            label="Character"
+            hideLabel
+            placeholder="Type a name"
+            emptyText="No one by that name"
+            options={options.characters
+              .filter((c) => !filters.characters.includes(c.id))
+              .map((c) => ({ id: c.id, label: c.name }))}
+            onPick={(id) => {
+              onChange(characters([...filters.characters, id]));
+            }}
+          />
+          {picked.map((c) => chip(c.id, filters.characters, characters, c.name))}
         </Group>
         <Group id={`${idPrefix}-score`} label="Score">
           {bandRanges.map((range, i) =>

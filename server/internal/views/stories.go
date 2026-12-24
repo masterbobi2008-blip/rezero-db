@@ -1,8 +1,12 @@
 package views
 
 import (
+	"cmp"
 	"errors"
+	"maps"
+	"slices"
 	"sort"
+	"strings"
 
 	"github.com/shopspring/decimal"
 
@@ -29,6 +33,7 @@ const lastArc = 10
 // counts are of Bobi's own entries, never of names (1a).
 func (w *World) SideContent() api.SideContentView {
 	v := api.SideContentView{Stories: []api.StoryRow{}, Arcs: []api.ArcBanner{}}
+	options := newFilterOptions()
 	if w.current != nil {
 		v.Rubric = rubricRef(w.current)
 	}
@@ -43,6 +48,7 @@ func (w *World) SideContent() api.SideContentView {
 	}
 	for _, s := range w.d.Stories {
 		row := w.storyRow(s)
+		options.add(row)
 		v.Stories = append(v.Stories, row)
 		counts[row.Status]++
 		a := arcs[s.BannerArc]
@@ -67,6 +73,7 @@ func (w *World) SideContent() api.SideContentView {
 	for _, s := range statuses {
 		v.Statuses = append(v.Statuses, api.StatusCount{Status: s, Count: counts[s]})
 	}
+	v.Filters = options.answer(w)
 	return v
 }
 
@@ -76,20 +83,136 @@ func (w *World) storyRow(s Story) api.StoryRow {
 		Id: s.Work, Title: work.Title, Status: api.StoryStatus(s.Status), Arc: w.arc(s.BannerArc),
 		Pages: some(work.Pages), Placement: some(s.Placement), Source: w.source(s),
 		MainCharacters: []api.EntityRef{}, Camp: w.entity(s.Camp), ToConfirm: !s.Confirmed,
-		Cover: cover(w.gate.StoryCover(s.Work)),
+		Cover:        cover(w.gate.StoryCover(s.Work)),
+		CharacterIds: []string{}, Places: []api.EntityRef{},
+	}
+	row.CoverKind = api.Coming
+	if row.Cover.Placeholder != nil {
+		row.CoverKind = api.Hidden
+	}
+	if s.Status == "reading" {
+		row.Progress = w.readingProgress(s.Work)
 	}
 	if r, ok := w.currentScore(s.Work); ok {
 		l := line(r, w.current.Decimals)
 		row.Score = &l
 	}
+	// What the search matches (03, "Search"). Only names that pass the gate go
+	// in, so an unmet person or place can't be found, not even by an alias.
+	words := []string{work.Title, s.FocusNote}
+	if row.Camp != nil {
+		words = append(words, row.Camp.Name)
+	}
 	for _, l := range w.d.Links[s.Work] {
-		if l.Kind == "character" && l.Role == "main" {
-			if e := w.entity(l.Entity); e != nil {
+		e := w.entity(l.Entity)
+		if e == nil {
+			continue
+		}
+		words = append(words, e.Name)
+		words = append(words, w.gate.Aliases(e.Id)...)
+		switch l.Kind {
+		case "location":
+			row.Places = append(row.Places, *e)
+		case "character":
+			row.CharacterIds = append(row.CharacterIds, e.Id)
+			if l.Role == "main" {
 				row.MainCharacters = append(row.MainCharacters, *e)
 			}
 		}
 	}
+	row.SearchText = searchText(words)
 	return row
+}
+
+// apostrophes are left out of the search, on both sides (03, "Search"): the
+// web app drops the same ones from what is typed.
+var apostrophes = strings.NewReplacer("'", "", "’", "", "‘", "", "ʼ", "")
+
+// searchText is one lower-cased line per word source; a line break keeps the
+// last word of one from running into the next.
+func searchText(parts []string) string {
+	kept := make([]string, 0, len(parts))
+	for _, p := range parts {
+		if p != "" {
+			kept = append(kept, p)
+		}
+	}
+	return apostrophes.Replace(strings.ToLower(strings.Join(kept, "\n")))
+}
+
+// readingProgress is how far a story being read has got; nil when its length
+// is unknown.
+func (w *World) readingProgress(id string) *api.ReadingProgress {
+	book, ok := w.asWork(id)
+	if !ok {
+		return nil
+	}
+	p := w.progress(book)
+	if p.TextPages == 0 {
+		return nil
+	}
+	return &api.ReadingProgress{
+		Done: p.PagesDone, Total: p.TextPages,
+		Cell:  whole(p.PagesDone) + " / " + whole(p.TextPages),
+		Words: whole(p.PagesDone) + " of " + pagesText(p.TextPages),
+	}
+}
+
+// filterOptions gathers what the list's rows offer to filter by. It reads the
+// finished rows only, so nothing hidden can be offered.
+type filterOptions struct {
+	placements              map[int]bool
+	sources                 map[string]bool
+	characterIDs            map[string]bool
+	camps, characters, seen map[string]api.EntityRef
+}
+
+func newFilterOptions() *filterOptions {
+	return &filterOptions{
+		placements: map[int]bool{}, sources: map[string]bool{}, characterIDs: map[string]bool{},
+		camps: map[string]api.EntityRef{}, characters: map[string]api.EntityRef{}, seen: map[string]api.EntityRef{},
+	}
+}
+
+func (o *filterOptions) add(row api.StoryRow) {
+	if row.Placement != nil {
+		o.placements[*row.Placement] = true
+	}
+	if row.Source != nil {
+		o.sources[row.Source.Type] = true
+	}
+	if row.Camp != nil {
+		o.camps[row.Camp.Id] = *row.Camp
+	}
+	for _, id := range row.CharacterIds {
+		o.characterIDs[id] = true
+	}
+	for _, p := range row.Places {
+		o.seen[p.Id] = p
+	}
+}
+
+func (o *filterOptions) answer(w *World) api.FilterOptions {
+	// A supporting character is only an ID on its row; the gate already let it in.
+	for id := range o.characterIDs {
+		if e := w.entity(id); e != nil {
+			o.characters[id] = *e
+		}
+	}
+	return api.FilterOptions{
+		Placements: append([]int{}, slices.Sorted(maps.Keys(o.placements))...),
+		Sources:    append([]string{}, slices.Sorted(maps.Keys(o.sources))...),
+		Camps:      byName(o.camps), Characters: byName(o.characters), Places: byName(o.seen),
+	}
+}
+
+// byName is the references in alphabetical order, case ignored.
+func byName(refs map[string]api.EntityRef) []api.EntityRef {
+	out := append([]api.EntityRef{}, slices.Collect(maps.Values(refs))...)
+	slices.SortFunc(out, func(a, b api.EntityRef) int {
+		return cmp.Or(cmp.Compare(strings.ToLower(a.Name), strings.ToLower(b.Name)), cmp.Compare(a.Id, b.Id))
+	})
+	return out
 }
 
 // source is a story's source line: its type and its book's (spoiler-free)

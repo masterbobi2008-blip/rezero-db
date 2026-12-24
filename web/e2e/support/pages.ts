@@ -8,6 +8,12 @@ export interface PageState {
   /** Said in a failure, so it names the page and the state. */
   name: string;
   path: string;
+  /** Set up before the page opens: a stand-in for one of the app's answers. */
+  before?: (page: Page) => Promise<unknown>;
+  /** A console error this state provokes on purpose. */
+  expects?: RegExp;
+  /** `open` cuts the connection. */
+  offline?: boolean;
   /** Waits until the page is drawn (the heading is always checked). */
   drawn?: (page: Page) => Promise<void>;
   /** Opens a state on the drawn page: `phone` is true in the phone layout (a sheet, not a pop-up). */
@@ -26,7 +32,17 @@ async function dialogIsOpen(page: Page): Promise<void> {
   await expect(page.getByRole("dialog").first()).toBeVisible();
 }
 
-/** The Side content list runs on its made-up sample until phase 32: its states are in the address. */
+const sideAnswer = "**/api/v1/views/side-content";
+
+/** The first day's answer: the view with nothing in it. */
+const noStories = {
+  rubric: { code: "v3", name: "Made-up rubric", status: "current" },
+  stories: [],
+  arcs: [],
+  statuses: [],
+  filters: { placements: [], sources: [], camps: [], characters: [], places: [] },
+};
+
 async function sideListIsDrawn(page: Page): Promise<void> {
   await expect(page.locator("[data-story]").first()).toBeVisible();
 }
@@ -47,11 +63,58 @@ const sideContent: readonly PageState[] = [
     drawn: sideListIsDrawn,
     only: "wide",
   },
-  { name: "Side content, loading", path: "/side-content?state=loading" },
-  { name: "Side content, no stories yet", path: "/side-content?state=empty" },
+  {
+    name: "Side content, loading",
+    path: "/side-content",
+    // An answer that never comes.
+    before: (page) => page.route(sideAnswer, () => new Promise<void>(() => undefined)),
+  },
+  {
+    name: "Side content, no stories yet",
+    path: "/side-content",
+    before: (page) => page.route(sideAnswer, (route) => route.fulfill({ json: noStories })),
+    drawn: async (page) => {
+      await expect(page.getByRole("heading", { name: "No side stories yet" })).toBeVisible();
+    },
+  },
   { name: "Side content, nothing matches", path: "/side-content?q=zzz" },
-  { name: "Side content, failed", path: "/side-content?state=error" },
-  { name: "Side content, offline", path: "/side-content?state=offline", drawn: sideListIsDrawn },
+  {
+    name: "Side content, failed",
+    path: "/side-content",
+    // Not a 500: that is what the guard fails a test for.
+    before: (page) => page.route(sideAnswer, (route) => route.fulfill({ status: 404 })),
+    expects: /status of 404/,
+    drawn: async (page) => {
+      await expect(page.getByText("Couldn't load your side stories")).toBeVisible({
+        timeout: 30_000,
+      });
+    },
+  },
+  {
+    name: "Side content, offline",
+    path: "/side-content",
+    drawn: sideListIsDrawn,
+    offline: true,
+    open: async (page) => {
+      await page.context().setOffline(true);
+      await expect(page.getByText(/You’re offline/).first()).toBeVisible();
+    },
+  },
+  {
+    name: "Side content, choosing a character",
+    path: "/side-content",
+    drawn: sideListIsDrawn,
+    open: async (page, phone) => {
+      await page.getByRole("button", { name: /More filters/ }).click();
+      if (phone) await dialogIsOpen(page);
+      const box = page.getByRole("searchbox", { name: "Character" });
+      // The sheet takes the focus as it opens: type only once the box has it.
+      await box.click();
+      await expect(box).toBeFocused();
+      await box.pressSequentially("a");
+      await expect(page.getByRole("option").first()).toBeVisible();
+    },
+  },
   {
     name: "Side content, more filters",
     path: "/side-content?status=completed",

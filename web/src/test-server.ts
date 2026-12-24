@@ -8,7 +8,7 @@ export interface Sent {
   body: unknown;
 }
 
-type Reply = { status: number; body?: unknown } | "offline";
+type Reply = { status: number; body?: unknown } | "offline" | "never";
 
 export function fakeServer(replies: Record<string, Reply>): Sent[] {
   const sent: Sent[] = [];
@@ -18,6 +18,7 @@ export function fakeServer(replies: Record<string, Reply>): Sent[] {
     sent.push({ method: request.method, path, body: text === "" ? undefined : JSON.parse(text) });
     const reply = replies[`${request.method} ${path}`] ?? { status: 404 };
     if (reply === "offline") throw new TypeError("Failed to fetch");
+    if (reply === "never") return new Promise<Response>(() => undefined);
     const json = reply.status >= 400 && reply.status !== 503;
     return new Response(reply.body === undefined ? null : JSON.stringify(reply.body), {
       status: reply.status,
