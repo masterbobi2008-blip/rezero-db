@@ -43,6 +43,7 @@ import type { SideView, Story } from "./model";
 import { storedTogether, storedView, storeTogether, storeView, viewFrom } from "./prefs";
 import { Card, CoverCard, TableRow } from "./Rows";
 import { FilterSheet, PeekSheet, SortSheet } from "./Sheets";
+import { useScrolledPast } from "./useScrolledPast";
 import "./side-content.css";
 
 // The Side content list (phase 31, Bobi's picks in docs/design/side-content-list-picks.md): a
@@ -82,27 +83,6 @@ const views: readonly [ViewKey, string, IconName][] = [
   ["compact", "Compact", "rows-compact"],
   ["covers", "Covers", "grid"],
 ];
-
-/** Whether the tools have scrolled under the top bar (the slim bar then shows). */
-function useScrolledPast(el: HTMLElement | null): boolean {
-  const [past, setPast] = useState(false);
-  useEffect(() => {
-    if (el === null) return;
-    const look = () => {
-      // The top bar's height, or the camera cut-out's in the installed app.
-      const top = parseFloat(getComputedStyle(el).scrollMarginTop) || 0;
-      setPast(window.scrollY > 0 && el.getBoundingClientRect().bottom < top);
-    };
-    look();
-    window.addEventListener("scroll", look, { passive: true });
-    window.addEventListener("resize", look);
-    return () => {
-      window.removeEventListener("scroll", look);
-      window.removeEventListener("resize", look);
-    };
-  }, [el]);
-  return past;
-}
 
 /** Says the count once it has stopped changing (debounced while typing), never on arrival. */
 function Announce({ text }: { text: string }) {

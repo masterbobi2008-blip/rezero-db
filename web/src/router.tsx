@@ -46,5 +46,7 @@ declare module "@tanstack/react-router" {
      * and the bottom bar stay; in the installed app on a phone there is no top bar.
      */
     layout?: "log" | "band";
+    /** No round Log button on a wide screen: the page has its own (the Story page, phase 33). */
+    hideWideLog?: boolean;
   }
 }

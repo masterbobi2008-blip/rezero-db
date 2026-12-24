@@ -1,8 +1,8 @@
 import { useRouter } from "@tanstack/react-router";
 import { EmptyState } from "../../components/EmptyState";
 
-// Places the list leads to that arrive in later phases (phase 31): a story's page (34) and
-// adding an entry (36). "Back" goes back through the history, so the list is as you left it.
+// Places the app leads to that arrive in later phases: adding an entry and editing a story
+// (phase 36). "Back" goes back through the history, so the page you left is as you left it.
 
 function Later({ title, children }: { title: string; children: string }) {
   const router = useRouter();
@@ -27,7 +27,9 @@ function Later({ title, children }: { title: string; children: string }) {
   );
 }
 
-export const StoryStandIn = () => <Later title="Story">A story's own page will live here.</Later>;
 export const AddStandIn = () => (
   <Later title="Add entry">Adding a side story will happen here.</Later>
+);
+export const EditStandIn = () => (
+  <Later title="Edit story">Changing a side story will happen here.</Later>
 );

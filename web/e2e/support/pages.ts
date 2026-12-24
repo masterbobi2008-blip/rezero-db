@@ -145,8 +145,56 @@ const sideContent: readonly PageState[] = [
       await dialogIsOpen(page);
     },
   },
-  { name: "Story (stand-in)", path: "/side-content/sample-1" },
+  { name: "Edit story (stand-in)", path: "/side-content/sample-1/edit" },
   { name: "Add entry (stand-in)", path: "/side-content/new" },
+];
+
+// The Story page on its made-up sample (phase 33); the address picks the state.
+const storyAt = (state: string) => `/side-content/sample-1${state === "" ? "" : `?state=${state}`}`;
+
+const story: readonly PageState[] = [
+  { name: "Story", path: storyAt("") },
+  { name: "Story, installed app", path: storyAt(""), installed: true, only: "phone" },
+  { name: "Story, rating tab", path: "/side-content/sample-1?tab=rating", only: "phone" },
+  { name: "Story, about tab", path: "/side-content/sample-1?tab=about", only: "phone" },
+  ...[
+    "completed",
+    "never-read",
+    "rated-not-read",
+    "long-title",
+    "thirty-sessions",
+    "pages-to-fill",
+    "chapter-problem",
+    "no-chapters",
+    "partly-rated",
+    "not-rated",
+    "twenty-people",
+    "with-cover",
+    "offline",
+    "loading",
+    "not-found",
+    "failed",
+    "no-copy",
+  ].map((state) => ({ name: `Story, ${state.replace(/-/g, " ")}`, path: storyAt(state) })),
+  {
+    name: "Story, the whole note",
+    path: "/side-content/sample-1?state=long-note&tab=about",
+    open: async (page) => {
+      await page.getByRole("button", { name: "Show the whole note" }).click();
+      // Scanned from the top, where the floating confirm bar is over no link.
+      await page.evaluate(() => {
+        window.scrollTo(0, 0);
+      });
+    },
+  },
+  {
+    name: "Story, a file’s menu",
+    path: "/side-content/sample-1?state=three-files&tab=about",
+    open: async (page) => {
+      await page.getByRole("button", { name: "More for lantern-keeper-scan.pdf" }).click();
+      await dialogIsOpen(page);
+    },
+  },
 ];
 
 export const pageStates: readonly PageState[] = [
@@ -238,6 +286,7 @@ export const pageStates: readonly PageState[] = [
   { name: "What’s new", path: "/whats-new" },
   { name: "Reading (stand-in)", path: "/reading" },
   ...sideContent,
+  ...story,
   { name: "Explore (stand-in)", path: "/explore" },
   { name: "Journey (stand-in)", path: "/journey" },
   { name: "Volume (stand-in)", path: "/volumes/7" },

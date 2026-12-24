@@ -305,8 +305,9 @@ describe("the page", () => {
     const router = open("/side-content?status=completed");
     await listed();
     await user.click(screen.getByRole("link", { name: "A Ferry Too Early" }));
-    await screen.findByRole("heading", { level: 1, name: "Story" });
-    await user.click(screen.getByRole("button", { name: "Back to Side content" }));
+    await screen.findByRole("heading", { level: 1, name: "The Lantern Keeper’s Long Night" });
+    // The way back, at the top of the story.
+    await user.click(screen.getByRole("button", { name: "Side content" }));
     await listed();
     expect(router.state.location.search).toEqual({ status: "completed" });
   });

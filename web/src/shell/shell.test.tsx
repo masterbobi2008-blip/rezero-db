@@ -320,6 +320,7 @@ describe("page titles (NAV-8)", () => {
       "/settings": "Settings",
       "/side-content": "Side content",
       "/side-content_/$id": "Story",
+      "/side-content_/$id_/edit": "Edit story",
       "/side-content_/new": "Add entry",
       "/sign-in": "Sign in",
       "/volumes/$number": "Volumes",

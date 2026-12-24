@@ -29,6 +29,7 @@ import { Route as SideContentIdRouteImport } from './routes/side-content_.$id'
 import { Route as SideContentNewRouteImport } from './routes/side-content_.new'
 import { Route as VolumesNumberRouteImport } from './routes/volumes.$number'
 import { Route as LogIdEditRouteImport } from './routes/log_.$id.edit'
+import { Route as SideContentIdEditRouteImport } from './routes/side-content_.$id_.edit'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -130,6 +131,11 @@ const LogIdEditRoute = LogIdEditRouteImport.update({
   path: '/log/$id/edit',
   getParentRoute: () => rootRouteImport,
 } as any)
+const SideContentIdEditRoute = SideContentIdEditRouteImport.update({
+  id: '/side-content_/$id_/edit',
+  path: '/side-content/$id/edit',
+  getParentRoute: () => rootRouteImport,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
@@ -152,6 +158,7 @@ export interface FileRoutesByFullPath {
   '/side-content/new': typeof SideContentNewRoute
   '/volumes/$number': typeof VolumesNumberRoute
   '/log/$id/edit': typeof LogIdEditRoute
+  '/side-content/$id/edit': typeof SideContentIdEditRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
@@ -174,6 +181,7 @@ export interface FileRoutesByTo {
   '/side-content/new': typeof SideContentNewRoute
   '/volumes/$number': typeof VolumesNumberRoute
   '/log/$id/edit': typeof LogIdEditRoute
+  '/side-content/$id/edit': typeof SideContentIdEditRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -197,6 +205,7 @@ export interface FileRoutesById {
   '/side-content_/new': typeof SideContentNewRoute
   '/volumes/$number': typeof VolumesNumberRoute
   '/log_/$id/edit': typeof LogIdEditRoute
+  '/side-content_/$id_/edit': typeof SideContentIdEditRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -221,6 +230,7 @@ export interface FileRouteTypes {
     | '/side-content/new'
     | '/volumes/$number'
     | '/log/$id/edit'
+    | '/side-content/$id/edit'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
@@ -243,6 +253,7 @@ export interface FileRouteTypes {
     | '/side-content/new'
     | '/volumes/$number'
     | '/log/$id/edit'
+    | '/side-content/$id/edit'
   id:
     | '__root__'
     | '/'
@@ -265,6 +276,7 @@ export interface FileRouteTypes {
     | '/side-content_/new'
     | '/volumes/$number'
     | '/log_/$id/edit'
+    | '/side-content_/$id_/edit'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -288,6 +300,7 @@ export interface RootRouteChildren {
   SideContentNewRoute: typeof SideContentNewRoute
   VolumesNumberRoute: typeof VolumesNumberRoute
   LogIdEditRoute: typeof LogIdEditRoute
+  SideContentIdEditRoute: typeof SideContentIdEditRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -432,6 +445,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof LogIdEditRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/side-content_/$id_/edit': {
+      id: '/side-content_/$id_/edit'
+      path: '/side-content/$id/edit'
+      fullPath: '/side-content/$id/edit'
+      preLoaderRoute: typeof SideContentIdEditRouteImport
+      parentRoute: typeof rootRouteImport
+    }
   }
 }
 
@@ -456,6 +476,7 @@ const rootRouteChildren: RootRouteChildren = {
   SideContentNewRoute: SideContentNewRoute,
   VolumesNumberRoute: VolumesNumberRoute,
   LogIdEditRoute: LogIdEditRoute,
+  SideContentIdEditRoute: SideContentIdEditRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

@@ -387,6 +387,10 @@ Tables:
   - **It lives at `/log`** (not a dev page) with a "Sample data: nothing is saved" strip and State and Scene switches in the address, so Home's pill, the Log button and the shortcut already lead to it. Gen 1 stays the real logging app until the switch.
   - **Exception to "no maths in React" (recorded here, ended in phase 25):** `web/src/pages/log/stand-in.ts` works out the preview from the samples in the shapes the API will send. The ESLint ban on rounding stays. Phase 25 deletes the file.
   - **Snackbar:** one global region in the shell, bottom-left on the laptop, centred above the Save bar on the phone; success lasts 6 s.
+- *Phase 33 (24 Dec 2026, Bobi's picks, made in the Claude desktop app): Design: Story page.* Version 0.33. No migration, no server or contract change, no new module; web only, nothing saved. The full list is `docs/design/story-page-picks.md` (it wins over the prototype beside it).
+  - **The page at `/side-content/{id}`** is built from the picks on made-up samples: a centred title over the scene, two columns on the laptop, three tabs on a tablet and a phone, every state. No round Log button on a wide screen (`hideWideLog`), because the page has its own Log reading.
+  - **Changed from the picks, from measuring on the 12 painted scenes:** the shade behind the title is at full strength, not 82%.
+  - **For phase 34:** the ready-made words, shares and reasons listed in the picks, "What the server sends ready-made", and routes for Confirm entry, Delete and Undo.
 - *Phase 32 (24 Dec 2026, Bobi's picks): Build: Side content list.* Version 0.32. No migration, no new module; the contract grew additively.
   - **Counts that follow filters (answer 9B):** the page tallies them; the server sends the whole list once, with each row's search text and the filter options, all through `reveal`.
   - **Character filter:** named "Character", any role (main or supporting), picked by typing with suggestions; chosen ones are chips.

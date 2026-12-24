@@ -1,0 +1,1548 @@
+/* The Story page (phase 33, Bobi's picks in docs/design/story-page-picks.md). It shares Log
+   reading's scene band and sheets (log.css, classes `lg-`); what is its own starts `st-`.
+   Colours are the tokens; tints are color-mix of them. Only transform and opacity move. Motion:
+   Full plays everything; Reduced keeps fades only; Off and the device's setting stop it all. */
+
+/* --- The page, the band and the top bar ------------------------------------------------ */
+
+.st-page {
+  --st-top: var(--shell-top);
+  --st-back: color-mix(in srgb, var(--ground) var(--band-backing), transparent);
+  --st-track: color-mix(in srgb, black 22%, var(--ground));
+}
+
+:root[data-theme="light"] .st-page {
+  --st-track: color-mix(in srgb, white 55%, var(--ground));
+}
+
+.st-installed {
+  --st-top: env(safe-area-inset-top, 0px);
+}
+
+/* A focused control is never under the top bar, the slim bar, the tabs or the confirm bar. */
+html:has(.st-page) {
+  scroll-padding-top: calc(var(--shell-top) + 7.5rem);
+}
+
+html:has(.st-has-confirm) {
+  scroll-padding-bottom: 8.125rem;
+}
+
+html:has(.st-page) .shell-top {
+  background: color-mix(in srgb, var(--ground) 89%, transparent);
+  backdrop-filter: blur(10px);
+}
+
+.st-page .lg-band {
+  height: calc(460px + var(--shell-top));
+}
+
+.st-page .lg-band::after {
+  height: 58%;
+  background: linear-gradient(to bottom, transparent, var(--ground) 96%);
+}
+
+.st-wrap {
+  position: relative;
+  width: min(1264px, calc(100% - 5rem));
+  margin-inline: auto;
+  padding-top: 1.75rem;
+  padding-bottom: 5.625rem;
+}
+
+/* The way back. */
+.st-wrap > button {
+  background: var(--st-back);
+}
+
+.st-page h2 {
+  font-family: var(--font-serif);
+  font-size: 1.5rem;
+  font-weight: 500;
+}
+
+.st-muted {
+  font-size: 0.875rem;
+  color: var(--muted);
+}
+
+.st-text2 {
+  color: var(--text-2);
+}
+
+.st-strong {
+  display: flex;
+  align-items: center;
+  gap: 0.375rem;
+  font-weight: 500;
+}
+
+.st-page strong {
+  font-weight: 500;
+}
+
+.st-ember {
+  display: inline-block;
+  flex: none;
+  width: 0.5625rem;
+  height: 0.5625rem;
+  margin-right: 0.375rem;
+  border-radius: 999px;
+  background: var(--reading-edge);
+}
+
+.st-tag {
+  display: inline-flex;
+  align-items: center;
+  border: 1px dashed var(--edge);
+  border-radius: 999px;
+  padding: 0.0625rem 0.625rem;
+  font-size: 0.8125rem;
+  font-weight: 400;
+  color: var(--text-2);
+}
+
+.st-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.25rem 0.75rem;
+}
+
+.st-actions:empty {
+  display: none;
+}
+
+/* A quiet button lines up with the text above it. */
+.st-part > button.border-transparent,
+.st-actions button.border-transparent,
+.st-actions .st-textlink {
+  padding-inline: 0;
+}
+
+.st-actions:has(button.border-transparent) {
+  column-gap: 1.5rem;
+}
+
+/* A change that can't be made now: still there and focusable. */
+.st-off button {
+  cursor: not-allowed;
+}
+
+.st-off button > span {
+  opacity: 0.5;
+}
+
+/* --- The title area -------------------------------------------------------------------- */
+
+.st-title {
+  position: relative;
+  isolation: isolate;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  max-width: 53.75rem;
+  min-height: 18.5rem;
+  margin: 1.25rem auto 0;
+  padding-bottom: 2rem;
+  text-align: center;
+}
+
+.st-title > * {
+  position: relative;
+}
+
+/* A soft shade behind the title area, so it reads over any scene. */
+.st-title::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: 0 0 2rem;
+  margin-inline: max(0px, calc(50% - 22rem));
+  border-radius: 3rem;
+  background: var(--band-shade);
+  box-shadow: 0 0 2.75rem 2rem var(--band-shade);
+  pointer-events: none;
+}
+
+.st-title h1 {
+  font-size: 2.125rem;
+  line-height: 1.15;
+  text-wrap: balance;
+  overflow-wrap: anywhere;
+  outline: none;
+}
+
+.st-detail {
+  margin-top: 0.5rem;
+  color: var(--text-2);
+}
+
+.st-marks {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem 0.875rem;
+  margin-top: 1rem;
+}
+
+.st-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.375rem;
+  font-weight: 500;
+}
+
+.st-marks [role="img"][aria-label^="Score"] {
+  min-height: 2.25rem;
+  min-width: 5rem;
+  font-size: 1.375rem;
+}
+
+.st-uncapped,
+.st-asof {
+  display: flex;
+  align-items: center;
+  gap: 0.375rem;
+  margin-top: 0.375rem;
+  font-size: 0.875rem;
+  color: var(--text-2);
+}
+
+.st-asof {
+  font-size: 0.9375rem;
+  font-weight: 500;
+}
+
+.st-title-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.75rem;
+  margin-top: 1.25rem;
+  scroll-margin-top: var(--st-top);
+}
+
+.st-title-actions button {
+  min-height: 3rem;
+  background: var(--st-back);
+}
+
+/* The focus ring keeps a ring of ground around it, so it shows on a bright sky too. */
+.st-title :focus-visible,
+.st-title [data-focus-visible],
+.st-wrap > button[data-focus-visible] {
+  box-shadow: 0 0 0 6px var(--ground);
+}
+
+.st-message {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.75rem;
+  max-width: 36rem;
+  margin: 3rem auto;
+  padding: 1.5rem;
+  border-radius: 1rem;
+  background: var(--st-back);
+  text-align: center;
+}
+
+/* --- Columns, tabs and parts ----------------------------------------------------------- */
+
+.st-columns {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 27.5rem;
+  align-items: start;
+  gap: 2.75rem 4rem;
+  margin-top: 1.25rem;
+}
+
+.st-columns > div,
+.st-one,
+.st-pair > div {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: 2.75rem;
+}
+
+.st-columns > div:empty,
+.st-pair > div:empty {
+  display: none;
+}
+
+.st-one {
+  margin-top: 1.25rem;
+}
+
+.st-part {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.75rem;
+}
+
+.st-part > * {
+  max-width: 100%;
+}
+
+.st-part > :not(button, .st-off, .st-h3, .st-label) {
+  align-self: stretch;
+}
+
+.st-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.25rem 1rem;
+}
+
+.st-head-count {
+  justify-content: flex-start;
+}
+
+.st-page h2:focus-visible,
+.st-page h2:focus {
+  outline: 2px solid var(--focus);
+  outline-offset: 3px;
+}
+
+.st-label,
+.st-h3 {
+  font-size: 0.875rem;
+  font-weight: 500;
+  color: var(--muted);
+}
+
+.st-h3 {
+  margin-bottom: 0.5rem;
+  font-size: 1.0625rem;
+  color: var(--text);
+}
+
+.st-queue,
+.st-textlink,
+.st-chip,
+.st-place,
+.st-session-link {
+  outline: none;
+}
+
+.st-queue:focus-visible,
+.st-textlink:focus-visible,
+.st-chip:focus-visible,
+.st-place:focus-visible,
+.st-session-link:focus-visible,
+.st-file-main:focus-visible,
+.st-states summary:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 3px;
+}
+
+.st-queue,
+.st-textlink {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-height: 2.75rem;
+  border-radius: 0.5rem;
+}
+
+.st-queue {
+  color: var(--text-2);
+}
+
+.st-textlink {
+  color: var(--action-ink);
+  font-weight: 500;
+}
+
+.st-tabs {
+  margin-top: 0.5rem;
+}
+
+.st-tablist {
+  position: sticky;
+  z-index: 20;
+  top: calc(var(--st-top) + 3.75rem);
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  border-bottom: 1px solid var(--line);
+  background: var(--ground);
+}
+
+.st-tab {
+  display: flex;
+  min-height: 3rem;
+  align-items: center;
+  justify-content: center;
+  border-bottom: 2px solid transparent;
+  font-size: 1.0625rem;
+  font-weight: 500;
+  color: var(--text-2);
+  cursor: pointer;
+  outline: none;
+}
+
+.st-tab[data-selected] {
+  border-bottom-color: var(--action-edge);
+  color: var(--text);
+}
+
+.st-tab[data-focus-visible] {
+  outline: 2px solid var(--focus);
+  outline-offset: -3px;
+}
+
+.st-panel {
+  padding-top: 1.5rem;
+  outline: none;
+}
+
+.st-panel[data-focus-visible] {
+  outline: 2px solid var(--focus);
+  outline-offset: 3px;
+}
+
+.st-pair {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: start;
+  gap: 2.75rem 2.25rem;
+}
+
+.st-panel > * + * {
+  margin-top: 2.75rem;
+}
+
+.st-panel.st-pair > * {
+  margin-top: 0;
+}
+
+/* --- Reading and the ribbon ------------------------------------------------------------ */
+
+.st-pages {
+  font-weight: 500;
+}
+
+.st-pieces {
+  display: flex;
+  gap: 0.25rem;
+}
+
+.st-piece {
+  position: relative;
+  display: flex;
+  flex: var(--pages) 1 0;
+  min-width: 4px;
+  flex-direction: column;
+  gap: 0.375rem;
+}
+
+.st-track,
+.st-line {
+  position: relative;
+  display: block;
+  height: 0.625rem;
+  overflow: hidden;
+  border-radius: 999px;
+  background: var(--st-track);
+  box-shadow: inset 0 0 0 1px var(--line);
+}
+
+.st-fill,
+.st-line > span {
+  position: absolute;
+  inset: 0;
+  transform: scaleX(var(--fill));
+  transform-origin: left;
+}
+
+.st-fill {
+  transform: scaleX(var(--fill));
+}
+
+.st-spirit-1 {
+  background: var(--spirit-1);
+}
+.st-spirit-2 {
+  background: var(--spirit-2);
+}
+.st-spirit-3 {
+  background: var(--spirit-3);
+}
+.st-spirit-4 {
+  background: var(--spirit-4);
+}
+.st-spirit-5 {
+  background: var(--spirit-5);
+}
+.st-spirit-6 {
+  background: var(--spirit-6);
+}
+.st-spirit-7 {
+  background: var(--spirit-7);
+}
+
+.st-fill-all {
+  background: linear-gradient(
+    to right,
+    var(--spirit-1),
+    var(--spirit-2),
+    var(--spirit-3),
+    var(--spirit-4),
+    var(--spirit-5),
+    var(--spirit-6),
+    var(--spirit-7)
+  );
+}
+
+.st-piece-name {
+  display: flex;
+  align-items: center;
+  white-space: nowrap;
+  font-size: 0.875rem;
+  color: var(--muted);
+}
+
+.st-piece-name.st-now {
+  font-weight: 500;
+  color: var(--text);
+}
+
+/* The full name, only to see whether it fits. */
+.st-measure {
+  position: absolute;
+  top: 0;
+  left: 0;
+  display: flex;
+  width: 0;
+  height: 0;
+  overflow: hidden;
+  visibility: hidden;
+  white-space: nowrap;
+  font-size: 0.875rem;
+  font-weight: 500;
+}
+
+.st-ribbon-line {
+  font-size: 0.875rem;
+  color: var(--text-2);
+}
+
+.st-numbers {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.875rem 1.25rem;
+  margin-top: 0.375rem;
+}
+
+.st-numbers dt {
+  font-size: 0.875rem;
+  color: var(--muted);
+}
+
+.st-numbers dd {
+  font-weight: 500;
+}
+
+/* --- Chapters -------------------------------------------------------------------------- */
+
+.st-lead {
+  display: flex;
+  flex-direction: column;
+  gap: 0.625rem;
+  padding: 1.125rem 1.25rem;
+  border-radius: 0.75rem;
+  background: var(--raised);
+}
+
+.st-lead-top,
+.st-lead-foot {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 0.25rem 1rem;
+}
+
+.st-lead-top > span:first-child {
+  display: inline-flex;
+  align-items: center;
+}
+
+.st-lead-foot {
+  font-size: 0.875rem;
+}
+
+.st-lead-title {
+  font-family: var(--font-serif);
+  font-size: 1.375rem;
+  font-weight: 500;
+  overflow-wrap: anywhere;
+}
+
+.st-line {
+  height: 0.25rem;
+  box-shadow: none;
+}
+
+.st-line > span {
+  background: var(--spirit-5);
+}
+
+.st-row {
+  border-top: 1px solid var(--line);
+}
+
+.st-row-line {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.25rem 0.75rem;
+  min-height: 3rem;
+  padding-block: 0.375rem;
+}
+
+.st-row-words {
+  display: flex;
+  flex: 1;
+  min-width: 10rem;
+  flex-direction: column;
+  overflow-wrap: anywhere;
+}
+
+.st-row-end {
+  margin-left: auto;
+}
+
+.st-problem {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.5rem;
+  padding-bottom: 0.75rem;
+}
+
+.st-problem p {
+  display: flex;
+  gap: 0.5rem;
+  font-size: 0.9375rem;
+  color: var(--danger-ink);
+}
+
+.st-problem svg {
+  flex: none;
+}
+
+.st-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.5rem;
+}
+
+/* --- Sessions: a thread of lights ------------------------------------------------------ */
+
+.st-thread {
+  position: relative;
+}
+
+.st-thread::before {
+  content: "";
+  position: absolute;
+  top: 1.5rem;
+  bottom: 1.5rem;
+  left: 0.5rem;
+  width: 2px;
+  margin-left: -1px;
+  background: var(--line);
+}
+
+.st-session-link {
+  position: relative;
+  display: grid;
+  grid-template-columns: 1rem 7.5rem 4.5rem 6.5rem minmax(0, 1fr) auto 1.25rem;
+  align-items: center;
+  gap: 0 1rem;
+  min-height: 3rem;
+  border-radius: 0.5rem;
+}
+
+.st-session-link:hover {
+  background: color-mix(in srgb, var(--ground) 95%, var(--text));
+}
+
+.st-light {
+  width: 1rem;
+  height: 1rem;
+  border-radius: 999px;
+  box-shadow: 0 0 0 4px var(--ground);
+}
+
+.st-s-date {
+  font-weight: 500;
+}
+
+.st-s-day {
+  font-size: 0.875rem;
+  color: var(--muted);
+}
+
+.st-s-chapters {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.25rem 0.5rem;
+  font-size: 0.875rem;
+  color: var(--text-2);
+}
+
+.st-s-count {
+  justify-self: end;
+}
+
+.st-gap {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  min-height: 2rem;
+  padding-left: 0.1875rem;
+  font-size: 0.875rem;
+  color: var(--muted);
+}
+
+.st-ring {
+  width: 0.625rem;
+  height: 0.625rem;
+  margin-right: 0.1875rem;
+  border: 1px solid var(--edge);
+  border-radius: 999px;
+  background: var(--ground);
+}
+
+/* --- Rating ---------------------------------------------------------------------------- */
+
+.st-comp {
+  display: grid;
+  grid-template-columns: 5.25rem minmax(0, 1fr) 2.75rem;
+  align-items: center;
+  gap: 0.75rem;
+  min-height: 2.875rem;
+}
+
+.st-comp > p:first-child {
+  display: flex;
+  flex-direction: column;
+  line-height: 1.3;
+}
+
+.st-part .st-comp + .st-comp {
+  margin-top: -0.75rem;
+}
+
+.st-value {
+  text-align: right;
+  font-weight: 500;
+}
+
+.st-plot {
+  position: relative;
+  align-self: stretch;
+}
+
+.st-range,
+.st-bar {
+  position: absolute;
+  top: 50%;
+  left: calc(var(--start) * 1%);
+  width: calc(var(--length) * 1%);
+  border-radius: 999px;
+}
+
+.st-range {
+  height: 0.5rem;
+  margin-top: -0.25rem;
+  background: var(--st-track);
+  box-shadow: inset 0 0 0 1px var(--line);
+}
+
+.st-bar {
+  height: 0.75rem;
+  margin-top: -0.375rem;
+  border: 1px solid var(--band-outline);
+  background: var(--spirit-5);
+  transform-origin: left;
+}
+
+.st-bar-below {
+  background: var(--spirit-4);
+  transform-origin: right;
+}
+
+/* The zero line runs through every row. */
+.st-zero {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 37.5%;
+  width: 2px;
+  margin-left: -1px;
+  background: var(--edge);
+}
+
+.st-axis {
+  min-height: 1.25rem;
+  font-size: 0.875rem;
+  color: var(--muted);
+}
+
+.st-axis .st-plot > span {
+  position: absolute;
+}
+
+.st-axis-min {
+  left: 0;
+}
+
+.st-axis-zero {
+  left: 37.5%;
+  translate: -50% 0;
+  color: var(--text);
+}
+
+.st-axis-max {
+  right: 0;
+}
+
+.st-sum {
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+  padding-top: 0.75rem;
+  border-top: 1px solid var(--line);
+}
+
+.st-total {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 1rem;
+  border-radius: 0.75rem;
+  background: var(--raised);
+}
+
+.st-big [role="img"] {
+  min-width: 6.5rem;
+  min-height: 3rem;
+  font-size: 1.875rem;
+}
+
+.st-others {
+  gap: 1.5rem;
+}
+
+.st-version {
+  display: flex;
+  flex-direction: column;
+  gap: 0.375rem;
+  padding: 0.75rem 0.875rem;
+  border-radius: 0.75rem;
+  background: var(--raised);
+}
+
+.st-version + .st-version {
+  margin-top: 0.5rem;
+}
+
+.st-version > p:first-child {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.25rem 0.75rem;
+}
+
+.st-version > p:last-child {
+  font-size: 0.875rem;
+}
+
+/* Only "to confirm" and a session's marks are dashed. */
+.st-version .st-tag {
+  border-style: solid;
+}
+
+.st-shift {
+  margin-left: auto;
+}
+
+/* --- About, people, notes and files ---------------------------------------------------- */
+
+.st-focus-note {
+  font-family: var(--font-serif);
+  font-size: 1.25rem;
+  color: var(--text-2);
+  overflow-wrap: anywhere;
+}
+
+.st-facts {
+  display: flex;
+  align-items: flex-start;
+  gap: 1.25rem;
+}
+
+.st-cover {
+  display: flex;
+  flex: none;
+  width: 8.75rem;
+  aspect-ratio: 2 / 3;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  border: 1px solid var(--line);
+  border-radius: 0.5rem;
+  background: color-mix(in srgb, var(--raised) 30%, var(--ground));
+  font-size: 0.875rem;
+  color: var(--muted);
+  text-align: center;
+}
+
+/* The cover file itself arrives with the media phase. */
+.st-cover-shown {
+  background: var(--raised);
+}
+
+.st-facts dl {
+  display: flex;
+  min-width: 0;
+  flex: 1;
+  flex-direction: column;
+  gap: 0.375rem;
+}
+
+.st-facts dl > div {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 1rem;
+}
+
+.st-facts dt {
+  width: 5.5rem;
+  color: var(--muted);
+}
+
+.st-facts dd {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.st-chips,
+.st-places {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.st-places {
+  column-gap: 1.125rem;
+}
+
+.st-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-height: 2.75rem;
+  padding-inline: 1rem;
+  border: 1px solid var(--edge);
+  border-radius: 999px;
+}
+
+.st-place {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.375rem;
+  min-height: 2.75rem;
+  border-radius: 0.5rem;
+  font-weight: 500;
+}
+
+.st-chip:hover,
+.st-place:hover {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.st-notes {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  overflow-wrap: anywhere;
+}
+
+.st-cut {
+  max-height: 10.75rem;
+  overflow: hidden;
+  mask-image: linear-gradient(to bottom, black 65%, transparent);
+}
+
+.st-file {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-height: 3.5rem;
+  border-bottom: 1px solid var(--line);
+}
+
+.st-file-main {
+  display: flex;
+  flex: 1;
+  min-width: 0;
+  min-height: 2.75rem;
+  align-items: center;
+  gap: 0.625rem;
+  border-radius: 0.5rem;
+  text-align: left;
+}
+
+.st-file-main > svg {
+  flex: none;
+}
+
+.st-file-name {
+  display: flex;
+  min-width: 0;
+  flex: 1;
+  font-weight: 500;
+}
+
+.st-file-head {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.st-file-tail {
+  flex: none;
+  white-space: pre;
+}
+
+.st-file-gone {
+  flex: none;
+  font-size: 0.875rem;
+  color: var(--danger-ink);
+}
+
+.st-file-missing svg:first-child {
+  color: var(--danger-ink);
+}
+
+.st-popover {
+  border-radius: 0.75rem;
+  background: var(--raised);
+  color: var(--text);
+  box-shadow:
+    0 0 0 1px var(--line),
+    0 18px 40px color-mix(in srgb, var(--pop-shadow) 55%, transparent);
+  transform-origin: top right;
+}
+
+.st-menu {
+  display: flex;
+  min-width: 13rem;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 0.375rem;
+  padding: 0.75rem;
+  outline: none;
+}
+
+.st-sheet h2 {
+  overflow-wrap: anywhere;
+}
+
+/* --- The end, the confirm bar and the slim bar ----------------------------------------- */
+
+.st-end {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.5rem;
+  margin-top: 2.75rem;
+  padding-top: 1.5rem;
+  border-top: 1px solid var(--line);
+}
+
+/* Room at the end, so the confirm bar never covers the last thing on the page. */
+.st-has-confirm .st-wrap {
+  padding-bottom: 8rem;
+}
+
+.st-confirm {
+  position: fixed;
+  z-index: 35;
+  bottom: calc(1.5rem + env(safe-area-inset-bottom, 0px));
+  left: 50%;
+  display: flex;
+  width: min(47.5rem, calc(100% - 1.25rem));
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 0.75rem 1rem 0.75rem 1.25rem;
+  border: 1px solid var(--edge);
+  border-radius: 0.875rem;
+  background: var(--raised);
+  box-shadow: 0 12px 32px color-mix(in srgb, var(--pop-shadow) 40%, transparent);
+  translate: -50% 0;
+  animation: none !important;
+}
+
+.st-confirm button {
+  flex: none;
+}
+
+.st-confirm-failed {
+  border-color: var(--danger);
+}
+
+.st-confirm-failed .st-strong {
+  color: var(--danger-ink);
+}
+
+.st-confirm-done svg {
+  color: var(--action-ink);
+}
+
+.st-confirm-words {
+  min-width: 0;
+}
+
+.st-confirm-line {
+  font-size: 0.875rem;
+  color: var(--text-2);
+}
+
+.st-slim {
+  position: fixed;
+  z-index: 30;
+  top: var(--st-top);
+  right: 0;
+  left: 0;
+  border-bottom: 1px solid var(--line);
+  background: var(--ground);
+  animation: none !important;
+}
+
+.st-installed .st-slim {
+  top: 0;
+  padding-top: env(safe-area-inset-top, 0px);
+}
+
+.st-slim-in {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  width: min(1264px, calc(100% - 5rem));
+  min-height: 3.75rem;
+  margin-inline: auto;
+}
+
+.st-slim-title {
+  min-width: 0;
+  flex: 1;
+  overflow: hidden;
+  font-weight: 500;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* --- Loading and the preview's states box ---------------------------------------------- */
+
+.st-sk-title {
+  width: min(28rem, 80%);
+  height: 2.25rem;
+}
+
+.st-loading {
+  gap: 0.75rem;
+}
+
+.st-loading::before {
+  display: none;
+}
+
+.st-sk-detail {
+  width: min(18rem, 60%);
+  height: 1rem;
+}
+
+.st-sk-chips {
+  width: 14rem;
+  height: 2.25rem;
+  border-radius: 999px;
+}
+
+.st-sk-buttons {
+  width: 17rem;
+  height: 3rem;
+}
+
+.st-sk-part {
+  height: 12rem;
+  background: var(--raised);
+}
+
+.st-states {
+  position: relative;
+  width: min(1264px, calc(100% - 5rem));
+  margin: 0 auto;
+  padding-bottom: calc(8rem + env(safe-area-inset-bottom, 0px));
+}
+
+.st-states summary {
+  display: flex;
+  min-height: 2.75rem;
+  align-items: center;
+  color: var(--muted);
+  cursor: pointer;
+}
+
+.st-states-box {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1rem;
+  padding-top: 0.5rem;
+}
+
+/* --- A tablet -------------------------------------------------------------------------- */
+
+@media (max-width: 1000px) {
+  .st-page .lg-band {
+    height: calc(430px + var(--shell-top));
+  }
+
+  .st-wrap,
+  .st-slim-in,
+  .st-states {
+    width: calc(100% - 3.5rem);
+  }
+
+  .st-columns {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    column-gap: 2.25rem;
+  }
+
+  .st-session-link {
+    grid-template-columns: 1rem auto auto 1fr 1.25rem;
+    grid-template-areas:
+      "light date day count go"
+      "light range chapters chapters go";
+    gap: 0 0.75rem;
+    padding-block: 0.375rem;
+  }
+
+  .st-light {
+    grid-area: light;
+  }
+  .st-s-date {
+    grid-area: date;
+  }
+  .st-s-day {
+    grid-area: day;
+  }
+  .st-s-range {
+    grid-area: range;
+  }
+  .st-s-chapters {
+    grid-area: chapters;
+  }
+  .st-s-count {
+    grid-area: count;
+  }
+  .st-session-link > svg {
+    grid-area: go;
+  }
+}
+
+/* --- The phone ------------------------------------------------------------------------- */
+
+@media (max-width: 700px) {
+  .st-page .lg-band {
+    height: calc(396px + var(--shell-top));
+  }
+
+  .st-page.st-installed .lg-band {
+    height: calc(396px + env(safe-area-inset-top, 0px));
+  }
+
+  html:has(.st-page) {
+    scroll-padding-top: calc(var(--shell-top) + 6.75rem);
+  }
+
+  html:has(.st-has-confirm) {
+    scroll-padding-bottom: 13.125rem;
+  }
+
+  .st-wrap,
+  .st-slim-in,
+  .st-states {
+    width: calc(100% - 2.5rem);
+  }
+
+  .st-wrap {
+    padding-top: 1rem;
+  }
+
+  .st-installed .st-wrap {
+    padding-top: calc(3.125rem + env(safe-area-inset-top, 0px));
+  }
+
+  .st-title {
+    min-height: 16rem;
+    margin-top: 0.75rem;
+  }
+
+  .st-title::before {
+    border-radius: 2rem;
+    box-shadow: 0 0 1.875rem 1.125rem var(--band-shade);
+  }
+
+  .st-title h1 {
+    font-size: 1.625rem;
+  }
+
+  .st-detail {
+    font-size: 0.875rem;
+  }
+
+  .st-marks [role="img"][aria-label^="Score"] {
+    font-size: 1.25rem;
+  }
+
+  .st-title-actions button {
+    min-height: 2.75rem;
+  }
+
+  .st-page h2 {
+    font-size: 1.25rem;
+  }
+
+  .st-tablist {
+    margin-inline: -1.25rem;
+  }
+
+  .st-tab {
+    font-size: 1rem;
+  }
+
+  .st-columns,
+  .st-pair {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .st-numbers {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .st-lead-title {
+    font-size: 1.25rem;
+  }
+
+  .st-has-confirm .st-wrap {
+    padding-bottom: 2rem;
+  }
+
+  /* The states box is the last thing on the preview's page: it clears the bar too. */
+  .st-has-confirm ~ .st-states {
+    padding-bottom: calc(13rem + env(safe-area-inset-bottom, 0px));
+  }
+
+  /* A phone in a browser tab: above the round Log button. */
+  .st-confirm {
+    bottom: calc(6rem + env(safe-area-inset-bottom, 0px));
+  }
+
+  .st-installed .st-confirm {
+    bottom: calc(var(--shell-bottom) + 1.625rem);
+  }
+
+  /* The page fades to ground behind the bar, so nothing peeks out under it. */
+  .st-installed.st-has-confirm::after {
+    content: "";
+    position: fixed;
+    z-index: 34;
+    right: 0;
+    bottom: 0;
+    left: 0;
+    height: calc(var(--shell-bottom) + 3.5rem);
+    background: linear-gradient(to top, var(--ground) 80%, transparent);
+    pointer-events: none;
+  }
+}
+
+@media (max-width: 360px) {
+  .st-confirm-line {
+    display: none;
+  }
+
+  .st-cover {
+    width: 5.5rem;
+  }
+
+  .st-facts {
+    gap: 0.75rem;
+  }
+
+  .st-facts dt {
+    width: auto;
+  }
+
+  .st-confirm {
+    gap: 0.5rem;
+    padding-left: 0.75rem;
+  }
+
+  .st-comp {
+    grid-template-columns: 4.5rem minmax(0, 1fr) 2.75rem;
+    gap: 0.5rem;
+  }
+}
+
+/* A short window (200 % zoom): nothing stays stuck or floating, so it never takes the room. */
+@media (max-height: 500px) {
+  .st-tablist {
+    position: static;
+  }
+
+  .st-confirm {
+    position: static;
+    margin: 0 auto 1rem;
+    translate: none;
+  }
+
+  .st-installed.st-has-confirm::after {
+    content: none;
+  }
+
+  html:has(.st-page) {
+    scroll-padding-top: calc(var(--shell-top) + 3.75rem);
+  }
+
+  html:has(.st-has-confirm) {
+    scroll-padding-bottom: var(--shell-bottom);
+  }
+}
+
+/* --- Motion ---------------------------------------------------------------------------- */
+
+@keyframes st-fade {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes st-rise {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+}
+
+@keyframes st-drop {
+  from {
+    opacity: 0;
+    transform: translateY(-12px);
+  }
+}
+
+@keyframes st-fill {
+  from {
+    transform: scaleX(0);
+  }
+}
+
+@keyframes st-light {
+  from {
+    opacity: 0;
+    transform: scale(0.2);
+  }
+}
+
+@keyframes st-sink {
+  to {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+}
+
+@keyframes st-pulse {
+  50% {
+    opacity: 0.5;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  /* Full: the parts settle in, then the lights come on (22B). */
+  :root:not([data-motion="reduced"], [data-motion="off"]) .st-part {
+    animation: st-rise var(--dur-enter) var(--ease-glide) backwards;
+  }
+
+  :root:not([data-motion="reduced"], [data-motion="off"]) .st-part + .st-part {
+    animation-delay: 60ms;
+  }
+
+  :root:not([data-motion="reduced"], [data-motion="off"]) .st-part + .st-part ~ .st-part {
+    animation-delay: 120ms;
+  }
+
+  :root:not([data-motion="reduced"], [data-motion="off"]) .st-fill {
+    animation: st-fill 500ms var(--ease-glide) backwards;
+    animation-delay: calc(500ms + var(--i) * 180ms);
+  }
+
+  :root:not([data-motion="reduced"], [data-motion="off"]) .st-bar {
+    animation: st-fill 650ms var(--ease-spring) backwards;
+    animation-delay: calc(700ms + var(--i) * 90ms);
+  }
+
+  :root:not([data-motion="reduced"], [data-motion="off"]) .st-light {
+    animation: st-light 500ms var(--ease-spring) backwards;
+    animation-delay: calc(1000ms + var(--i) * 120ms);
+  }
+
+  :root:not([data-motion="reduced"], [data-motion="off"]) .st-slim {
+    animation: st-drop var(--dur-leave) var(--ease-glide) both !important;
+  }
+
+  :root:not([data-motion="reduced"], [data-motion="off"]) .st-confirm {
+    animation: st-rise var(--dur-leave) var(--ease-glide) both !important;
+  }
+
+  :root:not([data-motion="reduced"], [data-motion="off"]) .st-confirm-done {
+    animation: st-sink 400ms ease 1.6s forwards !important;
+  }
+
+  :root:not([data-motion="reduced"], [data-motion="off"]) .st-popover[data-entering] {
+    animation: st-light 500ms var(--ease-spring) both;
+  }
+
+  /* Reduced: fades only */
+  :root[data-motion="reduced"] .st-part,
+  :root[data-motion="reduced"] .st-popover[data-entering] {
+    animation: st-fade 300ms ease backwards;
+  }
+
+  :root[data-motion="reduced"] .st-slim,
+  :root[data-motion="reduced"] .st-confirm {
+    animation: st-fade var(--dur-hover) ease both !important;
+  }
+
+  :root[data-motion="reduced"] .st-loading span[aria-hidden] {
+    animation: st-pulse 1.6s ease-in-out infinite;
+  }
+}

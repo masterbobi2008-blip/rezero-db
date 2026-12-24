@@ -255,6 +255,7 @@ Left over for phase 1.1: Vercel's function region (Frankfurt, next to Neon).
 
 **Phase 33 · Design: Story page** · Major · 7/10
 - Builds: the design hand-off, your picks in the desktop app, then the page built from them with sample data (see "How a phase works").
+- *Note (24 Dec 2026, `GEN2-DECISIONS.md` D10 "Phase 33"):* done as above: the picks are `docs/design/story-page-picks.md`, and `/side-content/{id}` runs on made-up samples until phase 34. Version 0.33.
 
 **Phase 34 · Build: Story page** · Critical · 9/10
 - Builds: the title area; the rating panel (chip, version, Worth it, component bars, Yield, rated on, other versions with Shift); the reading panel (ribbon, sessions, queue); the chapters panel; About (people and places as links, notes; unmet names leave no trace, D8); the draft notice with Confirm entry; Delete with gen 1's rules.
