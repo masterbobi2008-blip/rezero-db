@@ -158,7 +158,7 @@ export interface paths {
         };
         /**
          * The side content list
-         * @description Every side story with its score on the Current rubric version, arc banners with their counts and averages, and counts by status. Filters in the address come with the list's page (phase 32).
+         * @description Every side story with its score on the Current rubric version, arc banners with their counts and averages, counts by status, and what the filters offer. The page matches and counts the rows itself (phase 32, Bobi's pick 9B), so no filter is sent here.
          */
         get: operations["getSideContentView"];
         put?: never;
@@ -751,6 +751,26 @@ export interface components {
             /** @description Arcs 1 to 10, each with its stories' count and average score. */
             arcs: components["schemas"]["ArcBanner"][];
             statuses: components["schemas"]["StatusCount"][];
+            filters: components["schemas"]["FilterOptions"];
+        };
+        /** @description What the More filters groups offer: only values that occur in the list, and only characters, places and camps Bobi has met. */
+        FilterOptions: {
+            /** @description The volumes stories are placed after, lowest first. */
+            placements: number[];
+            /** @description Source type names, by name. */
+            sources: string[];
+            camps: components["schemas"]["EntityRef"][];
+            characters: components["schemas"]["EntityRef"][];
+            places: components["schemas"]["EntityRef"][];
+        };
+        /** @description How far a story being read has got. */
+        ReadingProgress: {
+            done: number;
+            total: number;
+            /** @description "10 / 197", for the Pages column. */
+            cell: string;
+            /** @description "10 of 197 pages". */
+            words: string;
         };
         RubricRef: {
             code: string;
@@ -777,6 +797,19 @@ export interface components {
             camp?: components["schemas"]["EntityRef"];
             toConfirm: boolean;
             cover: components["schemas"]["Cover"];
+            /**
+             * @description Which placeholder the covers grid draws until the files arrive: "coming" (Cover coming) or "hidden" (Not reached yet).
+             * @enum {string}
+             */
+            coverKind: "coming" | "hidden";
+            /** @description Only while the story is being read and its length is known. */
+            progress?: components["schemas"]["ReadingProgress"];
+            /** @description Every met character in the story, main or supporting, for the Character filter. */
+            characterIds: string[];
+            /** @description The met places it happens in. */
+            places: components["schemas"]["EntityRef"][];
+            /** @description What the search matches, lower-cased and without apostrophes: the title, the Focus text, met characters and their aliases, met places and the camp. */
+            searchText: string;
         };
         ArcBanner: {
             arc: components["schemas"]["ArcRef"];

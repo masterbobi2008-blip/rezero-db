@@ -1,9 +1,9 @@
+import type { SceneKey } from "../../scenes/scenes";
 import { statusOrder, type Status, type Story } from "./model";
 
 // Filtering, counting and sorting the list the page was given (phase 31). It only matches,
 // counts rows and orders them: no score is worked out here (averages, bands and words come
-// with the data). Whether the server or the page tallies the counts is phase 32's choice; the
-// picks suggest the page, which is what this does with the sample.
+// with the data). The page counts the rows it holds (phase 32, Bobi's pick 9B).
 
 export type SortKey = "arc" | "name" | "score" | "status" | "pages" | "placement" | "camp";
 export type SortDir = "asc" | "desc";
@@ -84,6 +84,11 @@ export interface ListSearch {
   sort?: string;
   view?: string;
   together?: number;
+}
+
+/** The address's search part: the list's own words, and the scene until the clock phase. */
+export interface SideSearch extends ListSearch {
+  scene?: Exclude<SceneKey, "summer-evening">;
 }
 
 const list = (value: unknown): string[] => {
@@ -170,19 +175,30 @@ export function sortText(key: SortKey, dir: SortDir): string | undefined {
   return key === "arc" ? undefined : `${key}-${dir}`;
 }
 
+/**
+ * The words a search looks for (03, "Search"): case, apostrophes and word order don't matter. The
+ * server's search text is made the same way.
+ */
+export const searchWords = (text: string): string[] =>
+  text
+    .toLowerCase()
+    .replace(/['’‘ʼ]/g, "")
+    .split(/\s+/)
+    .filter((w) => w !== "");
+
 /** Whether a story passes every filter, except the one named (to count what picking it would give). */
 export function matches(story: Story, f: Filters, except?: "status" | "arc"): boolean {
   if (except !== "status" && f.statuses.length > 0 && !f.statuses.includes(story.status)) {
     return false;
   }
   if (except !== "arc" && f.arc !== 0 && story.arc.number !== f.arc) return false;
-  const q = f.q.trim().toLowerCase();
-  if (q !== "" && !story.searchText.includes(q)) return false;
+  if (!searchWords(f.q).every((w) => story.searchText.includes(w))) return false;
   const placement = story.placement === undefined ? "none" : String(story.placement);
   if (f.placements.length > 0 && !f.placements.includes(placement)) return false;
   if (f.sources.length > 0 && !f.sources.includes(story.source?.type ?? "")) return false;
   if (f.camps.length > 0 && !f.camps.includes(story.camp?.id ?? "none")) return false;
-  if (f.characters.length > 0 && !story.mainCharacters.some((c) => f.characters.includes(c.id))) {
+  // Main or supporting, as gen 1 did (Bobi's pick, phase 32).
+  if (f.characters.length > 0 && !story.characterIds.some((id) => f.characters.includes(id))) {
     return false;
   }
   if (f.bands.length > 0) {
@@ -243,7 +259,11 @@ export function sorted(rows: readonly Story[], key: SortKey, dir: SortDir): Stor
     if (x === undefined || y === undefined) {
       return x === y ? 0 : x === undefined ? 1 : -1;
     }
-    const order = typeof x === "string" ? x.localeCompare(String(y)) : x - Number(y);
+    let order = typeof x === "string" ? x.localeCompare(String(y)) : x - Number(y);
+    // Scores that show the same 10.00 are ordered by their uncapped value (03).
+    if (order === 0 && key === "score") {
+      order = Number(a.score?.uncapped.exact) - Number(b.score?.uncapped.exact);
+    }
     return order * sign;
   });
 }

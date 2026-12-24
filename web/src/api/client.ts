@@ -87,6 +87,13 @@ export async function fetchHome(): Promise<HomeView> {
   throw problemFrom(response.status, error);
 }
 
+/** The side content list with everything its filters offer (phase 32). */
+export async function fetchSideContent(): Promise<Schemas["SideContentView"]> {
+  const { data, error, response } = await api.GET("/views/side-content");
+  if (data !== undefined) return data;
+  throw problemFrom(response.status, error);
+}
+
 /** What each finished phase built, newest first (phase 13). Locked like Home. */
 export async function fetchWhatsNew(): Promise<WhatsNew> {
   const { data, error, response } = await api.GET("/whats-new");

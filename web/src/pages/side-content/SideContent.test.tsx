@@ -7,9 +7,9 @@ import { dropAllViews } from "../../api/kept";
 import { routeTree } from "../../routeTree.gen";
 import { fakeServer } from "../../test-server";
 import { matches, noFilters, readSearch, searchFrom, sorted, sortFrom } from "./filter";
-import { sampleView } from "./sample";
+import { emptyView, sampleView } from "./fixture";
 
-// The Side content list on its made-up sample (phase 31), as Bobi's picks describe it: the
+// The Side content list on a made-up stand-in for the server (phase 32), as Bobi's picks describe it: the
 // header, the chips whose counts follow the filters, the arcs, "Reading now", sorting with
 // "Keep arcs together", the views, the states, the phone's sheets and the address.
 configure({ asyncUtilTimeout: 15_000 });
@@ -19,7 +19,7 @@ vi.setConfig({ testTimeout: 30_000 });
 beforeEach(() => {
   vi.stubGlobal("scrollTo", () => undefined);
   Element.prototype.scrollIntoView = () => undefined;
-  fakeServer({ "GET /api/v1/session": { status: 200, body: { name: "Reader", devices: [] } } });
+  serve({ status: 200, body: sampleView });
 });
 afterEach(async () => {
   cleanup();
@@ -28,6 +28,14 @@ afterEach(async () => {
   vi.unstubAllGlobals();
   await dropAllViews();
 });
+
+/** A signed-in server whose list answers as given. */
+function serve(list: Parameters<typeof fakeServer>[0][string]) {
+  return fakeServer({
+    "GET /api/v1/session": { status: 200, body: { name: "Reader", devices: [] } },
+    "GET /api/v1/views/side-content": list,
+  });
+}
 
 /** A browser whose media queries say what the test says (the rest are false). */
 function media(matching: string[]) {
@@ -57,7 +65,14 @@ function open(address = "/side-content") {
   return router;
 }
 
+// The heading is there while loading; the list's own words say the answer has come.
 const ready = () => screen.findByRole("heading", { level: 1, name: "Side content" });
+const listed = async () => {
+  await ready();
+  await waitFor(() => {
+    expect(document.querySelector(".sl-subtitle")).toBeTruthy();
+  });
+};
 const chip = (name: RegExp) =>
   within(screen.getByRole("group", { name: "Status" })).getByRole("button", { name });
 const rowsOf = () => document.querySelectorAll("[data-story]");
@@ -73,6 +88,10 @@ describe("filtering and sorting", () => {
     expect(found("north road")).toContain("A Map Without Names");
     expect(found("rooftop")).toEqual(["Cassia Counts the Stars"]);
     expect(found("zzz")).toEqual([]);
+    // Word order and apostrophes don't matter (03, "Search").
+    expect(found("early ferry")).toEqual(["A Ferry Too Early"]);
+    expect(found("Fenwicks off day")).toEqual(["Fenwick's Day Off"]);
+    expect(found("fenwick’s day")).toEqual(["Fenwick's Day Off"]);
   });
 
   it("orders by score with the unscored last, whatever the direction", () => {
@@ -102,7 +121,7 @@ describe("filtering and sorting", () => {
 describe("the page", () => {
   it("shows the header, the counts, Reading now and the arc banners", async () => {
     open();
-    await ready();
+    await listed();
     expect(document.querySelector(".sl-subtitle")?.textContent).toBe("24 stories · 2 reading now");
     expect(chip(/Completed/).textContent).toContain("14");
     expect(chip(/Dropped/).textContent).toContain("0");
@@ -116,7 +135,7 @@ describe("the page", () => {
   it("makes the counts follow the filters, and Clear all puts them back", async () => {
     const user = userEvent.setup();
     const router = open("/side-content?status=completed&camp=lantern");
-    await ready();
+    await listed();
     expect(showing("Showing 9 of 24 stories")).toBeTruthy();
     expect(chip(/Upcoming/).textContent).toContain("2");
     expect(chip(/Reading/).textContent).toContain("0");
@@ -134,7 +153,7 @@ describe("the page", () => {
   it("puts a chip's choice in the address, and Back undoes it", async () => {
     const user = userEvent.setup();
     const router = open();
-    await ready();
+    await listed();
     await user.click(chip(/Completed/));
     await waitFor(() => {
       expect(router.state.location.search).toEqual({ status: "completed" });
@@ -149,7 +168,7 @@ describe("the page", () => {
   it("searches as you type, and says when nothing matches", async () => {
     const user = userEvent.setup();
     const router = open();
-    await ready();
+    await listed();
     await user.type(screen.getByRole("searchbox", { name: "Search stories" }), "zzz");
     expect(await screen.findByRole("heading", { name: "No stories match" })).toBeTruthy();
     expect(screen.getByText('Nothing matches "zzz" with these filters.')).toBeTruthy();
@@ -164,7 +183,7 @@ describe("the page", () => {
   it("sorts from a header, with aria-sort, and can run the sort across the arcs", async () => {
     const user = userEvent.setup();
     const router = open();
-    await ready();
+    await listed();
     await user.click(screen.getByRole("button", { name: "Sort by Score" }));
     await waitFor(() => {
       expect(router.state.location.search).toEqual({ sort: "score-desc" });
@@ -185,7 +204,7 @@ describe("the page", () => {
   it("switches the view, remembers it and mirrors it into the address", async () => {
     const user = userEvent.setup();
     const router = open();
-    await ready();
+    await listed();
     await user.click(screen.getByRole("button", { name: "Covers" }));
     await waitFor(() => {
       expect(screen.queryByRole("table")).toBeNull();
@@ -196,7 +215,7 @@ describe("the page", () => {
     expect(localStorage.getItem("rezero.side.view")).toBe("covers");
     cleanup();
     const again = open();
-    await ready();
+    await listed();
     await waitFor(() => {
       expect(again.state.location.search).toEqual({ view: "covers" });
     });
@@ -205,7 +224,7 @@ describe("the page", () => {
   it("opens More filters as a panel and filters as you pick", async () => {
     const user = userEvent.setup();
     open();
-    await ready();
+    await listed();
     await user.click(screen.getByRole("button", { name: /More filters/ }));
     await user.click(screen.getByRole("button", { name: "Camp Harbour" }));
     await waitFor(() => {
@@ -219,35 +238,76 @@ describe("the page", () => {
     expect(screen.queryByRole("button", { name: "Hide filters" })).toBeNull();
   });
 
-  it.each([
-    ["loading", "Loading…"],
-    ["empty", "No side stories yet"],
-    ["error", "Couldn't load your side stories"],
-  ])("shows the %s state", async (state, words) => {
-    open(`/side-content?state=${state}`);
+  it("shows the loading state until the answer comes", async () => {
+    serve("never");
+    open();
     await ready();
-    expect(await screen.findByText(words)).toBeTruthy();
+    expect(await screen.findByText("Loading…")).toBeTruthy();
     expect(screen.queryByRole("table")).toBeNull();
   });
 
-  it("offline: the kept copy says when it is from, and Add entry is unavailable", async () => {
-    open("/side-content?state=offline");
+  it("shows the first day when there are no stories", async () => {
+    serve({ status: 200, body: emptyView });
+    open();
     await ready();
-    expect(screen.getByText("As of 17 Dec 2026, 21:40")).toBeTruthy();
+    expect(await screen.findByText("No side stories yet")).toBeTruthy();
+    expect(screen.queryByRole("table")).toBeNull();
+  });
+
+  it("shows the error state with the server's error ID", async () => {
+    serve({ status: 500, body: { title: "Something went wrong.", errorId: "E-4F9RTA" } });
+    open();
+    await ready();
+    expect(await screen.findByText("Couldn't load your side stories")).toBeTruthy();
+    expect(screen.getByText("Error ID: E-4F9RTA")).toBeTruthy();
+  });
+
+  it("offline: the kept copy says when it is from, filters, and Add entry is unavailable", async () => {
+    const user = userEvent.setup();
+    open();
+    await listed();
+    await screen.findByRole("table", { name: "Side stories" });
+    cleanup();
+    serve("offline");
+    open();
+    await listed();
+    expect(await screen.findByText(/^As of /)).toBeTruthy();
     expect(screen.getByRole("button", { name: "Add entry" }).getAttribute("aria-disabled")).toBe(
       "true",
     );
-    expect(screen.getByRole("table", { name: "Side stories" })).toBeTruthy();
+    await user.click(chip(/Completed/));
+    await waitFor(() => {
+      expect(showing("Showing 14 of 24 stories")).toBeTruthy();
+    });
+  });
+
+  it("finds a character by typing, and counts supporting ones too", async () => {
+    const user = userEvent.setup();
+    const router = open();
+    await listed();
+    await user.click(screen.getByRole("button", { name: /More filters/ }));
+    await user.type(screen.getByRole("searchbox", { name: "Character" }), "dun");
+    await user.click(await screen.findByRole("option", { name: "Dunmore" }));
+    await waitFor(() => {
+      expect(router.state.location.search).toEqual({ character: "dunmore" });
+    });
+    // Three stories with Dunmore as a main character, and one where Dunmore only supports.
+    expect(showing("Showing 4 of 24 stories")).toBeTruthy();
+    expect(screen.getByRole("searchbox", { name: "Character" }).getAttribute("value")).toBe("");
+    await user.click(screen.getByRole("button", { name: "Dunmore" }));
+    await waitFor(() => {
+      expect(router.state.location.search).toEqual({});
+    });
   });
 
   it("goes to a story and back, to the same filters", async () => {
     const user = userEvent.setup();
     const router = open("/side-content?status=completed");
-    await ready();
+    await listed();
     await user.click(screen.getByRole("link", { name: "A Ferry Too Early" }));
     await screen.findByRole("heading", { level: 1, name: "Story" });
     await user.click(screen.getByRole("button", { name: "Back to Side content" }));
-    await ready();
+    await listed();
     expect(router.state.location.search).toEqual({ status: "completed" });
   });
 });
@@ -256,8 +316,8 @@ describe("on the phone", () => {
   it("shows cards, and a tap opens the peek with Open story and Log reading", async () => {
     phone();
     const user = userEvent.setup();
-    open();
-    await ready();
+    const router = open();
+    await listed();
     expect(screen.queryByRole("table")).toBeNull();
     expect(rowsOf().length).toBe(26); // 24 stories, and the two being read again
     const card = document.querySelector<HTMLElement>('[data-story="sample-22"] button');
@@ -267,13 +327,17 @@ describe("on the phone", () => {
     expect(within(sheet).getByRole("button", { name: "Open story" })).toBeTruthy();
     expect(within(sheet).getByRole("button", { name: "Log reading" })).toBeTruthy();
     expect(sheet.textContent).toContain("10 of 197 pages");
+    await user.click(within(sheet).getByRole("button", { name: "Log reading" }));
+    await waitFor(() => {
+      expect(router.state.location.search).toEqual({ story: "sample-22" });
+    });
   });
 
   it("has a search button, a More filters sheet and a Sort sheet", async () => {
     phone();
     const user = userEvent.setup();
     const router = open();
-    await ready();
+    await listed();
     await user.click(screen.getByRole("button", { name: "Search" }));
     expect(screen.getByRole("searchbox", { name: "Search stories" })).toBeTruthy();
     await user.click(screen.getByRole("button", { name: "Close the search" }));

@@ -72,16 +72,14 @@ function TitleLink({
   group,
   quiet,
   onOpen,
-  openCover,
 }: {
   story: Story;
   group: Group;
   /** Don't open the cover for the focus the page itself gives back after a story. */
   quiet: boolean;
   onOpen: (story: Story) => void;
-  openCover: boolean;
 }) {
-  const [open, setOpen] = useState(openCover);
+  const [open, setOpen] = useState(false);
   const timer = useRef<number | undefined>(undefined);
   const stop = () => {
     window.clearTimeout(timer.current);
@@ -144,11 +142,10 @@ export interface RowProps {
   /** A tablet moves placement, characters and camp under the name. */
   tablet: boolean;
   glow: boolean;
-  openCover: boolean;
   onOpen: (story: Story) => void;
 }
 
-export function TableRow({ story, group, i, tablet, glow, openCover, onOpen }: RowProps) {
+export function TableRow({ story, group, i, tablet, glow, onOpen }: RowProps) {
   return (
     <div
       role="row"
@@ -159,13 +156,7 @@ export function TableRow({ story, group, i, tablet, glow, openCover, onOpen }: R
     >
       <div role="cell" className="sl-name">
         <div className="sl-name-line">
-          <TitleLink
-            story={story}
-            group={group}
-            quiet={glow}
-            onOpen={onOpen}
-            openCover={openCover}
-          />
+          <TitleLink story={story} group={group} quiet={glow} onOpen={onOpen} />
           {story.toConfirm && <ToConfirmTag>to confirm</ToConfirmTag>}
         </div>
         <div className="sl-source">{sourceLine(story, group.kind)}</div>

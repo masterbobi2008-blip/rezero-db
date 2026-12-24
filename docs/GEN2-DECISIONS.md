@@ -387,6 +387,10 @@ Tables:
   - **It lives at `/log`** (not a dev page) with a "Sample data: nothing is saved" strip and State and Scene switches in the address, so Home's pill, the Log button and the shortcut already lead to it. Gen 1 stays the real logging app until the switch.
   - **Exception to "no maths in React" (recorded here, ended in phase 25):** `web/src/pages/log/stand-in.ts` works out the preview from the samples in the shapes the API will send. The ESLint ban on rounding stays. Phase 25 deletes the file.
   - **Snackbar:** one global region in the shell, bottom-left on the laptop, centred above the Save bar on the phone; success lasts 6 s.
+- *Phase 32 (24 Dec 2026, Bobi's picks): Build: Side content list.* Version 0.32. No migration, no new module; the contract grew additively.
+  - **Counts that follow filters (answer 9B):** the page tallies them; the server sends the whole list once, with each row's search text and the filter options, all through `reveal`.
+  - **Character filter:** named "Character", any role (main or supporting), picked by typing with suggestions; chosen ones are chips.
+  - **Search** ignores case, word order and apostrophes (`03`); score ties order by the uncapped value.
 - *Phase 31 (24 Dec 2026, Bobi's picks, made in the Claude desktop app): Design: Side content list.* Version 0.31. No migration, no contract change, no new module; web only, nothing saved. The full list is `docs/design/side-content-list-picks.md` (it wins over the prototype beside it).
   - **The page at `/side-content`** is built from the picks on made-up sample data (24 stories, 3 arcs), with every state, and the filters, sort and arc in the address. A story and Add entry have stand-in pages until their phases.
   - **Changes to the picks, from measuring on the 12 painted scenes:** the shade behind the title is a flat plate with feathered edges, `#060512` at 70% (Dark) or white at 74% (Light), not a 50% ellipse; the controls' backing is 87% in Dark (picks: 82%); this page's top bar is 89%.

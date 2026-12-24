@@ -29,7 +29,7 @@
 openapi: 3.1.0
 info:
   title: Re:Zero DB API
-  version: "0.31"
+  version: "0.32"
   description: >-
     Bobi's reading journey and side-story ratings. Every answer is filtered
     to his reading position.
@@ -246,8 +246,9 @@ paths:
       summary: The side content list
       description: >-
         Every side story with its score on the Current rubric version, arc
-        banners with their counts and averages, and counts by status. Filters
-        in the address come with the list's page (phase 32).
+        banners with their counts and averages, counts by status, and what the
+        filters offer. The page matches and counts the rows itself (phase 32,
+        Bobi's pick 9B), so no filter is sent here.
       responses:
         "200":
           description: The list.
@@ -1331,7 +1332,7 @@ components:
 
     SideContentView:
       type: object
-      required: [rubric, stories, arcs, statuses]
+      required: [rubric, stories, arcs, statuses, filters]
       properties:
         rubric: { $ref: "#/components/schemas/RubricRef" }
         stories:
@@ -1345,6 +1346,46 @@ components:
         statuses:
           type: array
           items: { $ref: "#/components/schemas/StatusCount" }
+        filters: { $ref: "#/components/schemas/FilterOptions" }
+
+    FilterOptions:
+      description: >-
+        What the More filters groups offer: only values that occur in the list,
+        and only characters, places and camps Bobi has met.
+      type: object
+      required: [placements, sources, camps, characters, places]
+      properties:
+        placements:
+          description: The volumes stories are placed after, lowest first.
+          type: array
+          items: { type: integer }
+        sources:
+          description: Source type names, by name.
+          type: array
+          items: { type: string }
+        camps:
+          type: array
+          items: { $ref: "#/components/schemas/EntityRef" }
+        characters:
+          type: array
+          items: { $ref: "#/components/schemas/EntityRef" }
+        places:
+          type: array
+          items: { $ref: "#/components/schemas/EntityRef" }
+
+    ReadingProgress:
+      description: How far a story being read has got.
+      type: object
+      required: [done, total, cell, words]
+      properties:
+        done: { type: integer }
+        total: { type: integer }
+        cell:
+          description: '"10 / 197", for the Pages column.'
+          type: string
+        words:
+          description: '"10 of 197 pages".'
+          type: string
 
     RubricRef:
       type: object
@@ -1366,7 +1407,7 @@ components:
 
     StoryRow:
       type: object
-      required: [id, title, status, arc, mainCharacters, toConfirm, cover]
+      required: [id, title, status, arc, mainCharacters, toConfirm, cover, coverKind, characterIds, places, searchText]
       properties:
         id: { type: string }
         title: { type: string }
@@ -1384,6 +1425,29 @@ components:
         camp: { $ref: "#/components/schemas/EntityRef" }
         toConfirm: { type: boolean }
         cover: { $ref: "#/components/schemas/Cover" }
+        coverKind:
+          description: >-
+            Which placeholder the covers grid draws until the files arrive:
+            "coming" (Cover coming) or "hidden" (Not reached yet).
+          type: string
+          enum: [coming, hidden]
+        progress:
+          description: Only while the story is being read and its length is known.
+          $ref: "#/components/schemas/ReadingProgress"
+        characterIds:
+          description: Every met character in the story, main or supporting, for the Character filter.
+          type: array
+          items: { type: string }
+        places:
+          description: The met places it happens in.
+          type: array
+          items: { $ref: "#/components/schemas/EntityRef" }
+        searchText:
+          description: >-
+            What the search matches, lower-cased and without apostrophes: the
+            title, the Focus text, met characters and their aliases, met places
+            and the camp.
+          type: string
 
     ArcBanner:
       type: object

@@ -251,6 +251,7 @@ Left over for phase 1.1: Vercel's function region (Frankfurt, next to Neon).
 **Phase 32 · Build: Side content list** · Major · 8/10
 - Builds: search (names, Focus text, characters and aliases, places, camp); status and arc chips with counts; More filters; filter chips with "Showing N of M" and Clear all; arc banners with count and average; rows, phone cards and tablet lines; density; sorting; filters in the address; the covers grid view.
 - You check: filter combinations give gen 1's counts; coming back from a story keeps the list where it was.
+- *Note (24 Dec 2026, `GEN2-DECISIONS.md` D10 "Phase 32"):* done as above; the page tallies the counts, and the character filter matches any role. There are no removable filter chips (pick 8B). Version 0.32.
 
 **Phase 33 · Design: Story page** · Major · 7/10
 - Builds: the design hand-off, your picks in the desktop app, then the page built from them with sample data (see "How a phase works").
