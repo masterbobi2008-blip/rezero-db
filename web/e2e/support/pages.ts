@@ -3,6 +3,7 @@
 // how to know it is drawn, and how to open each state worth checking (a picker, a dialog, a menu).
 import { expect, type Page } from "@playwright/test";
 import { dailyLogIsDrawn, homeIsDrawn, logPage } from "./flows.ts";
+import { answerStory, made, storyPath, storyView } from "./story.ts";
 
 export interface PageState {
   /** Said in a failure, so it names the page and the state. */
@@ -149,36 +150,91 @@ const sideContent: readonly PageState[] = [
   { name: "Add entry (stand-in)", path: "/side-content/new" },
 ];
 
-// The Story page on its made-up sample (phase 33); the address picks the state.
-const storyAt = (state: string) => `/side-content/sample-1${state === "" ? "" : `?state=${state}`}`;
+// The Story page (phase 34): the API's answer is stood in for, one made-up story per state
+// (support/story.ts), and one story comes from the made-up data as it is.
+async function storyIsDrawn(page: Page): Promise<void> {
+  await expect(page.locator(".st-title, .st-message").first()).toBeVisible();
+}
+
+const storyState = (name: string, of: keyof typeof made, tab = ""): PageState => ({
+  name: `Story, ${name}`,
+  path: `${storyPath}${tab === "" ? "" : `?tab=${tab}`}`,
+  before: (page) => answerStory(page, made[of] as typeof made.lantern),
+  drawn: storyIsDrawn,
+});
 
 const story: readonly PageState[] = [
-  { name: "Story", path: storyAt("") },
-  { name: "Story, installed app", path: storyAt(""), installed: true, only: "phone" },
-  { name: "Story, rating tab", path: "/side-content/sample-1?tab=rating", only: "phone" },
-  { name: "Story, about tab", path: "/side-content/sample-1?tab=about", only: "phone" },
-  ...[
-    "completed",
-    "never-read",
-    "rated-not-read",
-    "long-title",
-    "thirty-sessions",
-    "pages-to-fill",
-    "chapter-problem",
-    "no-chapters",
-    "partly-rated",
-    "not-rated",
-    "twenty-people",
-    "with-cover",
-    "offline",
-    "loading",
-    "not-found",
-    "failed",
-    "no-copy",
-  ].map((state) => ({ name: `Story, ${state.replace(/-/g, " ")}`, path: storyAt(state) })),
   {
-    name: "Story, the whole note",
-    path: "/side-content/sample-1?state=long-note&tab=about",
+    name: "Story, from the made-up data",
+    path: "/side-content?view=covers",
+    drawn: sideListIsDrawn,
+    open: async (page) => {
+      await page.locator("[data-story]").first().getByRole("link").click();
+      await storyIsDrawn(page);
+    },
+  },
+  storyState("being read", "lantern"),
+  { ...storyState("installed app", "lantern"), installed: true, only: "phone" },
+  { ...storyState("rating tab", "lantern", "rating"), only: "phone" },
+  { ...storyState("about tab", "lantern", "about"), only: "phone" },
+  storyState("completed", "errand"),
+  storyState("never read", "ending"),
+  storyState("rated, not read", "lighthouse"),
+  storyState("long title", "longTitle"),
+  storyState("thirty sessions", "thirtySessions"),
+  storyState("every chapter title", "allTitles"),
+  storyState("pages to fill", "pagesToFill"),
+  storyState("chapter problem", "chapterProblem"),
+  storyState("no chapters", "noChapters"),
+  storyState("partly rated", "partlyRated"),
+  storyState("not rated", "notRated"),
+  storyState("twenty people", "twentyPeople"),
+  {
+    name: "Story, loading",
+    path: storyPath,
+    before: (page) => page.route(storyView, () => new Promise<void>(() => undefined)),
+  },
+  {
+    name: "Story, not found",
+    path: storyPath,
+    before: (page) => page.route(storyView, (route) => route.fulfill({ status: 404, json: {} })),
+    expects: /status of 404/,
+  },
+  {
+    // Any answer but a 404 is "couldn't load"; a 500 would count as a server error in the guard.
+    name: "Story, failed",
+    path: storyPath,
+    before: (page) =>
+      page.route(storyView, (route) =>
+        route.fulfill({ status: 400, json: { errorId: "E-4F9RTA" } }),
+      ),
+    expects: /status of 400/,
+  },
+  {
+    name: "Story, no copy on this device",
+    path: storyPath,
+    before: (page) => page.route(storyView, (route) => route.abort()),
+    offline: true,
+  },
+  {
+    ...storyState("offline", "lantern"),
+    offline: true,
+    open: async (page) => {
+      await page.context().setOffline(true);
+      await expect(page.getByText(/You’re offline/)).toBeVisible();
+    },
+  },
+  {
+    ...storyState("confirming failed", "lantern"),
+    offline: true,
+    open: async (page) => {
+      await page.route("**/api/v1/side-stories/sample-1/confirm", (route) => route.abort());
+      await page.getByRole("button", { name: "Confirm entry" }).click();
+      await expect(page.getByRole("button", { name: "Try again" })).toBeVisible();
+    },
+  },
+  {
+    ...storyState("the whole note", "longNote", "about"),
     open: async (page) => {
       await page.getByRole("button", { name: "Show the whole note" }).click();
       // Scanned from the top, where the floating confirm bar is over no link.
@@ -188,8 +244,7 @@ const story: readonly PageState[] = [
     },
   },
   {
-    name: "Story, a file’s menu",
-    path: "/side-content/sample-1?state=three-files&tab=about",
+    ...storyState("a file’s menu", "threeFiles", "about"),
     open: async (page) => {
       await page.getByRole("button", { name: "More for lantern-keeper-scan.pdf" }).click();
       await dialogIsOpen(page);

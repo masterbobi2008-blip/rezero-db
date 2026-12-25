@@ -29,7 +29,7 @@
 openapi: 3.1.0
 info:
   title: Re:Zero DB API
-  version: "0.33"
+  version: "0.34"
   description: >-
     Bobi's reading journey and side-story ratings. Every answer is filtered
     to his reading position.
@@ -664,6 +664,46 @@ paths:
         default: { $ref: "#/components/responses/Problem" }
 
   /side-stories/{id}:
+    delete:
+      operationId: deleteSideStory
+      summary: Delete a story (to the Trash)
+      description: >-
+        Phase 34 (03, "Story form rules"). A soft delete of the story, its
+        ratings, links and chapter map; characters and places stay. **Refused
+        (409)** while the story has logged sessions, a place in the queue or
+        attached files. Nothing is removed for good: the Trash page (phase 96)
+        brings Restore and the 30-day clean-up. Send the version the page
+        started from. **Safe to repeat** with the same opId. A story that
+        doesn't exist, is deleted already or has a malformed ID gets the same
+        "not found" answer.
+      parameters:
+        - { $ref: "#/components/parameters/StoryId" }
+        - name: baseVersion
+          in: query
+          required: true
+          schema: { $ref: "#/components/schemas/BaseVersion" }
+        - name: opId
+          in: query
+          required: true
+          schema: { $ref: "#/components/schemas/OpId" }
+      responses:
+        "200":
+          description: Deleted (or deleted before, and then the first answer again).
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/StoryDeleted" }
+        "409":
+          description: >-
+            Changed elsewhere since baseVersion (currentVersion is sent), this
+            opId was used for a different request, or the story can't be
+            deleted (the title says why); nothing was deleted.
+          content:
+            application/problem+json:
+              schema: { $ref: "#/components/schemas/StoryConflict" }
+        "422": { $ref: "#/components/responses/Problem" }
+        "401": { $ref: "#/components/responses/SignedOut" }
+        "403": { $ref: "#/components/responses/CrossSite" }
+        default: { $ref: "#/components/responses/Problem" }
     patch:
       operationId: changeSideStory
       summary: Change a story's focus note or rating note
@@ -689,6 +729,75 @@ paths:
           content:
             application/problem+json:
               schema: { $ref: "#/components/schemas/StoryNotesChangedElsewhere" }
+        "422": { $ref: "#/components/responses/Problem" }
+        "401": { $ref: "#/components/responses/SignedOut" }
+        "403": { $ref: "#/components/responses/CrossSite" }
+        default: { $ref: "#/components/responses/Problem" }
+
+  /side-stories/{id}/confirm:
+    post:
+      operationId: confirmSideStory
+      summary: Confirm an imported story
+      description: >-
+        Phase 34 (03, "Story form rules"): "Confirm entry". An imported story
+        is a draft until then. Send the version the page started from. A story
+        that is confirmed already changes nothing and answers 200 whatever the
+        version (a retry is harmless). One change-log row. A story that doesn't
+        exist, is in the Trash or has a malformed ID gets the same "not found"
+        answer.
+      parameters:
+        - { $ref: "#/components/parameters/StoryId" }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/StoryConfirm" }
+      responses:
+        "200":
+          description: Confirmed (or confirmed already).
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/StoryConfirmed" }
+        "409":
+          description: Changed elsewhere since baseVersion; nothing was saved.
+          content:
+            application/problem+json:
+              schema: { $ref: "#/components/schemas/StoryConflict" }
+        "422": { $ref: "#/components/responses/Problem" }
+        "401": { $ref: "#/components/responses/SignedOut" }
+        "403": { $ref: "#/components/responses/CrossSite" }
+        default: { $ref: "#/components/responses/Problem" }
+
+  /side-stories/{id}/restore:
+    post:
+      operationId: restoreSideStory
+      summary: Undo a story's delete
+      description: >-
+        Phase 34. Brings a deleted story back as it was: the story, its
+        ratings, links and chapter map. Send the version the delete's answer
+        gave. Safe to repeat with the same opId. A story that isn't deleted, or
+        a malformed ID, gets the same "not found" answer.
+      parameters:
+        - { $ref: "#/components/parameters/StoryId" }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/StoryRestore" }
+      responses:
+        "200":
+          description: Restored (or restored before, and then the first answer again).
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/StoryRestored" }
+        "409":
+          description: >-
+            Changed elsewhere since baseVersion (currentVersion is sent), this
+            opId was used for a different request, or another story has taken
+            the name; nothing was restored.
+          content:
+            application/problem+json:
+              schema: { $ref: "#/components/schemas/StoryConflict" }
         "422": { $ref: "#/components/responses/Problem" }
         "401": { $ref: "#/components/responses/SignedOut" }
         "403": { $ref: "#/components/responses/CrossSite" }
@@ -1464,8 +1573,9 @@ components:
 
     StoryView:
       type: object
-      required: [id, version, title, status, arc, toConfirm, cover, rating, reading, characters, locations, notes, files]
+      required: [id, version, title, status, arc, toConfirm, cover, rating, reading, characters, locations, notes, files, page]
       properties:
+        page: { $ref: "#/components/schemas/StoryPage" }
         id: { type: string }
         version:
           description: The version to send back as baseVersion when saving its notes.
@@ -1496,6 +1606,259 @@ components:
         files:
           type: array
           items: { $ref: "#/components/schemas/FileDetails" }
+
+    # --- Phase 34: the Story page, ready to show --------------------------------
+
+    StoryPage:
+      description: >-
+        Everything the Story page shows, in words and numbers ready to show
+        (phase 34): the page works nothing out. Unmet names, hidden chapter
+        titles and hidden covers leave no trace.
+      type: object
+      required: [detail, reading, others, cover, facts, main, supporting, places, notes, files, blockers]
+      properties:
+        detail:
+          description: '"Side story · Arc 3 · after Volume 6 · Harbour camp".'
+          type: string
+        score: { $ref: "#/components/schemas/Score" }
+        uncapped:
+          description: '"10.43 uncapped", only when the score is capped.'
+          type: string
+        reading: { $ref: "#/components/schemas/PageReading" }
+        chapters: { $ref: "#/components/schemas/PageChapters" }
+        rating: { $ref: "#/components/schemas/PageRating" }
+        others:
+          type: array
+          items: { $ref: "#/components/schemas/PageOtherVersion" }
+        ratingNote: { type: string }
+        focusNote: { type: string }
+        cover: { $ref: "#/components/schemas/PageCover" }
+        facts:
+          type: array
+          items: { $ref: "#/components/schemas/PageFact" }
+        main:
+          type: array
+          items: { $ref: "#/components/schemas/PagePerson" }
+        supporting:
+          type: array
+          items: { $ref: "#/components/schemas/PagePerson" }
+        places:
+          type: array
+          items: { $ref: "#/components/schemas/EntityRef" }
+        notes:
+          description: The story's notes, one paragraph each.
+          type: array
+          items: { type: string }
+        files:
+          type: array
+          items: { $ref: "#/components/schemas/PageFile" }
+        blockers:
+          description: Why the story can't be deleted; empty when it can.
+          type: array
+          items: { $ref: "#/components/schemas/PageBlocker" }
+        blockedWords: { type: string }
+
+    PageFact:
+      type: object
+      required: [label, value]
+      properties:
+        label: { type: string }
+        value: { type: string }
+
+    PageReading:
+      type: object
+      required: [ribbon, numbers, tracksChapters, sessions, sessionCount, firstShown]
+      properties:
+        pages:
+          description: '"10 / 197 pages"; missing when nothing has been read.'
+          type: string
+        queue:
+          description: '"In the queue · #4"; missing when not queued.'
+          type: string
+        ribbon:
+          type: array
+          items: { $ref: "#/components/schemas/PagePiece" }
+        ribbonLine: { type: string }
+        numbers:
+          type: array
+          items: { $ref: "#/components/schemas/PageFact" }
+        tracksChapters: { type: boolean }
+        sessions:
+          description: Newest first, with the days not read between them.
+          type: array
+          items: { $ref: "#/components/schemas/PageEntry" }
+        sessionCount: { type: string }
+        firstShown:
+          description: How many entries show before "Show older sessions".
+          type: integer
+
+    PagePiece:
+      description: A piece of the ribbon, one per chapter (or one for the whole).
+      type: object
+      required: [pages, fill, current]
+      properties:
+        pages:
+          description: Its width, in pages.
+          type: integer
+        fill:
+          description: The share done, 0 to 1.
+          $ref: "#/components/schemas/Decimal"
+        name: { type: string }
+        short:
+          description: The chapter's number, for a narrow ribbon; empty otherwise.
+          type: string
+        current: { type: boolean }
+
+    PageEntry:
+      description: A session, or the days not read between two.
+      type: object
+      required: [kind, id, tags]
+      properties:
+        kind: { type: string, enum: [session, gap] }
+        id: { type: string }
+        date: { type: string }
+        day: { type: string }
+        range: { type: string }
+        count: { type: string }
+        chapters: { type: string }
+        tags:
+          type: array
+          items: { type: string }
+        words:
+          description: '"2 days not read", for a gap.'
+          type: string
+
+    PageChapters:
+      type: object
+      required: [state, parts]
+      properties:
+        state:
+          type: string
+          enum: [empty, pages_to_fill, problems, complete]
+        lead: { $ref: "#/components/schemas/PageLead" }
+        parts:
+          type: array
+          items: { $ref: "#/components/schemas/PagePart" }
+
+    PageLead:
+      description: The current chapter's card.
+      type: object
+      required: [name, place, done, left, fill]
+      properties:
+        name: { type: string }
+        title: { type: string }
+        place: { type: string }
+        done: { type: string }
+        left: { type: string }
+        fill: { $ref: "#/components/schemas/Decimal" }
+
+    PagePart:
+      type: object
+      required: [name, state, needsStart]
+      properties:
+        name: { type: string }
+        title: { type: string }
+        pages: { type: string }
+        finished: { type: string }
+        state: { type: string, enum: [finished, current, open] }
+        problem: { type: string }
+        needsStart: { type: boolean }
+
+    PageSpan:
+      description: A stretch of the rating's shared scale from -3 to +5, in percent.
+      type: object
+      required: [start, length]
+      properties:
+        start: { $ref: "#/components/schemas/Decimal" }
+        length: { $ref: "#/components/schemas/Decimal" }
+
+    PageBar:
+      type: object
+      required: [start, length, below]
+      properties:
+        start: { $ref: "#/components/schemas/Decimal" }
+        length: { $ref: "#/components/schemas/Decimal" }
+        below: { type: boolean }
+
+    PageComponent:
+      type: object
+      required: [code, name, range, value, rangeSpan]
+      properties:
+        code: { type: string }
+        name: { type: string }
+        range: { type: string }
+        value:
+          description: '"–" when the value is missing.'
+          type: string
+        rangeSpan: { $ref: "#/components/schemas/PageSpan" }
+        bar: { $ref: "#/components/schemas/PageBar" }
+
+    PageTotal:
+      type: object
+      required: [score, worthIt]
+      properties:
+        score: { $ref: "#/components/schemas/Score" }
+        worthIt: { type: string }
+        capped: { type: string }
+
+    PageRating:
+      description: The rating on the Current version; missing when not rated.
+      type: object
+      required: [version, parts, ratedOn]
+      properties:
+        version: { type: string }
+        parts:
+          type: array
+          items: { $ref: "#/components/schemas/PageComponent" }
+        craft: { $ref: "#/components/schemas/PageComponent" }
+        yield: { type: string }
+        uncapped: { type: string }
+        total: { $ref: "#/components/schemas/PageTotal" }
+        noScore: { type: string }
+        ratedOn: { type: string }
+
+    PageOtherVersion:
+      type: object
+      required: [code, tag, values]
+      properties:
+        code: { type: string }
+        tag: { type: string, enum: [Archived, Draft] }
+        shift: { type: string }
+        shiftSaid: { type: string }
+        score: { $ref: "#/components/schemas/Score" }
+        values: { type: string }
+
+    PageCover:
+      type: object
+      required: [kind]
+      properties:
+        kind: { type: string, enum: [coming, hidden, none] }
+        shared: { type: string }
+
+    PagePerson:
+      type: object
+      required: [id, name, seen]
+      properties:
+        id: { type: string }
+        name: { type: string }
+        seen: { type: string }
+
+    PageFile:
+      type: object
+      required: [id, name, size, added, kind]
+      properties:
+        id: { type: string }
+        name: { type: string }
+        size: { type: string }
+        added: { type: string }
+        kind: { type: string, enum: [file, image] }
+
+    PageBlocker:
+      type: object
+      required: [kind, words]
+      properties:
+        kind: { type: string, enum: [sessions, queue, files] }
+        words: { type: string }
 
     StoryRating:
       type: object
@@ -2734,6 +3097,57 @@ components:
         overlaps:
           description: It shares a page with a session of the same item on the same day.
           type: boolean
+
+    StoryConfirm:
+      type: object
+      required: [baseVersion]
+      properties:
+        baseVersion: { $ref: "#/components/schemas/BaseVersion" }
+
+    StoryConfirmed:
+      type: object
+      required: [id, version]
+      properties:
+        id: { type: string }
+        version: { type: integer }
+
+    StoryDeleted:
+      type: object
+      required: [id, version, message]
+      properties:
+        id: { type: string }
+        version:
+          description: The deleted story's version, to send to Undo.
+          type: integer
+        message:
+          description: The snackbar's words, "Story deleted".
+          type: string
+
+    StoryRestore:
+      type: object
+      required: [baseVersion, opId]
+      properties:
+        baseVersion: { $ref: "#/components/schemas/BaseVersion" }
+        opId: { $ref: "#/components/schemas/OpId" }
+
+    StoryRestored:
+      type: object
+      required: [id, version, message]
+      properties:
+        id: { type: string }
+        version: { type: integer }
+        message: { type: string }
+
+    StoryConflict:
+      description: >-
+        A story save refused with 409: changed elsewhere (currentVersion is
+        sent), an operation ID used for a different request, or something
+        stands in the way (the title says what).
+      allOf:
+        - $ref: "#/components/schemas/Problem"
+        - type: object
+          properties:
+            currentVersion: { type: integer }
 
     SessionConflict:
       description: >-

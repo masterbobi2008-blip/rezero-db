@@ -414,6 +414,33 @@ func everyCall(x ids) []call {
 		add(missing(api("ChangeSideStoryStatus", http.MethodPatch, "/side-stories/"+id+"/status", `{"baseVersion":1,"status":"reading"}`)))
 	}
 
+	// The Story page (phase 34): confirm, delete and its Undo. Every made-up
+	// story has a place in the queue, so the delete is always refused and
+	// nothing is restored.
+	op := func(n string) string { return "0192f3a8-5b1c-7c3e-9a4d-2f6e8b1d0c" + n }
+	if x.story != "" {
+		path := "/side-stories/" + x.story
+		add(
+			api("ConfirmSideStory", http.MethodPost, path+"/confirm", `{"baseVersion":`+sv+`}`),
+			api("ConfirmSideStory", http.MethodPost, path+"/confirm", `{"baseVersion":-1}`),
+			api("ConfirmSideStory", http.MethodPost, path+"/confirm", `{}`),
+			api("DeleteSideStory", http.MethodDelete, path+"?baseVersion="+sv+"&opId="+op("70"), ""),
+			api("DeleteSideStory", http.MethodDelete, path+"?baseVersion=999&opId="+op("71"), ""),
+			api("DeleteSideStory", http.MethodDelete, path+"?baseVersion=0&opId="+op("72"), ""),
+			api("DeleteSideStory", http.MethodDelete, path+"?baseVersion="+sv+"&opId=not-an-op", ""),
+			api("DeleteSideStory", http.MethodDelete, path, ""),
+			missing(api("RestoreSideStory", http.MethodPost, path+"/restore", `{"baseVersion":1,"opId":"`+op("73")+`"}`)),
+			api("RestoreSideStory", http.MethodPost, path+"/restore", `{"baseVersion":0,"opId":"x"}`),
+		)
+	}
+	for _, id := range append(slices.Clone(x.hidden), notThere...) {
+		add(
+			missing(api("ConfirmSideStory", http.MethodPost, "/side-stories/"+id+"/confirm", `{"baseVersion":1}`)),
+			missing(api("DeleteSideStory", http.MethodDelete, "/side-stories/"+id+"?baseVersion=1&opId="+op("74"), "")),
+			missing(api("RestoreSideStory", http.MethodPost, "/side-stories/"+id+"/restore", `{"baseVersion":1,"opId":"`+op("75")+`"}`)),
+		)
+	}
+
 	// Go's pages outside the contract: the golden page (public for good) and
 	// the dev page, with each story picked and each form sent.
 	page := func(method, path, body string) call {

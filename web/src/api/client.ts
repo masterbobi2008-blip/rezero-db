@@ -285,3 +285,77 @@ export async function restoreReadingSession(
   if (response.status === 409) return { kind: "conflict" };
   throw problemFrom(response.status, error);
 }
+
+// --- A side story's page (phase 34) ------------------------------------------------------------
+
+export type StoryView = Schemas["StoryView"];
+
+/** Everything the Story page shows. A 404 is "not there" (deleted, unknown or not met yet). */
+export async function fetchStory(id: string): Promise<StoryView> {
+  const { data, error, response } = await api.GET("/views/stories/{id}", {
+    params: { path: { id } },
+  });
+  if (data !== undefined) return data;
+  throw problemFrom(response.status, error);
+}
+
+/**
+ * What became of a change to a story. `refused` carries the server's sentence when something
+ * stands in the way (logged sessions, the queue, files, a name since taken); without one the
+ * story was changed somewhere else.
+ */
+export type StoryResult<T> = { kind: "saved"; data: T } | { kind: "refused"; words?: string };
+
+function refused(error: unknown): { kind: "refused"; words?: string } {
+  const stands =
+    typeof error === "object" &&
+    error !== null &&
+    "type" in error &&
+    (error.type === "urn:rezero-db:problem:story-blocked" ||
+      error.type === "urn:rezero-db:problem:name-taken");
+  const detail =
+    stands && "detail" in error && typeof error.detail === "string" ? error.detail : undefined;
+  return { kind: "refused", words: detail };
+}
+
+export async function confirmStory(
+  id: string,
+  baseVersion: number,
+): Promise<StoryResult<Schemas["StoryConfirmed"]>> {
+  const { data, error, response } = await api.POST("/side-stories/{id}/confirm", {
+    params: { path: { id } },
+    body: { baseVersion },
+  });
+  if (data !== undefined) return { kind: "saved", data };
+  if (response.status === 409) return refused(error);
+  throw problemFrom(response.status, error);
+}
+
+/** Moves a story to the Trash. */
+export async function deleteStory(
+  id: string,
+  baseVersion: number,
+  opId: string,
+): Promise<StoryResult<Schemas["StoryDeleted"]>> {
+  const { data, error, response } = await api.DELETE("/side-stories/{id}", {
+    params: { path: { id }, query: { baseVersion, opId } },
+  });
+  if (data !== undefined) return { kind: "saved", data };
+  if (response.status === 409) return refused(error);
+  throw problemFrom(response.status, error);
+}
+
+/** Takes it back from the Trash. */
+export async function restoreStory(
+  id: string,
+  baseVersion: number,
+  opId: string,
+): Promise<StoryResult<Schemas["StoryRestored"]>> {
+  const { data, error, response } = await api.POST("/side-stories/{id}/restore", {
+    params: { path: { id } },
+    body: { baseVersion, opId },
+  });
+  if (data !== undefined) return { kind: "saved", data };
+  if (response.status === 409) return refused(error);
+  throw problemFrom(response.status, error);
+}

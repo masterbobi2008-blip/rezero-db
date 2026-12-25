@@ -260,6 +260,7 @@ Left over for phase 1.1: Vercel's function region (Frankfurt, next to Neon).
 **Phase 34 · Build: Story page** · Critical · 9/10
 - Builds: the title area; the rating panel (chip, version, Worth it, component bars, Yield, rated on, other versions with Shift); the reading panel (ribbon, sessions, queue); the chapters panel; About (people and places as links, notes; unmet names leave no trace, D8); the draft notice with Confirm entry; Delete with gen 1's rules.
 - You check: several stories against gen 1's screenshots; confirm a draft.
+- *Note (25 Dec 2026, `GEN2-DECISIONS.md` D10 "Phase 34"):* done as above. The buttons of later phases are there, greyed out, with "Comes later" (Add to queue: 43; Track chapters and the chapter buttons: 47; Set cover and the files: 38). Version 0.34.
 
 **Phase 35 · Design: Add / edit entry** · Notable · 6/10
 - Builds: the design hand-off, your picks in the desktop app, then the page built from them with sample data (see "How a phase works").

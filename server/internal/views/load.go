@@ -131,6 +131,7 @@ type Link struct {
 type File struct {
 	ID, Name, Type string
 	Size           int64
+	Added          calendar.Date // the Sofia day it was attached
 }
 
 // Session is a logged session.
@@ -380,6 +381,7 @@ func (d *Data) loadNames(ctx context.Context, q *store.Queries) error {
 	}
 	for _, a := range attached {
 		if f, ok := byID[a.FileID]; ok {
+			f.Added = calendar.InSofia(a.CreatedAt.Time)
 			d.Files[a.WorkID] = append(d.Files[a.WorkID], f)
 		}
 	}

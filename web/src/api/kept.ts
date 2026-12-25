@@ -65,6 +65,14 @@ export async function kept<T>(
   }
 }
 
+/** Forgets one view's copy: what it showed is gone (a deleted story, phase 34). */
+export async function dropView(queryKey: readonly unknown[]): Promise<void> {
+  const key = keyOf(queryKey);
+  const store = await openStore().catch(() => undefined);
+  await store?.deleteViewsWhere((other) => other === key).catch(() => undefined);
+  if (copies.delete(key)) tell();
+}
+
 /** Forgets every copy of a view but one: the reading position moved (D8). */
 export async function dropViewsExcept(queryKey: readonly unknown[]): Promise<void> {
   const keep = keyOf(queryKey);

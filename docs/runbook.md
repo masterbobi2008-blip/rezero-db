@@ -299,6 +299,39 @@ Get-Content .env | Where-Object { $_ -match '^\s*([A-Z_]+)=(.*)$' } | ForEach-Ob
 - They hold no name past your position: arcs have no names, story periods past Arc 3 have none (shown as "Arc 4", "Arc 4.5"…), volumes have no pages yet. v2's texts are empty until the move (phase 21) copies gen 1's.
 - Once seeded they're your data: a fix to one is a new migration, never an edit.
 
+### Restore a deleted story by hand (until phase 96)
+"Undo" shows for ten seconds after "Story deleted". After that the story is in the Trash (kept: nothing empties it yet) and only this brings it back. In Neon's website, open the branch the story was on, then "SQL Editor". First find its ID:
+
+```sql
+SELECT w.id, w.title, w.deleted_at
+  FROM core.work w JOIN core.side_story s ON s.work_id = w.id
+ WHERE w.deleted_at IS NOT NULL
+ ORDER BY w.deleted_at DESC;
+```
+
+Then run this as one block, with that ID in place of `THE-ID` (every place it appears). The order matters: the story itself comes last.
+
+```sql
+BEGIN;
+UPDATE core.work_entity SET deleted_at = NULL WHERE work_id = 'THE-ID'
+   AND deleted_at = (SELECT deleted_at FROM core.work WHERE id = 'THE-ID');
+UPDATE core.rating_value SET deleted_at = NULL
+ WHERE rating_id IN (SELECT id FROM core.rating WHERE work_id = 'THE-ID')
+   AND deleted_at = (SELECT deleted_at FROM core.work WHERE id = 'THE-ID');
+UPDATE core.rating SET deleted_at = NULL WHERE work_id = 'THE-ID'
+   AND deleted_at = (SELECT deleted_at FROM core.work WHERE id = 'THE-ID');
+UPDATE core.chapter_part SET deleted_at = NULL
+ WHERE chapter_map_id IN (SELECT id FROM core.chapter_map WHERE work_id = 'THE-ID')
+   AND deleted_at = (SELECT deleted_at FROM core.work WHERE id = 'THE-ID');
+UPDATE core.chapter_map SET deleted_at = NULL WHERE work_id = 'THE-ID'
+   AND deleted_at = (SELECT deleted_at FROM core.work WHERE id = 'THE-ID');
+UPDATE core.side_story SET deleted_at = NULL WHERE work_id = 'THE-ID';
+UPDATE core.work SET deleted_at = NULL WHERE id = 'THE-ID';
+COMMIT;
+```
+
+If the last line fails because another story now has the same name, rename that one first.
+
 ### The made-up data (phase 7)
 For trying things on the dev database (never production: the command refuses any database with a row it didn't make). Load `.env` first.
 ```powershell

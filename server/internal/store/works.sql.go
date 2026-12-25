@@ -198,16 +198,17 @@ func (q *Queries) ListSideStories(ctx context.Context) ([]ListSideStoriesRow, er
 }
 
 const listWorkAttachments = `-- name: ListWorkAttachments :many
-SELECT work_id, file_id, position
+SELECT work_id, file_id, position, created_at
   FROM core.work_attachment
  WHERE deleted_at IS NULL
  ORDER BY work_id, position
 `
 
 type ListWorkAttachmentsRow struct {
-	WorkID   string
-	FileID   string
-	Position int32
+	WorkID    string
+	FileID    string
+	Position  int32
+	CreatedAt pgtype.Timestamptz
 }
 
 func (q *Queries) ListWorkAttachments(ctx context.Context) ([]ListWorkAttachmentsRow, error) {
@@ -219,7 +220,12 @@ func (q *Queries) ListWorkAttachments(ctx context.Context) ([]ListWorkAttachment
 	items := []ListWorkAttachmentsRow{}
 	for rows.Next() {
 		var i ListWorkAttachmentsRow
-		if err := rows.Scan(&i.WorkID, &i.FileID, &i.Position); err != nil {
+		if err := rows.Scan(
+			&i.WorkID,
+			&i.FileID,
+			&i.Position,
+			&i.CreatedAt,
+		); err != nil {
 			return nil, err
 		}
 		items = append(items, i)

@@ -47,7 +47,8 @@ html:has(.st-page) .shell-top {
   width: min(1264px, calc(100% - 5rem));
   margin-inline: auto;
   padding-top: 1.75rem;
-  padding-bottom: 5.625rem;
+  /* Room for the floating Log button. */
+  padding-bottom: calc(8rem + env(safe-area-inset-bottom, 0px));
 }
 
 /* The way back. */
@@ -122,6 +123,12 @@ html:has(.st-page) .shell-top {
 
 .st-actions:has(button.border-transparent) {
   column-gap: 1.5rem;
+}
+
+/* "Comes later", once beside the buttons a later phase wires. */
+.st-later {
+  color: var(--muted);
+  font-size: 0.875rem;
 }
 
 /* A change that can't be made now: still there and focusable. */
@@ -337,9 +344,7 @@ html:has(.st-page) .shell-top {
 .st-textlink:focus-visible,
 .st-chip:focus-visible,
 .st-place:focus-visible,
-.st-session-link:focus-visible,
-.st-file-main:focus-visible,
-.st-states summary:focus-visible {
+.st-session-link:focus-visible {
   outline: 2px solid var(--focus);
   outline-offset: 3px;
 }
@@ -914,10 +919,6 @@ html:has(.st-page) .shell-top {
 }
 
 /* The cover file itself arrives with the media phase. */
-.st-cover-shown {
-  background: var(--raised);
-}
-
 .st-facts dl {
   display: flex;
   min-width: 0;
@@ -1030,16 +1031,6 @@ html:has(.st-page) .shell-top {
 .st-file-tail {
   flex: none;
   white-space: pre;
-}
-
-.st-file-gone {
-  flex: none;
-  font-size: 0.875rem;
-  color: var(--danger-ink);
-}
-
-.st-file-missing svg:first-child {
-  color: var(--danger-ink);
 }
 
 .st-popover {
@@ -1197,28 +1188,6 @@ html:has(.st-page) .shell-top {
   background: var(--raised);
 }
 
-.st-states {
-  position: relative;
-  width: min(1264px, calc(100% - 5rem));
-  margin: 0 auto;
-  padding-bottom: calc(8rem + env(safe-area-inset-bottom, 0px));
-}
-
-.st-states summary {
-  display: flex;
-  min-height: 2.75rem;
-  align-items: center;
-  color: var(--muted);
-  cursor: pointer;
-}
-
-.st-states-box {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 1rem;
-  padding-top: 0.5rem;
-}
-
 /* --- A tablet -------------------------------------------------------------------------- */
 
 @media (max-width: 1000px) {
@@ -1227,8 +1196,7 @@ html:has(.st-page) .shell-top {
   }
 
   .st-wrap,
-  .st-slim-in,
-  .st-states {
+  .st-slim-in {
     width: calc(100% - 3.5rem);
   }
 
@@ -1289,8 +1257,7 @@ html:has(.st-page) .shell-top {
   }
 
   .st-wrap,
-  .st-slim-in,
-  .st-states {
+  .st-slim-in {
     width: calc(100% - 2.5rem);
   }
 
@@ -1353,12 +1320,8 @@ html:has(.st-page) .shell-top {
     font-size: 1.25rem;
   }
 
+  /* The confirm bar sits above the round Log button: the page's end clears both. */
   .st-has-confirm .st-wrap {
-    padding-bottom: 2rem;
-  }
-
-  /* The states box is the last thing on the preview's page: it clears the bar too. */
-  .st-has-confirm ~ .st-states {
     padding-bottom: calc(13rem + env(safe-area-inset-bottom, 0px));
   }
 
@@ -1419,9 +1382,14 @@ html:has(.st-page) .shell-top {
     position: static;
   }
 
+  /* The bar ends the page here, so it keeps clear of the bottom bar and the Log button. */
+  .st-has-confirm .st-wrap {
+    padding-bottom: 1rem;
+  }
+
   .st-confirm {
     position: static;
-    margin: 0 auto 1rem;
+    margin: 0 auto calc(var(--shell-bottom) + 6rem + env(safe-area-inset-bottom, 0px));
     translate: none;
   }
 

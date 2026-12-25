@@ -226,7 +226,8 @@ export function StoryPage(props: StoryPageProps) {
   const read = ready && story.reading.sessions.length > 0;
   const rated = ready && (story.rating !== undefined || story.others.length > 0);
   const nothing = ready && !read && !rated;
-  const toConfirm = ready && story.toConfirm && confirm !== "gone";
+  // The bar stays to say "Entry confirmed" after the server's answer no longer asks for it.
+  const toConfirm = ready && ((story.toConfirm && confirm !== "gone") || confirm === "done");
 
   const banner = offline && ready && (
     <OfflineBanner force className="relative mt-4">
@@ -236,13 +237,11 @@ export function StoryPage(props: StoryPageProps) {
 
   const body = () => {
     if (!ready) return null;
-    const reading = (
-      <ReadingPart reading={story.reading} nothing={!read} rated={rated} offline={offline} />
-    );
+    const reading = <ReadingPart reading={story.reading} nothing={!read} rated={rated} />;
     const chapters = read && story.chapters !== undefined && (
-      <ChaptersPart chapters={story.chapters} offline={offline} />
+      <ChaptersPart chapters={story.chapters} />
     );
-    const sessions = read && <SessionsPart reading={story.reading} />;
+    const sessions = read && <SessionsPart reading={story.reading} story={story.id} />;
     const rating = <RatingPart rating={story.rating} />;
     const others = (
       <OthersPart
@@ -250,11 +249,11 @@ export function StoryPage(props: StoryPageProps) {
         note={story.rating === undefined ? undefined : story.ratingNote}
       />
     );
-    const about = <AboutPart story={story} offline={offline} attachHere={nothing} />;
+    const about = <AboutPart story={story} attachHere={nothing} />;
     const people = <PeoplePart story={story} />;
     const notes = <NotesPart notes={story.notes} />;
     const files = (!nothing || story.files.length > 0) && (
-      <FilesPart files={story.files} phone={phone} offline={offline} />
+      <FilesPart files={story.files} phone={phone} />
     );
     const end = (
       <Danger

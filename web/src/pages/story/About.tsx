@@ -8,7 +8,7 @@ import { Icon } from "../../components/icons";
 import { IconButton } from "../../components/IconButton";
 import { Sheet } from "../log/Sheet";
 import type { Person, Story, StoryFile } from "./model";
-import { Change } from "./parts";
+import { ComesLater, NotYet } from "./parts";
 
 // The About tab (picks 5, 6, 15, 16): the cover beside the facts, people as chips, places
 // with a pin, the notes and one quiet line per file.
@@ -17,16 +17,13 @@ const coverWords = {
   coming: "Cover coming",
   hidden: "Not reached yet",
   none: "No cover",
-  shown: "Cover",
 } as const;
 
 export function AboutPart({
   story,
-  offline,
   attachHere,
 }: {
   story: Story;
-  offline: boolean;
   /** A story with nothing in it yet has no Files part: Attach file sits by Set cover. */
   attachHere: boolean;
 }) {
@@ -38,14 +35,12 @@ export function AboutPart({
       </div>
       {focusNote !== undefined && <p className="st-focus-note">{focusNote}</p>}
       <div className="st-facts">
-        <div className={cx("st-cover", cover.kind === "shown" && "st-cover-shown")}>
-          <Icon
-            name={cover.kind === "coming" || cover.kind === "shown" ? "picture" : "no-picture"}
-          />
+        <div className="st-cover">
+          <Icon name={cover.kind === "coming" ? "picture" : "no-picture"} />
           <span>{coverWords[cover.kind]}</span>
         </div>
         <dl>
-          {facts.map(([label, value]) => (
+          {facts.map(({ label, value }) => (
             <div key={label}>
               <dt>{label}</dt>
               <dd>{value}</dd>
@@ -55,19 +50,25 @@ export function AboutPart({
       </div>
       {cover.shared !== undefined && <p className="st-muted">{cover.shared}</p>}
       <div className="st-actions">
-        <Change offline={offline} variant="quiet" icon="upload">
-          Set cover
-        </Change>
-        {cover.kind === "shown" && (
-          <Change offline={offline} variant="quiet">
-            Remove cover
-          </Change>
-        )}
-        {attachHere && (
-          <Change offline={offline} variant="quiet" icon="attach">
-            Attach file
-          </Change>
-        )}
+        <ComesLater>
+          {(later) => (
+            <>
+              <NotYet describedBy={later} variant="quiet" icon="upload">
+                Set cover
+              </NotYet>
+              {cover.kind === "coming" && (
+                <NotYet describedBy={later} variant="quiet">
+                  Remove cover
+                </NotYet>
+              )}
+              {attachHere && (
+                <NotYet describedBy={later} variant="quiet" icon="attach">
+                  Attach file
+                </NotYet>
+              )}
+            </>
+          )}
+        </ComesLater>
       </div>
     </section>
   );
@@ -143,8 +144,8 @@ export function NotesPart({ notes }: { notes: readonly string[] }) {
         <h2 id="st-notes">Notes</h2>
       </div>
       <div ref={setEl} className={cx("st-notes", long && !open && "st-cut")}>
-        {notes.map((note) => (
-          <p key={note}>{note}</p>
+        {notes.map((note, i) => (
+          <p key={i}>{note}</p>
         ))}
       </div>
       {long && (
@@ -175,30 +176,28 @@ function FileName({ name }: { name: string }) {
   );
 }
 
-function FileActions({ file, offline }: { file: StoryFile; offline: boolean }) {
+function FileActions({ file }: { file: StoryFile }) {
   return (
     <>
       <p className="st-muted">{file.added}</p>
-      {file.missing !== true && (
-        <Change offline={offline} variant="quiet">
-          Open
-        </Change>
-      )}
-      <Change offline={offline} variant="destructive">
-        Remove
-      </Change>
+      <ComesLater>
+        {(later) => (
+          <>
+            <NotYet describedBy={later} variant="quiet">
+              Open
+            </NotYet>
+            <NotYet describedBy={later} variant="destructive">
+              Remove
+            </NotYet>
+          </>
+        )}
+      </ComesLater>
     </>
   );
 }
 
-function FileRow({ file, phone, offline }: { file: StoryFile; phone: boolean; offline: boolean }) {
+function FileRow({ file, phone }: { file: StoryFile; phone: boolean }) {
   const [open, setOpen] = useState(false);
-  const words = (
-    <>
-      <Icon name={file.missing === true ? "alert" : file.kind === "image" ? "picture" : "file"} />
-      <FileName name={file.name} />
-    </>
-  );
   const more = (
     <IconButton
       icon="more"
@@ -209,25 +208,19 @@ function FileRow({ file, phone, offline }: { file: StoryFile; phone: boolean; of
     />
   );
   return (
-    <li className={cx("st-file", file.missing === true && "st-file-missing")}>
-      {file.missing === true ? (
-        <span className="st-file-main">
-          {words}
-          <span className="st-file-gone">File missing</span>
-        </span>
-      ) : (
-        // Opening the file itself arrives with the media phase.
-        <button type="button" className="st-file-main" aria-disabled={offline || undefined}>
-          {words}
-          <span className="st-muted">{file.size}</span>
-        </button>
-      )}
+    <li className="st-file">
+      {/* Opening the file itself arrives with the media phase. */}
+      <span className="st-file-main">
+        <Icon name={file.kind === "image" ? "picture" : "file"} />
+        <FileName name={file.name} />
+        <span className="st-muted">{file.size}</span>
+      </span>
       {phone ? (
         <>
           {more}
           <Sheet isOpen={open} onOpenChange={setOpen} title={file.name} short className="st-sheet">
             <div className="st-menu">
-              <FileActions file={file} offline={offline} />
+              <FileActions file={file} />
             </div>
           </Sheet>
         </>
@@ -236,7 +229,7 @@ function FileRow({ file, phone, offline }: { file: StoryFile; phone: boolean; of
           {more}
           <Popover placement="bottom end" className="st-popover">
             <Dialog aria-label={file.name} className="st-menu">
-              <FileActions file={file} offline={offline} />
+              <FileActions file={file} />
             </Dialog>
           </Popover>
         </DialogTrigger>
@@ -245,15 +238,7 @@ function FileRow({ file, phone, offline }: { file: StoryFile; phone: boolean; of
   );
 }
 
-export function FilesPart({
-  files,
-  phone,
-  offline,
-}: {
-  files: readonly StoryFile[];
-  phone: boolean;
-  offline: boolean;
-}) {
+export function FilesPart({ files, phone }: { files: readonly StoryFile[]; phone: boolean }) {
   return (
     <section className="st-part" aria-labelledby="st-files">
       <div className="st-head">
@@ -266,13 +251,19 @@ export function FilesPart({
       ) : (
         <ul className="st-files">
           {files.map((file) => (
-            <FileRow key={file.id} file={file} phone={phone} offline={offline} />
+            <FileRow key={file.id} file={file} phone={phone} />
           ))}
         </ul>
       )}
-      <Change offline={offline} variant="quiet" icon="attach">
-        Attach file
-      </Change>
+      <div className="st-actions">
+        <ComesLater>
+          {(later) => (
+            <NotYet describedBy={later} variant="quiet" icon="attach">
+              Attach file
+            </NotYet>
+          )}
+        </ComesLater>
+      </div>
     </section>
   );
 }

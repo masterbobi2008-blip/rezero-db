@@ -35,7 +35,7 @@ SELECT work_id, entity_id, entity_kind, role, position
  ORDER BY work_id, position;
 
 -- name: ListWorkAttachments :many
-SELECT work_id, file_id, position
+SELECT work_id, file_id, position, created_at
   FROM core.work_attachment
  WHERE deleted_at IS NULL
  ORDER BY work_id, position;

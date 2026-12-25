@@ -4,7 +4,7 @@ import { Button } from "../../components/Button";
 import { cx } from "../../components/cx";
 import { Icon } from "../../components/icons";
 import type { Chapters, Part, Reading, RibbonPiece, SessionEntry } from "./model";
-import { Change } from "./parts";
+import { ComesLater, NotYet } from "./parts";
 
 // The Reading tab: how far (the ribbon in pieces, one per chapter), the numbers, the chapters
 // with the current one leading, and the sessions as a thread of lights (picks 10 to 14).
@@ -67,14 +67,14 @@ function Pieces({ pieces }: { pieces: readonly RibbonPiece[] }) {
               <span className={cx("st-fill", plain ? "st-fill-all" : `st-spirit-${(i % 7) + 1}`)} />
             </span>
             {!plain && (
-              <span className={cx("st-piece-name", piece.current === true && "st-now")}>
-                {piece.current === true && <span className="st-ember" />}
+              <span className={cx("st-piece-name", piece.current && "st-now")}>
+                {piece.current && <span className="st-ember" />}
                 {name}
               </span>
             )}
             {!plain && (
               <span data-measure className="st-measure">
-                {piece.current === true && <span className="st-ember" />}
+                {piece.current && <span className="st-ember" />}
                 {piece.name}
               </span>
             )}
@@ -89,13 +89,11 @@ export function ReadingPart({
   reading,
   nothing,
   rated,
-  offline,
 }: {
   reading: Reading;
   /** Not read yet. */
   nothing: boolean;
   rated: boolean;
-  offline: boolean;
 }) {
   return (
     <section className="st-part" aria-labelledby="st-reading">
@@ -118,7 +116,7 @@ export function ReadingPart({
             <p className="st-ribbon-line">{reading.ribbonLine}</p>
           )}
           <dl className="st-numbers">
-            {reading.numbers.map(([label, value]) => (
+            {reading.numbers.map(({ label, value }) => (
               <div key={label}>
                 <dt>{label}</dt>
                 <dd>{value}</dd>
@@ -127,23 +125,39 @@ export function ReadingPart({
           </dl>
         </>
       )}
-      <div className="st-actions">
-        {reading.queue === undefined && (
-          <Change offline={offline} icon="queue-add">
-            Add to queue
-          </Change>
-        )}
-        {!nothing && !reading.tracksChapters && (
-          <Change offline={offline} variant="quiet">
-            Track chapters
-          </Change>
-        )}
-      </div>
+      <ReadingButtons reading={reading} nothing={nothing} />
     </section>
   );
 }
 
-function PartRow({ part, offline }: { part: Part; offline: boolean }) {
+/** Add to queue (phase 43) and Track chapters (phase 47). */
+function ReadingButtons({ reading, nothing }: { reading: Reading; nothing: boolean }) {
+  const add = reading.queue === undefined;
+  const track = !nothing && !reading.tracksChapters;
+  if (!add && !track) return null;
+  return (
+    <div className="st-actions">
+      <ComesLater>
+        {(later) => (
+          <>
+            {add && (
+              <NotYet describedBy={later} icon="queue-add">
+                Add to queue
+              </NotYet>
+            )}
+            {track && (
+              <NotYet describedBy={later} variant="quiet">
+                Track chapters
+              </NotYet>
+            )}
+          </>
+        )}
+      </ComesLater>
+    </div>
+  );
+}
+
+function PartRow({ part }: { part: Part }) {
   return (
     <li className="st-row">
       <div className="st-row-line">
@@ -156,11 +170,15 @@ function PartRow({ part, offline }: { part: Part; offline: boolean }) {
           {part.finished !== undefined && <span className="st-muted">{part.finished}</span>}
         </span>
         {part.pages !== undefined && <span className="st-muted st-row-end">{part.pages}</span>}
-        {part.needsStart === true && (
+        {part.needsStart && (
           <span className="st-row-end">
-            <Change offline={offline} variant="quiet">
-              Add start page
-            </Change>
+            <ComesLater>
+              {(later) => (
+                <NotYet describedBy={later} variant="quiet">
+                  Add start page
+                </NotYet>
+              )}
+            </ComesLater>
           </span>
         )}
       </div>
@@ -170,14 +188,14 @@ function PartRow({ part, offline }: { part: Part; offline: boolean }) {
             <Icon name="alert" />
             {part.problem}
           </p>
-          <Change offline={offline}>Fix the pages</Change>
+          <ComesLater>{(later) => <NotYet describedBy={later}>Fix the pages</NotYet>}</ComesLater>
         </div>
       )}
     </li>
   );
 }
 
-export function ChaptersPart({ chapters, offline }: { chapters: Chapters; offline: boolean }) {
+export function ChaptersPart({ chapters }: { chapters: Chapters }) {
   const { lead } = chapters;
   // The current chapter leads in its own card, so it isn't listed again under it.
   const rows =
@@ -191,7 +209,7 @@ export function ChaptersPart({ chapters, offline }: { chapters: Chapters; offlin
         <div className="st-empty">
           <p className="st-strong">No chapters yet</p>
           <p className="st-text2">Add the parts and the pages they start on.</p>
-          <Change offline={offline}>Fill in pages</Change>
+          <ComesLater>{(later) => <NotYet describedBy={later}>Fill in pages</NotYet>}</ComesLater>
         </div>
       ) : (
         <>
@@ -219,8 +237,8 @@ export function ChaptersPart({ chapters, offline }: { chapters: Chapters; offlin
             </div>
           )}
           <ul className="st-rows">
-            {rows.map((part) => (
-              <PartRow key={part.name} part={part} offline={offline} />
+            {rows.map((part, i) => (
+              <PartRow key={i} part={part} />
             ))}
           </ul>
         </>
@@ -229,7 +247,15 @@ export function ChaptersPart({ chapters, offline }: { chapters: Chapters; offlin
   );
 }
 
-function SessionLine({ entry, light }: { entry: SessionEntry; light: number }) {
+function SessionLine({
+  entry,
+  light,
+  story,
+}: {
+  entry: SessionEntry;
+  light: number;
+  story: string;
+}) {
   if (entry.kind === "gap") {
     return (
       <li className="st-gap">
@@ -240,8 +266,12 @@ function SessionLine({ entry, light }: { entry: SessionEntry; light: number }) {
   }
   return (
     <li className="st-session" style={{ "--i": Math.min(light, 8) } as CSSProperties}>
-      {/* Phase 34 opens the session's own edit page; the sample's sessions have none. */}
-      <Link to="/daily-log" className="st-session-link">
+      <Link
+        to="/log/$id/edit"
+        params={{ id: entry.id }}
+        search={{ from: `/side-content/${story}` }}
+        className="st-session-link"
+      >
         <span aria-hidden="true" className={`st-light st-spirit-${7 - (light % 7)}`} />
         <span className="st-s-date">{entry.date}</span>
         <span className="st-s-day">{entry.day}</span>
@@ -261,7 +291,7 @@ function SessionLine({ entry, light }: { entry: SessionEntry; light: number }) {
   );
 }
 
-export function SessionsPart({ reading }: { reading: Reading }) {
+export function SessionsPart({ reading, story }: { reading: Reading; story: string }) {
   const [all, setAll] = useState(false);
   const list = useRef<HTMLOListElement>(null);
   const shown = all ? reading.sessions : reading.sessions.slice(0, reading.firstShown);
@@ -287,6 +317,7 @@ export function SessionsPart({ reading }: { reading: Reading }) {
           <SessionLine
             key={entry.id}
             entry={entry}
+            story={story}
             light={entry.kind === "session" ? sessions.indexOf(entry) : 0}
           />
         ))}

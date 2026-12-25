@@ -61,7 +61,7 @@ export function RatingPart({ rating }: { rating: Rating | undefined }) {
               <span>{rating.yield}</span>
             </p>
           )}
-          <Row row={rating.craft} i={3} />
+          {rating.craft !== undefined && <Row row={rating.craft} i={3} />}
           {rating.uncapped !== undefined && (
             <p className="st-sum">
               <span>
@@ -114,7 +114,7 @@ export function OthersPart({
                     <span aria-hidden="true">{other.shift}</span>
                     <span className="sr-only">{other.shiftSaid}</span>
                   </span>
-                  <ScoreChip score={other.score} size="compact" />
+                  {other.score !== undefined && <ScoreChip score={other.score} size="compact" />}
                 </p>
                 <p className="st-text2">{other.values}</p>
               </li>
