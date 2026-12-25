@@ -4,12 +4,19 @@
 import { serviceWorkerIsReady } from "../support/flows.ts";
 import { answerStory, made, storyPath } from "../support/story.ts";
 import { expect, isPhoneLayout, test } from "../support/test.ts";
+import type { Page } from "@playwright/test";
+
+/** On the phone, Delete sits at the end of the About tab. */
+async function showAbout(page: Page): Promise<void> {
+  if (isPhoneLayout(page)) await page.getByRole("tab", { name: "About" }).click();
+}
 
 test("open a story from the list, then go back to the same filters", async ({ page }) => {
   await page.goto("/side-content?status=completed&view=covers");
   await page.locator("[data-story]").first().getByRole("link").click();
   await expect(page).toHaveURL(/\/side-content\/[0-9a-f-]{36}/);
   await expect(page.locator(".st-title h1")).toBeVisible();
+  await showAbout(page);
   // Every made-up story is in the queue, so none can be deleted, and the page says why.
   await expect(page.getByText(/You can’t delete this story/)).toBeAttached();
 
@@ -47,6 +54,7 @@ test("a story opened before shows its copy offline", async ({ page, guard }) => 
   await page.reload();
   await expect(title).toHaveText(name ?? "");
   await expect(page.getByText(/As of /)).toBeVisible();
+  await showAbout(page);
   await expect(page.getByRole("button", { name: "Delete story" })).toHaveAttribute(
     "aria-disabled",
     "true",
