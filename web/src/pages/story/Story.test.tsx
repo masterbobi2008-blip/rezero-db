@@ -7,9 +7,10 @@ import { dropAllViews } from "../../api/kept";
 import { snackbar } from "../../components/Snackbar";
 import { routeTree } from "../../routeTree.gen";
 import { fakeServer } from "../../test-server";
-import { sampleStates } from "./search";
+import * as made from "./fixture";
+import type { Story } from "./model";
 
-// The Story page on its made-up sample (phase 33), as Bobi's picks describe it: the title area,
+// The Story page on a pretend server (phase 34), as Bobi's picks describe it: the title area,
 // the two columns or three tabs, the states, confirming, deleting and the file menu.
 configure({ asyncUtilTimeout: 15_000 });
 vi.setConfig({ testTimeout: 30_000 });
@@ -17,9 +18,6 @@ vi.setConfig({ testTimeout: 30_000 });
 beforeEach(() => {
   vi.stubGlobal("scrollTo", () => undefined);
   Element.prototype.scrollIntoView = () => undefined;
-  fakeServer({
-    "GET /api/v1/session": { status: 200, body: { name: "Reader", devices: [] } },
-  });
 });
 afterEach(async () => {
   cleanup();
@@ -42,25 +40,40 @@ const phone = () => {
   media(["(max-width: 700px)", "(max-width: 1000px)"]);
 };
 
-function open(state = "reading", extra = "") {
+type Replies = Parameters<typeof fakeServer>[0];
+
+/** Opens a story's page; the replies can be changed while it is open. */
+function open(story: Story = made.lantern, replies: Replies = {}, extra = "") {
+  const id = story.id;
+  const all: Replies = {
+    "GET /api/v1/session": { status: 200, body: { name: "Reader", devices: [] } },
+    [`GET /api/v1/views/stories/${id}`]: { status: 200, body: made.viewOf(story) },
+    ...replies,
+  };
+  const sent = fakeServer(all);
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
-  const address = `/side-content/sample?${state === "reading" ? "" : `state=${state}&`}${extra}`;
   const router = createRouter({
     routeTree,
     context: { queryClient: client },
-    history: createMemoryHistory({ initialEntries: [address] }),
+    history: createMemoryHistory({ initialEntries: [`/side-content/${id}?${extra}`] }),
   });
   render(
     <QueryClientProvider client={client}>
       <RouterProvider router={router} />
     </QueryClientProvider>,
   );
-  return { router, user: userEvent.setup() };
+  return { router, user: userEvent.setup(), sent, replies: all };
 }
 
 const h1 = (name: string | RegExp) => screen.findByRole("heading", { level: 1, name });
 const lantern = () => h1("The Lantern Keeper’s Long Night");
 const h2s = () => screen.getAllByRole("heading", { level: 2 }).map((h) => h.textContent);
+const later = (name: string) => {
+  const button = screen.getAllByRole("button", { name })[0];
+  expect(button?.getAttribute("aria-disabled")).toBe("true");
+  const line = document.getElementById(button?.getAttribute("aria-describedby") ?? "");
+  expect(line?.textContent).toBe("Comes later");
+};
 
 describe("the story page on a wide screen", () => {
   it("shows the title area and every part, in two columns", async () => {
@@ -88,20 +101,32 @@ describe("the story page on a wide screen", () => {
     expect(screen.getByRole("link", { name: /Alder/ }).getAttribute("href")).toBe(
       "/side-content?character=alder",
     );
-    // A Draft's Shift is Draft minus Current.
+    // A session opens its own edit page, and comes back here.
+    expect(screen.getByRole("link", { name: /Day 169/ }).getAttribute("href")).toBe(
+      "/log/s3/edit?from=%2Fside-content%2Fsample-lantern",
+    );
+    // The buttons of later phases are there, greyed out.
+    later("Set cover");
+    later("Remove cover");
+    later("Attach file");
     cleanup();
-    open("completed");
+    open(made.errand);
     await h1("The Lamplighter’s Errand");
     expect(screen.getByText("Shift ▲ 0.33")).toBeTruthy();
   });
 
-  it.each(["loading", "failed", "not-found", "no-copy"])(
-    "has its heading in the %s state",
-    async (state) => {
-      open(state);
-      expect(await screen.findByRole("heading", { level: 1 })).toBeTruthy();
-    },
-  );
+  it("opens Log reading on this story", async () => {
+    const { user, router } = open();
+    await lantern();
+    await user.click(screen.getByRole("button", { name: "Log reading" }));
+    await waitFor(() => {
+      expect(router.state.location.pathname).toBe("/log");
+    });
+    expect(router.state.location.search).toEqual({
+      story: "sample-lantern",
+      from: "/side-content/sample-lantern",
+    });
+  });
 
   it("says why a story can't be deleted, and the button stays focusable", async () => {
     const { user } = open();
@@ -117,7 +142,7 @@ describe("the story page on a wide screen", () => {
   });
 
   it("opens older sessions in place and moves the focus to the first of them", async () => {
-    const { user } = open("thirty-sessions");
+    const { user } = open(made.thirtySessions);
     await lantern();
     const links = () => screen.getAllByRole("link", { name: /Day \d/ });
     expect(links()).toHaveLength(5);
@@ -126,33 +151,54 @@ describe("the story page on a wide screen", () => {
     expect(document.activeElement).toBe(links()[5]);
   });
 
-  it("confirms an entry, then the bar and the tag go", async () => {
-    const { user } = open();
+  it("confirms an entry with the version it saw, then the bar and the tag go", async () => {
+    const { user, sent, replies } = open(made.lantern, {
+      "POST /api/v1/side-stories/sample-lantern/confirm": {
+        status: 200,
+        body: { id: "sample-lantern", version: 2 },
+      },
+    });
     await lantern();
+    replies["GET /api/v1/views/stories/sample-lantern"] = {
+      status: 200,
+      body: made.viewOf({ ...made.lantern, toConfirm: false, version: 2 }),
+    };
     await user.click(screen.getByRole("button", { name: "Confirm entry" }));
-    expect(screen.getByRole("button", { name: "Confirming…" })).toBeTruthy();
     await waitFor(() => {
       expect(screen.getAllByText("Entry confirmed").length).toBeGreaterThan(0);
     });
     expect(screen.queryByText("to confirm")).toBeNull();
     await waitFor(() => {
-      expect(screen.queryByText("Not confirmed yet")).toBeNull();
       expect(document.querySelector(".st-confirm")).toBeNull();
     });
+    expect(sent.find((s) => s.method === "POST")?.body).toEqual({ baseVersion: 1 });
   });
 
   it("says when confirming failed, and works on the second try", async () => {
-    const { user } = open("confirm-fails");
+    const route = "POST /api/v1/side-stories/sample-lantern/confirm";
+    const { user, replies } = open(made.lantern, { [route]: "offline" });
     await lantern();
     await user.click(screen.getByRole("button", { name: "Confirm entry" }));
-    await user.click(await screen.findByRole("button", { name: "Try again" }));
+    const again = await screen.findByRole("button", { name: "Try again" });
+    replies[route] = { status: 200, body: { id: "sample-lantern", version: 2 } };
+    await user.click(again);
     await waitFor(() => {
       expect(document.querySelector(".st-confirm")).toBeNull();
     });
   });
 
   it("deletes an allowed story at once, with Undo", async () => {
-    const { user, router } = open("never-read");
+    const story = made.ending;
+    const { user, router, sent } = open(story, {
+      [`DELETE /api/v1/side-stories/${story.id}`]: {
+        status: 200,
+        body: { id: story.id, version: 2, message: "Story deleted" },
+      },
+      [`POST /api/v1/side-stories/${story.id}/restore`]: {
+        status: 200,
+        body: { id: story.id, version: 3, message: "Story restored" },
+      },
+    });
     await h1("An Alternate Ending");
     expect(h2s()).toEqual(["About the story", "People", "Reading"]);
     expect(screen.getByText("Not read yet, and not rated.")).toBeTruthy();
@@ -163,51 +209,69 @@ describe("the story page on a wide screen", () => {
     await user.click(await screen.findByRole("button", { name: "Undo" }));
     await h1("An Alternate Ending");
     expect(screen.getByText("Story restored")).toBeTruthy();
+    expect(sent.find((s) => s.path.endsWith("/restore"))?.body).toMatchObject({ baseVersion: 2 });
   });
 
-  it("shows one quiet line per file, with its menu and a missing one", async () => {
-    const { user } = open("three-files");
+  it("says what stands in the way when the server refuses a delete", async () => {
+    const story = made.ending;
+    const words = "You can’t delete this story. It has a place in the queue.";
+    const { user, router } = open(story, {
+      [`DELETE /api/v1/side-stories/${story.id}`]: {
+        status: 409,
+        body: { type: "urn:rezero-db:problem:story-blocked", detail: words },
+      },
+    });
+    await h1("An Alternate Ending");
+    await user.click(screen.getByRole("button", { name: "Delete story" }));
+    await screen.findByText(words);
+    expect(router.state.location.pathname).toBe(`/side-content/${story.id}`);
+  });
+
+  it("shows one quiet line per file, with its menu", async () => {
+    const { user } = open(made.threeFiles);
     await lantern();
-    expect(screen.getByText("File missing")).toBeTruthy();
     await user.click(screen.getByRole("button", { name: "More for lantern-keeper-scan.pdf" }));
     const menu = await screen.findByRole("dialog");
     expect(within(menu).getByText("Added 6 Dec 2026")).toBeTruthy();
+    expect(within(menu).getByText("Comes later")).toBeTruthy();
     expect(within(menu).getByRole("button", { name: "Remove" })).toBeTruthy();
   });
 
-  it("offline, keeps every change in place but unavailable", async () => {
-    open("offline");
+  it("offline, shows the copy kept on the device with every change unavailable", async () => {
+    open();
+    await lantern();
+    // Long enough for the copy to reach the device.
+    await new Promise((r) => setTimeout(r, 50));
+    cleanup();
+    open(made.lantern, { "GET /api/v1/views/stories/sample-lantern": "offline" });
     await lantern();
     expect(screen.getByText(/You’re offline\./)).toBeTruthy();
-    expect(screen.getByText(/As of 17 Dec 2026/)).toBeTruthy();
-    for (const name of [
-      "Log reading",
-      "Edit",
-      "Confirm entry",
-      "Set cover",
-      "Attach file",
-      "Delete story",
-    ]) {
+    expect(screen.getByText(/As of /)).toBeTruthy();
+    for (const name of ["Log reading", "Edit", "Confirm entry", "Delete story"]) {
       expect(screen.getByRole("button", { name }).getAttribute("aria-disabled")).toBe("true");
     }
   });
 
   it.each([
-    ["not-found", "Story not found"],
-    ["failed", "Couldn't load this story"],
-    ["no-copy", "This story isn’t saved on this device"],
-  ])("says it in the state %s", async (state, headline) => {
-    open(state);
+    [{ status: 404 }, "Story not found"],
+    [{ status: 500, body: { errorId: "E-4F9RTA" } }, "Couldn't load this story"],
+    ["offline" as const, "This story isn’t saved on this device"],
+    ["never" as const, "Story"],
+  ])("has its heading when the answer is %o", async (reply, headline) => {
+    open(made.lantern, { "GET /api/v1/views/stories/sample-lantern": reply });
     await h1(headline);
   });
 
-  it("draws every sample state", async () => {
-    for (const state of sampleStates) {
-      open(state);
+  it("draws every made-up story", async () => {
+    const stories = Object.values(made).filter((v): v is Story => typeof v === "object");
+    expect(stories.length).toBeGreaterThan(10);
+    for (const story of stories) {
+      open(story);
       await waitFor(() => {
-        expect(document.querySelector(".st-page")).not.toBeNull();
+        expect(document.querySelector(".st-title")).not.toBeNull();
       });
       cleanup();
+      await dropAllViews();
     }
   });
 });
@@ -233,7 +297,7 @@ describe("the story page on a phone", () => {
 
   it("drops the tabs for a story never read", async () => {
     phone();
-    open("rated-not-read");
+    open(made.lighthouse);
     await h1("Notes From the Lighthouse");
     expect(screen.queryByRole("tablist")).toBeNull();
     expect(h2s().slice(0, 3)).toEqual(["Reading", "Rating", "About the story"]);

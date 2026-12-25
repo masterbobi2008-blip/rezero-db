@@ -1,17 +1,8 @@
-import type {
-  ComponentRow,
-  Part,
-  Rating,
-  Reading,
-  Score,
-  SessionEntry,
-  Span,
-  Story,
-} from "./model";
+import type { Schemas } from "../../api/client";
+import type { ComponentRow, Part, Rating, Reading, Score, SessionEntry, Story } from "./model";
 
-// Made-up stories for the Story page until phase 34 asks the server (phase 33). Every name, title
-// and number is invented, and matches the brief's sample. Every word is written out ready, as the
-// server will send it.
+// Made-up stories in the shapes the server sends (`StoryView.page`), for the tests only: the app
+// never imports this file. Every name, title and number is invented.
 
 const bands: Record<number, [Score["band"]["name"], string]> = {
   1: ["red", "0–1.99"],
@@ -35,16 +26,16 @@ const part = (code: string, value: string, length: number): ComponentRow => ({
   name: code,
   range: "0 to 5",
   value,
-  rangeSpan: { start: 37.5, length: 62.5 },
-  bar: { start: 37.5, length, below: false },
+  rangeSpan: { start: "37.5", length: "62.5" },
+  bar: { start: "37.5", length: String(length), below: false },
 });
 
-const craft = (value: string, bar: Span & { below: boolean }): ComponentRow => ({
+const craft = (value: string, bar: NonNullable<ComponentRow["bar"]>): ComponentRow => ({
   code: "Craft",
   name: "Craft",
   range: "−3 to +1",
   value,
-  rangeSpan: { start: 0, length: 50 },
+  rangeSpan: { start: "0", length: "50" },
   bar,
 });
 
@@ -61,31 +52,41 @@ const session = (
   tags: string[] = [],
 ): SessionEntry => ({ kind: "session", id, date, day, range, count, chapters, tags });
 
+const gap = (id: string, words: string): SessionEntry => ({ kind: "gap", id, words, tags: [] });
+
+const fact = ([label, value]: [string, string]) => ({ label, value });
+
 const chapterParts: Part[] = [
   {
     name: "Prologue",
-    short: "",
     title: "A Light on the Water",
     pages: "1–3",
     finished: "finished 14 Dec 2026",
     state: "finished",
+    needsStart: false,
   },
   {
     name: "Chapter 1",
-    short: "1",
     title: "The Keeper Counts the Oil",
     pages: "4–52",
     state: "current",
+    needsStart: false,
   },
-  { name: "Chapter 2", short: "2", title: "Fog Over the Quay", pages: "53–101", state: "open" },
-  { name: "Chapter 3", short: "3", pages: "102–150", state: "open" },
-  { name: "Chapter 4", short: "4", pages: "151–197", state: "open" },
+  {
+    name: "Chapter 2",
+    title: "Fog Over the Quay",
+    pages: "53–101",
+    state: "open",
+    needsStart: false,
+  },
+  { name: "Chapter 3", pages: "102–150", state: "open", needsStart: false },
+  { name: "Chapter 4", pages: "151–197", state: "open", needsStart: false },
 ];
 
 const lanternRating: Rating = {
   version,
   parts: [part("Character", "5.00", 62.5), part("World", "4.80", 60), part("Reach", "4.20", 52.5)],
-  craft: craft("0.73", { start: 37.5, length: 9.125, below: false }),
+  craft: craft("0.73", { start: "37.5", length: "9.125", below: false }),
   yield: "9.70",
   uncapped: "10.43",
   total: { score: score("10.00", 7), worthIt: "Worth it: Yes", capped: "Capped at 10.00" },
@@ -96,21 +97,23 @@ const lanternReading: Reading = {
   pages: "10 / 197 pages",
   queue: "In the queue · #4",
   ribbon: [
-    { pages: 3, fill: 1, name: "Prologue", short: "" },
-    { pages: 49, fill: 0.1428, name: "Chapter 1", short: "1", current: true },
-    { pages: 49, fill: 0, name: "Chapter 2", short: "2" },
-    { pages: 49, fill: 0, name: "Chapter 3", short: "3" },
-    { pages: 47, fill: 0, name: "Chapter 4", short: "4" },
+    { pages: 3, fill: "1", name: "Prologue", short: "", current: false },
+    { pages: 49, fill: "0.1428", name: "Chapter 1", short: "1", current: true },
+    { pages: 49, fill: "0", name: "Chapter 2", short: "2", current: false },
+    { pages: 49, fill: "0", name: "Chapter 3", short: "3", current: false },
+    { pages: 47, fill: "0", name: "Chapter 4", short: "4", current: false },
   ],
   ribbonLine: "42 pages to the end of Chapter 1",
-  numbers: [
-    ["Read day", "167 · 14 Dec 2026"],
-    ["Days taken", "3"],
-    ["Days not read", "0"],
-    ["Pages read", "10"],
-    ["Pages / day", "3.3"],
-    ["Read after", "Volume 6"],
-  ],
+  numbers: (
+    [
+      ["Read day", "167 · 14 Dec 2026"],
+      ["Days taken", "3"],
+      ["Days not read", "0"],
+      ["Pages read", "10"],
+      ["Pages / day", "3.3"],
+      ["Read after", "Volume 6"],
+    ] as [string, string][]
+  ).map(fact),
   tracksChapters: true,
   sessions: [
     session("s3", "16 Dec 2026", "Day 169", "Pages 6–10", "5 pages", "Chapter 1"),
@@ -123,6 +126,7 @@ const lanternReading: Reading = {
 
 export const lantern: Story = {
   id: "sample-lantern",
+  version: 1,
   title: "The Lantern Keeper’s Long Night",
   status: "reading",
   detail: "Side story · Arc 3 · after Volume 6 · Camp Harbour",
@@ -138,7 +142,7 @@ export const lantern: Story = {
       place: "1 of 4 · pages 4–52",
       done: "7 of 49 pages",
       left: "42 pages to its end",
-      fill: 0.1428,
+      fill: "0.1428",
     },
     parts: chapterParts,
   },
@@ -156,15 +160,17 @@ export const lantern: Story = {
   ratingNote: "Craft held back by the slow middle.",
   focusNote: "Alder, Gideon | a night in the lighthouse",
   cover: { kind: "coming", shared: "It is the cover of Lanternbook 1, used by 1 story." },
-  facts: [
-    ["Arc", "Arc 3"],
-    ["Period", "Prequel"],
-    ["Placement", "After Volume 6"],
-    ["Source", "Special volume"],
-    ["Book", "Lanternbook 1"],
-    ["Pages", "197"],
-    ["Camp", "Camp Harbour"],
-  ],
+  facts: (
+    [
+      ["Arc", "Arc 3"],
+      ["Period", "Prequel"],
+      ["Placement", "After Volume 6"],
+      ["Source", "Special volume"],
+      ["Book", "Lanternbook 1"],
+      ["Pages", "197"],
+      ["Camp", "Camp Harbour"],
+    ] as [string, string][]
+  ).map(fact),
   main: [
     { id: "alder", name: "Alder", seen: "Vol. 1" },
     { id: "gideon", name: "Gideon", seen: "Vol. 5" },
@@ -204,6 +210,7 @@ export const lantern: Story = {
 
 export const errand: Story = {
   id: "sample-errand",
+  version: 1,
   title: "The Lamplighter’s Errand",
   status: "completed",
   detail: "Side story · Arc 1 · after Volume 1 · Camp Lantern",
@@ -212,15 +219,17 @@ export const errand: Story = {
   reading: {
     pages: "10 / 10 pages",
     queue: "In the queue · #2",
-    ribbon: [{ pages: 10, fill: 1 }],
-    numbers: [
-      ["Read day", "5 · 5 Jul 2026"],
-      ["Days taken", "1"],
-      ["Days not read", "0"],
-      ["Pages read", "10"],
-      ["Pages / day", "10.0"],
-      ["Read after", "Volume 1"],
-    ],
+    ribbon: [{ pages: 10, fill: "1", current: false }],
+    numbers: (
+      [
+        ["Read day", "5 · 5 Jul 2026"],
+        ["Days taken", "1"],
+        ["Days not read", "0"],
+        ["Pages read", "10"],
+        ["Pages / day", "10.0"],
+        ["Read after", "Volume 1"],
+      ] as [string, string][]
+    ).map(fact),
     tracksChapters: false,
     sessions: [
       session("e1", "5 Jul 2026", "Day 5", "Pages 1–10", "10 pages", undefined, ["estimated"]),
@@ -231,7 +240,7 @@ export const errand: Story = {
   rating: {
     version,
     parts: [part("Character", "2.40", 30), part("World", "1.20", 15), part("Reach", "2.70", 33.75)],
-    craft: craft("0.20", { start: 37.5, length: 2.5, below: false }),
+    craft: craft("0.20", { start: "37.5", length: "2.5", below: false }),
     yield: "4.88",
     total: { score: score("5.08", 5), worthIt: "Worth it: Yes" },
     ratedOn: "Rated on 3 Dec 2026",
@@ -256,14 +265,16 @@ export const errand: Story = {
     },
   ],
   cover: { kind: "hidden" },
-  facts: [
-    ["Arc", "Arc 1"],
-    ["Placement", "After Volume 1"],
-    ["Source", "Collection"],
-    ["Book", "Harbour Lights Vol. 1"],
-    ["Pages", "10"],
-    ["Camp", "Camp Lantern"],
-  ],
+  facts: (
+    [
+      ["Arc", "Arc 1"],
+      ["Placement", "After Volume 1"],
+      ["Source", "Collection"],
+      ["Book", "Harbour Lights Vol. 1"],
+      ["Pages", "10"],
+      ["Camp", "Camp Lantern"],
+    ] as [string, string][]
+  ).map(fact),
   main: [{ id: "alder", name: "Alder", seen: "Vol. 1" }],
   supporting: [],
   places: [{ id: "harbour-town", name: "Harbour Town" }],
@@ -279,6 +290,7 @@ export const errand: Story = {
 /** Nothing read, nothing rated: the empty parts step aside (pick 20B). */
 export const ending: Story = {
   id: "sample-ending",
+  version: 1,
   title: "An Alternate Ending",
   status: "bypassed",
   detail: "Side story",
@@ -293,7 +305,7 @@ export const ending: Story = {
   },
   others: [],
   cover: { kind: "none" },
-  facts: [["Source", "Web novel"]],
+  facts: [{ label: "Source", value: "Web novel" }],
   main: [
     { id: "alder", name: "Alder", seen: "Vol. 1" },
     { id: "cassia", name: "Cassia", seen: "Vol. 1" },
@@ -307,6 +319,7 @@ export const ending: Story = {
 
 export const lighthouse: Story = {
   id: "sample-lighthouse",
+  version: 1,
   title: "Notes From the Lighthouse",
   status: "upcoming",
   detail: "Side story · Arc 2",
@@ -327,7 +340,7 @@ export const lighthouse: Story = {
       part("World", "0.60", 7.5),
       part("Reach", "1.00", 12.5),
     ],
-    craft: craft("−2.11", { start: 11.125, length: 26.375, below: true }),
+    craft: craft("−2.11", { start: "11.125", length: "26.375", below: true }),
     yield: "2.90",
     total: { score: score("0.79", 1), worthIt: "Worth it: No" },
     ratedOn: "Rated on 3 Dec 2026",
@@ -343,11 +356,13 @@ export const lighthouse: Story = {
     },
   ],
   cover: { kind: "hidden" },
-  facts: [
-    ["Arc", "Arc 2"],
-    ["Source", "Event special"],
-    ["Pages", "3"],
-  ],
+  facts: (
+    [
+      ["Arc", "Arc 2"],
+      ["Source", "Event special"],
+      ["Pages", "3"],
+    ] as [string, string][]
+  ).map(fact),
   main: [],
   supporting: [],
   places: [{ id: "lighthouse", name: "The Old Lighthouse" }],
@@ -380,7 +395,7 @@ function manySessions(): Story {
       ),
     );
     if (i % 4 === 1 && i > 1) {
-      entries.push({ kind: "gap", id: `g${String(i)}`, words: "2 days not read" });
+      entries.push(gap(`g${String(i)}`, "2 days not read"));
     }
   }
   return {
@@ -404,7 +419,7 @@ export const allTitles: Story = {
   },
 };
 
-const plainRibbon = [{ pages: 197, fill: 0.0507 }];
+const plainRibbon = [{ pages: 197, fill: "0.0507", current: false }];
 const unfinished: Reading = { ...lanternReading, ribbon: plainRibbon, ribbonLine: undefined };
 
 export const pagesToFill: Story = {
@@ -455,7 +470,7 @@ export const partlyRated: Story = {
   uncapped: undefined,
   rating: {
     ...lanternRating,
-    craft: { ...lanternRating.craft, value: "–", bar: undefined },
+    craft: lanternRating.craft && { ...lanternRating.craft, value: "–", bar: undefined },
     uncapped: undefined,
     total: undefined,
     noScore: "Craft is missing. You can add it on the edit page.",
@@ -509,8 +524,6 @@ export const longNote: Story = {
   ),
 };
 
-export const withCover: Story = { ...lantern, cover: { ...lantern.cover, kind: "shown" } };
-
 export const threeFiles: Story = {
   ...lantern,
   files: [
@@ -528,9 +541,29 @@ export const threeFiles: Story = {
       size: "1.1 MB",
       added: "Added 9 Dec 2026",
       kind: "image",
-      missing: true,
     },
   ],
   blockedWords:
     "You can’t delete this story. It has 3 logged sessions, a place in the queue and 3 attached files.",
 };
+
+/** The API's answer for one of them. Only what the page reads is filled in. */
+export function viewOf(story: Story): Schemas["StoryView"] {
+  const { id, version, title, status, toConfirm, ...page } = story;
+  return {
+    id,
+    version,
+    title,
+    status,
+    toConfirm,
+    page,
+    arc: { number: "3" },
+    cover: { show: false },
+    rating: { others: [] },
+    reading: { progress: {}, sessions: [] },
+    characters: [],
+    locations: [],
+    notes: {},
+    files: [],
+  } as unknown as Schemas["StoryView"];
+}

@@ -7,6 +7,7 @@ import { dropAllViews } from "../../api/kept";
 import { routeTree } from "../../routeTree.gen";
 import { fakeServer } from "../../test-server";
 import { matches, noFilters, readSearch, searchFrom, sorted, sortFrom } from "./filter";
+import { lantern, viewOf } from "../story/fixture";
 import { emptyView, sampleView } from "./fixture";
 
 // The Side content list on a made-up stand-in for the server (phase 32), as Bobi's picks describe it: the
@@ -304,7 +305,15 @@ describe("the page", () => {
     const user = userEvent.setup();
     const router = open("/side-content?status=completed");
     await listed();
-    await user.click(screen.getByRole("link", { name: "A Ferry Too Early" }));
+    // Whichever story is opened, the pretend server answers with a made-up one.
+    const link = screen.getByRole("link", { name: "A Ferry Too Early" });
+    const id = link.getAttribute("href")?.split("?")[0]?.split("/").pop() ?? "";
+    fakeServer({
+      "GET /api/v1/session": { status: 200, body: { name: "Reader", devices: [] } },
+      "GET /api/v1/views/side-content": { status: 200, body: sampleView },
+      [`GET /api/v1/views/stories/${id}`]: { status: 200, body: viewOf(lantern) },
+    });
+    await user.click(link);
     await screen.findByRole("heading", { level: 1, name: "The Lantern Keeper’s Long Night" });
     // The way back, at the top of the story.
     await user.click(screen.getByRole("button", { name: "Side content" }));

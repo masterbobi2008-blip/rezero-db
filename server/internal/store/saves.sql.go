@@ -11,6 +11,46 @@ import (
 	"github.com/jackc/pgx/v5/pgtype"
 )
 
+const confirmSideStory = `-- name: ConfirmSideStory :one
+UPDATE core.side_story
+   SET confirmed_at = now()
+ WHERE work_id = $1::uuid
+RETURNING version, to_char(confirmed_at AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS"Z"')::text AS confirmed_at
+`
+
+type ConfirmSideStoryRow struct {
+	Version     int32
+	ConfirmedAt string
+}
+
+func (q *Queries) ConfirmSideStory(ctx context.Context, workID string) (ConfirmSideStoryRow, error) {
+	row := q.db.QueryRow(ctx, confirmSideStory, workID)
+	var i ConfirmSideStoryRow
+	err := row.Scan(&i.Version, &i.ConfirmedAt)
+	return i, err
+}
+
+const countStoryBlockers = `-- name: CountStoryBlockers :one
+SELECT (SELECT count(*) FROM core.reading_session r WHERE r.work_id = $1::uuid AND r.deleted_at IS NULL)::int AS sessions,
+       (SELECT count(*) FROM core.queue_entry q WHERE q.work_id = $1::uuid AND q.deleted_at IS NULL)::int AS queued,
+       (SELECT count(*) FROM core.work_attachment a WHERE a.work_id = $1::uuid AND a.deleted_at IS NULL)::int AS files
+`
+
+type CountStoryBlockersRow struct {
+	Sessions int32
+	Queued   int32
+	Files    int32
+}
+
+// What stops a story being deleted: its live sessions, its places in the
+// queue (history included) and its attached files.
+func (q *Queries) CountStoryBlockers(ctx context.Context, workID string) (CountStoryBlockersRow, error) {
+	row := q.db.QueryRow(ctx, countStoryBlockers, workID)
+	var i CountStoryBlockersRow
+	err := row.Scan(&i.Sessions, &i.Queued, &i.Files)
+	return i, err
+}
+
 const getProcessedOp = `-- name: GetProcessedOp :one
 SELECT result_status, result
   FROM core.processed_ops
@@ -43,6 +83,26 @@ type InsertProcessedOpParams struct {
 func (q *Queries) InsertProcessedOp(ctx context.Context, arg InsertProcessedOpParams) error {
 	_, err := q.db.Exec(ctx, insertProcessedOp, arg.OpID, arg.ResultStatus, arg.Result)
 	return err
+}
+
+const lockDeletedSideStory = `-- name: LockDeletedSideStory :one
+SELECT s.work_id, s.version
+  FROM core.side_story s
+  JOIN core.work w ON w.id = s.work_id
+ WHERE s.work_id = $1::uuid AND s.deleted_at IS NOT NULL AND w.deleted_at IS NOT NULL
+   FOR UPDATE OF s, w
+`
+
+type LockDeletedSideStoryRow struct {
+	WorkID  string
+	Version int32
+}
+
+func (q *Queries) LockDeletedSideStory(ctx context.Context, workID string) (LockDeletedSideStoryRow, error) {
+	row := q.db.QueryRow(ctx, lockDeletedSideStory, workID)
+	var i LockDeletedSideStoryRow
+	err := row.Scan(&i.WorkID, &i.Version)
+	return i, err
 }
 
 const lockOperation = `-- name: LockOperation :exec
@@ -79,6 +139,29 @@ func (q *Queries) LockSettings(ctx context.Context) (LockSettingsRow, error) {
 		&i.PlanningPace,
 		&i.ListDensity,
 	)
+	return i, err
+}
+
+const lockSideStoryConfirm = `-- name: LockSideStoryConfirm :one
+
+SELECT s.work_id, s.version, (s.confirmed_at IS NOT NULL)::boolean AS confirmed
+  FROM core.side_story s
+  JOIN core.work w ON w.id = s.work_id
+ WHERE s.work_id = $1::uuid AND s.deleted_at IS NULL AND w.deleted_at IS NULL
+   FOR UPDATE OF s
+`
+
+type LockSideStoryConfirmRow struct {
+	WorkID    string
+	Version   int32
+	Confirmed bool
+}
+
+// Phase 34: the Story page's saves (03, "Story form rules").
+func (q *Queries) LockSideStoryConfirm(ctx context.Context, workID string) (LockSideStoryConfirmRow, error) {
+	row := q.db.QueryRow(ctx, lockSideStoryConfirm, workID)
+	var i LockSideStoryConfirmRow
+	err := row.Scan(&i.WorkID, &i.Version, &i.Confirmed)
 	return i, err
 }
 
@@ -181,6 +264,111 @@ func (q *Queries) NewSaveID(ctx context.Context) (string, error) {
 	var save_id string
 	err := row.Scan(&save_id)
 	return save_id, err
+}
+
+const restoreSideStory = `-- name: RestoreSideStory :one
+UPDATE core.side_story
+   SET deleted_at = NULL
+ WHERE work_id = $1::uuid
+RETURNING version
+`
+
+func (q *Queries) RestoreSideStory(ctx context.Context, workID string) (int32, error) {
+	row := q.db.QueryRow(ctx, restoreSideStory, workID)
+	var version int32
+	err := row.Scan(&version)
+	return version, err
+}
+
+const restoreStoryChildren = `-- name: RestoreStoryChildren :exec
+WITH gone AS (
+    SELECT deleted_at FROM core.work WHERE id = $1::uuid
+), links AS (
+    UPDATE core.work_entity SET deleted_at = NULL
+     WHERE work_id = $1::uuid AND deleted_at = (SELECT deleted_at FROM gone)
+), vals AS (
+    UPDATE core.rating_value SET deleted_at = NULL
+     WHERE deleted_at = (SELECT deleted_at FROM gone)
+       AND rating_id IN (SELECT id FROM core.rating WHERE work_id = $1::uuid)
+), ratings AS (
+    UPDATE core.rating SET deleted_at = NULL
+     WHERE work_id = $1::uuid AND deleted_at = (SELECT deleted_at FROM gone)
+), parts AS (
+    UPDATE core.chapter_part SET deleted_at = NULL
+     WHERE deleted_at = (SELECT deleted_at FROM gone)
+       AND chapter_map_id IN (SELECT id FROM core.chapter_map WHERE work_id = $1::uuid)
+)
+UPDATE core.chapter_map SET deleted_at = NULL
+ WHERE work_id = $1::uuid AND deleted_at = (SELECT deleted_at FROM gone)
+`
+
+func (q *Queries) RestoreStoryChildren(ctx context.Context, workID string) error {
+	_, err := q.db.Exec(ctx, restoreStoryChildren, workID)
+	return err
+}
+
+const restoreWork = `-- name: RestoreWork :exec
+UPDATE core.work
+   SET deleted_at = NULL
+ WHERE id = $1::uuid
+`
+
+func (q *Queries) RestoreWork(ctx context.Context, workID string) error {
+	_, err := q.db.Exec(ctx, restoreWork, workID)
+	return err
+}
+
+const softDeleteSideStory = `-- name: SoftDeleteSideStory :one
+UPDATE core.side_story
+   SET deleted_at = now()
+ WHERE work_id = $1::uuid
+RETURNING version
+`
+
+func (q *Queries) SoftDeleteSideStory(ctx context.Context, workID string) (int32, error) {
+	row := q.db.QueryRow(ctx, softDeleteSideStory, workID)
+	var version int32
+	err := row.Scan(&version)
+	return version, err
+}
+
+const softDeleteStoryChildren = `-- name: SoftDeleteStoryChildren :exec
+
+WITH links AS (
+    UPDATE core.work_entity SET deleted_at = now()
+     WHERE work_id = $1::uuid AND deleted_at IS NULL
+), vals AS (
+    UPDATE core.rating_value SET deleted_at = now()
+     WHERE deleted_at IS NULL
+       AND rating_id IN (SELECT id FROM core.rating WHERE work_id = $1::uuid AND deleted_at IS NULL)
+), ratings AS (
+    UPDATE core.rating SET deleted_at = now()
+     WHERE work_id = $1::uuid AND deleted_at IS NULL
+), parts AS (
+    UPDATE core.chapter_part SET deleted_at = now()
+     WHERE deleted_at IS NULL
+       AND chapter_map_id IN (SELECT id FROM core.chapter_map WHERE work_id = $1::uuid AND deleted_at IS NULL)
+)
+UPDATE core.chapter_map SET deleted_at = now()
+ WHERE work_id = $1::uuid AND deleted_at IS NULL
+`
+
+// A delete marks the story and its children with one time (now() is the
+// transaction's), so Undo brings back exactly what that delete took.
+func (q *Queries) SoftDeleteStoryChildren(ctx context.Context, workID string) error {
+	_, err := q.db.Exec(ctx, softDeleteStoryChildren, workID)
+	return err
+}
+
+const softDeleteWork = `-- name: SoftDeleteWork :exec
+UPDATE core.work
+   SET deleted_at = now()
+ WHERE id = $1::uuid
+`
+
+func (q *Queries) SoftDeleteWork(ctx context.Context, workID string) error {
+	_, err := q.db.Exec(ctx, softDeleteWork, workID)
+	return err
 }
 
 const updateSettings = `-- name: UpdateSettings :one

@@ -408,7 +408,11 @@ export interface paths {
         get?: never;
         put?: never;
         post?: never;
-        delete?: never;
+        /**
+         * Delete a story (to the Trash)
+         * @description Phase 34 (03, "Story form rules"). A soft delete of the story, its ratings, links and chapter map; characters and places stay. **Refused (409)** while the story has logged sessions, a place in the queue or attached files. Nothing is removed for good: the Trash page (phase 96) brings Restore and the 30-day clean-up. Send the version the page started from. **Safe to repeat** with the same opId. A story that doesn't exist, is deleted already or has a malformed ID gets the same "not found" answer.
+         */
+        delete: operations["deleteSideStory"];
         options?: never;
         head?: never;
         /**
@@ -416,6 +420,46 @@ export interface paths {
          * @description Phase 9's story save: the two notes only (the full editor is phase 36). Send only the fields that changed, and the version the page started from. An empty note or null clears it.
          */
         patch: operations["changeSideStory"];
+        trace?: never;
+    };
+    "/side-stories/{id}/confirm": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Confirm an imported story
+         * @description Phase 34 (03, "Story form rules"): "Confirm entry". An imported story is a draft until then. Send the version the page started from. A story that is confirmed already changes nothing and answers 200 whatever the version (a retry is harmless). One change-log row. A story that doesn't exist, is in the Trash or has a malformed ID gets the same "not found" answer.
+         */
+        post: operations["confirmSideStory"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/side-stories/{id}/restore": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Undo a story's delete
+         * @description Phase 34. Brings a deleted story back as it was: the story, its ratings, links and chapter map. Send the version the delete's answer gave. Safe to repeat with the same opId. A story that isn't deleted, or a malformed ID, gets the same "not found" answer.
+         */
+        post: operations["restoreSideStory"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
         trace?: never;
     };
     "/side-stories/{id}/status": {
@@ -819,6 +863,7 @@ export interface components {
             average?: components["schemas"]["Score"];
         };
         StoryView: {
+            page: components["schemas"]["StoryPage"];
             id: string;
             /** @description The version to send back as baseVersion when saving its notes. */
             version: number;
@@ -841,6 +886,167 @@ export interface components {
             locations: components["schemas"]["EntityRef"][];
             notes: components["schemas"]["StoryTexts"];
             files: components["schemas"]["FileDetails"][];
+        };
+        /** @description Everything the Story page shows, in words and numbers ready to show (phase 34): the page works nothing out. Unmet names, hidden chapter titles and hidden covers leave no trace. */
+        StoryPage: {
+            /** @description "Side story · Arc 3 · after Volume 6 · Harbour camp". */
+            detail: string;
+            score?: components["schemas"]["Score"];
+            /** @description "10.43 uncapped", only when the score is capped. */
+            uncapped?: string;
+            reading: components["schemas"]["PageReading"];
+            chapters?: components["schemas"]["PageChapters"];
+            rating?: components["schemas"]["PageRating"];
+            others: components["schemas"]["PageOtherVersion"][];
+            ratingNote?: string;
+            focusNote?: string;
+            cover: components["schemas"]["PageCover"];
+            facts: components["schemas"]["PageFact"][];
+            main: components["schemas"]["PagePerson"][];
+            supporting: components["schemas"]["PagePerson"][];
+            places: components["schemas"]["EntityRef"][];
+            /** @description The story's notes, one paragraph each. */
+            notes: string[];
+            files: components["schemas"]["PageFile"][];
+            /** @description Why the story can't be deleted; empty when it can. */
+            blockers: components["schemas"]["PageBlocker"][];
+            blockedWords?: string;
+        };
+        PageFact: {
+            label: string;
+            value: string;
+        };
+        PageReading: {
+            /** @description "10 / 197 pages"; missing when nothing has been read. */
+            pages?: string;
+            /** @description "In the queue · #4"; missing when not queued. */
+            queue?: string;
+            ribbon: components["schemas"]["PagePiece"][];
+            ribbonLine?: string;
+            numbers: components["schemas"]["PageFact"][];
+            tracksChapters: boolean;
+            /** @description Newest first, with the days not read between them. */
+            sessions: components["schemas"]["PageEntry"][];
+            sessionCount: string;
+            /** @description How many entries show before "Show older sessions". */
+            firstShown: number;
+        };
+        /** @description A piece of the ribbon, one per chapter (or one for the whole). */
+        PagePiece: {
+            /** @description Its width, in pages. */
+            pages: number;
+            /** @description The share done, 0 to 1. */
+            fill: components["schemas"]["Decimal"];
+            name?: string;
+            /** @description The chapter's number, for a narrow ribbon; empty otherwise. */
+            short?: string;
+            current: boolean;
+        };
+        /** @description A session, or the days not read between two. */
+        PageEntry: {
+            /** @enum {string} */
+            kind: "session" | "gap";
+            id: string;
+            date?: string;
+            day?: string;
+            range?: string;
+            count?: string;
+            chapters?: string;
+            tags: string[];
+            /** @description "2 days not read", for a gap. */
+            words?: string;
+        };
+        PageChapters: {
+            /** @enum {string} */
+            state: "empty" | "pages_to_fill" | "problems" | "complete";
+            lead?: components["schemas"]["PageLead"];
+            parts: components["schemas"]["PagePart"][];
+        };
+        /** @description The current chapter's card. */
+        PageLead: {
+            name: string;
+            title?: string;
+            place: string;
+            done: string;
+            left: string;
+            fill: components["schemas"]["Decimal"];
+        };
+        PagePart: {
+            name: string;
+            title?: string;
+            pages?: string;
+            finished?: string;
+            /** @enum {string} */
+            state: "finished" | "current" | "open";
+            problem?: string;
+            needsStart: boolean;
+        };
+        /** @description A stretch of the rating's shared scale from -3 to +5, in percent. */
+        PageSpan: {
+            start: components["schemas"]["Decimal"];
+            length: components["schemas"]["Decimal"];
+        };
+        PageBar: {
+            start: components["schemas"]["Decimal"];
+            length: components["schemas"]["Decimal"];
+            below: boolean;
+        };
+        PageComponent: {
+            code: string;
+            name: string;
+            range: string;
+            /** @description "–" when the value is missing. */
+            value: string;
+            rangeSpan: components["schemas"]["PageSpan"];
+            bar?: components["schemas"]["PageBar"];
+        };
+        PageTotal: {
+            score: components["schemas"]["Score"];
+            worthIt: string;
+            capped?: string;
+        };
+        /** @description The rating on the Current version; missing when not rated. */
+        PageRating: {
+            version: string;
+            parts: components["schemas"]["PageComponent"][];
+            craft?: components["schemas"]["PageComponent"];
+            yield?: string;
+            uncapped?: string;
+            total?: components["schemas"]["PageTotal"];
+            noScore?: string;
+            ratedOn: string;
+        };
+        PageOtherVersion: {
+            code: string;
+            /** @enum {string} */
+            tag: "Archived" | "Draft";
+            shift?: string;
+            shiftSaid?: string;
+            score?: components["schemas"]["Score"];
+            values: string;
+        };
+        PageCover: {
+            /** @enum {string} */
+            kind: "coming" | "hidden" | "none";
+            shared?: string;
+        };
+        PagePerson: {
+            id: string;
+            name: string;
+            seen: string;
+        };
+        PageFile: {
+            id: string;
+            name: string;
+            size: string;
+            added: string;
+            /** @enum {string} */
+            kind: "file" | "image";
+        };
+        PageBlocker: {
+            /** @enum {string} */
+            kind: "sessions" | "queue" | "files";
+            words: string;
         };
         StoryRating: {
             /** @description The rating on the Current version; missing when not rated. */
@@ -1530,6 +1736,33 @@ export interface components {
             message: string;
             /** @description It shares a page with a session of the same item on the same day. */
             overlaps: boolean;
+        };
+        StoryConfirm: {
+            baseVersion: components["schemas"]["BaseVersion"];
+        };
+        StoryConfirmed: {
+            id: string;
+            version: number;
+        };
+        StoryDeleted: {
+            id: string;
+            /** @description The deleted story's version, to send to Undo. */
+            version: number;
+            /** @description The snackbar's words, "Story deleted". */
+            message: string;
+        };
+        StoryRestore: {
+            baseVersion: components["schemas"]["BaseVersion"];
+            opId: components["schemas"]["OpId"];
+        };
+        StoryRestored: {
+            id: string;
+            version: number;
+            message: string;
+        };
+        /** @description A story save refused with 409: changed elsewhere (currentVersion is sent), an operation ID used for a different request, or something stands in the way (the title says what). */
+        StoryConflict: components["schemas"]["Problem"] & {
+            currentVersion?: number;
         };
         /** @description A delete or restore that was refused with 409: the session changed elsewhere (currentVersion is sent), or the operation ID was used for a different request (no currentVersion). */
         SessionConflict: components["schemas"]["Problem"] & {
@@ -2277,6 +2510,45 @@ export interface operations {
             default: components["responses"]["Problem"];
         };
     };
+    deleteSideStory: {
+        parameters: {
+            query: {
+                baseVersion: components["schemas"]["BaseVersion"];
+                opId: components["schemas"]["OpId"];
+            };
+            header?: never;
+            path: {
+                /** @description The story's ID. Plain text on purpose: a malformed ID gets the same "not found" as a missing story. */
+                id: components["parameters"]["StoryId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Deleted (or deleted before, and then the first answer again). */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StoryDeleted"];
+                };
+            };
+            401: components["responses"]["SignedOut"];
+            403: components["responses"]["CrossSite"];
+            /** @description Changed elsewhere since baseVersion (currentVersion is sent), this opId was used for a different request, or the story can't be deleted (the title says why); nothing was deleted. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["StoryConflict"];
+                };
+            };
+            422: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
     changeSideStory: {
         parameters: {
             query?: never;
@@ -2311,6 +2583,86 @@ export interface operations {
                 };
                 content: {
                     "application/problem+json": components["schemas"]["StoryNotesChangedElsewhere"];
+                };
+            };
+            422: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    confirmSideStory: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The story's ID. Plain text on purpose: a malformed ID gets the same "not found" as a missing story. */
+                id: components["parameters"]["StoryId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StoryConfirm"];
+            };
+        };
+        responses: {
+            /** @description Confirmed (or confirmed already). */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StoryConfirmed"];
+                };
+            };
+            401: components["responses"]["SignedOut"];
+            403: components["responses"]["CrossSite"];
+            /** @description Changed elsewhere since baseVersion; nothing was saved. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["StoryConflict"];
+                };
+            };
+            422: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    restoreSideStory: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The story's ID. Plain text on purpose: a malformed ID gets the same "not found" as a missing story. */
+                id: components["parameters"]["StoryId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StoryRestore"];
+            };
+        };
+        responses: {
+            /** @description Restored (or restored before, and then the first answer again). */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StoryRestored"];
+                };
+            };
+            401: components["responses"]["SignedOut"];
+            403: components["responses"]["CrossSite"];
+            /** @description Changed elsewhere since baseVersion (currentVersion is sent), this opId was used for a different request, or another story has taken the name; nothing was restored. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["StoryConflict"];
                 };
             };
             422: components["responses"]["Problem"];

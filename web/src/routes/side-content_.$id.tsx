@@ -1,9 +1,9 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { requireSignIn } from "../auth/guard";
 import { readStorySearch } from "../pages/story/search";
-import { StorySample } from "../pages/story/StorySample";
+import { StoryLive } from "../pages/story/StoryLive";
 
-// A side story's page (phase 33), on made-up sample data until phase 34. It draws its own width
+// A side story's page (phase 33 drew it, phase 34 gave it the server). It draws its own width
 // and a scene band (`layout: "band"`), and has its own Log reading button on a wide screen.
 export const Route = createFileRoute("/side-content_/$id")({
   beforeLoad: requireSignIn,
@@ -14,5 +14,6 @@ export const Route = createFileRoute("/side-content_/$id")({
 
 function StoryRoute() {
   const { id } = Route.useParams();
-  return <StorySample id={id} search={Route.useSearch()} />;
+  // Another story starts the page over (its confirm bar, its open sessions).
+  return <StoryLive key={id} id={id} search={Route.useSearch()} />;
 }

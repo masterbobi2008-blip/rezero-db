@@ -8,10 +8,11 @@ import {
   fetchReadingSession,
   fetchSession,
   fetchSideContent,
+  fetchStory,
   fetchVersion,
   fetchWhatsNew,
 } from "./client";
-import { dropAllViews, kept } from "./kept";
+import { dropAllViews, dropView, kept } from "./kept";
 
 // Query keys start with "views" for anything filtered to the reading
 // position (cache.ts drops them when it moves).
@@ -32,6 +33,24 @@ export const sideContentQuery = queryOptions({
   queryFn: () => kept(sideContentKey, fetchSideContent),
   networkMode: "always",
 });
+// A side story's page (phase 34): each story that has been opened keeps its copy, so it opens
+// again offline. One that is gone (404) takes its copy with it.
+export function storyQuery(id: string) {
+  const key = ["views", "story", id] as const;
+  return queryOptions({
+    queryKey: key,
+    queryFn: async () => {
+      try {
+        return await kept(key, () => fetchStory(id));
+      } catch (error) {
+        if (error instanceof ApiProblem && error.status === 404) await dropView(key);
+        throw error;
+      }
+    },
+    networkMode: "always",
+    retry: (count, error) => !(error instanceof ApiProblem) && count < 2,
+  });
+}
 export const versionQuery = queryOptions({
   queryKey: ["health", "version"],
   queryFn: fetchVersion,

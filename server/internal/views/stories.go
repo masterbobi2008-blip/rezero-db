@@ -86,9 +86,9 @@ func (w *World) storyRow(s Story) api.StoryRow {
 		Cover:        cover(w.gate.StoryCover(s.Work)),
 		CharacterIds: []string{}, Places: []api.EntityRef{},
 	}
-	row.CoverKind = api.Coming
+	row.CoverKind = api.StoryRowCoverKindComing
 	if row.Cover.Placeholder != nil {
-		row.CoverKind = api.Hidden
+		row.CoverKind = api.StoryRowCoverKindHidden
 	}
 	if s.Status == "reading" {
 		row.Progress = w.readingProgress(s.Work)
@@ -291,13 +291,14 @@ func (w *World) Story(id string) (api.StoryView, error) {
 	for _, f := range w.d.Files[id] {
 		v.Files = append(v.Files, api.FileDetails{Id: f.ID, Name: f.Name, Type: f.Type, SizeBytes: f.Size})
 	}
+	v.Page = w.storyPage(s, v)
 	return v, nil
 }
 
 func (w *World) storyChapters(m chapters.Map, titles []string, next int) *api.StoryChapters {
 	states := map[chapters.State]api.StoryChaptersState{
-		chapters.Empty: api.Empty, chapters.PagesToFill: api.PagesToFill,
-		chapters.Problems: api.Problems, chapters.Complete: api.Complete,
+		chapters.Empty: api.StoryChaptersStateEmpty, chapters.PagesToFill: api.StoryChaptersStatePagesToFill,
+		chapters.Problems: api.StoryChaptersStateProblems, chapters.Complete: api.StoryChaptersStateComplete,
 	}
 	c := &api.StoryChapters{State: states[m.State], CurrentLine: some(m.CurrentText(next)), Parts: []api.ChapterPart{}}
 	read := m.Read(w.start, w.sessions)

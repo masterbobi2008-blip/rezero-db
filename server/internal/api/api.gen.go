@@ -269,6 +269,147 @@ func (e LogWarningKind) Valid() bool {
 	}
 }
 
+// Defines values for PageBlockerKind.
+const (
+	Files    PageBlockerKind = "files"
+	Queue    PageBlockerKind = "queue"
+	Sessions PageBlockerKind = "sessions"
+)
+
+// Valid indicates whether the value is a known member of the PageBlockerKind enum.
+func (e PageBlockerKind) Valid() bool {
+	switch e {
+	case Files:
+		return true
+	case Queue:
+		return true
+	case Sessions:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for PageChaptersState.
+const (
+	PageChaptersStateComplete    PageChaptersState = "complete"
+	PageChaptersStateEmpty       PageChaptersState = "empty"
+	PageChaptersStatePagesToFill PageChaptersState = "pages_to_fill"
+	PageChaptersStateProblems    PageChaptersState = "problems"
+)
+
+// Valid indicates whether the value is a known member of the PageChaptersState enum.
+func (e PageChaptersState) Valid() bool {
+	switch e {
+	case PageChaptersStateComplete:
+		return true
+	case PageChaptersStateEmpty:
+		return true
+	case PageChaptersStatePagesToFill:
+		return true
+	case PageChaptersStateProblems:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for PageCoverKind.
+const (
+	PageCoverKindComing PageCoverKind = "coming"
+	PageCoverKindHidden PageCoverKind = "hidden"
+	PageCoverKindNone   PageCoverKind = "none"
+)
+
+// Valid indicates whether the value is a known member of the PageCoverKind enum.
+func (e PageCoverKind) Valid() bool {
+	switch e {
+	case PageCoverKindComing:
+		return true
+	case PageCoverKindHidden:
+		return true
+	case PageCoverKindNone:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for PageEntryKind.
+const (
+	Gap     PageEntryKind = "gap"
+	Session PageEntryKind = "session"
+)
+
+// Valid indicates whether the value is a known member of the PageEntryKind enum.
+func (e PageEntryKind) Valid() bool {
+	switch e {
+	case Gap:
+		return true
+	case Session:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for PageFileKind.
+const (
+	File  PageFileKind = "file"
+	Image PageFileKind = "image"
+)
+
+// Valid indicates whether the value is a known member of the PageFileKind enum.
+func (e PageFileKind) Valid() bool {
+	switch e {
+	case File:
+		return true
+	case Image:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for PageOtherVersionTag.
+const (
+	PageOtherVersionTagArchived PageOtherVersionTag = "Archived"
+	PageOtherVersionTagDraft    PageOtherVersionTag = "Draft"
+)
+
+// Valid indicates whether the value is a known member of the PageOtherVersionTag enum.
+func (e PageOtherVersionTag) Valid() bool {
+	switch e {
+	case PageOtherVersionTagArchived:
+		return true
+	case PageOtherVersionTagDraft:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for PagePartState.
+const (
+	PagePartStateCurrent  PagePartState = "current"
+	PagePartStateFinished PagePartState = "finished"
+	PagePartStateOpen     PagePartState = "open"
+)
+
+// Valid indicates whether the value is a known member of the PagePartState enum.
+func (e PagePartState) Valid() bool {
+	switch e {
+	case PagePartStateCurrent:
+		return true
+	case PagePartStateFinished:
+		return true
+	case PagePartStateOpen:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for RatingWorthIt.
 const (
 	RatingWorthItNo  RatingWorthIt = "no"
@@ -289,19 +430,19 @@ func (e RatingWorthIt) Valid() bool {
 
 // Defines values for RubricRefStatus.
 const (
-	Archived RubricRefStatus = "archived"
-	Current  RubricRefStatus = "current"
-	Draft    RubricRefStatus = "draft"
+	RubricRefStatusArchived RubricRefStatus = "archived"
+	RubricRefStatusCurrent  RubricRefStatus = "current"
+	RubricRefStatusDraft    RubricRefStatus = "draft"
 )
 
 // Valid indicates whether the value is a known member of the RubricRefStatus enum.
 func (e RubricRefStatus) Valid() bool {
 	switch e {
-	case Archived:
+	case RubricRefStatusArchived:
 		return true
-	case Current:
+	case RubricRefStatusCurrent:
 		return true
-	case Draft:
+	case RubricRefStatusDraft:
 		return true
 	default:
 		return false
@@ -382,22 +523,22 @@ func (e ShiftDirection) Valid() bool {
 
 // Defines values for StoryChaptersState.
 const (
-	Complete    StoryChaptersState = "complete"
-	Empty       StoryChaptersState = "empty"
-	PagesToFill StoryChaptersState = "pages_to_fill"
-	Problems    StoryChaptersState = "problems"
+	StoryChaptersStateComplete    StoryChaptersState = "complete"
+	StoryChaptersStateEmpty       StoryChaptersState = "empty"
+	StoryChaptersStatePagesToFill StoryChaptersState = "pages_to_fill"
+	StoryChaptersStateProblems    StoryChaptersState = "problems"
 )
 
 // Valid indicates whether the value is a known member of the StoryChaptersState enum.
 func (e StoryChaptersState) Valid() bool {
 	switch e {
-	case Complete:
+	case StoryChaptersStateComplete:
 		return true
-	case Empty:
+	case StoryChaptersStateEmpty:
 		return true
-	case PagesToFill:
+	case StoryChaptersStatePagesToFill:
 		return true
-	case Problems:
+	case StoryChaptersStateProblems:
 		return true
 	default:
 		return false
@@ -424,16 +565,16 @@ func (e StoryCharacterRole) Valid() bool {
 
 // Defines values for StoryRowCoverKind.
 const (
-	Coming StoryRowCoverKind = "coming"
-	Hidden StoryRowCoverKind = "hidden"
+	StoryRowCoverKindComing StoryRowCoverKind = "coming"
+	StoryRowCoverKindHidden StoryRowCoverKind = "hidden"
 )
 
 // Valid indicates whether the value is a known member of the StoryRowCoverKind enum.
 func (e StoryRowCoverKind) Valid() bool {
 	switch e {
-	case Coming:
+	case StoryRowCoverKindComing:
 		return true
-	case Hidden:
+	case StoryRowCoverKindHidden:
 		return true
 	default:
 		return false
@@ -1475,6 +1616,221 @@ type Number struct {
 // Examples: 0192f3a8-5b1c-7c3e-9a4d-2f6e8b1d0c57
 type OpId = string
 
+// PageBar defines model for PageBar.
+type PageBar struct {
+	Below bool `json:"below"`
+
+	// Length An exact decimal as text, such as "5.075" (D8). Never a JSON number.
+	//
+	// Examples: 5.075
+	Length Decimal `json:"length"`
+
+	// Start An exact decimal as text, such as "5.075" (D8). Never a JSON number.
+	//
+	// Examples: 5.075
+	Start Decimal `json:"start"`
+}
+
+// PageBlocker defines model for PageBlocker.
+type PageBlocker struct {
+	Kind  PageBlockerKind `json:"kind"`
+	Words string          `json:"words"`
+}
+
+// PageBlockerKind defines model for PageBlocker.Kind.
+type PageBlockerKind string
+
+// PageChapters defines model for PageChapters.
+type PageChapters struct {
+	// Lead The current chapter's card.
+	Lead  *PageLead         `json:"lead,omitempty"`
+	Parts []PagePart        `json:"parts"`
+	State PageChaptersState `json:"state"`
+}
+
+// PageChaptersState defines model for PageChapters.State.
+type PageChaptersState string
+
+// PageComponent defines model for PageComponent.
+type PageComponent struct {
+	Bar   *PageBar `json:"bar,omitempty"`
+	Code  string   `json:"code"`
+	Name  string   `json:"name"`
+	Range string   `json:"range"`
+
+	// RangeSpan A stretch of the rating's shared scale from -3 to +5, in percent.
+	RangeSpan PageSpan `json:"rangeSpan"`
+
+	// Value "–" when the value is missing.
+	Value string `json:"value"`
+}
+
+// PageCover defines model for PageCover.
+type PageCover struct {
+	Kind   PageCoverKind `json:"kind"`
+	Shared *string       `json:"shared,omitempty"`
+}
+
+// PageCoverKind defines model for PageCover.Kind.
+type PageCoverKind string
+
+// PageEntry A session, or the days not read between two.
+type PageEntry struct {
+	Chapters *string       `json:"chapters,omitempty"`
+	Count    *string       `json:"count,omitempty"`
+	Date     *string       `json:"date,omitempty"`
+	Day      *string       `json:"day,omitempty"`
+	Id       string        `json:"id"`
+	Kind     PageEntryKind `json:"kind"`
+	Range    *string       `json:"range,omitempty"`
+	Tags     []string      `json:"tags"`
+
+	// Words "2 days not read", for a gap.
+	Words *string `json:"words,omitempty"`
+}
+
+// PageEntryKind defines model for PageEntry.Kind.
+type PageEntryKind string
+
+// PageFact defines model for PageFact.
+type PageFact struct {
+	Label string `json:"label"`
+	Value string `json:"value"`
+}
+
+// PageFile defines model for PageFile.
+type PageFile struct {
+	Added string       `json:"added"`
+	Id    string       `json:"id"`
+	Kind  PageFileKind `json:"kind"`
+	Name  string       `json:"name"`
+	Size  string       `json:"size"`
+}
+
+// PageFileKind defines model for PageFile.Kind.
+type PageFileKind string
+
+// PageLead The current chapter's card.
+type PageLead struct {
+	Done string `json:"done"`
+
+	// Fill An exact decimal as text, such as "5.075" (D8). Never a JSON number.
+	//
+	// Examples: 5.075
+	Fill  Decimal `json:"fill"`
+	Left  string  `json:"left"`
+	Name  string  `json:"name"`
+	Place string  `json:"place"`
+	Title *string `json:"title,omitempty"`
+}
+
+// PageOtherVersion defines model for PageOtherVersion.
+type PageOtherVersion struct {
+	Code string `json:"code"`
+
+	// Score A score as the API sends every score (D7 R2) - exact, shown and band.
+	Score     *Score              `json:"score,omitempty"`
+	Shift     *string             `json:"shift,omitempty"`
+	ShiftSaid *string             `json:"shiftSaid,omitempty"`
+	Tag       PageOtherVersionTag `json:"tag"`
+	Values    string              `json:"values"`
+}
+
+// PageOtherVersionTag defines model for PageOtherVersion.Tag.
+type PageOtherVersionTag string
+
+// PagePart defines model for PagePart.
+type PagePart struct {
+	Finished   *string       `json:"finished,omitempty"`
+	Name       string        `json:"name"`
+	NeedsStart bool          `json:"needsStart"`
+	Pages      *string       `json:"pages,omitempty"`
+	Problem    *string       `json:"problem,omitempty"`
+	State      PagePartState `json:"state"`
+	Title      *string       `json:"title,omitempty"`
+}
+
+// PagePartState defines model for PagePart.State.
+type PagePartState string
+
+// PagePerson defines model for PagePerson.
+type PagePerson struct {
+	Id   string `json:"id"`
+	Name string `json:"name"`
+	Seen string `json:"seen"`
+}
+
+// PagePiece A piece of the ribbon, one per chapter (or one for the whole).
+type PagePiece struct {
+	Current bool `json:"current"`
+
+	// Fill The share done, 0 to 1.
+	//
+	// Examples: 5.075
+	Fill Decimal `json:"fill"`
+	Name *string `json:"name,omitempty"`
+
+	// Pages Its width, in pages.
+	Pages int `json:"pages"`
+
+	// Short The chapter's number, for a narrow ribbon; empty otherwise.
+	Short *string `json:"short,omitempty"`
+}
+
+// PageRating The rating on the Current version; missing when not rated.
+type PageRating struct {
+	Craft    *PageComponent  `json:"craft,omitempty"`
+	NoScore  *string         `json:"noScore,omitempty"`
+	Parts    []PageComponent `json:"parts"`
+	RatedOn  string          `json:"ratedOn"`
+	Total    *PageTotal      `json:"total,omitempty"`
+	Uncapped *string         `json:"uncapped,omitempty"`
+	Version  string          `json:"version"`
+	Yield    *string         `json:"yield,omitempty"`
+}
+
+// PageReading defines model for PageReading.
+type PageReading struct {
+	// FirstShown How many entries show before "Show older sessions".
+	FirstShown int        `json:"firstShown"`
+	Numbers    []PageFact `json:"numbers"`
+
+	// Pages "10 / 197 pages"; missing when nothing has been read.
+	Pages *string `json:"pages,omitempty"`
+
+	// Queue "In the queue · #4"; missing when not queued.
+	Queue        *string     `json:"queue,omitempty"`
+	Ribbon       []PagePiece `json:"ribbon"`
+	RibbonLine   *string     `json:"ribbonLine,omitempty"`
+	SessionCount string      `json:"sessionCount"`
+
+	// Sessions Newest first, with the days not read between them.
+	Sessions       []PageEntry `json:"sessions"`
+	TracksChapters bool        `json:"tracksChapters"`
+}
+
+// PageSpan A stretch of the rating's shared scale from -3 to +5, in percent.
+type PageSpan struct {
+	// Length An exact decimal as text, such as "5.075" (D8). Never a JSON number.
+	//
+	// Examples: 5.075
+	Length Decimal `json:"length"`
+
+	// Start An exact decimal as text, such as "5.075" (D8). Never a JSON number.
+	//
+	// Examples: 5.075
+	Start Decimal `json:"start"`
+}
+
+// PageTotal defines model for PageTotal.
+type PageTotal struct {
+	Capped *string `json:"capped,omitempty"`
+
+	// Score A score as the API sends every score (D7 R2) - exact, shown and band.
+	Score   Score  `json:"score"`
+	WorthIt string `json:"worthIt"`
+}
+
 // PagesPreview defines model for PagesPreview.
 type PagesPreview struct {
 	ChaptersCovered  []string `json:"chaptersCovered"`
@@ -2080,6 +2436,52 @@ type StoryCharacter struct {
 // StoryCharacterRole defines model for StoryCharacter.Role.
 type StoryCharacterRole string
 
+// StoryConfirm defines model for StoryConfirm.
+type StoryConfirm struct {
+	// BaseVersion The version the page started from (FRM-5). Versions start at 1; any whole number Go reads (64 bits) is taken, and one that isn't the row's version answers 409.
+	BaseVersion BaseVersion `json:"baseVersion"`
+}
+
+// StoryConfirmed defines model for StoryConfirmed.
+type StoryConfirmed struct {
+	Id      string `json:"id"`
+	Version int    `json:"version"`
+}
+
+// StoryConflict A story save refused with 409: changed elsewhere (currentVersion is sent), an operation ID used for a different request, or something stands in the way (the title says what).
+type StoryConflict struct {
+	CurrentVersion *int    `json:"currentVersion,omitempty"`
+	Detail         *string `json:"detail,omitempty"`
+
+	// ErrorId Gen 1's error ID (E- and six characters), the same as in the log.
+	//
+	// Examples: E-7K2QXM
+	ErrorId *string `json:"errorId,omitempty"`
+
+	// Errors The fields to fix, for forms.
+	Errors *[]FieldError `json:"errors,omitempty"`
+
+	// Status The HTTP status code.
+	Status int `json:"status"`
+
+	// Title A short sentence for people.
+	Title string `json:"title"`
+
+	// Type What kind of problem, as a URN ("urn:rezero-db:problem:invalid-fields").
+	Type string `json:"type"`
+}
+
+// StoryDeleted defines model for StoryDeleted.
+type StoryDeleted struct {
+	Id string `json:"id"`
+
+	// Message The snackbar's words, "Story deleted".
+	Message string `json:"message"`
+
+	// Version The deleted story's version, to send to Undo.
+	Version int `json:"version"`
+}
+
 // StoryNotes defines model for StoryNotes.
 type StoryNotes struct {
 	FocusNote  *string `json:"focusNote,omitempty"`
@@ -2124,6 +2526,40 @@ type StoryNotesChangedElsewhere struct {
 	Type string `json:"type"`
 }
 
+// StoryPage Everything the Story page shows, in words and numbers ready to show (phase 34): the page works nothing out. Unmet names, hidden chapter titles and hidden covers leave no trace.
+type StoryPage struct {
+	BlockedWords *string `json:"blockedWords,omitempty"`
+
+	// Blockers Why the story can't be deleted; empty when it can.
+	Blockers []PageBlocker `json:"blockers"`
+	Chapters *PageChapters `json:"chapters,omitempty"`
+	Cover    PageCover     `json:"cover"`
+
+	// Detail "Side story · Arc 3 · after Volume 6 · Harbour camp".
+	Detail    string       `json:"detail"`
+	Facts     []PageFact   `json:"facts"`
+	Files     []PageFile   `json:"files"`
+	FocusNote *string      `json:"focusNote,omitempty"`
+	Main      []PagePerson `json:"main"`
+
+	// Notes The story's notes, one paragraph each.
+	Notes  []string           `json:"notes"`
+	Others []PageOtherVersion `json:"others"`
+	Places []EntityRef        `json:"places"`
+
+	// Rating The rating on the Current version; missing when not rated.
+	Rating     *PageRating `json:"rating,omitempty"`
+	RatingNote *string     `json:"ratingNote,omitempty"`
+	Reading    PageReading `json:"reading"`
+
+	// Score A score as the API sends every score (D7 R2) - exact, shown and band.
+	Score      *Score       `json:"score,omitempty"`
+	Supporting []PagePerson `json:"supporting"`
+
+	// Uncapped "10.43 uncapped", only when the score is capped.
+	Uncapped *string `json:"uncapped,omitempty"`
+}
+
 // StoryRating defines model for StoryRating.
 type StoryRating struct {
 	// Current The rating on the Current version; missing when not rated.
@@ -2144,6 +2580,24 @@ type StoryReading struct {
 	// ReadAfter The volume it was read after, from the log or chosen by hand.
 	ReadAfter *int         `json:"readAfter,omitempty"`
 	Sessions  []SessionRow `json:"sessions"`
+}
+
+// StoryRestore defines model for StoryRestore.
+type StoryRestore struct {
+	// BaseVersion The version the page started from (FRM-5). Versions start at 1; any whole number Go reads (64 bits) is taken, and one that isn't the row's version answers 409.
+	BaseVersion BaseVersion `json:"baseVersion"`
+
+	// OpId An operation's ID, made on the device (UUIDv7, D6 and D15): a save sent twice counts once.
+	//
+	// Examples: 0192f3a8-5b1c-7c3e-9a4d-2f6e8b1d0c57
+	OpId OpId `json:"opId"`
+}
+
+// StoryRestored defines model for StoryRestored.
+type StoryRestored struct {
+	Id      string `json:"id"`
+	Message string `json:"message"`
+	Version int    `json:"version"`
 }
 
 // StoryRow defines model for StoryRow.
@@ -2231,7 +2685,10 @@ type StoryView struct {
 	Id        string        `json:"id"`
 	Locations []EntityRef   `json:"locations"`
 	Notes     StoryTexts    `json:"notes"`
-	Pages     *int          `json:"pages,omitempty"`
+
+	// Page Everything the Story page shows, in words and numbers ready to show (phase 34): the page works nothing out. Unmet names, hidden chapter titles and hidden covers leave no trace.
+	Page  StoryPage `json:"page"`
+	Pages *int      `json:"pages,omitempty"`
 
 	// Period The story period's name when it may show, else "Arc 4.5" (5a).
 	Period    *string      `json:"period,omitempty"`
@@ -2363,6 +2820,12 @@ type DeleteReadingSessionParams struct {
 	OpId        OpId        `form:"opId" json:"opId"`
 }
 
+// DeleteSideStoryParams defines parameters for DeleteSideStory.
+type DeleteSideStoryParams struct {
+	BaseVersion BaseVersion `form:"baseVersion" json:"baseVersion"`
+	OpId        OpId        `form:"opId" json:"opId"`
+}
+
 // GetDailyLogDiaryParams defines parameters for GetDailyLogDiary.
 type GetDailyLogDiaryParams struct {
 	// Month The month as "2026-11". Plain text on purpose, like every ID.
@@ -2412,6 +2875,12 @@ type ChangeSettingsJSONRequestBody = SettingsChange
 
 // ChangeSideStoryJSONRequestBody defines body for ChangeSideStory for application/json ContentType.
 type ChangeSideStoryJSONRequestBody = StoryNotesChange
+
+// ConfirmSideStoryJSONRequestBody defines body for ConfirmSideStory for application/json ContentType.
+type ConfirmSideStoryJSONRequestBody = StoryConfirm
+
+// RestoreSideStoryJSONRequestBody defines body for RestoreSideStory for application/json ContentType.
+type RestoreSideStoryJSONRequestBody = StoryRestore
 
 // ChangeSideStoryStatusJSONRequestBody defines body for ChangeSideStoryStatus for application/json ContentType.
 type ChangeSideStoryStatusJSONRequestBody = StoryStatusChange
@@ -2469,9 +2938,18 @@ type ServerInterface interface {
 	// ChangeSettings Change the planning pace or the list density
 	// (PATCH /settings)
 	ChangeSettings(w http.ResponseWriter, r *http.Request)
+	// DeleteSideStory Delete a story (to the Trash)
+	// (DELETE /side-stories/{id})
+	DeleteSideStory(w http.ResponseWriter, r *http.Request, id StoryId, params DeleteSideStoryParams)
 	// ChangeSideStory Change a story's focus note or rating note
 	// (PATCH /side-stories/{id})
 	ChangeSideStory(w http.ResponseWriter, r *http.Request, id StoryId)
+	// ConfirmSideStory Confirm an imported story
+	// (POST /side-stories/{id}/confirm)
+	ConfirmSideStory(w http.ResponseWriter, r *http.Request, id StoryId)
+	// RestoreSideStory Undo a story's delete
+	// (POST /side-stories/{id}/restore)
+	RestoreSideStory(w http.ResponseWriter, r *http.Request, id StoryId)
 	// ChangeSideStoryStatus Change a story's status
 	// (PATCH /side-stories/{id}/status)
 	ChangeSideStoryStatus(w http.ResponseWriter, r *http.Request, id StoryId)
@@ -2822,6 +3300,61 @@ func (siw *ServerInterfaceWrapper) ChangeSettings(w http.ResponseWriter, r *http
 	handler.ServeHTTP(w, r)
 }
 
+// DeleteSideStory operation middleware
+func (siw *ServerInterfaceWrapper) DeleteSideStory(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "id" -------------
+	var id StoryId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "id", r.PathValue("id"), &id, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "id", Err: err})
+		return
+	}
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params DeleteSideStoryParams
+
+	// ------------- Required query parameter "baseVersion" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, true, "baseVersion", r.URL.Query(), &params.BaseVersion, runtime.BindQueryParameterOptions{Type: "integer", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "baseVersion"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "baseVersion", Err: err})
+		}
+		return
+	}
+
+	// ------------- Required query parameter "opId" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, true, "opId", r.URL.Query(), &params.OpId, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "opId"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "opId", Err: err})
+		}
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.DeleteSideStory(w, r, id, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
 // ChangeSideStory operation middleware
 func (siw *ServerInterfaceWrapper) ChangeSideStory(w http.ResponseWriter, r *http.Request) {
 
@@ -2839,6 +3372,58 @@ func (siw *ServerInterfaceWrapper) ChangeSideStory(w http.ResponseWriter, r *htt
 
 	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		siw.Handler.ChangeSideStory(w, r, id)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// ConfirmSideStory operation middleware
+func (siw *ServerInterfaceWrapper) ConfirmSideStory(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "id" -------------
+	var id StoryId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "id", r.PathValue("id"), &id, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "id", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ConfirmSideStory(w, r, id)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// RestoreSideStory operation middleware
+func (siw *ServerInterfaceWrapper) RestoreSideStory(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "id" -------------
+	var id StoryId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "id", r.PathValue("id"), &id, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "id", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.RestoreSideStory(w, r, id)
 	}))
 
 	for _, middleware := range siw.HandlerMiddlewares {
@@ -3205,7 +3790,10 @@ func HandlerWithOptions(si ServerInterface, options StdHTTPServerOptions) http.H
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/reading-sessions/{id}/restore", wrapper.RestoreReadingSession)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/settings", wrapper.GetSettings)
 	m.HandleFunc(http.MethodPatch+" "+options.BaseURL+"/settings", wrapper.ChangeSettings)
+	m.HandleFunc(http.MethodDelete+" "+options.BaseURL+"/side-stories/{id}", wrapper.DeleteSideStory)
 	m.HandleFunc(http.MethodPatch+" "+options.BaseURL+"/side-stories/{id}", wrapper.ChangeSideStory)
+	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/side-stories/{id}/confirm", wrapper.ConfirmSideStory)
+	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/side-stories/{id}/restore", wrapper.RestoreSideStory)
 	m.HandleFunc(http.MethodPatch+" "+options.BaseURL+"/side-stories/{id}/status", wrapper.ChangeSideStoryStatus)
 
 	return m
@@ -4618,6 +5206,108 @@ func (response ChangeSettingsdefaultApplicationProblemPlusJSONResponse) VisitCha
 	return err
 }
 
+type DeleteSideStoryRequestObject struct {
+	Id     StoryId `json:"id"`
+	Params DeleteSideStoryParams
+}
+
+type DeleteSideStoryResponseObject interface {
+	VisitDeleteSideStoryResponse(w http.ResponseWriter) error
+}
+
+type DeleteSideStory200JSONResponse StoryDeleted
+
+func (response DeleteSideStory200JSONResponse) VisitDeleteSideStoryResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type DeleteSideStory401ApplicationProblemPlusJSONResponse struct {
+	SignedOutApplicationProblemPlusJSONResponse
+}
+
+func (response DeleteSideStory401ApplicationProblemPlusJSONResponse) VisitDeleteSideStoryResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.SignedOutApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type DeleteSideStory403ApplicationProblemPlusJSONResponse struct {
+	CrossSiteApplicationProblemPlusJSONResponse
+}
+
+func (response DeleteSideStory403ApplicationProblemPlusJSONResponse) VisitDeleteSideStoryResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.CrossSiteApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type DeleteSideStory409ApplicationProblemPlusJSONResponse StoryConflict
+
+func (response DeleteSideStory409ApplicationProblemPlusJSONResponse) VisitDeleteSideStoryResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(409)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type DeleteSideStory422ApplicationProblemPlusJSONResponse struct {
+	ProblemApplicationProblemPlusJSONResponse
+}
+
+func (response DeleteSideStory422ApplicationProblemPlusJSONResponse) VisitDeleteSideStoryResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.ProblemApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(422)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type DeleteSideStorydefaultApplicationProblemPlusJSONResponse struct {
+	Body       Problem
+	StatusCode int
+}
+
+func (response DeleteSideStorydefaultApplicationProblemPlusJSONResponse) VisitDeleteSideStoryResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(response.StatusCode)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type ChangeSideStoryRequestObject struct {
 	Id   StoryId `json:"id"`
 	Body *ChangeSideStoryJSONRequestBody
@@ -4709,6 +5399,210 @@ type ChangeSideStorydefaultApplicationProblemPlusJSONResponse struct {
 }
 
 func (response ChangeSideStorydefaultApplicationProblemPlusJSONResponse) VisitChangeSideStoryResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(response.StatusCode)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ConfirmSideStoryRequestObject struct {
+	Id   StoryId `json:"id"`
+	Body *ConfirmSideStoryJSONRequestBody
+}
+
+type ConfirmSideStoryResponseObject interface {
+	VisitConfirmSideStoryResponse(w http.ResponseWriter) error
+}
+
+type ConfirmSideStory200JSONResponse StoryConfirmed
+
+func (response ConfirmSideStory200JSONResponse) VisitConfirmSideStoryResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ConfirmSideStory401ApplicationProblemPlusJSONResponse struct {
+	SignedOutApplicationProblemPlusJSONResponse
+}
+
+func (response ConfirmSideStory401ApplicationProblemPlusJSONResponse) VisitConfirmSideStoryResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.SignedOutApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ConfirmSideStory403ApplicationProblemPlusJSONResponse struct {
+	CrossSiteApplicationProblemPlusJSONResponse
+}
+
+func (response ConfirmSideStory403ApplicationProblemPlusJSONResponse) VisitConfirmSideStoryResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.CrossSiteApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ConfirmSideStory409ApplicationProblemPlusJSONResponse StoryConflict
+
+func (response ConfirmSideStory409ApplicationProblemPlusJSONResponse) VisitConfirmSideStoryResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(409)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ConfirmSideStory422ApplicationProblemPlusJSONResponse struct {
+	ProblemApplicationProblemPlusJSONResponse
+}
+
+func (response ConfirmSideStory422ApplicationProblemPlusJSONResponse) VisitConfirmSideStoryResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.ProblemApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(422)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ConfirmSideStorydefaultApplicationProblemPlusJSONResponse struct {
+	Body       Problem
+	StatusCode int
+}
+
+func (response ConfirmSideStorydefaultApplicationProblemPlusJSONResponse) VisitConfirmSideStoryResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(response.StatusCode)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type RestoreSideStoryRequestObject struct {
+	Id   StoryId `json:"id"`
+	Body *RestoreSideStoryJSONRequestBody
+}
+
+type RestoreSideStoryResponseObject interface {
+	VisitRestoreSideStoryResponse(w http.ResponseWriter) error
+}
+
+type RestoreSideStory200JSONResponse StoryRestored
+
+func (response RestoreSideStory200JSONResponse) VisitRestoreSideStoryResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type RestoreSideStory401ApplicationProblemPlusJSONResponse struct {
+	SignedOutApplicationProblemPlusJSONResponse
+}
+
+func (response RestoreSideStory401ApplicationProblemPlusJSONResponse) VisitRestoreSideStoryResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.SignedOutApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type RestoreSideStory403ApplicationProblemPlusJSONResponse struct {
+	CrossSiteApplicationProblemPlusJSONResponse
+}
+
+func (response RestoreSideStory403ApplicationProblemPlusJSONResponse) VisitRestoreSideStoryResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.CrossSiteApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type RestoreSideStory409ApplicationProblemPlusJSONResponse StoryConflict
+
+func (response RestoreSideStory409ApplicationProblemPlusJSONResponse) VisitRestoreSideStoryResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(409)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type RestoreSideStory422ApplicationProblemPlusJSONResponse struct {
+	ProblemApplicationProblemPlusJSONResponse
+}
+
+func (response RestoreSideStory422ApplicationProblemPlusJSONResponse) VisitRestoreSideStoryResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.ProblemApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(422)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type RestoreSideStorydefaultApplicationProblemPlusJSONResponse struct {
+	Body       Problem
+	StatusCode int
+}
+
+func (response RestoreSideStorydefaultApplicationProblemPlusJSONResponse) VisitRestoreSideStoryResponse(w http.ResponseWriter) error {
 
 	var buf bytes.Buffer
 	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
@@ -5256,9 +6150,18 @@ type StrictServerInterface interface {
 	// ChangeSettings Change the planning pace or the list density
 	// (PATCH /settings)
 	ChangeSettings(ctx context.Context, request ChangeSettingsRequestObject) (ChangeSettingsResponseObject, error)
+	// DeleteSideStory Delete a story (to the Trash)
+	// (DELETE /side-stories/{id})
+	DeleteSideStory(ctx context.Context, request DeleteSideStoryRequestObject) (DeleteSideStoryResponseObject, error)
 	// ChangeSideStory Change a story's focus note or rating note
 	// (PATCH /side-stories/{id})
 	ChangeSideStory(ctx context.Context, request ChangeSideStoryRequestObject) (ChangeSideStoryResponseObject, error)
+	// ConfirmSideStory Confirm an imported story
+	// (POST /side-stories/{id}/confirm)
+	ConfirmSideStory(ctx context.Context, request ConfirmSideStoryRequestObject) (ConfirmSideStoryResponseObject, error)
+	// RestoreSideStory Undo a story's delete
+	// (POST /side-stories/{id}/restore)
+	RestoreSideStory(ctx context.Context, request RestoreSideStoryRequestObject) (RestoreSideStoryResponseObject, error)
 	// ChangeSideStoryStatus Change a story's status
 	// (PATCH /side-stories/{id}/status)
 	ChangeSideStoryStatus(ctx context.Context, request ChangeSideStoryStatusRequestObject) (ChangeSideStoryStatusResponseObject, error)
@@ -5814,6 +6717,33 @@ func (sh *strictHandler) ChangeSettings(w http.ResponseWriter, r *http.Request) 
 	}
 }
 
+// DeleteSideStory operation middleware
+func (sh *strictHandler) DeleteSideStory(w http.ResponseWriter, r *http.Request, id StoryId, params DeleteSideStoryParams) {
+	var request DeleteSideStoryRequestObject
+
+	request.Id = id
+	request.Params = params
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.DeleteSideStory(ctx, request.(DeleteSideStoryRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "DeleteSideStory")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(DeleteSideStoryResponseObject); ok {
+		if err := validResponse.VisitDeleteSideStoryResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
 // ChangeSideStory operation middleware
 func (sh *strictHandler) ChangeSideStory(w http.ResponseWriter, r *http.Request, id StoryId) {
 	var request ChangeSideStoryRequestObject
@@ -5840,6 +6770,72 @@ func (sh *strictHandler) ChangeSideStory(w http.ResponseWriter, r *http.Request,
 		sh.options.ResponseErrorHandlerFunc(w, r, err)
 	} else if validResponse, ok := response.(ChangeSideStoryResponseObject); ok {
 		if err := validResponse.VisitChangeSideStoryResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// ConfirmSideStory operation middleware
+func (sh *strictHandler) ConfirmSideStory(w http.ResponseWriter, r *http.Request, id StoryId) {
+	var request ConfirmSideStoryRequestObject
+
+	request.Id = id
+
+	var body ConfirmSideStoryJSONRequestBody
+	if err := runtime.BindJSONBody(r, &body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.ConfirmSideStory(ctx, request.(ConfirmSideStoryRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "ConfirmSideStory")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(ConfirmSideStoryResponseObject); ok {
+		if err := validResponse.VisitConfirmSideStoryResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// RestoreSideStory operation middleware
+func (sh *strictHandler) RestoreSideStory(w http.ResponseWriter, r *http.Request, id StoryId) {
+	var request RestoreSideStoryRequestObject
+
+	request.Id = id
+
+	var body RestoreSideStoryJSONRequestBody
+	if err := runtime.BindJSONBody(r, &body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.RestoreSideStory(ctx, request.(RestoreSideStoryRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "RestoreSideStory")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(RestoreSideStoryResponseObject); ok {
+		if err := validResponse.VisitRestoreSideStoryResponse(w); err != nil {
 			sh.options.ResponseErrorHandlerFunc(w, r, err)
 		}
 	} else if response != nil {
