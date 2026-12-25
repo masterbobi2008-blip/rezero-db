@@ -16,6 +16,7 @@ import (
 	"io"
 	"net/http"
 	"os"
+	"strings"
 
 	"github.com/masterbobi2008-blip/rezero-db/server/internal/api"
 )
@@ -26,6 +27,19 @@ const BaseURL = "/api/v1"
 // maxBody caps a request's body. No route takes more than a small form yet;
 // files never pass through the API (D5, S3).
 const maxBody = 64 << 10
+
+// maxFormBody is the cap of the story form's routes (phase 36): a save carries
+// the form twice (as opened and as it is), each with notes of up to 20,000
+// characters.
+const maxFormBody = 512 << 10
+
+func bodyCap(path string) int64 {
+	if path == BaseURL+"/previews/story" || path == BaseURL+"/side-stories" ||
+		(strings.HasPrefix(path, BaseURL+"/side-stories/") && strings.HasSuffix(path, "/form")) {
+		return maxFormBody
+	}
+	return maxBody
+}
 
 var mux = newMux()
 
@@ -61,7 +75,7 @@ func Handler(w http.ResponseWriter, r *http.Request) {
 	info := &requestInfo{method: r.Method}
 	r = r.WithContext(context.WithValue(r.Context(), requestInfoKey{}, info))
 	if r.Body != nil {
-		r.Body = http.MaxBytesReader(w, r.Body, maxBody)
+		r.Body = http.MaxBytesReader(w, r.Body, bodyCap(r.URL.Path))
 	}
 	defer func() {
 		if v := recover(); v != nil {

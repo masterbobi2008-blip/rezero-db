@@ -141,11 +141,11 @@ func canaryLeaks(calls []call, answers map[string]answer) []string {
 var newIDs = regexp.MustCompile(`"id":"[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}"`)
 
 // comparable is an answer as the differential check compares it: the
-// canonical form, and for the log's save (which makes a row) without the new
-// row's ID. Nothing else is left out.
+// canonical form, and for the saves that make a row (a session, a story)
+// without the new row's ID. Nothing else is left out.
 func comparable(c call, a answer) string {
 	s := a.canonical()
-	if c.op == "LogSession" {
+	if c.op == "LogSession" || c.op == "AddSideStory" {
 		s = newIDs.ReplaceAllString(s, `"id":"<new>"`)
 	}
 	return s
@@ -438,6 +438,49 @@ func everyCall(x ids) []call {
 			missing(api("ConfirmSideStory", http.MethodPost, "/side-stories/"+id+"/confirm", `{"baseVersion":1}`)),
 			missing(api("DeleteSideStory", http.MethodDelete, "/side-stories/"+id+"?baseVersion=1&opId="+op("74"), "")),
 			missing(api("RestoreSideStory", http.MethodPost, "/side-stories/"+id+"/restore", `{"baseVersion":1,"opId":"`+op("75")+`"}`)),
+		)
+	}
+
+	// Add entry and Edit story (phase 36): the form's views, its check, adding
+	// and saving. A save from a made-up "as opened" answers "changed
+	// elsewhere" with the story as it is, which must show nothing hidden.
+	formValues := func(name, pages string) string {
+		return `{"name":"` + name + `","arc":"1","status":"upcoming","placement":"1","pages":"` + pages + `","source":null,"period":null,"book":null,"camp":{"name":"A made-up camp"},"focusNote":"","people":[{"name":"A made-up person","role":"main"}],"places":[{"name":"A made-up place"}],"notes":"A made-up note"}`
+	}
+	emptyForm := `{"name":"","arc":null,"status":"upcoming","placement":null,"pages":"","source":null,"period":null,"book":null,"camp":null,"focusNote":"","people":[],"places":[],"notes":""}`
+	add(
+		api("GetNewStoryForm", http.MethodGet, "/views/story-form", ""),
+		api("PreviewStory", http.MethodPost, "/previews/story", `{"values":`+formValues("A made-up new story", "12")+`}`),
+		api("PreviewStory", http.MethodPost, "/previews/story", `{"values":`+emptyForm+`}`),
+		api("PreviewStory", http.MethodPost, "/previews/story", `{"values":`+formValues("A made-up story", "ten")+`}`),
+		api("PreviewStory", http.MethodPost, "/previews/story", `{"values":`+formValues("a\u0000b", "1")+`}`),
+		api("PreviewStory", http.MethodPost, "/previews/story", `{"values":{"name":5}}`),
+		api("AddSideStory", http.MethodPost, "/side-stories", `{"opId":"0192f3a8-5b1c-7c3e-9a4d-2f6e8b1d0c80","values":`+formValues("A made-up new story", "12")+`}`),
+		api("AddSideStory", http.MethodPost, "/side-stories", `{"opId":"0192f3a8-5b1c-7c3e-9a4d-2f6e8b1d0c81","values":`+emptyForm+`}`),
+		api("AddSideStory", http.MethodPost, "/side-stories", `{"opId":"not-an-op","values":`+emptyForm+`}`),
+	)
+	for _, id := range x.stories {
+		add(
+			api("GetStoryForm", http.MethodGet, "/views/story-form/"+id, ""),
+			api("PreviewStory", http.MethodPost, "/previews/story", `{"id":"`+id+`","values":`+formValues("A made-up story", "1")+`}`),
+		)
+	}
+	saveForm := func(op, confirm string) string {
+		return `{"opId":"0192f3a8-5b1c-7c3e-9a4d-2f6e8b1d0c` + op + `","start":` + emptyForm + `,"values":` + formValues("A made-up story", "40") + `,"confirm":` + confirm + `}`
+	}
+	if x.story != "" {
+		path := "/side-stories/" + x.story + "/form"
+		add(
+			api("SaveSideStory", http.MethodPut, path, saveForm("82", "false")),
+			api("SaveSideStory", http.MethodPut, path, saveForm("83", "true")),
+			api("SaveSideStory", http.MethodPut, path, `{"opId":"x","start":`+emptyForm+`,"values":`+emptyForm+`}`),
+		)
+	}
+	for _, id := range append(slices.Clone(x.hidden), notThere...) {
+		add(
+			missing(api("GetStoryForm", http.MethodGet, "/views/story-form/"+id, "")),
+			missing(api("PreviewStory", http.MethodPost, "/previews/story", `{"id":"`+id+`","values":`+emptyForm+`}`)),
+			missing(api("SaveSideStory", http.MethodPut, "/side-stories/"+id+"/form", saveForm("84", "false"))),
 		)
 	}
 

@@ -1,6 +1,7 @@
 import {
   ArrowDown,
   ArrowLeft,
+  ArrowRight,
   Circle,
   CircleCheck,
   ClipboardCheck,
@@ -24,6 +25,7 @@ import {
   ChevronRight,
   Check,
   ChevronDown,
+  CircleAlert,
   ChevronUp,
   Clock,
   Compass,
@@ -114,6 +116,9 @@ const fromLucide = {
   // The Story page (phase 33): the way back, confirming, the queue, chapters, places,
   // the cover and the files.
   "arrow-left": ArrowLeft,
+  // The add and edit form (phase 36): a link to a field to fix.
+  "arrow-right": ArrowRight,
+  problem: CircleAlert,
   confirm: ClipboardCheck,
   queue: ListChecks,
   "queue-add": ListPlus,

@@ -48,5 +48,8 @@ declare module "@tanstack/react-router" {
     layout?: "log" | "band";
     /** No round Log button on a wide screen: the page has its own (the Story page, phase 33). */
     hideWideLog?: boolean;
+    /** A form with a Save bar of its own (phase 36): no Log button, and in the installed app on a
+     * phone no bottom bar. */
+    saveBar?: boolean;
   }
 }

@@ -47,8 +47,10 @@ func MadeUp() *Data {
 	}
 	for _, t := range []string{"Tanpenshuu", "Web novel", "EX volume", "Shop special"} {
 		d.SourceTypes["type-"+t] = t
+		d.SourceOrder = append(d.SourceOrder, "type-"+t)
 	}
 	d.SourceTypes["type-volume"] = "Included with LN volume"
+	d.SourceOrder = append(d.SourceOrder, "type-volume")
 	for _, key := range []string{"1", "2", "2.5", "3", "4.5", "99"} {
 		kind := "arc"
 		switch key {

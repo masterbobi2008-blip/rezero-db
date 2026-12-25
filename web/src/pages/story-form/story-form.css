@@ -1,0 +1,1131 @@
+/* Add entry and Edit story (phase 36, Bobi's picks in docs/design/add-edit-entry-picks.md). It
+   shares Log reading's scene band, sheets and dialog (log.css, classes `lg-`); what is its own
+   starts `sf-`. Colours are the tokens; tints are color-mix of them. Only transform and opacity
+   move. Motion: Full plays everything; Reduced keeps fades only; Off and the device's setting
+   stop it all. */
+
+/* --- The page, the band and the top bar ------------------------------------------------ */
+
+.sf-page {
+  --sf-top: var(--shell-top);
+  --sf-back: color-mix(in srgb, var(--ground) var(--band-backing), transparent);
+  --sf-pad: 2.5rem;
+  --sf-title: 2.125rem;
+}
+
+/* The field tint is also used by pop-ups and sheets, which live outside the page. */
+:root {
+  --sf-field: color-mix(in srgb, black 22%, var(--ground));
+}
+
+:root[data-theme="light"] {
+  --sf-field: color-mix(in srgb, white 55%, var(--ground));
+}
+
+.sf-installed {
+  --sf-top: env(safe-area-inset-top, 0px);
+}
+
+/* A focused control is never under the top bar, the slim bar or the bar at the bottom. */
+html:has(.sf-page) {
+  scroll-padding-top: calc(var(--shell-top) + 5.25rem);
+  scroll-padding-bottom: 8.125rem;
+}
+
+html:has(.sf-page) .shell-top {
+  background: color-mix(in srgb, var(--ground) 86%, transparent);
+  backdrop-filter: blur(10px);
+}
+
+/* The band ends 40 px under the title area, so it grows with a long name. */
+.sf-head {
+  position: relative;
+}
+
+.sf-head .lg-band {
+  top: calc(var(--sf-top) * -1);
+  height: calc(100% + var(--sf-top) + 2.5rem);
+}
+
+.sf-page .lg-band::after {
+  height: 78%;
+  background: linear-gradient(to bottom, transparent, var(--ground) 96%);
+}
+
+.sf-wrap {
+  position: relative;
+  width: min(84rem, 100%);
+  margin-inline: auto;
+  padding: 1.25rem var(--sf-pad) 0;
+}
+
+.sf-deck {
+  padding-top: 0;
+  padding-bottom: 9.5rem;
+}
+
+/* The way back. */
+.sf-wrap > button {
+  position: relative;
+  z-index: 3;
+  border-color: transparent;
+  background: var(--sf-back);
+}
+
+.sf-page h2 {
+  font-family: var(--font-serif);
+  font-size: 1.5rem;
+  font-weight: 500;
+  line-height: 1.25;
+}
+
+.sf-page h3 {
+  font-size: 0.875rem;
+  font-weight: 500;
+  color: var(--muted);
+}
+
+.sf-muted {
+  color: var(--muted);
+  font-weight: 400;
+}
+
+/* --- The title ------------------------------------------------------------------------- */
+
+.sf-title {
+  position: relative;
+  isolation: isolate;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  max-width: 40rem;
+  margin: -1.25rem auto 0;
+  padding-bottom: 1.625rem;
+  text-align: center;
+}
+
+.sf-title > * {
+  position: relative;
+}
+
+/* The soft shade, so the title reads over any scene. */
+.sf-title::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: -3rem -4rem -0.875rem;
+  border-radius: 3.75rem;
+  background: var(--band-shade);
+  filter: blur(34px);
+  pointer-events: none;
+}
+
+.sf-h1 {
+  color: var(--text-2);
+  font-size: 1.0625rem;
+  font-weight: 500;
+  line-height: 1.3;
+}
+
+.sf-adding .sf-h1 {
+  color: var(--text);
+  font-family: var(--font-serif);
+  font-size: var(--sf-title);
+  line-height: 1.15;
+}
+
+.sf-nameblock {
+  display: flex;
+  width: 100%;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.375rem;
+  margin-top: 0.25rem;
+}
+
+.sf-name {
+  display: block;
+  width: 100%;
+  resize: none;
+  overflow: hidden;
+  border: 0;
+  border-bottom: 1px solid var(--edge);
+  border-radius: 0;
+  background: transparent;
+  padding: 0.125rem 0.5rem 0.5rem;
+  color: var(--text);
+  font-family: var(--font-serif);
+  font-size: var(--sf-title);
+  font-weight: 500;
+  line-height: 1.15;
+  text-align: center;
+  text-wrap: balance;
+  overflow-wrap: anywhere;
+}
+
+.sf-name:focus,
+.sf-name:focus-visible {
+  outline: none;
+  border-bottom: 2px solid var(--focus);
+  padding-bottom: calc(0.5rem - 1px);
+}
+
+.sf-name-bad {
+  border-bottom-color: var(--danger);
+}
+
+.sf-adding .sf-nameblock {
+  max-width: 35rem;
+  align-items: flex-start;
+  margin-top: 0.625rem;
+  text-align: left;
+}
+
+.sf-adding .sf-name {
+  border: 1px solid var(--edge);
+  border-radius: 0.75rem;
+  background: var(--sf-field);
+  padding: 0.625rem 0.875rem;
+  font-size: 1.375rem;
+  line-height: 1.3;
+  text-align: left;
+}
+
+.sf-adding .sf-name:focus {
+  border-color: var(--focus);
+  box-shadow: 0 0 0 1px var(--focus);
+}
+
+.sf-adding .sf-name-bad {
+  border-color: var(--danger);
+}
+
+.sf-similar {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.375rem;
+  font-size: 0.875rem;
+}
+
+.sf-similar svg {
+  margin-top: 0.125rem;
+}
+
+.sf-similar a {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.sf-counter {
+  color: var(--text-2);
+  font-size: 0.875rem;
+}
+
+.sf-tag {
+  margin-top: 0.75rem;
+  border: 1px dashed var(--muted);
+  border-radius: 0.75rem;
+  padding: 0.0625rem 0.5625rem;
+  color: var(--text-2);
+  font-size: 0.8125rem;
+}
+
+.sf-offline {
+  margin-bottom: 1.5rem;
+}
+
+/* --- Columns and parts ----------------------------------------------------------------- */
+
+.sf-columns {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-items: start;
+  gap: 2.25rem 4rem;
+}
+
+@media (min-width: 1001px) {
+  .sf-columns {
+    grid-template-columns: minmax(0, 1fr) 27.5rem;
+  }
+}
+
+.sf-col,
+.sf-part,
+.sf-namecol,
+.sf-group {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+}
+
+.sf-col {
+  gap: 2.25rem;
+}
+
+.sf-part,
+.sf-namecol {
+  gap: 0.875rem;
+}
+
+.sf-group {
+  gap: 0.5rem;
+}
+
+.sf-four,
+.sf-two {
+  display: grid;
+  align-items: start;
+  gap: 1rem 0.875rem;
+}
+
+.sf-four {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+
+.sf-two {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  column-gap: 1.75rem;
+}
+
+/* --- Fields ---------------------------------------------------------------------------- */
+
+.sf-field,
+.sf-select,
+.sf-add,
+.sf-add-field {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: 0.375rem;
+}
+
+.sf-label {
+  display: flex;
+  min-height: 1.1875rem;
+  align-items: center;
+  color: var(--text-2);
+  font-size: 0.875rem;
+  font-weight: 500;
+  line-height: 1.3;
+}
+
+.sf-box {
+  display: flex;
+  width: 100%;
+  min-height: 2.875rem;
+  min-width: 0;
+  align-items: center;
+  gap: 0.5rem;
+  border: 1px solid var(--edge);
+  border-radius: 0.75rem;
+  background: var(--sf-field);
+  padding: 0 0.875rem;
+  color: var(--text);
+  font-weight: 500;
+  text-align: left;
+}
+
+.sf-choose {
+  justify-content: space-between;
+  cursor: pointer;
+}
+
+.sf-value {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.sf-text:focus-visible,
+.sf-box:focus-within,
+.sf-choose[data-focus-visible] {
+  outline: none;
+  border-color: var(--focus);
+  box-shadow: 0 0 0 1px var(--focus);
+}
+
+.sf-bad .sf-box {
+  border: 1.5px solid var(--danger);
+}
+
+.sf-area {
+  display: block;
+  resize: none;
+  overflow: hidden;
+  padding: 0.625rem 0.875rem;
+  font-weight: 400;
+  line-height: 1.45;
+}
+
+.sf-area:focus-visible {
+  outline: none;
+  border-color: var(--focus);
+  box-shadow: 0 0 0 1px var(--focus);
+}
+
+.sf-notes {
+  min-height: 6rem;
+}
+
+.sf-input {
+  width: 100%;
+  min-width: 0;
+  height: 2.75rem;
+  border: 0;
+  background: transparent;
+  padding: 0;
+  color: var(--text);
+  font-weight: 500;
+  outline: none;
+}
+
+.sf-input::-webkit-search-cancel-button {
+  display: none;
+}
+
+.sf-searchbox {
+  padding-right: 0.125rem;
+}
+
+.sf-filled {
+  justify-content: space-between;
+  padding-right: 0.125rem;
+}
+
+.sf-filled-name {
+  min-width: 0;
+  min-height: 2.75rem;
+  flex: 1;
+  overflow: hidden;
+  text-align: left;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.sf-error {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.375rem;
+  color: var(--danger-ink);
+  font-size: 0.875rem;
+  line-height: 1.3;
+}
+
+.sf-error svg {
+  flex: none;
+  margin-top: 0.0625rem;
+}
+
+.sf-note {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.375rem;
+  color: var(--text-2);
+  font-size: 0.875rem;
+  line-height: 1.3;
+}
+
+.sf-note svg {
+  flex: none;
+  margin-top: 0.0625rem;
+}
+
+.sf-was {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 0.5rem;
+  color: var(--muted);
+  font-size: 0.875rem;
+  overflow-wrap: anywhere;
+}
+
+.sf-undo {
+  display: inline-flex;
+  min-width: 2.75rem;
+  min-height: 2.75rem;
+  align-items: center;
+  justify-content: center;
+  margin-block: -0.625rem;
+  color: var(--text);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+
+.sf-keep {
+  align-self: flex-start;
+  margin-block: 0;
+}
+
+.sf-more {
+  display: flex;
+  width: 100%;
+  min-height: 3.25rem;
+  align-items: center;
+  gap: 0.5rem;
+  border-block: 1px solid color-mix(in srgb, var(--edge) 60%, var(--ground));
+  text-align: left;
+  cursor: pointer;
+}
+
+.sf-more-words {
+  min-width: 0;
+  flex: 1;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.sf-more-name {
+  font-weight: 500;
+}
+
+/* --- Lists, suggestions and chips ------------------------------------------------------ */
+
+.sf-pop {
+  min-width: max(var(--trigger-width), 13.75rem);
+  max-height: 20.625rem;
+  overflow: auto;
+  border: 1px solid var(--edge);
+  border-radius: 0.875rem;
+  background: var(--raised);
+  padding: 0.375rem;
+  color: var(--text);
+  box-shadow: 0 18px 40px color-mix(in srgb, var(--pop-shadow) 45%, transparent);
+}
+
+.sf-list {
+  outline: none;
+}
+
+.lg-sheet .sf-list {
+  min-height: 0;
+  max-height: 60dvh;
+  overflow: auto;
+}
+
+.sf-option {
+  display: flex;
+  min-height: 2.75rem;
+  align-items: center;
+  gap: 0.75rem;
+  border-radius: 0.5625rem;
+  padding: 0 0.75rem;
+  cursor: pointer;
+  outline: none;
+}
+
+.sf-option[data-hovered] {
+  background: color-mix(in srgb, var(--text) 6%, transparent);
+}
+
+.sf-option[data-selected],
+.sf-option[data-focused] {
+  background: color-mix(in srgb, var(--action-ink) 8%, transparent);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--action-ink) 60%, transparent);
+}
+
+.sf-option[data-focus-visible] {
+  outline: 2px solid var(--focus);
+  outline-offset: -2px;
+}
+
+.sf-option-words {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.sf-tick {
+  margin-left: auto;
+  color: var(--action-ink);
+}
+
+.sf-sug {
+  border: 1px solid var(--edge);
+  border-radius: 0.75rem;
+  background: var(--raised);
+  padding: 0.3125rem;
+  outline: none;
+}
+
+.sf-already {
+  color: var(--text-2);
+  font-size: 0.875rem;
+}
+
+.sf-plus,
+.sf-chip-button {
+  display: grid;
+  width: 2.75rem;
+  height: 2.75rem;
+  flex: none;
+  place-items: center;
+  border-radius: 0.75rem;
+  cursor: pointer;
+}
+
+.sf-chip-button {
+  color: var(--muted);
+}
+
+.sf-chip-button[data-hovered],
+.sf-plus[data-hovered] {
+  color: var(--text);
+  background: color-mix(in srgb, var(--text) 6%, transparent);
+}
+
+.sf-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.sf-chip {
+  display: inline-flex;
+  min-height: 2.875rem;
+  max-width: 100%;
+  align-items: center;
+  border: 1px solid var(--edge);
+  border-radius: 1.375rem;
+  padding-left: 1rem;
+  font-weight: 500;
+}
+
+.sf-chip > span {
+  min-width: 0;
+  margin-right: 0.25rem;
+  overflow-wrap: anywhere;
+}
+
+.sf-chip > svg {
+  flex: none;
+  margin-right: 0.5rem;
+}
+
+.sf-chip .sf-chip-button + .sf-chip-button {
+  margin-left: -0.25rem;
+}
+
+/* --- Loading and messages --------------------------------------------------------------- */
+
+.sf-sk-line {
+  width: 8rem;
+  height: 1rem;
+}
+
+.sf-sk-name {
+  width: min(26rem, 100%);
+  height: 2.5rem;
+  margin-top: 1rem;
+}
+
+.sf-sk-part {
+  height: 12rem;
+  margin-bottom: 2.25rem;
+}
+
+.sf-message {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.75rem;
+  max-width: 36rem;
+  margin: 4rem auto;
+  padding: 1.5rem;
+  border-radius: 1rem;
+  background: var(--sf-back);
+  text-align: center;
+}
+
+/* --- The slim bar ------------------------------------------------------------------------ */
+
+.sf-slim {
+  position: fixed;
+  inset: var(--sf-top) 0 auto;
+  z-index: 30;
+  border-bottom: 1px solid var(--line);
+  background: var(--ground);
+}
+
+.sf-installed .sf-slim {
+  top: 0;
+  padding-top: env(safe-area-inset-top, 0px);
+}
+
+.sf-slim-in {
+  display: flex;
+  width: min(84rem, 100%);
+  height: 3.75rem;
+  align-items: center;
+  gap: 0.375rem;
+  margin-inline: auto;
+  padding-inline: calc(var(--sf-pad) - 0.75rem) var(--sf-pad);
+}
+
+.sf-slim-title {
+  overflow: hidden;
+  font-weight: 500;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* --- The bar at the bottom ---------------------------------------------------------------- */
+
+/* The shell's section entrance moves only the page's content, never the bars. */
+.sf-dock,
+.sf-slim {
+  animation: none !important;
+}
+
+.sf-bar {
+  position: fixed;
+  inset: auto 0 0;
+  z-index: 45;
+  padding: 1.5rem var(--sf-pad) calc(1.25rem + env(safe-area-inset-bottom, 0px));
+  background: linear-gradient(to bottom, transparent, var(--ground) 80%);
+  pointer-events: none;
+}
+
+.sf-bar-in {
+  display: flex;
+  max-width: 79rem;
+  align-items: center;
+  gap: 0.75rem 1.5rem;
+  margin-inline: auto;
+  border: 1px solid var(--edge);
+  border-radius: 0.875rem;
+  background: var(--raised);
+  padding: 0.75rem 0.875rem 0.75rem 1.375rem;
+  box-shadow: 0 18px 40px color-mix(in srgb, var(--pop-shadow) 45%, transparent);
+  pointer-events: auto;
+}
+
+.sf-bar-failed .sf-bar-in {
+  border-color: var(--danger);
+}
+
+.sf-bar-problems .sf-bar-in {
+  align-items: flex-end;
+}
+
+.sf-bar-words,
+.sf-problems {
+  min-width: 0;
+  flex: 1;
+}
+
+.sf-bar-first {
+  font-weight: 500;
+}
+
+.sf-bar-failed .sf-bar-first {
+  color: var(--danger-ink);
+}
+
+.sf-bar-second {
+  color: var(--text-2);
+  font-size: 0.875rem;
+}
+
+.sf-problems {
+  max-height: 40dvh;
+  overflow: auto;
+}
+
+.sf-problems-head {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  color: var(--danger-ink);
+  font-weight: 500;
+}
+
+.sf-problem {
+  display: inline-flex;
+  min-height: 2.75rem;
+  align-items: center;
+  gap: 0.75rem;
+  text-align: left;
+  cursor: pointer;
+}
+
+.sf-problem svg {
+  flex: none;
+}
+
+.sf-problem span {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.sf-bar-buttons {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.sf-cancel button {
+  color: var(--text);
+}
+
+.sf-save {
+  display: flex;
+}
+
+.sf-save > * {
+  flex: 1;
+}
+
+.sf-off button {
+  opacity: 0.5;
+  cursor: default;
+  box-shadow: none;
+}
+
+/* --- Dialogs ------------------------------------------------------------------------------ */
+
+.sf-dialog {
+  display: flex;
+  width: min(36.25rem, calc(100vw - 3rem));
+  max-height: calc(100dvh - 3rem);
+  flex-direction: column;
+  overflow: auto;
+}
+
+.sf-sheet {
+  max-height: calc(100dvh - 3rem);
+  overflow: auto;
+}
+
+/* The dialog itself takes no ring: its buttons do. */
+.sf-dialog [role="dialog"]:focus-visible,
+.sf-dialog [role="alertdialog"]:focus-visible,
+.sf-sheet [role="dialog"]:focus-visible {
+  outline: none;
+}
+
+.sf-dialog-title {
+  font-family: var(--font-serif);
+  font-size: 1.375rem;
+  font-weight: 500;
+}
+
+.sf-dialog-words {
+  margin-top: 0.5rem;
+  color: var(--text-2);
+}
+
+.sf-dialog-buttons {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 0.75rem;
+  margin-top: 1.25rem;
+}
+
+.sf-conflicts {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+  margin-top: 1rem;
+}
+
+.sf-conflict {
+  display: flex;
+  flex-direction: column;
+  gap: 0.375rem;
+}
+
+.sf-sides {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.75rem;
+}
+
+.sf-side {
+  display: block;
+  height: 100%;
+  border: 1px solid var(--edge);
+  border-radius: 0.75rem;
+  padding: 0.5rem 0.75rem;
+  cursor: pointer;
+}
+
+.sf-side[data-selected] {
+  border-color: var(--action-ink);
+  box-shadow: inset 0 0 0 1px var(--action-ink);
+}
+
+.sf-side[data-focus-visible] {
+  outline: 3px solid var(--focus);
+  outline-offset: 2px;
+}
+
+.sf-side-head {
+  display: flex;
+  min-height: 1.5rem;
+  align-items: center;
+  justify-content: space-between;
+  color: var(--muted);
+  font-size: 0.875rem;
+}
+
+.sf-side-words {
+  display: block;
+  font-weight: 500;
+  overflow-wrap: anywhere;
+  white-space: pre-line;
+}
+
+/* --- Tablet and phone --------------------------------------------------------------------- */
+
+@media (max-width: 1000px) {
+  .sf-page {
+    --sf-pad: 1.75rem;
+  }
+
+  .sf-bar {
+    padding-inline: var(--sf-pad);
+  }
+}
+
+@media (max-width: 700px) {
+  .sf-page {
+    --sf-pad: 1.25rem;
+    --sf-title: 1.625rem;
+  }
+
+  html:has(.sf-page) {
+    scroll-padding-bottom: 10.625rem;
+  }
+
+  .sf-page h2 {
+    font-size: 1.25rem;
+  }
+
+  .sf-deck {
+    padding-bottom: calc(11.25rem + env(safe-area-inset-bottom, 0px));
+  }
+
+  .sf-installed .sf-head .sf-wrap {
+    padding-top: 1.875rem;
+  }
+
+  /* The way back keeps its own row: the title comes under it. */
+  .sf-title {
+    margin-top: 0.5rem;
+  }
+
+  .sf-title::before {
+    inset: -2.125rem -2.75rem -0.625rem;
+    border-radius: 2.5rem;
+    filter: blur(24px);
+  }
+
+  .sf-adding .sf-name {
+    font-size: 1.125rem;
+  }
+
+  .sf-col {
+    gap: 2rem;
+  }
+
+  .sf-four {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .sf-two {
+    grid-template-columns: minmax(0, 1fr);
+    row-gap: 1rem;
+  }
+
+  .sf-names {
+    row-gap: 1.5rem;
+  }
+
+  .sf-bar {
+    padding: 0;
+    background: none;
+  }
+
+  .sf-bar-in {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 0.5rem;
+    border-width: 1px 0 0;
+    border-color: var(--line);
+    border-radius: 0;
+    padding: 0.625rem 1rem calc(0.875rem + env(safe-area-inset-bottom, 0px));
+    pointer-events: auto;
+  }
+
+  .sf-bar-failed .sf-bar-in {
+    border-color: var(--danger);
+  }
+
+  .sf-bar-problems .sf-bar-in {
+    align-items: stretch;
+  }
+
+  .sf-bar[data-keyboard] .sf-bar-words {
+    display: none;
+  }
+
+  .sf-bar[data-keyboard] .sf-bar-in {
+    padding-bottom: 0.625rem;
+  }
+
+  .sf-bar-buttons {
+    flex-wrap: wrap;
+  }
+
+  /* A single button takes the rest of the row; two share it. */
+  .sf-bar-buttons .sf-save {
+    flex: 1 1 auto;
+  }
+}
+
+@media (max-width: 360px) {
+  .sf-page {
+    --sf-pad: 1rem;
+  }
+
+  .sf-box {
+    padding-inline: 0.625rem;
+  }
+
+  .sf-choose {
+    gap: 0.125rem;
+    padding-right: 0.25rem;
+  }
+
+  .sf-sides {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  /* Cancel moves up to the first row, and the buttons share the second. */
+  .sf-bar .sf-bar-in {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .sf-bar-words {
+    grid-column: 1;
+    grid-row: 1;
+  }
+
+  /* The list takes the whole width; only its headline makes room for Cancel. */
+  .sf-problems {
+    grid-column: 1 / -1;
+    grid-row: 1;
+  }
+
+  .sf-problems-head {
+    margin-right: 5rem;
+  }
+
+  .sf-bar-buttons {
+    display: contents;
+  }
+
+  .sf-cancel {
+    z-index: 1;
+    grid-column: 2;
+    grid-row: 1;
+    align-self: start;
+    justify-self: end;
+  }
+
+  .sf-bar-buttons .sf-save button {
+    padding-inline: 0.375rem;
+  }
+
+  .sf-bar-buttons .sf-cancel + .sf-save:last-child,
+  .sf-bar-buttons .sf-save:only-child {
+    grid-column: 1 / -1;
+  }
+}
+
+/* A short window (200% zoom, a keyboard on a small screen): nothing sticks over the page. */
+@media (max-height: 500px) {
+  .sf-slim {
+    display: none;
+  }
+
+  .sf-bar:not([data-keyboard]) {
+    position: static;
+    background: none;
+  }
+
+  .sf-bar:not([data-keyboard]) .sf-problems {
+    max-height: none;
+  }
+
+  .sf-page .sf-deck {
+    padding-bottom: 1rem;
+  }
+
+  html:has(.sf-page) {
+    scroll-padding-block: var(--shell-top) 0;
+  }
+}
+
+/* --- Motion -------------------------------------------------------------------------------- */
+
+@keyframes sf-pin {
+  from {
+    opacity: 0;
+    transform: scale(0.8);
+  }
+}
+
+@keyframes sf-rise {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+}
+
+@keyframes sf-drop {
+  from {
+    opacity: 0;
+    transform: translateY(-12px);
+  }
+}
+
+@keyframes sf-fade {
+  from {
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  :root:not([data-motion="reduced"], [data-motion="off"]) .sf-chip {
+    animation: sf-pin 400ms var(--ease-spring) both;
+  }
+
+  :root:not([data-motion="reduced"], [data-motion="off"]) .sf-bar {
+    animation: sf-rise 420ms var(--ease-glide) both;
+  }
+
+  :root:not([data-motion="reduced"], [data-motion="off"]) .sf-slim {
+    animation: sf-drop 420ms var(--ease-glide) both !important;
+  }
+
+  :root:not([data-motion="reduced"], [data-motion="off"]) .sf-pop[data-entering] {
+    animation: sf-pin 500ms var(--ease-spring) both;
+  }
+
+  :root[data-motion="reduced"] :is(.sf-chip, .sf-bar, .sf-pop[data-entering]) {
+    animation: sf-fade 300ms ease both;
+  }
+
+  :root[data-motion="reduced"] .sf-slim {
+    animation: sf-fade 300ms ease both !important;
+  }
+}

@@ -55,6 +55,20 @@ func everyAnswer(t *testing.T, d *Data, stories, askAlso []string) map[string]st
 		v, err := w.Story(id)
 		put("story "+id, v, err)
 	}
+	// The story form (phase 36): its lists, each story as the form opens it,
+	// its check, and what a save from an empty form would be compared with.
+	put("story form choices", w.FormChoices(), nil)
+	for _, id := range append(slices.Clone(stories), askAlso...) {
+		values, toConfirm, ok := w.StoryForm(id)
+		if !ok {
+			out["story form "+id] = "not found"
+			continue
+		}
+		put("story form "+id, values, nil)
+		put("story form to confirm "+id, toConfirm, nil)
+		put("story check "+id, w.FormCheck(id, values), nil)
+		put("story conflicts "+id, w.FormConflicts(api.StoryFormValues{}, api.StoryFormValues{Name: "Made-up"}, values), nil)
+	}
 	works := []string{}
 	for _, v := range d.Volumes {
 		works = append(works, v.Work)

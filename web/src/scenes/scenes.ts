@@ -130,3 +130,9 @@ export const defaultScene = "summer-evening" satisfies SceneKey;
 export function sceneFrom(value: unknown): SceneKey {
   return sceneKeys.find((key) => key === value) ?? defaultScene;
 }
+
+/** The address's `?scene=`, for a route that takes nothing else (the default is left out). */
+export function readSceneSearch(search: Record<string, unknown>): { scene?: SceneKey } {
+  const scene = sceneFrom(search.scene);
+  return { scene: scene === defaultScene ? undefined : scene };
+}

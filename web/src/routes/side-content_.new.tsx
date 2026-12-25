@@ -1,10 +1,16 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { requireSignIn } from "../auth/guard";
-import { AddStandIn } from "../pages/side-content/StandIns";
+import { StoryFormLive } from "../pages/story-form/StoryFormLive";
+import { readSceneSearch, sceneFrom } from "../scenes/scenes";
 
-// A stand-in for "Add entry" until phase 36.
+// Add entry (phase 36).
 export const Route = createFileRoute("/side-content_/new")({
   beforeLoad: requireSignIn,
-  staticData: { title: "Add entry" },
-  component: AddStandIn,
+  staticData: { title: "Add entry", layout: "band", hideWideLog: true, saveBar: true },
+  validateSearch: readSceneSearch,
+  component: AddRoute,
 });
+
+function AddRoute() {
+  return <StoryFormLive scene={sceneFrom(Route.useSearch().scene)} />;
+}

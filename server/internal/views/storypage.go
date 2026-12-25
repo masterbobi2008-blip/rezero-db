@@ -51,7 +51,7 @@ func (w *World) storyPage(s Story, v api.StoryView) api.StoryPage {
 	}
 	for _, c := range v.Characters {
 		person := api.PagePerson{Id: c.Id, Name: c.Name, Seen: c.FirstSeen}
-		if c.Role == api.Main {
+		if c.Role == api.StoryCharacterRoleMain {
 			page.Main = append(page.Main, person)
 		} else {
 			page.Supporting = append(page.Supporting, person)

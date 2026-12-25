@@ -45,6 +45,15 @@ include-operation-id = ["logSession", "changeReadingSession"]
 checks.positive_data_acceptance.expected-statuses = ["2xx", "404", "409", "413", "422", "5xx"]
 
 
+# The story form (phase 36): its values are ids and words as the page holds
+# them (an arc, a source, a status, pages as text), so which of them exist, and
+# that a name is free, can't be written in JSON Schema. The check answers any
+# such form with 200 and problems; adding and saving a form that isn't good
+# answers 422 and writes nothing.
+[[operations]]
+include-operation-id = ["previewStory", "addSideStory", "saveSideStory"]
+checks.positive_data_acceptance.expected-statuses = ["2xx", "404", "409", "413", "422", "5xx"]
+
 # Signing in (phase 12): the one account is made up on the throwaway
 # Postgres by `serve -ci-session FILE` (no passphrase exists), which writes a
 # session's cookie value to a file; CI hands it over as SESSION_TOKEN.
