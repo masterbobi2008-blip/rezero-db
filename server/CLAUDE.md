@@ -53,7 +53,7 @@ The Go API (D5): one service with walled-off modules, the rules engine inside it
 ## Tests
 - **Table tests** for every rule, in the package's `_test.go` files. Test names say the rule (`TestWorthIt`), cases say the situation.
 - **Golden checks:** every number in `docs/spec/10-golden-checks.md` is a check in `internal/golden`, and `TestEveryGoldenCheckIsGreen` fails on any red one. A new rules phase adds its checks there and to the page, and updates the check counts in the tests.
-- **Fuzz tests** (`FuzzXxx`) for rules that must always hold (D7, R3). CI runs each for 20 seconds; add new targets to the "Fuzz" step in `.github/workflows/ci.yml`. A failing input Go saves under `testdata/fuzz/` is committed as a regression case.
+- **Fuzz tests** (`FuzzXxx`) for rules that must always hold (D7, R3). Each runs for 20 seconds, nightly on `main` and on a push that changes its code (phase 34.1); add new targets to the list in `.github/scripts/fuzz.sh`. A failing input Go saves under `testdata/fuzz/` is committed as a regression case.
 - **Made-up names only** in test data, except titles already in the golden files. Never a name from a later volume.
 - **Canaries** (phase 5): in reveal tests, every value that must stay hidden carries the marker `CANARY#` and a number. A test searches every answer for it; no page may ever show one.
 - **The leak tests** (phase 10, D8), in `app/leak_test.go`, `app/leak_db_test.go` and `app/planted_test.go`:

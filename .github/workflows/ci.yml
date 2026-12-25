@@ -38,13 +38,16 @@ jobs:
           go run ./tools/spoiler-guard scan --all --messages
 
   go:
-    name: Go (format, vet, lint, tests, fuzz, vulnerabilities)
+    name: Go (format, vet, lint, tests, vulnerabilities)
     runs-on: ubuntu-latest
     env:
       PLANT_LEAK: ${{ inputs.plant_leak && '1' || '' }}
+      GOLANGCI_LINT: v2.16.0
+      SQLC: v1.31.1
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-go@v7
+        id: go
         with:
           go-version-file: go.work
           cache-dependency-path: "**/go.sum"
@@ -54,17 +57,30 @@ jobs:
           if [ -n "$unformatted" ]; then echo "Not formatted with gofmt:"; echo "$unformatted"; exit 1; fi
       - name: Vet
         run: go vet ./api/... ./server/... ./tools/spoiler-guard/...
+      - name: The built lint and sqlc tools are kept between runs
+        # Building them took about two minutes a run (phase 34.1). A new tool
+        # or Go version makes a new key, so they are built again.
+        id: tools
+        uses: actions/cache@v6
+        with:
+          path: ~/go-tools
+          key: go-tools-${{ runner.os }}-go${{ steps.go.outputs.go-version }}-lint${{ env.GOLANGCI_LINT }}-sqlc${{ env.SQLC }}
+      - name: Build them (no cache yet)
+        if: steps.tools.outputs.cache-hit != 'true'
+        run: |
+          GOBIN="$HOME/go-tools" go install "github.com/golangci/golangci-lint/v2/cmd/golangci-lint@$GOLANGCI_LINT"
+          GOBIN="$HOME/go-tools" go install "github.com/sqlc-dev/sqlc/cmd/sqlc@$SQLC"
       - name: Lint (golangci-lint, with the float ban in the rules engine)
         # Settings in .golangci.yml. Built with this Go version, so it
         # understands this Go version.
         run: |
           for m in api server tools/spoiler-guard; do
-            (cd "$m" && go run github.com/golangci/golangci-lint/v2/cmd/golangci-lint@v2.16.0 run ./...)
+            (cd "$m" && "$HOME/go-tools/golangci-lint" run ./...)
           done
       - name: Generated query code is up to date (sqlc)
         # server/sqlc.yaml; fails when a query or a migration changed and
         # the code in server/internal/store wasn't regenerated.
-        run: cd server && go run github.com/sqlc-dev/sqlc/cmd/sqlc@v1.31.1 diff
+        run: cd server && "$HOME/go-tools/sqlc" diff
       - name: Generated API code is up to date (oapi-codegen)
         # contract/openapi.yaml is the source of truth (D8 A1); fails when it
         # changed and server/internal/api wasn't regenerated.
@@ -75,26 +91,38 @@ jobs:
           fi
       - name: Tests (the golden checks included)
         run: go test -race ./api/... ./server/... ./tools/spoiler-guard/...
-      - name: Fuzz the rules engine (20 seconds per target)
-        run: |
-          go test ./server/internal/rules/rounding -run '^$' -fuzz '^FuzzRoundSymmetric$' -fuzztime 20s
-          go test ./server/internal/rules/scoring -run '^$' -fuzz '^FuzzV3$' -fuzztime 20s
-          go test ./server/internal/rules/scoring -run '^$' -fuzz '^FuzzSum$' -fuzztime 20s
-          go test ./server/internal/rules/calendar -run '^$' -fuzz '^FuzzDays$' -fuzztime 20s
-          go test ./server/internal/rules/journey -run '^$' -fuzz '^FuzzDailyStats$' -fuzztime 20s
-          go test ./server/internal/rules/journey -run '^$' -fuzz '^FuzzTimeline$' -fuzztime 20s
-          go test ./server/internal/rules/journey -run '^$' -fuzz '^FuzzRanges$' -fuzztime 20s
-          go test ./server/internal/rules/queue -run '^$' -fuzz '^FuzzReorder$' -fuzztime 20s
-          go test ./server/internal/rules/chapters -run '^$' -fuzz '^FuzzParts$' -fuzztime 20s
-          go test ./server/internal/auth/password -run '^$' -fuzz '^FuzzParse$' -fuzztime 20s
-          go test ./server/internal/rules/reveal -run '^$' -fuzz '^FuzzRevealsOnlyGrow$' -fuzztime 20s
-          go test ./server/internal/views -run '^$' -fuzz '^FuzzLogCheck$' -fuzztime 20s
       - name: Known vulnerabilities
         # govulncheck needs a module folder, not the workspace root
         run: |
           for m in api server tools/spoiler-guard; do
             (cd "$m" && go run golang.org/x/vuln/cmd/govulncheck@latest ./...)
           done
+
+  fuzz:
+    name: Fuzz (the targets whose code changed)
+    # D18 F3 (phase 34.1): which targets, and why, is .github/scripts/fuzz.sh.
+    # nightly.yml runs all of them on main.
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0 # to see what changed
+      - uses: actions/setup-go@v7
+        with:
+          go-version-file: go.work
+          cache-dependency-path: "**/go.sum"
+      - name: Fuzz (20 seconds per target)
+        # A branch is compared with where it left main, so a red target stays
+        # red after an unrelated push; main with what it was before this push.
+        env:
+          BEFORE: ${{ github.event.before }}
+        run: |
+          if [ "$GITHUB_REF_NAME" = "main" ]; then
+            base="$BEFORE"
+          else
+            base="$(git merge-base origin/main HEAD)"
+          fi
+          bash .github/scripts/fuzz.sh changed "$base"
 
   web:
     name: Web (types, lint, format, tests, build, scans)
@@ -289,12 +317,18 @@ jobs:
           exit $status
 
   browser:
-    name: Browser (Playwright flows, accessibility, spoilers, 320 px and zoom)
+    name: Browser ${{ matrix.shard }}/3 (Playwright flows, accessibility, spoilers, 320 px and zoom)
     # Phase 30 (D12 S2, TEST-2, TEST-3, A11Y-5). The built web app in a real
     # Chromium, on this runner, against the Go API and made-up data (a CI
     # runner cannot sign in to a deployed site). Production waits for it; the
     # preview does not. How to read a failure: docs/runbook.md, "The browser tests".
+    # Phase 34.1 (D18 F3): split over 3 machines, each with its own Postgres and
+    # API. A spec file stays whole on one machine; all 3 must pass to publish.
     runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3]
     services:
       postgres:
         image: postgres:18 # throwaway, like the Contract job’s
@@ -351,7 +385,7 @@ jobs:
         working-directory: web
         env:
           CI: "true"
-        run: npx playwright test -c e2e/playwright.config.ts
+        run: npx playwright test -c e2e/playwright.config.ts --shard=${{ matrix.shard }}/3
       - name: Job summary (flaky tests, what axe could not decide, known findings, Home’s timing)
         if: ${{ !cancelled() }}
         run: bash .github/scripts/browser.sh summary
@@ -359,7 +393,7 @@ jobs:
         if: ${{ !cancelled() }}
         uses: actions/upload-artifact@v7
         with:
-          name: browser-report
+          name: browser-report-${{ matrix.shard }}
           path: |
             web/playwright-report
             web/test-results
@@ -485,7 +519,7 @@ jobs:
     # Only main, only after every check is green (vercel.json turns off
     # Vercel's own automatic deploys of main).
     if: github.ref == 'refs/heads/main' && github.event_name == 'push'
-    needs: [spoiler-guard, go, database, contract, web, python, browser]
+    needs: [spoiler-guard, go, fuzz, database, contract, web, python, browser]
     runs-on: ubuntu-latest
     concurrency:
       group: production

@@ -21,6 +21,9 @@ web/playwright-report/
 web/test-results/
 web/e2e/.auth/
 
+# TanStack Router's scratch folder
+web/.tanstack/
+
 # Windows and editors
 Thumbs.db
 desktop.ini

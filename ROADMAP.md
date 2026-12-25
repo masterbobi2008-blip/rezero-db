@@ -15,16 +15,29 @@
 ### Changed after approval (20 Dec 2026)
 - Every design phase from phase 31 on: the design choices are made in the Claude desktop app, question by question in the chat, and only then built as one artifact; Claude Code writes the hand-off (a prompt and its files) and builds the picks (see "How a phase works"; D17 in `GEN2-DECISIONS.md`). The "Builds: three versions. You pick one." lines now say so. Phases 24 and 27 already worked this way.
 
+### Changed after approval (25 Dec 2026)
+- **Building goes faster** (`GEN2-DECISIONS.md`, D18): from phase 35 on, a design phase ends at the picks and the prototype, and the build phase builds the page once, straight on real data. One build and one design can run at the same time.
+- **Five phases added, no number moves:** 34.1 (faster checks), 35.1 (story library index), 39.1 (real spines), 39.2 (story library) and 78.1 (the library on the live app).
+- **Phase 124 is now "Your editions and wishlist"**, so that "library" only means the story library.
+- **Design chats use the `huashu-design` skill** instead of the frontend design skill, with the overrides under "How a phase works".
+
 ## How a phase works
-- **One phase = one Claude Code session = one branch = one squashed commit.** CI must be green. Vercel builds a preview with its own Neon branch; Bobi checks it on the laptop and the phone; then it merges.
-- **The app's version is the last finished phase** (0.25 after phase 25). The switch from gen 1 (phase 78) makes it 1.0.
+- **One phase = one Claude Code session = one branch = one squashed commit** (design phases from 35 on have none of their own, see below). CI must be green. Vercel builds a preview with its own Neon branch; Bobi checks it on the laptop and the phone; then it merges.
+- **The app's version is the last finished phase that shipped code** (0.25 after phase 25; a design phase from 35 on has no version, so 0.34.1 and 0.35.1 are followed by 0.36). The switch from gen 1 (phase 78) makes it 1.0.
 - Every phase adds its notes to "What's new" (from phase 13) and the runbook, and records mid-phase choices in "Changed during phase N".
 - **(laptop)** marks a phase that must run on the laptop because it needs Bobi's private local files.
-- **Design phases: the choosing happens in the Claude desktop app, the building here** (changed 20 Dec 2026, D17; phases 24 and 27 were already done this way):
-  1. **The hand-off.** Claude Code writes `docs/design/<page>-brief.md`: one prompt to paste as it is into a new chat in Bobi's project in the Claude desktop app, and the list of files to attach with it (the spec's section, gen 1's screenshots, the design tokens, earlier picks). The prompt tells that Claude to use the frontend design skill and to work in the way below.
+- **Two lanes** (25 Dec 2026, D18): one build in Claude Code and one design in a chat may run at the same time, with the design at most one design phase ahead of the build. The design lane only writes in `docs/design/`. **Never two builds at once:** every build touches the same files (the contract, the version, this file, the decisions).
+- **Design phases: the choosing happens in the Claude desktop app, the building here** (changed 20 Dec 2026, D17, and 25 Dec 2026, D18):
+  1. **The hand-off.** Claude Code, or a planning chat in Bobi's project, writes `docs/design/<page>-brief.md`: one prompt to paste as it is into a new chat in Bobi's project in the Claude desktop app, and the list of files to attach with it (the spec's section, gen 1's screenshots, the design tokens, earlier picks). The prompt tells that Claude to use the `huashu-design` skill and to work in the way below, **which wins over the skill's own steps:**
+     - the skill's "three directions" are question 1: three whole-page layouts that differ in structure, not only in style; the smaller questions follow;
+     - the app's look is settled: `web/src/design/tokens.ts` and the earlier picks are the brand, so no new palette or fonts;
+     - no official art, logos or pictures from the web, whatever the skill says about real assets; made-up names only;
+     - the skill's own check (look at screenshots of the work, fix the worst, look again) is done before anything is shown;
+     - replies are in English, and the skill's own files (its gate files and logs) stay out of the repository.
   2. **The choices, in the chat, not in artifacts.** Claude asks numbered design questions, each with three options (A, B, C), every option shown in the chat on its own, so each stays large enough to judge (an artifact holding many options makes each one small). Bobi answers "question 1, B". If no option fits, Claude gives three new options for that question, and again until one does.
   3. **One artifact, at the end.** Only when every question is settled does Claude build one artifact with everything Bobi chose. The picks (`docs/design/<page>-picks.md`) and that prototype come back to the repository.
-  4. **The build.** The same phase builds the page from the picks with made-up samples and every state, web only; the next build phase adds the server and real data.
+  4. **The end of the design phase:** the picks and the prototype are in `docs/design/`. No app code, branch, preview or version; the files are committed with the next build phase, whose notes mention them.
+  5. **The build phase builds the page once,** on real data. First the page and its states with test data on localhost, where Bobi checks the look; then the server part; then one preview and one merge. (Until phase 34, a design phase also shipped the page on made-up samples.)
 - **Every page build includes its "with its page" items** (D14): filters in the address, page titles, return to where you were, skeleton loaders, error summaries, screen-reader announcements, charts viewable as tables, info icons linking to "How it's calculated", 320 px and 200 % zoom checks, and browser tests for its main flow (from phase 30).
 - **Languages join one at a time:** Go (phase 2), React and TypeScript (phase 11), Python (phase 21). Each gets a short introduction in `docs/` when it joins.
 
@@ -49,11 +62,11 @@
 | C | 14–20 | Design exploration, the design system, the app shell, the installable app |
 | D | 21–23 | Gen 1's data moves in (Python joins) |
 | E | 24–30 | Logging pages, the offline outbox, the Daily Log, Home, browser tests |
-| F | 31–41 | Side stories, ratings, files and covers, Rankings |
+| F | 31–41 (with 34.1, 35.1, 39.1, 39.2) | Side stories, ratings, files, covers and spines, the story library, Rankings |
 | G | 42–52 | The queue, volumes, chapter maps, Journey, Stats |
 | H | 53–66 | Characters, Locations, Camps, the Rubric pages, How it's calculated |
 | I | 67–74 | Settings, the Google Sheet, backups |
-| J | 75–78 | Parity and the switch (version 1.0) |
+| J | 75–78 (with 78.1) | Parity and the switch (version 1.0) |
 | K | 79–91 | Streaks, forecasts and recaps (deadline: 30 Jun 2027) |
 | L | 92–95 | The spoiler system upgrade and the next master lists |
 | M | 96–100 | Undo, Trash, history and other safety |
@@ -61,7 +74,7 @@
 | O | 104–106 | Command palette and search |
 | P | 107–114 | Character and location pages |
 | Q | 115–120 | Tags, quotes, reviews, analysis |
-| R | 121–132 | Releases, library, re-reads, comparison, the world timeline |
+| R | 121–132 | Releases, your editions, re-reads, comparison, the world timeline |
 | S | 133–134 | Exports and the calendar feed |
 | T | 135–136 | Later, optional: sync and the Android app |
 
@@ -262,8 +275,17 @@ Left over for phase 1.1: Vercel's function region (Frankfurt, next to Neon).
 - You check: several stories against gen 1's screenshots; confirm a draft.
 - *Note (25 Dec 2026, `GEN2-DECISIONS.md` D10 "Phase 34"):* done as above. The buttons of later phases are there, greyed out, with "Comes later" (Add to queue: 43; Track chapters and the chapter buttons: 47; Set cover and the files: 38). Version 0.34.
 
+**Phase 34.1 · Faster checks** · Notable · 6/10
+- Builds: the fuzz tests move out of the Go job: they run every night on `main`, and on a push that changes the code a target tests (`FuzzLogCheck` only when the log check itself changes); the browser tests split across 3 machines, each with its own Postgres and API, all of them needed before publishing; the lint and sqlc tools kept between runs if that saves time; `web/.tanstack/` in `.gitignore`. Every other check, the golden checks included, still runs on every push.
+- You check: a phase branch is green in about 4 minutes (8.5 before) and `main` is live in about 6 (11 before), read from the real runs; a push that breaks a rule on purpose still starts its fuzz test.
+
 **Phase 35 · Design: Add / edit entry** · Notable · 6/10
-- Builds: the design hand-off, your picks in the desktop app, then the page built from them with sample data (see "How a phase works").
+- Also designs: "pick from library" (choose a story and its details fill in); phase 39.2 builds it, not 36.
+- Builds: the design hand-off, your picks in the desktop app, then one prototype with made-up data; no app code (see "How a phase works").
+
+**Phase 35.1 · Story library index** (laptop) · Major · 8/10
+- Builds: a script you run in your own window. It reads the omnibus (one EPUB of about 300 MB) by its own table of contents, and your side story folder; matches what it finds to the stories already in the app; estimates pages from stories whose page count is known, marked as estimates; and writes one file per story under a neutral name (`story-0147.epub`) for your private Drive. The index stays in `data/sealed/library/`. The Scribd list and the Eminent Translations page are cross-checks, and the backup if the table of contents is poor. Settled with you first: how pages are estimated, and what happens when a story is in both places.
+- You check: counts only (found, matched to your stories, unclear, without a placement), never a title.
 
 **Phase 36 · Build: Add / edit entry 1** · Major · 8/10
 - Builds: the Story section; People and places (type, Enter or +, met names as buttons, role, camp); notes; the Confirm tick; Delete; the unsaved-changes warning; unmet links kept on save.
@@ -281,8 +303,16 @@ Left over for phase 1.1: Vercel's function region (Frankfurt, next to Neon).
 - Builds: importing covers from links with gen 1's byte checks; the "Show all covers" setting.
 - You check: import a cover from a link; a GIF or a web page is refused.
 
+**Phase 39.1 · Real spines** · Modest · 4/10
+- Builds: a spine picture per volume (the English edition), uploaded through the media service into the private store; shown on Home's shelf and wherever a spine stands, under the same reveal rule as covers; the invented spine stays for every volume without one. Upload only: nothing searches for spines, and they can be added one at a time.
+- You check: the spines of Volumes 1 to 6 on the shelf; a volume without one keeps its invented spine.
+
+**Phase 39.2 · Story library** · Critical · 9/10
+- Builds: the library in a table of its own, outside every list, count, stat and golden check; an importer like the reference loader (its own insert-only login, `--check`, counts only, safe to run again) that never changes a story already in the app; the hiding rule in `reveal` (D18); "pick from library" on Add entry; **Open** on a story's page, opening its file in your private Drive. Hidden library titles join the spoiler guard's list and the leak check. Runs on `dev`.
+- You check: your 106 stories and every stat are unchanged; the leak check passes; pick a story and see its details filled in; Open works on the phone.
+
 **Phase 40 · Design: Rankings** · Notable · 5/10
-- Builds: the design hand-off, your picks in the desktop app, then the page built from them with sample data (see "How a phase works").
+- Builds: the design hand-off, your picks in the desktop app, then one prototype with made-up data; no app code (see "How a phase works").
 
 **Phase 41 · Build: Rankings** · Notable · 6/10
 - Builds: ranks with shared ties, arc, status and camp filters, the chip and uncapped value on one line, the footnote.
@@ -291,28 +321,29 @@ Left over for phase 1.1: Vercel's function region (Frankfurt, next to Neon).
 ## Block G: the queue, volumes, chapters, Journey, Stats
 
 **Phase 42 · Design: Reading Queue** · Major · 7/10
-- Builds: the design hand-off, your picks in the desktop app, then the page built from them with sample data (see "How a phase works").
+- Also designs: adding a story straight from the story library.
+- Builds: the design hand-off, your picks in the desktop app, then one prototype with made-up data; no app code (see "How a phase works").
 
 **Phase 43 · Build: Reading Queue** · Major · 8/10
-- Builds: the title as the forecast; folding groups and bridge labels; projected days and dates; the current item with its ribbon and "about N reading days"; reordering by drag and by buttons; adding items; the pace field; finished items kept faint.
+- Builds: adding a story straight from the story library (designed in 42); the title as the forecast; folding groups and bridge labels; projected days and dates; the current item with its ribbon and "about N reading days"; reordering by drag and by buttons; adding items; the pace field; finished items kept faint.
 - You check: the same finish date as gen 1 on the same day; reorder on the phone with the buttons.
 
 **Phase 44 · Design: Volumes** · Notable · 6/10
-- Builds: the design hand-off, your picks in the desktop app, then the page built from them with sample data (see "How a phase works").
+- Builds: the design hand-off, your picks in the desktop app, then one prototype with made-up data; no app code (see "How a phase works").
 
 **Phase 45 · Build: Volumes** · Major · 7/10
 - Builds: "N of 30 volumes read"; the shelf by arc; rows; a volume's view (facts, ribbon, chapters with day pills, side stories read after it with Move and Add, scheduled after it, more details, edit); `#volume-N` links; the past-reach rule.
 - You check: Volume 6's "read after it" shows 8 stories in queue order; Volume 8 shows only its number, pages and plan.
 
 **Phase 46 · Design: Chapter map editor** · Modest · 4/10
-- Builds: the design hand-off, your picks in the desktop app, then the page built from them with sample data (see "How a phase works").
+- Builds: the design hand-off, your picks in the desktop app, then one prototype with made-up data; no app code (see "How a phase works").
 
 **Phase 47 · Build: Chapter map editor** · Notable · 6/10
 - Builds: rows per part with start pages and worked-out ends; "Start pages in order"; the problems box; "Track chapters"; attaching a parked map.
 - You check: type the start pages of a volume; a problem blocks saving with a plain sentence.
 
 **Phase 48 · Design: Journey** · Notable · 6/10
-- Builds: the design hand-off for both tabs, your picks in the desktop app, then both tabs built from them with sample data.
+- Builds: the design hand-off for both tabs, your picks in the desktop app, then one prototype of both tabs with made-up data; no app code (see "How a phase works").
 
 **Phase 49 · Build: Journey, Volumes tab** · Major · 7/10
 - Builds: arc chips; the arc chart (bars, reading-day ticks, chapter-finish triangles, the side-stories lane, month marks, table view); the volume table with the arc total; editing pages, first text page, edition, cover.
@@ -323,7 +354,7 @@ Left over for phase 1.1: Vercel's function region (Frankfurt, next to Neon).
 - You check: the blocks match `journey-timeline` and gen 1's page.
 
 **Phase 51 · Design: Stats** · Notable · 6/10
-- Builds: the design hand-off, your picks in the desktop app, then the page built from them with sample data (see "How a phase works").
+- Builds: the design hand-off, your picks in the desktop app, then one prototype with made-up data; no app code (see "How a phase works").
 
 **Phase 52 · Build: Stats** · Major · 7/10
 - Builds: the headline sentence, four figures, pages per week, total pages over time marked at volume finishes, the score distribution, "More stats"; every chart also as a table.
@@ -332,28 +363,28 @@ Left over for phase 1.1: Vercel's function region (Frankfurt, next to Neon).
 ## Block H: Explore, the Rubric, How it's calculated
 
 **Phase 53 · Design: Characters** · Notable · 6/10
-- Builds: the design hand-off, your picks in the desktop app, then the page built from them with sample data (see "How a phase works").
+- Builds: the design hand-off, your picks in the desktop app, then one prototype with made-up data; no app code (see "How a phase works").
 
 **Phase 54 · Build: Characters** · Major · 7/10
 - Builds: rows (monogram, name and aliases, first seen, Main and Supporting counts, pages bar, average and top); stories as chips; add, rename, merge, aliases, hide; the not-met footer.
 - You check: Subaru in 45 entries; merge two test names.
 
 **Phase 55 · Design: Locations** · Notable · 5/10
-- Builds: the design hand-off, your picks in the desktop app, then the page built from them with sample data (see "How a phase works").
+- Builds: the design hand-off, your picks in the desktop app, then one prototype with made-up data; no app code (see "How a phase works").
 
 **Phase 56 · Build: Locations** · Notable · 6/10
 - Builds: the Characters row style plus the volume ladder marking only finished volumes.
 - You check: the counts and ladders against gen 1.
 
 **Phase 57 · Design: Camps** · Modest · 4/10
-- Builds: the design hand-off, your picks in the desktop app, then the page built from them with sample data (see "How a phase works").
+- Builds: the design hand-off, your picks in the desktop app, then one prototype with made-up data; no app code (see "How a phase works").
 
 **Phase 58 · Build: Camps** · Notable · 5/10
 - Builds: the split strip; the five camps, other camps, "No camp yet"; done-versus-to-read bars.
 - You check: the camps against gen 1.
 
 **Phase 59 · Design: Rubric** · Notable · 6/10
-- Builds: the design hand-off, your picks in the desktop app, then the page built from them with sample data (see "How a phase works").
+- Builds: the design hand-off, your picks in the desktop app, then one prototype with made-up data; no app code (see "How a phase works").
 
 **Phase 60 · Build: Rubric 1** · Major · 7/10
 - Builds: the typeset formula; the figures (entries, rated, unscored, held at 10.00, Worth it); range charts per component; the distribution; "How a score is built"; the unscored list with reasons.
@@ -364,14 +395,14 @@ Left over for phase 1.1: Vercel's function region (Frankfurt, next to Neon).
 - You check: make a test Draft current and switch back; the official numbers follow.
 
 **Phase 62 · Design: Rubric version pages** · Modest · 4/10
-- Builds: the design hand-off, your picks in the desktop app, then the page built from them with sample data (see "How a phase works").
+- Builds: the design hand-off, your picks in the desktop app, then one prototype with made-up data; no app code (see "How a phase works").
 
 **Phase 63 · Build: Rubric version pages** · Notable · 5/10
 - Builds: the slim formula strip, the dot chart (older score hollow, current filled, Shift on the right), every rating next to the current one.
 - You check: the v2 archive's Shifts match the golden file.
 
 **Phase 64 · Design: How it's calculated** · Modest · 4/10
-- Builds: the design hand-off, your picks in the desktop app, then the page built from them with sample data (see "How a phase works").
+- Builds: the design hand-off, your picks in the desktop app, then one prototype with made-up data; no app code (see "How a phase works").
 
 **Phase 65 · Build: How it's calculated 1** · Notable · 6/10
 - Builds: the topic index and folding topics; worked examples from today's real data for the journey day, pages, pace, Home and Stats, arcs and the timeline, streaks.
@@ -384,7 +415,7 @@ Left over for phase 1.1: Vercel's function region (Frankfurt, next to Neon).
 ## Block I: Settings, the sheet, backups
 
 **Phase 67 · Design: Settings** · Notable · 5/10
-- Builds: the design hand-off, your picks in the desktop app, then the page built from them with sample data (see "How a phase works").
+- Builds: the design hand-off, your picks in the desktop app, then one prototype with made-up data; no app code (see "How a phase works").
 
 **Phase 68 · Build: Settings** · Notable · 6/10
 - Builds: the index and rows; Display (density, volumes out in English, text size, start page, the motion switch); Rubric ("v3 current since"); Files and covers; the status section (version, last backup, last push and pull, recent jobs); the log page; About; Credits.
@@ -432,10 +463,14 @@ Left over for phase 1.1: Vercel's function region (Frankfurt, next to Neon).
 - Builds: a fresh gen-1 backup → the move → every check → gen 2's IDs into Sidecontent column X → gen 2 pushes to the real sheet → gen 1 frozen (look-up only) → version 1.0.
 - You check: the real sheet updates from gen 2; gen 1 no longer pushes; Home matches gen 1's last day.
 
+**Phase 78.1 · The library on the live app** (laptop) · Major · 7/10
+- Builds: phase 39.2's import, run on production after the switch (the switch loads everything afresh from gen 1, so the library has to go in again).
+- You check: the same counts as in phase 39.2; the leak check passes.
+
 ## Block K: streaks, forecasts, recaps (before 30 Jun 2027)
 
 **Phase 79 · Design: streak and forecast pieces** · Notable · 6/10
-- Builds: the design hand-off for the new pieces (forgiving streak with its breakdown, habit strength, range bar, dot chart, queue fan), your picks in the desktop app, then the design built from them with sample data.
+- Builds: the design hand-off for the new pieces (forgiving streak with its breakdown, habit strength, range bar, dot chart, queue fan), your picks in the desktop app, then one prototype with made-up data; no app code (see "How a phase works").
 
 **Phase 80 · Day types and the forgiving streak** · Major · 7/10
 - Builds: planned rest days (2 a week, up to 48 hours afterwards) and paused days; the forgiving streak with grace 1 and its breakdown; the calm heatmap styles; neutral wording; a gentle line on Home.
@@ -458,7 +493,7 @@ Left over for phase 1.1: Vercel's function region (Frankfurt, next to Neon).
 - You check: the records against your own memory of the log.
 
 **Phase 85 · Design: recaps** · Notable · 5/10
-- Builds: the design hand-off for the card viewer and a book's recap, your picks in the desktop app, then the design built from them with sample data.
+- Builds: the design hand-off for the card viewer and a book's recap, your picks in the desktop app, then one prototype with made-up data; no app code (see "How a phase works").
 
 **Phase 86 · Book recaps and the card viewer** · Notable · 6/10
 - Builds: a recap for every finished book (4–5 cards); the accessible viewer (never auto-advancing; tap zones, buttons, arrow keys; "Card 3 of 10").
@@ -469,7 +504,7 @@ Left over for phase 1.1: Vercel's function region (Frankfurt, next to Neon).
 - You check: share a recap card from the phone.
 
 **Phase 88 · Design: the day-365 recap** · Notable · 6/10
-- Builds: the design hand-off for the anniversary recap, your picks in the desktop app, then the design built from them with sample data.
+- Builds: the design hand-off for the anniversary recap, your picks in the desktop app, then one prototype with made-up data; no app code (see "How a phase works").
 
 **Phase 89 · The day-365 recap** · Major · 8/10
 - Builds: the 10-card anniversary recap, unlocking on Wednesday 30 Jun 2027 (testable before with a date override).
@@ -562,14 +597,14 @@ Left over for phase 1.1: Vercel's function region (Frankfurt, next to Neon).
 - You check: build a test kit and see it pass or fail the checks.
 
 **Phase 109 · Design: character page** · Major · 7/10
-- Builds: the design hand-off for a character page with sample kits, your picks in the desktop app, then the design built from them with sample data.
+- Builds: the design hand-off for a character page with sample kits, your picks in the desktop app, then one prototype with made-up data; no app code (see "How a phase works").
 
 **Phase 110 · Build: character pages** · Major · 7/10
 - Builds: the fixed grammar with the kit's frame; every met character's page; nothing for unmet ones.
 - You check: several pages on both devices in all four themes.
 
 **Phase 111 · Design: location page** · Notable · 6/10
-- Builds: the design hand-off, your picks in the desktop app, then the page built from them with sample data (see "How a phase works").
+- Builds: the design hand-off, your picks in the desktop app, then one prototype with made-up data; no app code (see "How a phase works").
 
 **Phase 112 · Build: location pages** · Notable · 6/10
 - Builds: every seen place's page with its kit.
@@ -590,7 +625,7 @@ Left over for phase 1.1: Vercel's function region (Frankfurt, next to Neon).
 - You check: tag a few stories and filter by them.
 
 **Phase 116 · Design: quotes** · Modest · 4/10
-- Builds: the design hand-off for the quotes page, your picks in the desktop app, then the design built from them with sample data.
+- Builds: the design hand-off for the quotes page, your picks in the desktop app, then one prototype with made-up data; no app code (see "How a phase works").
 
 **Phase 117 · Quotes and highlights** · Notable · 5/10
 - Builds: quotes with their book, page, note and tags; the quotes list; a quote card on Home.
@@ -608,20 +643,20 @@ Left over for phase 1.1: Vercel's function region (Frankfurt, next to Neon).
 - Builds: first a check of how the sheet's formulas treat a new status, then "Paused" (left out of projections).
 - You check: pause a story; the queue's projection skips it; the sheet still works.
 
-## Block R: releases, library, re-reads, comparison, the world timeline
+## Block R: releases, your editions, re-reads, comparison, the world timeline
 
 **Phase 121 · Release tracker 1: collecting** · Major · 7/10
 - Builds: the weekly Python job (RanobeDB, LNRelease, the National Diet Library) dropping titles, subtitles, blurbs and covers before storing or logging; append-only observations; ISBN matching; recorded test data with fake titles for development.
 - You check: the job's report (volume numbers and dates only).
 
-**Phase 122 · Design: releases and library** · Notable · 5/10
-- Builds: the design hand-off for the releases view and the library page, your picks in the desktop app, then the design built from them with sample data.
+**Phase 122 · Design: releases and your editions** · Notable · 5/10
+- Builds: the design hand-off for the releases view and the page of your editions, your picks in the desktop app, then one prototype with made-up data; no app code (see "How a phase works").
 
 **Phase 123 · Release tracker 2: on screen** · Notable · 6/10
 - Builds: dates shown like "Volume N (EN, print): 10 Mar 2027 (was Feb 2027)"; dates in the queue and publications; "volumes out in English" updating itself; the data sources page with its credits.
 - You check: upcoming volumes show with dates and delays, never titles.
 
-**Phase 124 · Library and wishlist** · Notable · 5/10
+**Phase 124 · Your editions and wishlist** · Notable · 5/10
 - Builds: the editions you own (physical, digital, PDF) and what to buy next.
 - You check: mark your owned volumes.
 
@@ -634,14 +669,14 @@ Left over for phase 1.1: Vercel's function region (Frankfurt, next to Neon).
 - You check: change a value and see the score move, then leave without saving.
 
 **Phase 127 · Design: side-by-side comparison** · Modest · 3/10
-- Builds: the design hand-off, your picks in the desktop app, then the page built from them with sample data (see "How a phase works").
+- Builds: the design hand-off, your picks in the desktop app, then one prototype with made-up data; no app code (see "How a phase works").
 
 **Phase 128 · Side-by-side comparison** · Modest · 3/10
 - Builds: two stories compared on every component, score and reading figure.
 - You check: compare two stories.
 
 **Phase 129 · Design: the world timeline** · Notable · 5/10
-- Builds: the design hand-off, your picks in the desktop app, then the page built from them with sample data (see "How a phase works").
+- Builds: the design hand-off, your picks in the desktop app, then one prototype with made-up data; no app code (see "How a phase works").
 
 **Phase 130 · World timeline 1: the main story** · Notable · 6/10
 - Builds: the main story's track up to your position.

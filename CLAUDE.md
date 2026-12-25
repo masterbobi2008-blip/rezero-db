@@ -25,14 +25,17 @@ Each language's code rules live in its folder's own `CLAUDE.md`, added when the 
 ## Spoilers: the most important rule
 - Bobi has finished **Volume 6** and not started Volume 7 (as of 9 Dec 2026). If unsure where he is now, ask.
 - You know the whole series; he doesn't. **Never write names, events, places, abilities, relationships or summaries from later volumes**: not in chat, code, comments, tests, sample data, file names, branch names or commit messages. Test and sample data use made-up names.
-- **Never open, print, search or summarise anything in `data/sealed/`** (gen 1's master lists, research files, data snapshot and backups). Scripts that read them print only counts and IDs, never names or titles, and Bobi runs them himself: your file tools and shell are blocked there.
+- **Never open, print, search or summarise anything in `data/sealed/`** (gen 1's master lists, research files, data snapshot and backups). Scripts that read them print only counts and IDs, never names or titles, and Bobi runs them himself: your file tools and shell are blocked there. Searches over the whole repository must leave `data/` out.
+- **Never open the story library either** (D18): the omnibus, Bobi's side story folder, the split files and their index, wherever they are. File names and tables of contents hold later stories' titles, so don't list them.
 - **The spoiler guard** checks every commit (files, file names, the message) on the laptop and in CI. Never skip it (`--no-verify` is forbidden), never weaken it, never dodge a match by misspelling or splitting a name. If it blocks, rewrite the line; an allowlist entry is only for an ordinary English word used in its ordinary sense (see `tools/spoiler-guard/README.md`). Don't try to work out which name a match ID is.
 - Designs can spoil (a colour or symbol tied to something not met yet). No official artwork is ever copied.
 - If you're unsure whether something is a spoiler, leave it out and ask.
 
 ## How a phase works
-- **One phase = one Claude Code session = one branch = one squashed commit**, built exactly as its `ROADMAP.md` entry says. Phase numbers never shift; a split or insert gets a decimal (1.1, 12.1…), and the app's version follows the last finished phase (0.1.1 after phase 1.1; the switch from gen 1 makes it 1.0).
+- **One phase = one Claude Code session = one branch = one squashed commit**, built exactly as its `ROADMAP.md` entry says (design phases from 35 on ship no code, see below). Phase numbers never shift; a split or insert gets a decimal (1.1, 12.1…), and the app's version follows the last finished phase that shipped code (0.1.1 after phase 1.1; the switch from gen 1 makes it 1.0).
 - Branch names: `phase-N` (for example `phase-2`, `phase-1-1`). CI must be green; Vercel builds a preview of every branch; Bobi checks it on the laptop and the phone; then it is squash-merged into `main`, and CI publishes `main` to production.
+- **Design phases (from 35 on, D18) end at the picks and the prototype in `docs/design/`:** no app code, branch, preview or version. The build phase commits those files, builds the page once on real data, and stops for Bobi's look on localhost before the server part.
+- **Two lanes:** a design chat may run while you build. It only writes in `docs/design/`; leave its unfinished files alone. Never start a second build.
 - Mid-phase choices are recorded under "Changed during phase N" in that phase's notes. Bugs found while building go to their own chat.
 - A phase ends with a short plain-words report: what was built, what to check (exact steps or commands), and anything left over.
 - Commit messages: `Phase N: <what it built>`, plus the phase's notes in short. Ask before any push, merge, or change to GitHub, Vercel or Neon settings.
