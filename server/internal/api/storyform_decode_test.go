@@ -14,6 +14,11 @@ func TestTheStoryFormsBodiesAreReadWhole(t *testing.T) {
 	if err := json.Unmarshal([]byte(`{"values":`+values+`}`), &whole); err != nil {
 		t.Fatalf("a whole body: %v", err)
 	}
+	// Keys the contract doesn't name are allowed, null or not.
+	extra := `{"extra":null,"values":` + strings.Replace(values, `"role":"main"`, `"role":"main","":null`, 1) + `}`
+	if err := json.Unmarshal([]byte(extra), &whole); err != nil {
+		t.Errorf("a body with more keys: %v", err)
+	}
 	for name, body := range map[string]string{
 		"no values":           `{"id":""}`,
 		"a null id":           `{"id":null,"values":` + values + `}`,

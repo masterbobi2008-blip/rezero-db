@@ -13,9 +13,10 @@ import (
 
 var errIncomplete = errors.New("a part of the body is missing")
 
-// whole checks that an object holds every required key, and that only the
-// nullable ones are null.
-func whole(data []byte, required []string, nullable ...string) error {
+// whole checks that an object holds every required key, and that of the keys
+// the contract names (required and optional) only the nullable ones are null.
+// Other keys are allowed by the contract and ignored.
+func whole(data []byte, required, optional []string, nullable ...string) error {
 	var keys map[string]json.RawMessage
 	if err := json.Unmarshal(data, &keys); err != nil {
 		return err
@@ -25,8 +26,8 @@ func whole(data []byte, required []string, nullable ...string) error {
 			return errIncomplete
 		}
 	}
-	for key, value := range keys {
-		if string(value) == "null" && !slices.Contains(nullable, key) {
+	for _, key := range slices.Concat(required, optional) {
+		if string(keys[key]) == "null" && !slices.Contains(nullable, key) {
 			return errIncomplete
 		}
 	}
@@ -38,7 +39,7 @@ func (v *StoryFormValues) UnmarshalJSON(data []byte) error {
 	err := whole(data, []string{
 		"name", "arc", "status", "placement", "pages", "source", "period",
 		"book", "camp", "focusNote", "people", "places", "notes",
-	}, "arc", "placement", "source", "period", "book", "camp")
+	}, nil, "arc", "placement", "source", "period", "book", "camp")
 	if err != nil {
 		return err
 	}
@@ -54,7 +55,7 @@ func (v *StoryFormValues) UnmarshalJSON(data []byte) error {
 
 // UnmarshalJSON reads a book, camp or place.
 func (r *StoryFormRef) UnmarshalJSON(data []byte) error {
-	if err := whole(data, []string{"name"}); err != nil {
+	if err := whole(data, []string{"name"}, []string{"id"}); err != nil {
 		return err
 	}
 	type plain StoryFormRef
@@ -63,7 +64,7 @@ func (r *StoryFormRef) UnmarshalJSON(data []byte) error {
 
 // UnmarshalJSON reads a person and their role.
 func (p *StoryFormPerson) UnmarshalJSON(data []byte) error {
-	if err := whole(data, []string{"name", "role"}); err != nil {
+	if err := whole(data, []string{"name", "role"}, []string{"id"}); err != nil {
 		return err
 	}
 	type plain StoryFormPerson
@@ -78,7 +79,7 @@ func (p *StoryFormPerson) UnmarshalJSON(data []byte) error {
 
 // UnmarshalJSON reads the body of the form's check.
 func (b *StoryFormPreview) UnmarshalJSON(data []byte) error {
-	if err := whole(data, []string{"values"}); err != nil {
+	if err := whole(data, []string{"values"}, []string{"id"}); err != nil {
 		return err
 	}
 	type plain StoryFormPreview
@@ -87,7 +88,7 @@ func (b *StoryFormPreview) UnmarshalJSON(data []byte) error {
 
 // UnmarshalJSON reads the body that adds a story.
 func (b *StoryFormAdd) UnmarshalJSON(data []byte) error {
-	if err := whole(data, []string{"opId", "values"}); err != nil {
+	if err := whole(data, []string{"opId", "values"}, nil); err != nil {
 		return err
 	}
 	type plain StoryFormAdd
@@ -96,7 +97,7 @@ func (b *StoryFormAdd) UnmarshalJSON(data []byte) error {
 
 // UnmarshalJSON reads the body that saves a story.
 func (b *StoryFormSave) UnmarshalJSON(data []byte) error {
-	if err := whole(data, []string{"opId", "start", "values"}); err != nil {
+	if err := whole(data, []string{"opId", "start", "values"}, []string{"confirm"}); err != nil {
 		return err
 	}
 	type plain StoryFormSave

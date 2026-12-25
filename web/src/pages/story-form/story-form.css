@@ -22,6 +22,13 @@
   --sf-field: color-mix(in srgb, white 55%, var(--ground));
 }
 
+/* Light by the device's own setting: no theme is written on the root (tokens.gen.css). */
+@media (prefers-color-scheme: light) {
+  :root:not([data-theme]) {
+    --sf-field: color-mix(in srgb, white 55%, var(--ground));
+  }
+}
+
 .sf-installed {
   --sf-top: env(safe-area-inset-top, 0px);
 }
