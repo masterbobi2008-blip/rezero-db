@@ -162,3 +162,83 @@ RETURNING version;
 UPDATE core.work
    SET deleted_at = NULL
  WHERE id = sqlc.arg(work_id)::uuid;
+
+-- Phase 36: Add entry and Edit story (03, "Story form rules"). The rating note
+-- and the ratings are never written here.
+
+-- name: GetStoryFormRow :one
+SELECT s.status, s.banner_arc, s.story_period_id, s.placement_volume, s.source_type_id,
+       s.camp_id, s.focus_note, s.banner_sort_key::text AS banner_sort_key,
+       w.title, w.pages, w.publication_id, w.notes
+  FROM core.side_story s
+  JOIN core.work w ON w.id = s.work_id
+ WHERE s.work_id = sqlc.arg(work_id)::uuid;
+
+-- name: NextBannerSortKey :one
+-- A new story, or one moved to another arc, goes to the end of that arc.
+SELECT (floor(coalesce(max(banner_sort_key), 0)) + 1)::text AS sort_key
+  FROM core.side_story
+ WHERE banner_arc = sqlc.arg(banner_arc) AND deleted_at IS NULL;
+
+-- name: InsertStoryWork :one
+INSERT INTO core.work (kind, title, pages, publication_id, notes)
+VALUES ('side_story', sqlc.arg(title), sqlc.narg(pages), sqlc.narg(publication_id), sqlc.narg(notes))
+RETURNING id;
+
+-- name: InsertStory :exec
+-- Entries added in the app start confirmed (03).
+INSERT INTO core.side_story (work_id, status, banner_arc, banner_sort_key, story_period_id,
+                             placement_volume, source_type_id, camp_id, focus_note, confirmed_at)
+VALUES (sqlc.arg(work_id)::uuid, sqlc.arg(status), sqlc.arg(banner_arc), sqlc.arg(banner_sort_key)::text::numeric,
+        sqlc.narg(story_period_id), sqlc.narg(placement_volume), sqlc.narg(source_type_id),
+        sqlc.narg(camp_id), sqlc.narg(focus_note), now());
+
+-- name: UpdateStoryForm :exec
+UPDATE core.side_story
+   SET status = sqlc.arg(status), banner_arc = sqlc.arg(banner_arc),
+       banner_sort_key = sqlc.arg(banner_sort_key)::text::numeric,
+       story_period_id = sqlc.narg(story_period_id), placement_volume = sqlc.narg(placement_volume),
+       source_type_id = sqlc.narg(source_type_id), camp_id = sqlc.narg(camp_id),
+       focus_note = sqlc.narg(focus_note)
+ WHERE work_id = sqlc.arg(work_id)::uuid;
+
+-- name: UpdateStoryWork :exec
+UPDATE core.work
+   SET title = sqlc.arg(title), pages = sqlc.narg(pages), publication_id = sqlc.narg(publication_id),
+       notes = sqlc.narg(notes)
+ WHERE id = sqlc.arg(work_id)::uuid;
+
+-- name: InsertStoryBook :one
+INSERT INTO core.publication (name, source_type_id)
+VALUES (sqlc.arg(name), sqlc.arg(source_type_id)::uuid)
+RETURNING id;
+
+-- name: InsertTypedName :one
+-- A name typed on a form is met (03).
+INSERT INTO core.entity (kind, name, visibility)
+VALUES (sqlc.arg(kind), sqlc.arg(name), 'met')
+RETURNING id;
+
+-- name: LockEntity :one
+SELECT name, visibility FROM core.entity WHERE id = sqlc.arg(id)::uuid FOR UPDATE;
+
+-- name: MeetEntity :exec
+UPDATE core.entity SET name = sqlc.arg(name), visibility = 'met' WHERE id = sqlc.arg(id)::uuid;
+
+-- name: ListStoryLinks :many
+SELECT id, entity_id, entity_kind, role, position
+  FROM core.work_entity
+ WHERE work_id = sqlc.arg(work_id)::uuid AND deleted_at IS NULL
+ ORDER BY position, id
+   FOR UPDATE;
+
+-- name: InsertStoryLink :one
+INSERT INTO core.work_entity (work_id, entity_id, entity_kind, role, position)
+VALUES (sqlc.arg(work_id)::uuid, sqlc.arg(entity_id)::uuid, sqlc.arg(entity_kind), sqlc.narg(role), sqlc.arg(position))
+RETURNING id;
+
+-- name: UpdateStoryLink :exec
+UPDATE core.work_entity SET role = sqlc.narg(role), position = sqlc.arg(position) WHERE id = sqlc.arg(id)::uuid;
+
+-- name: DeleteStoryLink :exec
+UPDATE core.work_entity SET deleted_at = now() WHERE id = sqlc.arg(id)::uuid;

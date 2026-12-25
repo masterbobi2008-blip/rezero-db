@@ -33,6 +33,7 @@ type Data struct {
 	Arcs        []Arc
 	Periods     map[string]Period // by ID
 	SourceTypes map[string]string // ID → name
+	SourceOrder []string          // their IDs, in the list's order
 	Volumes     []Volume          // by number
 	Books       map[string]Book   // by ID
 	Works       map[string]Work   // every work but main volumes, by ID
@@ -286,6 +287,7 @@ func (d *Data) loadStoryWorld(ctx context.Context, q *store.Queries) error {
 	}
 	for _, t := range types {
 		d.SourceTypes[t.ID] = t.Name
+		d.SourceOrder = append(d.SourceOrder, t.ID)
 	}
 	vols, err := q.ListVolumes(ctx)
 	if err != nil {

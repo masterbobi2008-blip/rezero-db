@@ -20,6 +20,8 @@ export interface SheetProps {
   short?: boolean;
   /** A scrim press or a swipe is not a way out (Set Completed? asks for an answer). */
   isDismissable?: boolean;
+  /** Read out as a warning that waits for an answer (the form's leave question). */
+  alert?: boolean;
   closeLabel?: string;
   /** Extra classes on the sheet itself (the Side content list caps its height). */
   className?: string;
@@ -33,6 +35,7 @@ export function Sheet({
   heading = true,
   short = false,
   isDismissable = true,
+  alert = false,
   closeLabel = "Close",
   className,
   children,
@@ -53,6 +56,7 @@ export function Sheet({
         }
       >
         <Dialog
+          role={alert ? "alertdialog" : "dialog"}
           aria-label={heading ? undefined : title}
           className="flex min-h-0 flex-1 flex-col outline-none"
         >

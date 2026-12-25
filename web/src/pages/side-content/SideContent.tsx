@@ -19,7 +19,8 @@ import { useEffectiveMotion } from "../../shell/prefs";
 import { useMediaQuery } from "../../shell/useMediaQuery";
 import { Band } from "../log/Band";
 import "../log/log.css";
-import { comeBack, leaveFor } from "./comingBack";
+import { snackbar } from "../../components/Snackbar";
+import { comeBack, leaveFor, leaveList } from "./comingBack";
 import {
   filtersFrom,
   firstDir,
@@ -51,6 +52,10 @@ import "./side-content.css";
 // laptop and tablet, cards on the phone, or a covers grid. The search, filters, arc tab, sort,
 // view and "Keep arcs together" live in the address. It only matches, counts and orders the rows
 // it is given: every score and average comes ready.
+
+/** How long a row glows: after coming back from it, and after saving it (picks 12B). */
+const openedGlowTime = 2300;
+const savedGlowTime = 4000;
 
 export interface SideContentProps {
   scene: SceneKey;
@@ -171,6 +176,7 @@ export function SideContentPage({
   const [peekId, setPeekId] = useState<string>();
   const [searching, setSearching] = useState(filters.q !== "");
   const [glow, setGlow] = useState<string>();
+  const [glowTime, setGlowTime] = useState(openedGlowTime);
   const [tools, setTools] = useState<HTMLDivElement | null>(null);
   const [entered, setEntered] = useState(false);
   const past = useScrolledPast(tools);
@@ -246,28 +252,46 @@ export function SideContentPage({
     if (!ready) return;
     const was = comeBack();
     if (was === null) return;
-    const { id, y } = was;
+    const { id, y, saved } = was;
     const timer = window.setTimeout(() => {
       setGlow(id);
       const row = [...document.querySelectorAll<HTMLElement>(`[data-story="${id}"]`)].at(-1);
+      if (saved !== undefined) {
+        setGlowTime(savedGlowTime);
+        // Filters that hide the saved story leave the snackbar with a way to it.
+        snackbar.success(
+          saved,
+          row === undefined
+            ? {
+                label: "Open the story",
+                onPress: () => void navigate({ to: "/side-content/$id", params: { id } }),
+              }
+            : undefined,
+        );
+      }
       if (row === undefined) return;
       window.scrollTo(0, y);
+      // A new or moved story may be off screen at the old place.
+      if (saved !== undefined) {
+        const box = row.getBoundingClientRect();
+        if (box.top < 0 || box.bottom > window.innerHeight) row.scrollIntoView({ block: "center" });
+      }
       const link = row.querySelector<HTMLElement>("a, button");
       link?.focus({ preventScroll: true });
     }, 120);
     return () => {
       window.clearTimeout(timer);
     };
-  }, [ready]);
+  }, [ready, navigate]);
   useEffect(() => {
     if (glow === undefined) return;
     const timer = window.setTimeout(() => {
       setGlow(undefined);
-    }, 2300);
+    }, glowTime);
     return () => {
       window.clearTimeout(timer);
     };
-  }, [glow]);
+  }, [glow, glowTime]);
   const toTop = () => {
     window.scrollTo({ top: 0, behavior: motion === "full" ? "smooth" : "auto" });
   };
@@ -293,7 +317,10 @@ export function SideContentPage({
     leaveFor(story.id);
     void navigate({ to: "/side-content/$id", params: { id: story.id } });
   };
-  const add = () => void navigate({ to: "/side-content/new" });
+  const add = () => {
+    leaveList();
+    void navigate({ to: "/side-content/new" });
+  };
 
   const filterProps =
     view === undefined

@@ -1,0 +1,107 @@
+// Add entry and Edit story (phase 36) on the real server and the made-up data. Every test adds
+// its own story and deletes it again, so the other files' counts stay as they were.
+import type { Page } from "@playwright/test";
+import { expect, isPhoneLayout, test } from "../support/test.ts";
+
+/** A made-up name no other test or machine has used. */
+const madeName = (what: string) => `The Browser ${what} ${String(Date.now())}`;
+
+const nameBox = (page: Page) => page.getByRole("textbox", { name: "Name" });
+
+/** Fills a name and the first arc, adds the story and waits for the list. */
+async function addStory(page: Page, name: string): Promise<void> {
+  await page.goto("/side-content/new");
+  await nameBox(page).fill(name);
+  await page.locator("#sf-arc").click();
+  await page.getByRole("option").first().click();
+  await page.getByRole("button", { name: "Add entry" }).click();
+  await expect(page).toHaveURL(/\/side-content$/);
+  await expect(page.getByText("Entry added")).toBeVisible();
+}
+
+/** Opens the named story's page from the list, by searching for it. */
+async function openStory(page: Page, name: string): Promise<void> {
+  await page.goto(`/side-content?view=covers&q=${encodeURIComponent(name)}`);
+  await page.locator("[data-story]").first().getByRole("link").click();
+  await expect(page.locator(".st-title h1")).toHaveText(name);
+}
+
+async function openEdit(page: Page, name: string): Promise<void> {
+  await openStory(page, name);
+  await page.getByRole("button", { name: "Edit", exact: true }).click();
+  await expect(nameBox(page)).toHaveValue(name);
+}
+
+async function deleteStory(page: Page, name: string): Promise<void> {
+  await openStory(page, name);
+  // On the phone Delete is on the About tab, unless the story is too empty to have tabs.
+  const about = page.getByRole("tab", { name: "About" });
+  if (isPhoneLayout(page) && (await about.count()) > 0) await about.click();
+  await page.getByRole("button", { name: "Delete story" }).click();
+  await expect(page).toHaveURL(/\/side-content(\?.*)?$/);
+}
+
+test("add a story, change it, and see it in the list again", async ({ page }) => {
+  const name = madeName("Lantern");
+  await addStory(page, name);
+
+  await openEdit(page, name);
+  await page.getByRole("textbox", { name: "Pages" }).fill("12");
+  await expect(page.getByText("1 change")).toBeVisible();
+  await page.getByRole("button", { name: "Save changes" }).click();
+  await expect(page.getByText("Changes saved")).toBeVisible();
+
+  await openEdit(page, name);
+  await expect(page.getByRole("textbox", { name: "Pages" })).toHaveValue("12");
+  await deleteStory(page, name);
+});
+
+test("an empty form says what to fix and adds nothing", async ({ page, guard }) => {
+  // Pressed before the check has answered, the save is refused and lists the same problems.
+  guard.allowConsole(/status of 422/);
+  await page.goto("/side-content/new");
+  await expect(nameBox(page)).toBeVisible();
+  await expect(async () => {
+    await page.getByRole("button", { name: "Add entry" }).click();
+    await expect(page.locator("#sf-problems")).toBeVisible({ timeout: 1000 });
+  }).toPass();
+  await expect(page).toHaveURL(/\/side-content\/new$/);
+});
+
+test("leaving with a change asks first", async ({ page }) => {
+  await page.goto("/side-content");
+  await page.goto("/side-content/new");
+  await nameBox(page).fill(madeName("Unsaved"));
+  await page.getByRole("button", { name: "Cancel" }).click();
+  const question = page.getByRole("alertdialog");
+  await question.getByRole("button", { name: "Keep editing" }).click();
+  await expect(page).toHaveURL(/\/side-content\/new$/);
+  await page.getByRole("button", { name: "Cancel" }).click();
+  await question.getByRole("button", { name: "Leave without saving" }).click();
+  await expect(page).toHaveURL(/\/side-content$/);
+});
+
+test("a story changed elsewhere is settled field by field", async ({ page, context, guard }) => {
+  const name = madeName("Twice");
+  await addStory(page, name);
+  await openEdit(page, name);
+
+  const other = await context.newPage();
+  await openEdit(other, name);
+  await other.getByRole("textbox", { name: "Pages" }).fill("11");
+  await other.getByRole("button", { name: "Save changes" }).click();
+  await expect(other.getByText("Changes saved")).toBeVisible();
+  await other.close();
+
+  guard.allowConsole(/status of 409/);
+  await page.getByRole("textbox", { name: "Pages" }).fill("12");
+  await page.getByRole("button", { name: "Save changes" }).click();
+  const question = page.getByRole("dialog");
+  await expect(question).toContainText("changed on your other device");
+  await question.getByRole("button", { name: "Save these" }).click();
+  await expect(page.getByText("Changes saved")).toBeVisible();
+
+  await openEdit(page, name);
+  await expect(page.getByRole("textbox", { name: "Pages" })).toHaveValue("12");
+  await deleteStory(page, name);
+});

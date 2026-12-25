@@ -4,6 +4,7 @@
 import { expect, type Page } from "@playwright/test";
 import { dailyLogIsDrawn, homeIsDrawn, logPage } from "./flows.ts";
 import { answerStory, made, storyPath, storyView } from "./story.ts";
+import { answerForm, editPath, formView } from "./story-form.ts";
 
 export interface PageState {
   /** Said in a failure, so it names the page and the state. */
@@ -146,8 +147,79 @@ const sideContent: readonly PageState[] = [
       await dialogIsOpen(page);
     },
   },
-  { name: "Edit story (stand-in)", path: "/side-content/sample-1/edit" },
-  { name: "Add entry (stand-in)", path: "/side-content/new" },
+];
+
+// Add entry and Edit story (phase 36): the form on the made-up data's own choices; the story
+// being edited is stood in for (support/story-form.ts).
+async function formIsDrawn(page: Page): Promise<void> {
+  await expect(page.locator(".sf-title .sf-name, .sf-message").first()).toBeVisible();
+}
+
+const editState = (name: string): PageState => ({
+  name: `Edit story, ${name}`,
+  path: editPath,
+  before: answerForm,
+  drawn: formIsDrawn,
+});
+
+const storyForm: readonly PageState[] = [
+  { name: "Add entry", path: "/side-content/new", drawn: formIsDrawn },
+  {
+    name: "Add entry, installed app",
+    path: "/side-content/new",
+    drawn: formIsDrawn,
+    installed: true,
+    only: "phone",
+  },
+  {
+    name: "Add entry, problems",
+    path: "/side-content/new",
+    // Pressed before the check has answered, the save is refused and lists the same problems.
+    expects: /status of 422/,
+    drawn: formIsDrawn,
+    open: async (page) => {
+      // Saved until the server's check has answered and the list is there.
+      await expect(async () => {
+        await page.getByRole("button", { name: "Add entry" }).click();
+        await expect(page.locator("#sf-problems")).toBeVisible({ timeout: 1000 });
+      }).toPass();
+    },
+  },
+  editState("to confirm"),
+  {
+    ...editState("more details"),
+    open: async (page) => {
+      await page.getByRole("button", { name: /More details/ }).click();
+      await expect(page.getByText("When it happens", { exact: true })).toBeVisible();
+    },
+  },
+  {
+    ...editState("choosing an arc"),
+    open: async (page, phone) => {
+      await page.locator("#sf-arc").click();
+      if (phone) await dialogIsOpen(page);
+      else await expect(page.getByRole("option").first()).toBeVisible();
+    },
+  },
+  {
+    ...editState("leaving with changes"),
+    open: async (page) => {
+      await page.getByRole("textbox", { name: "Pages" }).fill("12");
+      await page.getByRole("button", { name: "Cancel" }).click();
+      await expect(page.getByRole("alertdialog")).toBeVisible();
+    },
+  },
+  {
+    name: "Edit story, loading",
+    path: editPath,
+    before: (page) => page.route(formView, () => new Promise<void>(() => undefined)),
+  },
+  {
+    name: "Edit story, not found",
+    path: editPath,
+    before: (page) => page.route(formView, (route) => route.fulfill({ status: 404, json: {} })),
+    expects: /status of 404/,
+  },
 ];
 
 // The Story page (phase 34): the API's answer is stood in for, one made-up story per state
@@ -342,6 +414,7 @@ export const pageStates: readonly PageState[] = [
   { name: "Reading (stand-in)", path: "/reading" },
   ...sideContent,
   ...story,
+  ...storyForm,
   { name: "Explore (stand-in)", path: "/explore" },
   { name: "Journey (stand-in)", path: "/journey" },
   { name: "Volume (stand-in)", path: "/volumes/7" },

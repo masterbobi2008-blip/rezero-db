@@ -286,7 +286,7 @@ func (w *World) Story(id string) (api.StoryView, error) {
 		})
 	}
 	sort.SliceStable(v.Characters, func(i, j int) bool {
-		return v.Characters[i].Role == api.Main && v.Characters[j].Role != api.Main
+		return v.Characters[i].Role == api.StoryCharacterRoleMain && v.Characters[j].Role != api.StoryCharacterRoleMain
 	})
 	for _, f := range w.d.Files[id] {
 		v.Files = append(v.Files, api.FileDetails{Id: f.ID, Name: f.Name, Type: f.Type, SizeBytes: f.Size})

@@ -359,3 +359,97 @@ export async function restoreStory(
   if (response.status === 409) return refused(error);
   throw problemFrom(response.status, error);
 }
+
+// --- Add entry and Edit story (phase 36) -------------------------------------------------------
+
+/** The form as it opens: the same shape for a new story and a stored one. */
+export interface OpenedStoryForm {
+  /** Missing for a new story. */
+  values?: Schemas["StoryFormValues"];
+  toConfirm: boolean;
+  choices: Schemas["StoryFormChoices"];
+}
+
+export async function fetchNewStoryForm(): Promise<OpenedStoryForm> {
+  const { data, error, response } = await api.GET("/views/story-form");
+  if (data !== undefined) return { choices: data.choices, toConfirm: false };
+  throw problemFrom(response.status, error);
+}
+
+/** A 404 is "not there". */
+export async function fetchStoryForm(id: string): Promise<OpenedStoryForm> {
+  const { data, error, response } = await api.GET("/views/story-form/{id}", {
+    params: { path: { id } },
+  });
+  if (data !== undefined) return data;
+  throw problemFrom(response.status, error);
+}
+
+export async function previewStory(
+  body: Schemas["StoryFormPreview"],
+): Promise<Schemas["StoryFormCheck"]> {
+  const { data, error, response } = await api.POST("/previews/story", { body });
+  if (data !== undefined) return data;
+  throw problemFrom(response.status, error);
+}
+
+/**
+ * What became of the form's save. `invalid` names every problem, `differs` says field by field
+ * what was changed elsewhere, `refused` carries a sentence to show.
+ */
+export type StoryFormResult =
+  | { kind: "saved"; id: string }
+  | { kind: "invalid"; problems: Schemas["StoryFormProblem"][] }
+  | {
+      kind: "differs";
+      rows: Schemas["StoryFormConflictRow"][];
+      current: Schemas["StoryFormValues"];
+      toConfirm: boolean;
+    }
+  | { kind: "refused"; words: string };
+
+function storyFormResult(
+  data: Schemas["StoryFormSaved"] | undefined,
+  error: unknown,
+  status: number,
+): StoryFormResult {
+  if (data !== undefined) return { kind: "saved", id: data.id };
+  if (status === 422) {
+    const { errors } = error as Schemas["Problem"];
+    return {
+      kind: "invalid",
+      problems: (errors ?? []).map((e) => ({
+        field: e.field as Schemas["StoryFormField"],
+        message: e.message,
+      })),
+    };
+  }
+  if (status === 409) {
+    const refused = error as Schemas["StoryFormRefused"];
+    return refused.rows !== undefined && refused.current !== undefined
+      ? {
+          kind: "differs",
+          rows: refused.rows,
+          current: refused.current,
+          toConfirm: refused.toConfirm === true,
+        }
+      : { kind: "refused", words: refused.title };
+  }
+  throw problemFrom(status, error);
+}
+
+export async function addStory(body: Schemas["StoryFormAdd"]): Promise<StoryFormResult> {
+  const { data, error, response } = await api.POST("/side-stories", { body });
+  return storyFormResult(data, error, response.status);
+}
+
+export async function saveStory(
+  id: string,
+  body: Schemas["StoryFormSave"],
+): Promise<StoryFormResult> {
+  const { data, error, response } = await api.PUT("/side-stories/{id}/form", {
+    params: { path: { id } },
+    body,
+  });
+  return storyFormResult(data, error, response.status);
+}

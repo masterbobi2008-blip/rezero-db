@@ -482,6 +482,106 @@ export interface paths {
         patch: operations["changeSideStoryStatus"];
         trace?: never;
     };
+    "/views/story-form": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * What Add entry offers
+         * @description The lists of choices, built through the reveal rules.
+         */
+        get: operations["getNewStoryForm"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/views/story-form/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Edit story, opened
+         * @description The story in the form's own shape and the lists of choices. People, places and a camp that aren't listed yet are left out without a trace; a save keeps them. A missing, deleted or malformed ID is "not found".
+         */
+        get: operations["getStoryForm"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/previews/story": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * What the server says about the form as it is
+         * @description Phase 36. What would stop a save, whether another story has the same or a similar name, and a quiet warning about Pages. Writes nothing. An unknown id is "not found".
+         */
+        post: operations["previewStory"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/side-stories": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Add a side story
+         * @description Phase 36 (03, "Story form rules"): a new story goes to the end of its arc and starts confirmed. A name that matches a person or place already known is reused. Safe to repeat with the same opId.
+         */
+        post: operations["addSideStory"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/side-stories/{id}/form": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Save the whole edit form
+         * @description Phase 36. Only the fields that differ between start and values are written; ratings and the rating notes never. With confirm, saving and confirming succeed or fail together. 409 when a field was changed elsewhere to something else. Safe to repeat with the same opId.
+         */
+        put: operations["saveSideStory"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -1777,6 +1877,113 @@ export interface components {
             version: number;
             status: components["schemas"]["StoryStatus"];
         };
+        /** @description A book, camp or place by name; id is left out for a new one. */
+        StoryFormRef: {
+            id?: string;
+            name: string;
+        };
+        StoryFormPerson: {
+            id?: string;
+            name: string;
+            /** @enum {string} */
+            role: "main" | "supporting";
+        };
+        /** @description The form as it stands, everything as ids and words. Text takes no zero byte; a value that can't be saved comes back as a field problem. */
+        StoryFormValues: {
+            name: string;
+            arc: string | null;
+            status: components["schemas"]["StoryStatus"];
+            placement: string | null;
+            /** @description As typed; empty when unknown. */
+            pages: string;
+            source: string | null;
+            period: string | null;
+            book: components["schemas"]["StoryFormRef"] | null;
+            camp: components["schemas"]["StoryFormRef"] | null;
+            focusNote: string;
+            people: components["schemas"]["StoryFormPerson"][];
+            places: components["schemas"]["StoryFormRef"][];
+            notes: string;
+        };
+        StoryFormChoice: {
+            id: string;
+            label: string;
+            /** @description Other names a met person can be found by. */
+            also?: string[];
+        };
+        StoryFormStatusChoice: {
+            id: components["schemas"]["StoryStatus"];
+            label: string;
+        };
+        StoryFormChoices: {
+            arcs: components["schemas"]["StoryFormChoice"][];
+            statuses: components["schemas"]["StoryFormStatusChoice"][];
+            placements: components["schemas"]["StoryFormChoice"][];
+            periods: components["schemas"]["StoryFormChoice"][];
+            sources: components["schemas"]["StoryFormChoice"][];
+            books: components["schemas"]["StoryFormChoice"][];
+            people: components["schemas"]["StoryFormChoice"][];
+            places: components["schemas"]["StoryFormChoice"][];
+            camps: components["schemas"]["StoryFormChoice"][];
+        };
+        StoryFormNew: {
+            choices: components["schemas"]["StoryFormChoices"];
+        };
+        StoryForm: {
+            id: string;
+            toConfirm: boolean;
+            values: components["schemas"]["StoryFormValues"];
+            choices: components["schemas"]["StoryFormChoices"];
+        };
+        /** @enum {string} */
+        StoryFormField: "name" | "arc" | "status" | "placement" | "pages" | "source" | "period" | "book" | "camp" | "focusNote" | "people" | "places" | "notes";
+        StoryFormPreview: {
+            /** @description The story being edited; left out when adding. */
+            id?: string;
+            values: components["schemas"]["StoryFormValues"];
+        };
+        StoryFormProblem: {
+            field: components["schemas"]["StoryFormField"];
+            message: string;
+        };
+        StoryFormCheck: {
+            /** @description Everything that stops a save, in page order. */
+            problems: components["schemas"]["StoryFormProblem"][];
+            /** @description The sentence, when the name is exactly another story's. */
+            sameName?: string;
+            similar?: {
+                id: string;
+                name: string;
+            };
+            pagesWarning?: string;
+        };
+        StoryFormAdd: {
+            opId: string;
+            values: components["schemas"]["StoryFormValues"];
+        };
+        StoryFormSave: {
+            opId: string;
+            start: components["schemas"]["StoryFormValues"];
+            values: components["schemas"]["StoryFormValues"];
+            confirm?: boolean;
+        };
+        StoryFormSaved: {
+            id: string;
+        };
+        StoryFormConflictRow: {
+            field: components["schemas"]["StoryFormField"];
+            label: string;
+            yours: string;
+            theirs: string;
+            /** @description Whether this device changed the field. */
+            changed: boolean;
+        };
+        /** @description A form's save refused with 409. */
+        StoryFormRefused: components["schemas"]["Problem"] & {
+            rows?: components["schemas"]["StoryFormConflictRow"][];
+            current?: components["schemas"]["StoryFormValues"];
+            toConfirm?: boolean;
+        };
     };
     responses: {
         /** @description No valid session: sign in first. The same answer from every locked route, before anything is looked up, with no error ID and no log line. */
@@ -2703,6 +2910,160 @@ export interface operations {
                 };
                 content: {
                     "application/problem+json": components["schemas"]["ChangedElsewhere"];
+                };
+            };
+            422: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    getNewStoryForm: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The choices. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StoryFormNew"];
+                };
+            };
+            401: components["responses"]["SignedOut"];
+            403: components["responses"]["CrossSite"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    getStoryForm: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The story's ID. Plain text on purpose: a malformed ID gets the same "not found" as a missing story. */
+                id: components["parameters"]["StoryId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The form. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StoryForm"];
+                };
+            };
+            401: components["responses"]["SignedOut"];
+            403: components["responses"]["CrossSite"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    previewStory: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StoryFormPreview"];
+            };
+        };
+        responses: {
+            /** @description The check. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StoryFormCheck"];
+                };
+            };
+            401: components["responses"]["SignedOut"];
+            403: components["responses"]["CrossSite"];
+            422: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    addSideStory: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StoryFormAdd"];
+            };
+        };
+        responses: {
+            /** @description Added (or added before, and then the first answer again). */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StoryFormSaved"];
+                };
+            };
+            401: components["responses"]["SignedOut"];
+            403: components["responses"]["CrossSite"];
+            /** @description Nothing was saved: the story differs from what the form was opened with (rows and current are sent), or this opId was used for a different request. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["StoryFormRefused"];
+                };
+            };
+            422: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    saveSideStory: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The story's ID. Plain text on purpose: a malformed ID gets the same "not found" as a missing story. */
+                id: components["parameters"]["StoryId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StoryFormSave"];
+            };
+        };
+        responses: {
+            /** @description Saved (or nothing to change). */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StoryFormSaved"];
+                };
+            };
+            401: components["responses"]["SignedOut"];
+            403: components["responses"]["CrossSite"];
+            /** @description Nothing was saved: the story differs from what the form was opened with (rows and current are sent), or this opId was used for a different request. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["StoryFormRefused"];
                 };
             };
             422: components["responses"]["Problem"];

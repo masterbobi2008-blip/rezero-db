@@ -8,7 +8,9 @@ import {
   fetchReadingSession,
   fetchSession,
   fetchSideContent,
+  fetchNewStoryForm,
   fetchStory,
+  fetchStoryForm,
   fetchVersion,
   fetchWhatsNew,
 } from "./client";
@@ -130,6 +132,18 @@ export function diaryPageQuery(month: string, from: { before?: string; through?:
     queryFn: () => kept(key, () => fetchDiaryPage(month, from)),
     networkMode: "always",
     staleTime: Infinity,
+    retry: (count, error) => !(error instanceof ApiProblem) && count < 2,
+  });
+}
+
+// Add entry and Edit story (phase 36): asked for once per visit, because the page keeps its own
+// form from then on. Never kept for offline. A story that isn't there is a 404: no retry.
+export function storyFormQuery(id: string | undefined) {
+  return queryOptions({
+    queryKey: ["views", "story-form", id ?? ""],
+    queryFn: () => (id === undefined ? fetchNewStoryForm() : fetchStoryForm(id)),
+    staleTime: Infinity,
+    gcTime: 0,
     retry: (count, error) => !(error instanceof ApiProblem) && count < 2,
   });
 }

@@ -547,16 +547,85 @@ func (e StoryChaptersState) Valid() bool {
 
 // Defines values for StoryCharacterRole.
 const (
-	Main       StoryCharacterRole = "main"
-	Supporting StoryCharacterRole = "supporting"
+	StoryCharacterRoleMain       StoryCharacterRole = "main"
+	StoryCharacterRoleSupporting StoryCharacterRole = "supporting"
 )
 
 // Valid indicates whether the value is a known member of the StoryCharacterRole enum.
 func (e StoryCharacterRole) Valid() bool {
 	switch e {
-	case Main:
+	case StoryCharacterRoleMain:
 		return true
-	case Supporting:
+	case StoryCharacterRoleSupporting:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for StoryFormField.
+const (
+	StoryFormFieldArc       StoryFormField = "arc"
+	StoryFormFieldBook      StoryFormField = "book"
+	StoryFormFieldCamp      StoryFormField = "camp"
+	StoryFormFieldFocusNote StoryFormField = "focusNote"
+	StoryFormFieldName      StoryFormField = "name"
+	StoryFormFieldNotes     StoryFormField = "notes"
+	StoryFormFieldPages     StoryFormField = "pages"
+	StoryFormFieldPeople    StoryFormField = "people"
+	StoryFormFieldPeriod    StoryFormField = "period"
+	StoryFormFieldPlacement StoryFormField = "placement"
+	StoryFormFieldPlaces    StoryFormField = "places"
+	StoryFormFieldSource    StoryFormField = "source"
+	StoryFormFieldStatus    StoryFormField = "status"
+)
+
+// Valid indicates whether the value is a known member of the StoryFormField enum.
+func (e StoryFormField) Valid() bool {
+	switch e {
+	case StoryFormFieldArc:
+		return true
+	case StoryFormFieldBook:
+		return true
+	case StoryFormFieldCamp:
+		return true
+	case StoryFormFieldFocusNote:
+		return true
+	case StoryFormFieldName:
+		return true
+	case StoryFormFieldNotes:
+		return true
+	case StoryFormFieldPages:
+		return true
+	case StoryFormFieldPeople:
+		return true
+	case StoryFormFieldPeriod:
+		return true
+	case StoryFormFieldPlacement:
+		return true
+	case StoryFormFieldPlaces:
+		return true
+	case StoryFormFieldSource:
+		return true
+	case StoryFormFieldStatus:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for StoryFormPersonRole.
+const (
+	StoryFormPersonRoleMain       StoryFormPersonRole = "main"
+	StoryFormPersonRoleSupporting StoryFormPersonRole = "supporting"
+)
+
+// Valid indicates whether the value is a known member of the StoryFormPersonRole enum.
+func (e StoryFormPersonRole) Valid() bool {
+	switch e {
+	case StoryFormPersonRoleMain:
+		return true
+	case StoryFormPersonRoleSupporting:
 		return true
 	default:
 		return false
@@ -2482,6 +2551,177 @@ type StoryDeleted struct {
 	Version int `json:"version"`
 }
 
+// StoryForm defines model for StoryForm.
+type StoryForm struct {
+	Choices   StoryFormChoices `json:"choices"`
+	Id        string           `json:"id"`
+	ToConfirm bool             `json:"toConfirm"`
+
+	// Values The form as it stands, everything as ids and words. Text takes no zero byte; a value that can't be saved comes back as a field problem.
+	Values StoryFormValues `json:"values"`
+}
+
+// StoryFormAdd defines model for StoryFormAdd.
+type StoryFormAdd struct {
+	OpId string `json:"opId"`
+
+	// Values The form as it stands, everything as ids and words. Text takes no zero byte; a value that can't be saved comes back as a field problem.
+	Values StoryFormValues `json:"values"`
+}
+
+// StoryFormCheck defines model for StoryFormCheck.
+type StoryFormCheck struct {
+	PagesWarning *string `json:"pagesWarning,omitempty"`
+
+	// Problems Everything that stops a save, in page order.
+	Problems []StoryFormProblem `json:"problems"`
+
+	// SameName The sentence, when the name is exactly another story's.
+	SameName *string `json:"sameName,omitempty"`
+	Similar  *struct {
+		Id   string `json:"id"`
+		Name string `json:"name"`
+	} `json:"similar,omitempty"`
+}
+
+// StoryFormChoice defines model for StoryFormChoice.
+type StoryFormChoice struct {
+	// Also Other names a met person can be found by.
+	Also  *[]string `json:"also,omitempty"`
+	Id    string    `json:"id"`
+	Label string    `json:"label"`
+}
+
+// StoryFormChoices defines model for StoryFormChoices.
+type StoryFormChoices struct {
+	Arcs       []StoryFormChoice       `json:"arcs"`
+	Books      []StoryFormChoice       `json:"books"`
+	Camps      []StoryFormChoice       `json:"camps"`
+	People     []StoryFormChoice       `json:"people"`
+	Periods    []StoryFormChoice       `json:"periods"`
+	Placements []StoryFormChoice       `json:"placements"`
+	Places     []StoryFormChoice       `json:"places"`
+	Sources    []StoryFormChoice       `json:"sources"`
+	Statuses   []StoryFormStatusChoice `json:"statuses"`
+}
+
+// StoryFormConflictRow defines model for StoryFormConflictRow.
+type StoryFormConflictRow struct {
+	// Changed Whether this device changed the field.
+	Changed bool           `json:"changed"`
+	Field   StoryFormField `json:"field"`
+	Label   string         `json:"label"`
+	Theirs  string         `json:"theirs"`
+	Yours   string         `json:"yours"`
+}
+
+// StoryFormField defines model for StoryFormField.
+type StoryFormField string
+
+// StoryFormNew defines model for StoryFormNew.
+type StoryFormNew struct {
+	Choices StoryFormChoices `json:"choices"`
+}
+
+// StoryFormPerson defines model for StoryFormPerson.
+type StoryFormPerson struct {
+	Id   *string             `json:"id,omitempty"`
+	Name string              `json:"name"`
+	Role StoryFormPersonRole `json:"role"`
+}
+
+// StoryFormPersonRole defines model for StoryFormPerson.Role.
+type StoryFormPersonRole string
+
+// StoryFormPreview defines model for StoryFormPreview.
+type StoryFormPreview struct {
+	// Id The story being edited; left out when adding.
+	Id *string `json:"id,omitempty"`
+
+	// Values The form as it stands, everything as ids and words. Text takes no zero byte; a value that can't be saved comes back as a field problem.
+	Values StoryFormValues `json:"values"`
+}
+
+// StoryFormProblem defines model for StoryFormProblem.
+type StoryFormProblem struct {
+	Field   StoryFormField `json:"field"`
+	Message string         `json:"message"`
+}
+
+// StoryFormRef A book, camp or place by name; id is left out for a new one.
+type StoryFormRef struct {
+	Id   *string `json:"id,omitempty"`
+	Name string  `json:"name"`
+}
+
+// StoryFormRefused A form's save refused with 409.
+type StoryFormRefused struct {
+	// Current The form as it stands, everything as ids and words. Text takes no zero byte; a value that can't be saved comes back as a field problem.
+	Current *StoryFormValues `json:"current,omitempty"`
+	Detail  *string          `json:"detail,omitempty"`
+
+	// ErrorId Gen 1's error ID (E- and six characters), the same as in the log.
+	//
+	// Examples: E-7K2QXM
+	ErrorId *string `json:"errorId,omitempty"`
+
+	// Errors The fields to fix, for forms.
+	Errors *[]FieldError           `json:"errors,omitempty"`
+	Rows   *[]StoryFormConflictRow `json:"rows,omitempty"`
+
+	// Status The HTTP status code.
+	Status int `json:"status"`
+
+	// Title A short sentence for people.
+	Title     string `json:"title"`
+	ToConfirm *bool  `json:"toConfirm,omitempty"`
+
+	// Type What kind of problem, as a URN ("urn:rezero-db:problem:invalid-fields").
+	Type string `json:"type"`
+}
+
+// StoryFormSave defines model for StoryFormSave.
+type StoryFormSave struct {
+	Confirm *bool  `json:"confirm,omitempty"`
+	OpId    string `json:"opId"`
+
+	// Start The form as it stands, everything as ids and words. Text takes no zero byte; a value that can't be saved comes back as a field problem.
+	Start StoryFormValues `json:"start"`
+
+	// Values The form as it stands, everything as ids and words. Text takes no zero byte; a value that can't be saved comes back as a field problem.
+	Values StoryFormValues `json:"values"`
+}
+
+// StoryFormSaved defines model for StoryFormSaved.
+type StoryFormSaved struct {
+	Id string `json:"id"`
+}
+
+// StoryFormStatusChoice defines model for StoryFormStatusChoice.
+type StoryFormStatusChoice struct {
+	Id    StoryStatus `json:"id"`
+	Label string      `json:"label"`
+}
+
+// StoryFormValues The form as it stands, everything as ids and words. Text takes no zero byte; a value that can't be saved comes back as a field problem.
+type StoryFormValues struct {
+	Arc       *string       `json:"arc"`
+	Book      *StoryFormRef `json:"book"`
+	Camp      *StoryFormRef `json:"camp"`
+	FocusNote string        `json:"focusNote"`
+	Name      string        `json:"name"`
+	Notes     string        `json:"notes"`
+
+	// Pages As typed; empty when unknown.
+	Pages     string            `json:"pages"`
+	People    []StoryFormPerson `json:"people"`
+	Period    *string           `json:"period"`
+	Placement *string           `json:"placement"`
+	Places    []StoryFormRef    `json:"places"`
+	Source    *string           `json:"source"`
+	Status    StoryStatus       `json:"status"`
+}
+
 // StoryNotes defines model for StoryNotes.
 type StoryNotes struct {
 	FocusNote  *string `json:"focusNote,omitempty"`
@@ -2858,6 +3098,9 @@ type PreviewPagesJSONRequestBody = PagesPreviewRequest
 // PreviewScoreJSONRequestBody defines body for PreviewScore for application/json ContentType.
 type PreviewScoreJSONRequestBody = ScorePreviewRequest
 
+// PreviewStoryJSONRequestBody defines body for PreviewStory for application/json ContentType.
+type PreviewStoryJSONRequestBody = StoryFormPreview
+
 // LogSessionJSONRequestBody defines body for LogSession for application/json ContentType.
 type LogSessionJSONRequestBody = ReadingSessionSave
 
@@ -2873,11 +3116,17 @@ type SignInJSONRequestBody = SignIn
 // ChangeSettingsJSONRequestBody defines body for ChangeSettings for application/json ContentType.
 type ChangeSettingsJSONRequestBody = SettingsChange
 
+// AddSideStoryJSONRequestBody defines body for AddSideStory for application/json ContentType.
+type AddSideStoryJSONRequestBody = StoryFormAdd
+
 // ChangeSideStoryJSONRequestBody defines body for ChangeSideStory for application/json ContentType.
 type ChangeSideStoryJSONRequestBody = StoryNotesChange
 
 // ConfirmSideStoryJSONRequestBody defines body for ConfirmSideStory for application/json ContentType.
 type ConfirmSideStoryJSONRequestBody = StoryConfirm
+
+// SaveSideStoryJSONRequestBody defines body for SaveSideStory for application/json ContentType.
+type SaveSideStoryJSONRequestBody = StoryFormSave
 
 // RestoreSideStoryJSONRequestBody defines body for RestoreSideStory for application/json ContentType.
 type RestoreSideStoryJSONRequestBody = StoryRestore
@@ -2905,6 +3154,9 @@ type ServerInterface interface {
 	// PreviewScore The live "Yield + Craft = Score · Worth it" line
 	// (POST /previews/score)
 	PreviewScore(w http.ResponseWriter, r *http.Request)
+	// PreviewStory What the server says about the form as it is
+	// (POST /previews/story)
+	PreviewStory(w http.ResponseWriter, r *http.Request)
 	// LogSession Log a reading session
 	// (POST /reading-sessions)
 	LogSession(w http.ResponseWriter, r *http.Request)
@@ -2938,6 +3190,9 @@ type ServerInterface interface {
 	// ChangeSettings Change the planning pace or the list density
 	// (PATCH /settings)
 	ChangeSettings(w http.ResponseWriter, r *http.Request)
+	// AddSideStory Add a side story
+	// (POST /side-stories)
+	AddSideStory(w http.ResponseWriter, r *http.Request)
 	// DeleteSideStory Delete a story (to the Trash)
 	// (DELETE /side-stories/{id})
 	DeleteSideStory(w http.ResponseWriter, r *http.Request, id StoryId, params DeleteSideStoryParams)
@@ -2947,6 +3202,9 @@ type ServerInterface interface {
 	// ConfirmSideStory Confirm an imported story
 	// (POST /side-stories/{id}/confirm)
 	ConfirmSideStory(w http.ResponseWriter, r *http.Request, id StoryId)
+	// SaveSideStory Save the whole edit form
+	// (PUT /side-stories/{id}/form)
+	SaveSideStory(w http.ResponseWriter, r *http.Request, id StoryId)
 	// RestoreSideStory Undo a story's delete
 	// (POST /side-stories/{id}/restore)
 	RestoreSideStory(w http.ResponseWriter, r *http.Request, id StoryId)
@@ -2971,6 +3229,12 @@ type ServerInterface interface {
 	// GetStoryView One side story's page
 	// (GET /views/stories/{id})
 	GetStoryView(w http.ResponseWriter, r *http.Request, id StoryId)
+	// GetNewStoryForm What Add entry offers
+	// (GET /views/story-form)
+	GetNewStoryForm(w http.ResponseWriter, r *http.Request)
+	// GetStoryForm Edit story, opened
+	// (GET /views/story-form/{id})
+	GetStoryForm(w http.ResponseWriter, r *http.Request, id StoryId)
 	// GetWhatsNew What's new
 	// (GET /whats-new)
 	GetWhatsNew(w http.ResponseWriter, r *http.Request)
@@ -3060,6 +3324,20 @@ func (siw *ServerInterfaceWrapper) PreviewScore(w http.ResponseWriter, r *http.R
 
 	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		siw.Handler.PreviewScore(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// PreviewStory operation middleware
+func (siw *ServerInterfaceWrapper) PreviewStory(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.PreviewStory(w, r)
 	}))
 
 	for _, middleware := range siw.HandlerMiddlewares {
@@ -3300,6 +3578,20 @@ func (siw *ServerInterfaceWrapper) ChangeSettings(w http.ResponseWriter, r *http
 	handler.ServeHTTP(w, r)
 }
 
+// AddSideStory operation middleware
+func (siw *ServerInterfaceWrapper) AddSideStory(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.AddSideStory(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
 // DeleteSideStory operation middleware
 func (siw *ServerInterfaceWrapper) DeleteSideStory(w http.ResponseWriter, r *http.Request) {
 
@@ -3398,6 +3690,32 @@ func (siw *ServerInterfaceWrapper) ConfirmSideStory(w http.ResponseWriter, r *ht
 
 	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		siw.Handler.ConfirmSideStory(w, r, id)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// SaveSideStory operation middleware
+func (siw *ServerInterfaceWrapper) SaveSideStory(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "id" -------------
+	var id StoryId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "id", r.PathValue("id"), &id, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "id", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.SaveSideStory(w, r, id)
 	}))
 
 	for _, middleware := range siw.HandlerMiddlewares {
@@ -3632,6 +3950,46 @@ func (siw *ServerInterfaceWrapper) GetStoryView(w http.ResponseWriter, r *http.R
 	handler.ServeHTTP(w, r)
 }
 
+// GetNewStoryForm operation middleware
+func (siw *ServerInterfaceWrapper) GetNewStoryForm(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.GetNewStoryForm(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// GetStoryForm operation middleware
+func (siw *ServerInterfaceWrapper) GetStoryForm(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "id" -------------
+	var id StoryId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "id", r.PathValue("id"), &id, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "id", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.GetStoryForm(w, r, id)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
 // GetWhatsNew operation middleware
 func (siw *ServerInterfaceWrapper) GetWhatsNew(w http.ResponseWriter, r *http.Request) {
 
@@ -3795,6 +4153,11 @@ func HandlerWithOptions(si ServerInterface, options StdHTTPServerOptions) http.H
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/side-stories/{id}/confirm", wrapper.ConfirmSideStory)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/side-stories/{id}/restore", wrapper.RestoreSideStory)
 	m.HandleFunc(http.MethodPatch+" "+options.BaseURL+"/side-stories/{id}/status", wrapper.ChangeSideStoryStatus)
+	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/views/story-form", wrapper.GetNewStoryForm)
+	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/views/story-form/{id}", wrapper.GetStoryForm)
+	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/previews/story", wrapper.PreviewStory)
+	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/side-stories", wrapper.AddSideStory)
+	m.HandleFunc(http.MethodPut+" "+options.BaseURL+"/side-stories/{id}/form", wrapper.SaveSideStory)
 
 	return m
 }
@@ -4258,6 +4621,93 @@ type PreviewScoredefaultApplicationProblemPlusJSONResponse struct {
 }
 
 func (response PreviewScoredefaultApplicationProblemPlusJSONResponse) VisitPreviewScoreResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(response.StatusCode)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type PreviewStoryRequestObject struct {
+	Body *PreviewStoryJSONRequestBody
+}
+
+type PreviewStoryResponseObject interface {
+	VisitPreviewStoryResponse(w http.ResponseWriter) error
+}
+
+type PreviewStory200JSONResponse StoryFormCheck
+
+func (response PreviewStory200JSONResponse) VisitPreviewStoryResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type PreviewStory401ApplicationProblemPlusJSONResponse struct {
+	SignedOutApplicationProblemPlusJSONResponse
+}
+
+func (response PreviewStory401ApplicationProblemPlusJSONResponse) VisitPreviewStoryResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.SignedOutApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type PreviewStory403ApplicationProblemPlusJSONResponse struct {
+	CrossSiteApplicationProblemPlusJSONResponse
+}
+
+func (response PreviewStory403ApplicationProblemPlusJSONResponse) VisitPreviewStoryResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.CrossSiteApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type PreviewStory422ApplicationProblemPlusJSONResponse struct {
+	ProblemApplicationProblemPlusJSONResponse
+}
+
+func (response PreviewStory422ApplicationProblemPlusJSONResponse) VisitPreviewStoryResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.ProblemApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(422)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type PreviewStorydefaultApplicationProblemPlusJSONResponse struct {
+	Body       Problem
+	StatusCode int
+}
+
+func (response PreviewStorydefaultApplicationProblemPlusJSONResponse) VisitPreviewStoryResponse(w http.ResponseWriter) error {
 
 	var buf bytes.Buffer
 	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
@@ -5206,6 +5656,107 @@ func (response ChangeSettingsdefaultApplicationProblemPlusJSONResponse) VisitCha
 	return err
 }
 
+type AddSideStoryRequestObject struct {
+	Body *AddSideStoryJSONRequestBody
+}
+
+type AddSideStoryResponseObject interface {
+	VisitAddSideStoryResponse(w http.ResponseWriter) error
+}
+
+type AddSideStory200JSONResponse StoryFormSaved
+
+func (response AddSideStory200JSONResponse) VisitAddSideStoryResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type AddSideStory401ApplicationProblemPlusJSONResponse struct {
+	SignedOutApplicationProblemPlusJSONResponse
+}
+
+func (response AddSideStory401ApplicationProblemPlusJSONResponse) VisitAddSideStoryResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.SignedOutApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type AddSideStory403ApplicationProblemPlusJSONResponse struct {
+	CrossSiteApplicationProblemPlusJSONResponse
+}
+
+func (response AddSideStory403ApplicationProblemPlusJSONResponse) VisitAddSideStoryResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.CrossSiteApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type AddSideStory409ApplicationProblemPlusJSONResponse StoryFormRefused
+
+func (response AddSideStory409ApplicationProblemPlusJSONResponse) VisitAddSideStoryResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(409)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type AddSideStory422ApplicationProblemPlusJSONResponse struct {
+	ProblemApplicationProblemPlusJSONResponse
+}
+
+func (response AddSideStory422ApplicationProblemPlusJSONResponse) VisitAddSideStoryResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.ProblemApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(422)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type AddSideStorydefaultApplicationProblemPlusJSONResponse struct {
+	Body       Problem
+	StatusCode int
+}
+
+func (response AddSideStorydefaultApplicationProblemPlusJSONResponse) VisitAddSideStoryResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(response.StatusCode)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type DeleteSideStoryRequestObject struct {
 	Id     StoryId `json:"id"`
 	Params DeleteSideStoryParams
@@ -5501,6 +6052,108 @@ type ConfirmSideStorydefaultApplicationProblemPlusJSONResponse struct {
 }
 
 func (response ConfirmSideStorydefaultApplicationProblemPlusJSONResponse) VisitConfirmSideStoryResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(response.StatusCode)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type SaveSideStoryRequestObject struct {
+	Id   StoryId `json:"id"`
+	Body *SaveSideStoryJSONRequestBody
+}
+
+type SaveSideStoryResponseObject interface {
+	VisitSaveSideStoryResponse(w http.ResponseWriter) error
+}
+
+type SaveSideStory200JSONResponse StoryFormSaved
+
+func (response SaveSideStory200JSONResponse) VisitSaveSideStoryResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type SaveSideStory401ApplicationProblemPlusJSONResponse struct {
+	SignedOutApplicationProblemPlusJSONResponse
+}
+
+func (response SaveSideStory401ApplicationProblemPlusJSONResponse) VisitSaveSideStoryResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.SignedOutApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type SaveSideStory403ApplicationProblemPlusJSONResponse struct {
+	CrossSiteApplicationProblemPlusJSONResponse
+}
+
+func (response SaveSideStory403ApplicationProblemPlusJSONResponse) VisitSaveSideStoryResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.CrossSiteApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type SaveSideStory409ApplicationProblemPlusJSONResponse StoryFormRefused
+
+func (response SaveSideStory409ApplicationProblemPlusJSONResponse) VisitSaveSideStoryResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(409)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type SaveSideStory422ApplicationProblemPlusJSONResponse struct {
+	ProblemApplicationProblemPlusJSONResponse
+}
+
+func (response SaveSideStory422ApplicationProblemPlusJSONResponse) VisitSaveSideStoryResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.ProblemApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(422)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type SaveSideStorydefaultApplicationProblemPlusJSONResponse struct {
+	Body       Problem
+	StatusCode int
+}
+
+func (response SaveSideStorydefaultApplicationProblemPlusJSONResponse) VisitSaveSideStoryResponse(w http.ResponseWriter) error {
 
 	var buf bytes.Buffer
 	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
@@ -6043,6 +6696,147 @@ func (response GetStoryViewdefaultApplicationProblemPlusJSONResponse) VisitGetSt
 	return err
 }
 
+type GetNewStoryFormRequestObject struct {
+}
+
+type GetNewStoryFormResponseObject interface {
+	VisitGetNewStoryFormResponse(w http.ResponseWriter) error
+}
+
+type GetNewStoryForm200JSONResponse StoryFormNew
+
+func (response GetNewStoryForm200JSONResponse) VisitGetNewStoryFormResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetNewStoryForm401ApplicationProblemPlusJSONResponse struct {
+	SignedOutApplicationProblemPlusJSONResponse
+}
+
+func (response GetNewStoryForm401ApplicationProblemPlusJSONResponse) VisitGetNewStoryFormResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.SignedOutApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetNewStoryForm403ApplicationProblemPlusJSONResponse struct {
+	CrossSiteApplicationProblemPlusJSONResponse
+}
+
+func (response GetNewStoryForm403ApplicationProblemPlusJSONResponse) VisitGetNewStoryFormResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.CrossSiteApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetNewStoryFormdefaultApplicationProblemPlusJSONResponse struct {
+	Body       Problem
+	StatusCode int
+}
+
+func (response GetNewStoryFormdefaultApplicationProblemPlusJSONResponse) VisitGetNewStoryFormResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(response.StatusCode)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetStoryFormRequestObject struct {
+	Id StoryId `json:"id"`
+}
+
+type GetStoryFormResponseObject interface {
+	VisitGetStoryFormResponse(w http.ResponseWriter) error
+}
+
+type GetStoryForm200JSONResponse StoryForm
+
+func (response GetStoryForm200JSONResponse) VisitGetStoryFormResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetStoryForm401ApplicationProblemPlusJSONResponse struct {
+	SignedOutApplicationProblemPlusJSONResponse
+}
+
+func (response GetStoryForm401ApplicationProblemPlusJSONResponse) VisitGetStoryFormResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.SignedOutApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetStoryForm403ApplicationProblemPlusJSONResponse struct {
+	CrossSiteApplicationProblemPlusJSONResponse
+}
+
+func (response GetStoryForm403ApplicationProblemPlusJSONResponse) VisitGetStoryFormResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.CrossSiteApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetStoryFormdefaultApplicationProblemPlusJSONResponse struct {
+	Body       Problem
+	StatusCode int
+}
+
+func (response GetStoryFormdefaultApplicationProblemPlusJSONResponse) VisitGetStoryFormResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(response.StatusCode)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type GetWhatsNewRequestObject struct {
 }
 
@@ -6117,6 +6911,9 @@ type StrictServerInterface interface {
 	// PreviewScore The live "Yield + Craft = Score · Worth it" line
 	// (POST /previews/score)
 	PreviewScore(ctx context.Context, request PreviewScoreRequestObject) (PreviewScoreResponseObject, error)
+	// PreviewStory What the server says about the form as it is
+	// (POST /previews/story)
+	PreviewStory(ctx context.Context, request PreviewStoryRequestObject) (PreviewStoryResponseObject, error)
 	// LogSession Log a reading session
 	// (POST /reading-sessions)
 	LogSession(ctx context.Context, request LogSessionRequestObject) (LogSessionResponseObject, error)
@@ -6150,6 +6947,9 @@ type StrictServerInterface interface {
 	// ChangeSettings Change the planning pace or the list density
 	// (PATCH /settings)
 	ChangeSettings(ctx context.Context, request ChangeSettingsRequestObject) (ChangeSettingsResponseObject, error)
+	// AddSideStory Add a side story
+	// (POST /side-stories)
+	AddSideStory(ctx context.Context, request AddSideStoryRequestObject) (AddSideStoryResponseObject, error)
 	// DeleteSideStory Delete a story (to the Trash)
 	// (DELETE /side-stories/{id})
 	DeleteSideStory(ctx context.Context, request DeleteSideStoryRequestObject) (DeleteSideStoryResponseObject, error)
@@ -6159,6 +6959,9 @@ type StrictServerInterface interface {
 	// ConfirmSideStory Confirm an imported story
 	// (POST /side-stories/{id}/confirm)
 	ConfirmSideStory(ctx context.Context, request ConfirmSideStoryRequestObject) (ConfirmSideStoryResponseObject, error)
+	// SaveSideStory Save the whole edit form
+	// (PUT /side-stories/{id}/form)
+	SaveSideStory(ctx context.Context, request SaveSideStoryRequestObject) (SaveSideStoryResponseObject, error)
 	// RestoreSideStory Undo a story's delete
 	// (POST /side-stories/{id}/restore)
 	RestoreSideStory(ctx context.Context, request RestoreSideStoryRequestObject) (RestoreSideStoryResponseObject, error)
@@ -6183,6 +6986,12 @@ type StrictServerInterface interface {
 	// GetStoryView One side story's page
 	// (GET /views/stories/{id})
 	GetStoryView(ctx context.Context, request GetStoryViewRequestObject) (GetStoryViewResponseObject, error)
+	// GetNewStoryForm What Add entry offers
+	// (GET /views/story-form)
+	GetNewStoryForm(ctx context.Context, request GetNewStoryFormRequestObject) (GetNewStoryFormResponseObject, error)
+	// GetStoryForm Edit story, opened
+	// (GET /views/story-form/{id})
+	GetStoryForm(ctx context.Context, request GetStoryFormRequestObject) (GetStoryFormResponseObject, error)
 	// GetWhatsNew What's new
 	// (GET /whats-new)
 	GetWhatsNew(ctx context.Context, request GetWhatsNewRequestObject) (GetWhatsNewResponseObject, error)
@@ -6402,6 +7211,37 @@ func (sh *strictHandler) PreviewScore(w http.ResponseWriter, r *http.Request) {
 		sh.options.ResponseErrorHandlerFunc(w, r, err)
 	} else if validResponse, ok := response.(PreviewScoreResponseObject); ok {
 		if err := validResponse.VisitPreviewScoreResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// PreviewStory operation middleware
+func (sh *strictHandler) PreviewStory(w http.ResponseWriter, r *http.Request) {
+	var request PreviewStoryRequestObject
+
+	var body PreviewStoryJSONRequestBody
+	if err := runtime.BindJSONBody(r, &body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.PreviewStory(ctx, request.(PreviewStoryRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "PreviewStory")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(PreviewStoryResponseObject); ok {
+		if err := validResponse.VisitPreviewStoryResponse(w); err != nil {
 			sh.options.ResponseErrorHandlerFunc(w, r, err)
 		}
 	} else if response != nil {
@@ -6717,6 +7557,37 @@ func (sh *strictHandler) ChangeSettings(w http.ResponseWriter, r *http.Request) 
 	}
 }
 
+// AddSideStory operation middleware
+func (sh *strictHandler) AddSideStory(w http.ResponseWriter, r *http.Request) {
+	var request AddSideStoryRequestObject
+
+	var body AddSideStoryJSONRequestBody
+	if err := runtime.BindJSONBody(r, &body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.AddSideStory(ctx, request.(AddSideStoryRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "AddSideStory")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(AddSideStoryResponseObject); ok {
+		if err := validResponse.VisitAddSideStoryResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
 // DeleteSideStory operation middleware
 func (sh *strictHandler) DeleteSideStory(w http.ResponseWriter, r *http.Request, id StoryId, params DeleteSideStoryParams) {
 	var request DeleteSideStoryRequestObject
@@ -6803,6 +7674,39 @@ func (sh *strictHandler) ConfirmSideStory(w http.ResponseWriter, r *http.Request
 		sh.options.ResponseErrorHandlerFunc(w, r, err)
 	} else if validResponse, ok := response.(ConfirmSideStoryResponseObject); ok {
 		if err := validResponse.VisitConfirmSideStoryResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// SaveSideStory operation middleware
+func (sh *strictHandler) SaveSideStory(w http.ResponseWriter, r *http.Request, id StoryId) {
+	var request SaveSideStoryRequestObject
+
+	request.Id = id
+
+	var body SaveSideStoryJSONRequestBody
+	if err := runtime.BindJSONBody(r, &body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.SaveSideStory(ctx, request.(SaveSideStoryRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "SaveSideStory")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(SaveSideStoryResponseObject); ok {
+		if err := validResponse.VisitSaveSideStoryResponse(w); err != nil {
 			sh.options.ResponseErrorHandlerFunc(w, r, err)
 		}
 	} else if response != nil {
@@ -7019,6 +7923,56 @@ func (sh *strictHandler) GetStoryView(w http.ResponseWriter, r *http.Request, id
 		sh.options.ResponseErrorHandlerFunc(w, r, err)
 	} else if validResponse, ok := response.(GetStoryViewResponseObject); ok {
 		if err := validResponse.VisitGetStoryViewResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// GetNewStoryForm operation middleware
+func (sh *strictHandler) GetNewStoryForm(w http.ResponseWriter, r *http.Request) {
+	var request GetNewStoryFormRequestObject
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.GetNewStoryForm(ctx, request.(GetNewStoryFormRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "GetNewStoryForm")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(GetNewStoryFormResponseObject); ok {
+		if err := validResponse.VisitGetNewStoryFormResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// GetStoryForm operation middleware
+func (sh *strictHandler) GetStoryForm(w http.ResponseWriter, r *http.Request, id StoryId) {
+	var request GetStoryFormRequestObject
+
+	request.Id = id
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.GetStoryForm(ctx, request.(GetStoryFormRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "GetStoryForm")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(GetStoryFormResponseObject); ok {
+		if err := validResponse.VisitGetStoryFormResponse(w); err != nil {
 			sh.options.ResponseErrorHandlerFunc(w, r, err)
 		}
 	} else if response != nil {

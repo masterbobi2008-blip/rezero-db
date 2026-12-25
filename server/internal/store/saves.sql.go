@@ -51,6 +51,15 @@ func (q *Queries) CountStoryBlockers(ctx context.Context, workID string) (CountS
 	return i, err
 }
 
+const deleteStoryLink = `-- name: DeleteStoryLink :exec
+UPDATE core.work_entity SET deleted_at = now() WHERE id = $1::uuid
+`
+
+func (q *Queries) DeleteStoryLink(ctx context.Context, id string) error {
+	_, err := q.db.Exec(ctx, deleteStoryLink, id)
+	return err
+}
+
 const getProcessedOp = `-- name: GetProcessedOp :one
 SELECT result_status, result
   FROM core.processed_ops
@@ -66,6 +75,53 @@ func (q *Queries) GetProcessedOp(ctx context.Context, opID string) (GetProcessed
 	row := q.db.QueryRow(ctx, getProcessedOp, opID)
 	var i GetProcessedOpRow
 	err := row.Scan(&i.ResultStatus, &i.Result)
+	return i, err
+}
+
+const getStoryFormRow = `-- name: GetStoryFormRow :one
+
+SELECT s.status, s.banner_arc, s.story_period_id, s.placement_volume, s.source_type_id,
+       s.camp_id, s.focus_note, s.banner_sort_key::text AS banner_sort_key,
+       w.title, w.pages, w.publication_id, w.notes
+  FROM core.side_story s
+  JOIN core.work w ON w.id = s.work_id
+ WHERE s.work_id = $1::uuid
+`
+
+type GetStoryFormRowRow struct {
+	Status          string
+	BannerArc       int16
+	StoryPeriodID   *string
+	PlacementVolume *int16
+	SourceTypeID    *string
+	CampID          *string
+	FocusNote       *string
+	BannerSortKey   string
+	Title           *string
+	Pages           *int32
+	PublicationID   *string
+	Notes           *string
+}
+
+// Phase 36: Add entry and Edit story (03, "Story form rules"). The rating note
+// and the ratings are never written here.
+func (q *Queries) GetStoryFormRow(ctx context.Context, workID string) (GetStoryFormRowRow, error) {
+	row := q.db.QueryRow(ctx, getStoryFormRow, workID)
+	var i GetStoryFormRowRow
+	err := row.Scan(
+		&i.Status,
+		&i.BannerArc,
+		&i.StoryPeriodID,
+		&i.PlacementVolume,
+		&i.SourceTypeID,
+		&i.CampID,
+		&i.FocusNote,
+		&i.BannerSortKey,
+		&i.Title,
+		&i.Pages,
+		&i.PublicationID,
+		&i.Notes,
+	)
 	return i, err
 }
 
@@ -85,6 +141,173 @@ func (q *Queries) InsertProcessedOp(ctx context.Context, arg InsertProcessedOpPa
 	return err
 }
 
+const insertStory = `-- name: InsertStory :exec
+INSERT INTO core.side_story (work_id, status, banner_arc, banner_sort_key, story_period_id,
+                             placement_volume, source_type_id, camp_id, focus_note, confirmed_at)
+VALUES ($1::uuid, $2, $3, $4::text::numeric,
+        $5, $6, $7,
+        $8, $9, now())
+`
+
+type InsertStoryParams struct {
+	WorkID          string
+	Status          string
+	BannerArc       int16
+	BannerSortKey   string
+	StoryPeriodID   *string
+	PlacementVolume *int16
+	SourceTypeID    *string
+	CampID          *string
+	FocusNote       *string
+}
+
+// Entries added in the app start confirmed (03).
+func (q *Queries) InsertStory(ctx context.Context, arg InsertStoryParams) error {
+	_, err := q.db.Exec(ctx, insertStory,
+		arg.WorkID,
+		arg.Status,
+		arg.BannerArc,
+		arg.BannerSortKey,
+		arg.StoryPeriodID,
+		arg.PlacementVolume,
+		arg.SourceTypeID,
+		arg.CampID,
+		arg.FocusNote,
+	)
+	return err
+}
+
+const insertStoryBook = `-- name: InsertStoryBook :one
+INSERT INTO core.publication (name, source_type_id)
+VALUES ($1, $2::uuid)
+RETURNING id
+`
+
+type InsertStoryBookParams struct {
+	Name         string
+	SourceTypeID string
+}
+
+func (q *Queries) InsertStoryBook(ctx context.Context, arg InsertStoryBookParams) (string, error) {
+	row := q.db.QueryRow(ctx, insertStoryBook, arg.Name, arg.SourceTypeID)
+	var id string
+	err := row.Scan(&id)
+	return id, err
+}
+
+const insertStoryLink = `-- name: InsertStoryLink :one
+INSERT INTO core.work_entity (work_id, entity_id, entity_kind, role, position)
+VALUES ($1::uuid, $2::uuid, $3, $4, $5)
+RETURNING id
+`
+
+type InsertStoryLinkParams struct {
+	WorkID     string
+	EntityID   string
+	EntityKind string
+	Role       *string
+	Position   int32
+}
+
+func (q *Queries) InsertStoryLink(ctx context.Context, arg InsertStoryLinkParams) (string, error) {
+	row := q.db.QueryRow(ctx, insertStoryLink,
+		arg.WorkID,
+		arg.EntityID,
+		arg.EntityKind,
+		arg.Role,
+		arg.Position,
+	)
+	var id string
+	err := row.Scan(&id)
+	return id, err
+}
+
+const insertStoryWork = `-- name: InsertStoryWork :one
+INSERT INTO core.work (kind, title, pages, publication_id, notes)
+VALUES ('side_story', $1, $2, $3, $4)
+RETURNING id
+`
+
+type InsertStoryWorkParams struct {
+	Title         *string
+	Pages         *int32
+	PublicationID *string
+	Notes         *string
+}
+
+func (q *Queries) InsertStoryWork(ctx context.Context, arg InsertStoryWorkParams) (string, error) {
+	row := q.db.QueryRow(ctx, insertStoryWork,
+		arg.Title,
+		arg.Pages,
+		arg.PublicationID,
+		arg.Notes,
+	)
+	var id string
+	err := row.Scan(&id)
+	return id, err
+}
+
+const insertTypedName = `-- name: InsertTypedName :one
+INSERT INTO core.entity (kind, name, visibility)
+VALUES ($1, $2, 'met')
+RETURNING id
+`
+
+type InsertTypedNameParams struct {
+	Kind string
+	Name string
+}
+
+// A name typed on a form is met (03).
+func (q *Queries) InsertTypedName(ctx context.Context, arg InsertTypedNameParams) (string, error) {
+	row := q.db.QueryRow(ctx, insertTypedName, arg.Kind, arg.Name)
+	var id string
+	err := row.Scan(&id)
+	return id, err
+}
+
+const listStoryLinks = `-- name: ListStoryLinks :many
+SELECT id, entity_id, entity_kind, role, position
+  FROM core.work_entity
+ WHERE work_id = $1::uuid AND deleted_at IS NULL
+ ORDER BY position, id
+   FOR UPDATE
+`
+
+type ListStoryLinksRow struct {
+	ID         string
+	EntityID   string
+	EntityKind string
+	Role       *string
+	Position   int32
+}
+
+func (q *Queries) ListStoryLinks(ctx context.Context, workID string) ([]ListStoryLinksRow, error) {
+	rows, err := q.db.Query(ctx, listStoryLinks, workID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []ListStoryLinksRow{}
+	for rows.Next() {
+		var i ListStoryLinksRow
+		if err := rows.Scan(
+			&i.ID,
+			&i.EntityID,
+			&i.EntityKind,
+			&i.Role,
+			&i.Position,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const lockDeletedSideStory = `-- name: LockDeletedSideStory :one
 SELECT s.work_id, s.version
   FROM core.side_story s
@@ -102,6 +325,22 @@ func (q *Queries) LockDeletedSideStory(ctx context.Context, workID string) (Lock
 	row := q.db.QueryRow(ctx, lockDeletedSideStory, workID)
 	var i LockDeletedSideStoryRow
 	err := row.Scan(&i.WorkID, &i.Version)
+	return i, err
+}
+
+const lockEntity = `-- name: LockEntity :one
+SELECT name, visibility FROM core.entity WHERE id = $1::uuid FOR UPDATE
+`
+
+type LockEntityRow struct {
+	Name       string
+	Visibility string
+}
+
+func (q *Queries) LockEntity(ctx context.Context, id string) (LockEntityRow, error) {
+	row := q.db.QueryRow(ctx, lockEntity, id)
+	var i LockEntityRow
+	err := row.Scan(&i.Name, &i.Visibility)
 	return i, err
 }
 
@@ -249,6 +488,20 @@ func (q *Queries) LogChange(ctx context.Context, arg LogChangeParams) error {
 	return err
 }
 
+const meetEntity = `-- name: MeetEntity :exec
+UPDATE core.entity SET name = $1, visibility = 'met' WHERE id = $2::uuid
+`
+
+type MeetEntityParams struct {
+	Name string
+	ID   string
+}
+
+func (q *Queries) MeetEntity(ctx context.Context, arg MeetEntityParams) error {
+	_, err := q.db.Exec(ctx, meetEntity, arg.Name, arg.ID)
+	return err
+}
+
 const newSaveID = `-- name: NewSaveID :one
 
 SELECT uuidv7()::text AS save_id
@@ -264,6 +517,20 @@ func (q *Queries) NewSaveID(ctx context.Context) (string, error) {
 	var save_id string
 	err := row.Scan(&save_id)
 	return save_id, err
+}
+
+const nextBannerSortKey = `-- name: NextBannerSortKey :one
+SELECT (floor(coalesce(max(banner_sort_key), 0)) + 1)::text AS sort_key
+  FROM core.side_story
+ WHERE banner_arc = $1 AND deleted_at IS NULL
+`
+
+// A new story, or one moved to another arc, goes to the end of that arc.
+func (q *Queries) NextBannerSortKey(ctx context.Context, bannerArc int16) (string, error) {
+	row := q.db.QueryRow(ctx, nextBannerSortKey, bannerArc)
+	var sort_key string
+	err := row.Scan(&sort_key)
+	return sort_key, err
 }
 
 const restoreSideStory = `-- name: RestoreSideStory :one
@@ -430,4 +697,82 @@ func (q *Queries) UpdateSideStoryStatus(ctx context.Context, arg UpdateSideStory
 	var version int32
 	err := row.Scan(&version)
 	return version, err
+}
+
+const updateStoryForm = `-- name: UpdateStoryForm :exec
+UPDATE core.side_story
+   SET status = $1, banner_arc = $2,
+       banner_sort_key = $3::text::numeric,
+       story_period_id = $4, placement_volume = $5,
+       source_type_id = $6, camp_id = $7,
+       focus_note = $8
+ WHERE work_id = $9::uuid
+`
+
+type UpdateStoryFormParams struct {
+	Status          string
+	BannerArc       int16
+	BannerSortKey   string
+	StoryPeriodID   *string
+	PlacementVolume *int16
+	SourceTypeID    *string
+	CampID          *string
+	FocusNote       *string
+	WorkID          string
+}
+
+func (q *Queries) UpdateStoryForm(ctx context.Context, arg UpdateStoryFormParams) error {
+	_, err := q.db.Exec(ctx, updateStoryForm,
+		arg.Status,
+		arg.BannerArc,
+		arg.BannerSortKey,
+		arg.StoryPeriodID,
+		arg.PlacementVolume,
+		arg.SourceTypeID,
+		arg.CampID,
+		arg.FocusNote,
+		arg.WorkID,
+	)
+	return err
+}
+
+const updateStoryLink = `-- name: UpdateStoryLink :exec
+UPDATE core.work_entity SET role = $1, position = $2 WHERE id = $3::uuid
+`
+
+type UpdateStoryLinkParams struct {
+	Role     *string
+	Position int32
+	ID       string
+}
+
+func (q *Queries) UpdateStoryLink(ctx context.Context, arg UpdateStoryLinkParams) error {
+	_, err := q.db.Exec(ctx, updateStoryLink, arg.Role, arg.Position, arg.ID)
+	return err
+}
+
+const updateStoryWork = `-- name: UpdateStoryWork :exec
+UPDATE core.work
+   SET title = $1, pages = $2, publication_id = $3,
+       notes = $4
+ WHERE id = $5::uuid
+`
+
+type UpdateStoryWorkParams struct {
+	Title         *string
+	Pages         *int32
+	PublicationID *string
+	Notes         *string
+	WorkID        string
+}
+
+func (q *Queries) UpdateStoryWork(ctx context.Context, arg UpdateStoryWorkParams) error {
+	_, err := q.db.Exec(ctx, updateStoryWork,
+		arg.Title,
+		arg.Pages,
+		arg.PublicationID,
+		arg.Notes,
+		arg.WorkID,
+	)
+	return err
 }

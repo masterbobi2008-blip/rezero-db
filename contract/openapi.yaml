@@ -29,7 +29,7 @@
 openapi: 3.1.0
 info:
   title: Re:Zero DB API
-  version: "0.34.1"
+  version: "0.36"
   description: >-
     Bobi's reading journey and side-story ratings. Every answer is filtered
     to his reading position.
@@ -831,6 +831,133 @@ paths:
           content:
             application/problem+json:
               schema: { $ref: "#/components/schemas/ChangedElsewhere" }
+        "422": { $ref: "#/components/responses/Problem" }
+        "401": { $ref: "#/components/responses/SignedOut" }
+        "403": { $ref: "#/components/responses/CrossSite" }
+        default: { $ref: "#/components/responses/Problem" }
+
+  # Phase 36: Add entry and Edit story.
+  /views/story-form:
+    get:
+      operationId: getNewStoryForm
+      summary: What Add entry offers
+      description: The lists of choices, built through the reveal rules.
+      responses:
+        "200":
+          description: The choices.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/StoryFormNew" }
+        "401": { $ref: "#/components/responses/SignedOut" }
+        "403": { $ref: "#/components/responses/CrossSite" }
+        default: { $ref: "#/components/responses/Problem" }
+
+  /views/story-form/{id}:
+    get:
+      operationId: getStoryForm
+      summary: Edit story, opened
+      description: >-
+        The story in the form's own shape and the lists of choices. People,
+        places and a camp that aren't listed yet are left out without a trace;
+        a save keeps them. A missing, deleted or malformed ID is "not found".
+      parameters:
+        - { $ref: "#/components/parameters/StoryId" }
+      responses:
+        "200":
+          description: The form.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/StoryForm" }
+        "401": { $ref: "#/components/responses/SignedOut" }
+        "403": { $ref: "#/components/responses/CrossSite" }
+        default: { $ref: "#/components/responses/Problem" }
+
+  /previews/story:
+    post:
+      operationId: previewStory
+      summary: What the server says about the form as it is
+      description: >-
+        Phase 36. What would stop a save, whether another story has the same or
+        a similar name, and a quiet warning about Pages. Writes nothing. An
+        unknown id is "not found".
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/StoryFormPreview" }
+      responses:
+        "200":
+          description: The check.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/StoryFormCheck" }
+        "422": { $ref: "#/components/responses/Problem" }
+        "401": { $ref: "#/components/responses/SignedOut" }
+        "403": { $ref: "#/components/responses/CrossSite" }
+        default: { $ref: "#/components/responses/Problem" }
+
+  /side-stories:
+    post:
+      operationId: addSideStory
+      summary: Add a side story
+      description: >-
+        Phase 36 (03, "Story form rules"): a new story goes to the end of its
+        arc and starts confirmed. A name that matches a person or place already
+        known is reused. Safe to repeat with the same opId.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/StoryFormAdd" }
+      responses:
+        "200":
+          description: Added (or added before, and then the first answer again).
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/StoryFormSaved" }
+        "409":
+          description: >-
+            Nothing was saved: the story differs from what the form was opened
+            with (rows and current are sent), or this opId was used for a
+            different request.
+          content:
+            application/problem+json:
+              schema: { $ref: "#/components/schemas/StoryFormRefused" }
+        "422": { $ref: "#/components/responses/Problem" }
+        "401": { $ref: "#/components/responses/SignedOut" }
+        "403": { $ref: "#/components/responses/CrossSite" }
+        default: { $ref: "#/components/responses/Problem" }
+
+  /side-stories/{id}/form:
+    put:
+      operationId: saveSideStory
+      summary: Save the whole edit form
+      description: >-
+        Phase 36. Only the fields that differ between start and values are
+        written; ratings and the rating notes never. With confirm, saving and
+        confirming succeed or fail together. 409 when a field was changed
+        elsewhere to something else. Safe to repeat with the same opId.
+      parameters:
+        - { $ref: "#/components/parameters/StoryId" }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/StoryFormSave" }
+      responses:
+        "200":
+          description: Saved (or nothing to change).
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/StoryFormSaved" }
+        "409":
+          description: >-
+            Nothing was saved: the story differs from what the form was opened
+            with (rows and current are sent), or this opId was used for a
+            different request.
+          content:
+            application/problem+json:
+              schema: { $ref: "#/components/schemas/StoryFormRefused" }
         "422": { $ref: "#/components/responses/Problem" }
         "401": { $ref: "#/components/responses/SignedOut" }
         "403": { $ref: "#/components/responses/CrossSite" }
@@ -3174,3 +3301,188 @@ components:
         id: { type: string }
         version: { type: integer }
         status: { $ref: "#/components/schemas/StoryStatus" }
+
+    # --- Phase 36: Add entry and Edit story ---------------------------------------
+
+    StoryFormRef:
+      description: A book, camp or place by name; id is left out for a new one.
+      type: object
+      required: [name]
+      properties:
+        id: { type: string, maxLength: 64 }
+        name: { type: string, maxLength: 200 }
+
+    StoryFormPerson:
+      type: object
+      required: [name, role]
+      properties:
+        id: { type: string, maxLength: 64 }
+        name: { type: string, maxLength: 200 }
+        role: { type: string, enum: [main, supporting] }
+
+    StoryFormValues:
+      description: >-
+        The form as it stands, everything as ids and words. Text takes no zero
+        byte; a value that can't be saved comes back as a field problem.
+      type: object
+      required: [name, arc, status, placement, pages, source, period, book, camp, focusNote, people, places, notes]
+      properties:
+        name: { type: string, maxLength: 200 }
+        arc: { type: ["string", "null"], maxLength: 64 }
+        status: { $ref: "#/components/schemas/StoryStatus" }
+        placement: { type: ["string", "null"], maxLength: 64 }
+        pages:
+          description: As typed; empty when unknown.
+          type: string
+          maxLength: 20
+        source: { type: ["string", "null"], maxLength: 64 }
+        period: { type: ["string", "null"], maxLength: 64 }
+        book:
+          oneOf:
+            - { $ref: "#/components/schemas/StoryFormRef" }
+            - { type: "null" }
+        camp:
+          oneOf:
+            - { $ref: "#/components/schemas/StoryFormRef" }
+            - { type: "null" }
+        focusNote: { type: string, maxLength: 2000 }
+        people:
+          type: array
+          maxItems: 100
+          items: { $ref: "#/components/schemas/StoryFormPerson" }
+        places:
+          type: array
+          maxItems: 100
+          items: { $ref: "#/components/schemas/StoryFormRef" }
+        notes: { type: string, maxLength: 20000 }
+
+    StoryFormChoice:
+      type: object
+      required: [id, label]
+      properties:
+        id: { type: string }
+        label: { type: string }
+        also:
+          description: Other names a met person can be found by.
+          type: array
+          items: { type: string }
+
+    StoryFormStatusChoice:
+      type: object
+      required: [id, label]
+      properties:
+        id: { $ref: "#/components/schemas/StoryStatus" }
+        label: { type: string }
+
+    StoryFormChoices:
+      type: object
+      required: [arcs, statuses, placements, periods, sources, books, people, places, camps]
+      properties:
+        arcs: { type: array, items: { $ref: "#/components/schemas/StoryFormChoice" } }
+        statuses: { type: array, items: { $ref: "#/components/schemas/StoryFormStatusChoice" } }
+        placements: { type: array, items: { $ref: "#/components/schemas/StoryFormChoice" } }
+        periods: { type: array, items: { $ref: "#/components/schemas/StoryFormChoice" } }
+        sources: { type: array, items: { $ref: "#/components/schemas/StoryFormChoice" } }
+        books: { type: array, items: { $ref: "#/components/schemas/StoryFormChoice" } }
+        people: { type: array, items: { $ref: "#/components/schemas/StoryFormChoice" } }
+        places: { type: array, items: { $ref: "#/components/schemas/StoryFormChoice" } }
+        camps: { type: array, items: { $ref: "#/components/schemas/StoryFormChoice" } }
+
+    StoryFormNew:
+      type: object
+      required: [choices]
+      properties:
+        choices: { $ref: "#/components/schemas/StoryFormChoices" }
+
+    StoryForm:
+      type: object
+      required: [id, toConfirm, values, choices]
+      properties:
+        id: { type: string }
+        toConfirm: { type: boolean }
+        values: { $ref: "#/components/schemas/StoryFormValues" }
+        choices: { $ref: "#/components/schemas/StoryFormChoices" }
+
+    StoryFormField:
+      type: string
+      enum: [name, arc, status, placement, pages, source, period, book, camp, focusNote, people, places, notes]
+
+    StoryFormPreview:
+      type: object
+      required: [values]
+      properties:
+        id:
+          description: The story being edited; left out when adding.
+          type: string
+          maxLength: 64
+        values: { $ref: "#/components/schemas/StoryFormValues" }
+
+    StoryFormProblem:
+      type: object
+      required: [field, message]
+      properties:
+        field: { $ref: "#/components/schemas/StoryFormField" }
+        message: { type: string }
+
+    StoryFormCheck:
+      type: object
+      required: [problems]
+      properties:
+        problems:
+          description: Everything that stops a save, in page order.
+          type: array
+          items: { $ref: "#/components/schemas/StoryFormProblem" }
+        sameName:
+          description: The sentence, when the name is exactly another story's.
+          type: string
+        similar:
+          type: object
+          required: [id, name]
+          properties:
+            id: { type: string }
+            name: { type: string }
+        pagesWarning: { type: string }
+
+    StoryFormAdd:
+      type: object
+      required: [opId, values]
+      properties:
+        opId: { type: string, maxLength: 64 }
+        values: { $ref: "#/components/schemas/StoryFormValues" }
+
+    StoryFormSave:
+      type: object
+      required: [opId, start, values]
+      properties:
+        opId: { type: string, maxLength: 64 }
+        start: { $ref: "#/components/schemas/StoryFormValues" }
+        values: { $ref: "#/components/schemas/StoryFormValues" }
+        confirm: { type: boolean }
+
+    StoryFormSaved:
+      type: object
+      required: [id]
+      properties:
+        id: { type: string }
+
+    StoryFormConflictRow:
+      type: object
+      required: [field, label, yours, theirs, changed]
+      properties:
+        field: { $ref: "#/components/schemas/StoryFormField" }
+        label: { type: string }
+        yours: { type: string }
+        theirs: { type: string }
+        changed:
+          description: Whether this device changed the field.
+          type: boolean
+
+    StoryFormRefused:
+      description: A form's save refused with 409.
+      allOf:
+        - $ref: "#/components/schemas/Problem"
+        - type: object
+          properties:
+            rows: { type: array, items: { $ref: "#/components/schemas/StoryFormConflictRow" } }
+            current: { $ref: "#/components/schemas/StoryFormValues" }
+            toConfirm: { type: boolean }

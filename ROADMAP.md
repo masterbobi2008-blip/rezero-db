@@ -17,13 +17,16 @@
 
 ### Changed after approval (25 Dec 2026)
 - **Building goes faster** (`GEN2-DECISIONS.md`, D18): from phase 35 on, a design phase ends at the picks and the prototype, and the build phase builds the page once, straight on real data. One build and one design can run at the same time.
-- **Five phases added, no number moves:** 34.1 (faster checks), 35.1 (story library index), 39.1 (real spines), 39.2 (story library) and 78.1 (the library on the live app).
+- **Five phases added, no number moves:** 34.1 (faster checks), 35.1 (story library index; moved the same day, see below), 39.1 (real spines), 39.2 (story library) and 78.1 (the library on the live app).
 - **Phase 124 is now "Your editions and wishlist"**, so that "library" only means the story library.
 - **Design chats use the `huashu-design` skill** instead of the frontend design skill, with the overrides under "How a phase works".
+- **The story library's preparation moves and becomes three phases** (Bobi, the same evening): **38.1** (split the omnibus), **38.2** (match the side stories) and **38.3** (one PDF per story) replace 35.1, which was never built. Its number stays empty and no other number moves. The form (36, 37) is built first; nothing needs the library before 39.2.
+- **Library pages are counted, not estimated:** Bobi counts pages from PDFs, so every library story becomes a PDF (`GEN2-DECISIONS.md`, D18 L6).
+- **Phases 36 and 37 follow the picks of phase 35** (`docs/design/add-edit-entry-picks.md`): no confirm tick box, no Delete on the form, one box for people.
 
 ## How a phase works
 - **One phase = one Claude Code session = one branch = one squashed commit** (design phases from 35 on have none of their own, see below). CI must be green. Vercel builds a preview with its own Neon branch; Bobi checks it on the laptop and the phone; then it merges.
-- **The app's version is the last finished phase that shipped code** (0.25 after phase 25; a design phase from 35 on has no version, so 0.34.1 and 0.35.1 are followed by 0.36). The switch from gen 1 (phase 78) makes it 1.0.
+- **The app's version is the last finished phase that shipped code** (0.25 after phase 25; a design phase from 35 on has no version, so 0.34.1 is followed by 0.36). The switch from gen 1 (phase 78) makes it 1.0.
 - Every phase adds its notes to "What's new" (from phase 13) and the runbook, and records mid-phase choices in "Changed during phase N".
 - **(laptop)** marks a phase that must run on the laptop because it needs Bobi's private local files.
 - **Two lanes** (25 Dec 2026, D18): one build in Claude Code and one design in a chat may run at the same time, with the design at most one design phase ahead of the build. The design lane only writes in `docs/design/`. **Never two builds at once:** every build touches the same files (the contract, the version, this file, the decisions).
@@ -62,7 +65,7 @@
 | C | 14–20 | Design exploration, the design system, the app shell, the installable app |
 | D | 21–23 | Gen 1's data moves in (Python joins) |
 | E | 24–30 | Logging pages, the offline outbox, the Daily Log, Home, browser tests |
-| F | 31–41 (with 34.1, 35.1, 39.1, 39.2) | Side stories, ratings, files, covers and spines, the story library, Rankings |
+| F | 31–41 (with 34.1, 38.1–38.3, 39.1, 39.2) | Side stories, ratings, files, covers and spines, the story library, Rankings |
 | G | 42–52 | The queue, volumes, chapter maps, Journey, Stats |
 | H | 53–66 | Characters, Locations, Camps, the Rubric pages, How it's calculated |
 | I | 67–74 | Settings, the Google Sheet, backups |
@@ -282,22 +285,37 @@ Left over for phase 1.1: Vercel's function region (Frankfurt, next to Neon).
 **Phase 35 · Design: Add / edit entry** · Notable · 6/10
 - Also designs: "pick from library" (choose a story and its details fill in); phase 39.2 builds it, not 36.
 - Builds: the design hand-off, your picks in the desktop app, then one prototype with made-up data; no app code (see "How a phase works").
+- *Note (25 Dec 2026, `GEN2-DECISIONS.md` D10 "Phase 35"):* done as above: the picks are `docs/design/add-edit-entry-picks.md`, the prototype is in `docs/design/add-edit-entry-prototype/`. Phase 36 commits them. No version.
 
-**Phase 35.1 · Story library index** (laptop) · Major · 8/10
-- Builds: a script you run in your own window. It reads the omnibus (one EPUB of about 300 MB) by its own table of contents, and your side story folder; matches what it finds to the stories already in the app; estimates pages from stories whose page count is known, marked as estimates; and writes one file per story under a neutral name (`story-0147.epub`) for your private Drive. The index stays in `data/sealed/library/`. The Scribd list and the Eminent Translations page are cross-checks, and the backup if the table of contents is poor. Settled with you first: how pages are estimated, and what happens when a story is in both places.
-- You check: counts only (found, matched to your stories, unclear, without a placement), never a title.
+**Phase 35.1** · moved on 25 Dec 2026, before it was built: see phases 38.1, 38.2 and 38.3. The number stays empty.
 
 **Phase 36 · Build: Add / edit entry 1** · Major · 8/10
-- Builds: the Story section; People and places (type, Enter or +, met names as buttons, role, camp); notes; the Confirm tick; Delete; the unsaved-changes warning; unmet links kept on save.
-- You check: add and delete a test entry; edit a story with unmet links and see them kept after saving (on a preview with made-up data).
+- Builds: the whole form from the phase 35 picks, without the rating: the title area with the name; the story's fields (four always open, four under More details); one box for people (everyone starts as Supporting, met names suggested while typing, an arrow moves them to Main and back) and one for places; the focus note as a plain field; notes; the bottom bar with `Save changes`, `Save and confirm` and `Confirm entry`; the list of problems in that bar; the unsaved-changes question; choosing field by field when the story was changed on the other device; back to the list with the row glowing. Unmet links are kept on save, without a word about them. A story's rating stays as it is.
+- Not here: Delete (it stays on the Story page only), "Safe after" (never shown; the old value is kept), the rating (37), the library (39.2).
+- You check: add a test entry and delete it from its Story page; edit an imported story, then Save and confirm; leave with unsaved changes; save the same story from two devices; unmet links still there after saving (shown by tests and counts, never by a name).
 
 **Phase 37 · Build: Add / edit entry 2** · Major · 7/10
-- Builds: the v3 rating with its live "Yield + Craft = Score · Worth it" line; blocks for Draft versions; Fill from Focus on drafts.
-- You check: the Awkward Duo's values in a scratch entry show 5.08.
+- Builds: the v3 rating from the phase 35 picks: a light to drag or a number to type for each value, the ± button for Craft on the phone, the live panel with the sum, Worth it and the score, which also shows in the bottom bar; the rating date and Clear rating; the two notes, each saying whether it shows now; a folded line per Draft version; Fill from Focus as the names in the focus note, tapped to add (only on a story still to confirm).
+- You check: the Awkward Duo's values in a scratch entry show 5.08; on a story to confirm, tap the names in its focus note.
 
 **Phase 38 · The media service** · Major · 8/10
 - Builds: the Python media service: upload tokens (browser straight to Blob), byte checks, thumbnails and WebP, streaming delivery only after the API allows it; the Python parts' scoped keys; on the story page, set a cover (shared with its book) and attach, open and remove files, with "File missing".
 - You check: attach a PDF from the phone; set a cover; an unreached volume shows its placeholder.
+
+**Phase 38.1 · Split the omnibus** (laptop) · Major · 7/10
+- Builds: a script you run in your own window. It reads the omnibus (one EPUB of about 300 MB) by its own table of contents, cuts it into pieces and sorts them into three piles: the main web novel (set aside, never imported), side stories, and unclear. The pieces and their index stay in `data/sealed/library/`, under neutral names. It never changes the omnibus, is safe to run again, and prints counts only.
+- Settled with you first: what to do if the table of contents is poor.
+- You check: the count in each pile, never a title.
+
+**Phase 38.2 · Match the side stories** (laptop) · Major · 8/10
+- Builds: the full list of side stories (title, arc, the volume it comes after, source), from the Scribd listing and the Eminent Translations page; then a match of every piece to that list, to your side story folder and to the stories already in the app. An unclear piece shows you a title only when every likely match is a story you may already see (D18 L2); the others are only a number, and wait until you have read further. The list and the matches stay in `data/sealed/library/`.
+- Settled with you first: how the list is made without you or Claude reading later titles, and which copy wins when a story is in both places.
+- You check: counts only (matched, unclear, in both places, missing, without a placement).
+
+**Phase 38.3 · One PDF per story** (laptop) · Notable · 6/10
+- Builds: one PDF for every matched story, all made with the same settings, under a neutral name (`story-0147.pdf`), with its pages counted from the PDF. The counts are checked against stories whose page count is already known; a story that can't be counted reliably is marked as an estimate. The PDFs go into your private Drive. The page counts already in the app don't change.
+- Settled with you first: the PDF program (free), page size, font and margins, so that the counts match the ones you have; and what to do if those came from different PDFs.
+- You check: known stories next to their counted pages; one PDF downloaded from Drive and opened on the phone; the count of PDFs against the count of matched stories.
 
 **Phase 39 · Cover import** · Notable · 5/10
 - Builds: importing covers from links with gen 1's byte checks; the "Show all covers" setting.
@@ -308,7 +326,7 @@ Left over for phase 1.1: Vercel's function region (Frankfurt, next to Neon).
 - You check: the spines of Volumes 1 to 6 on the shelf; a volume without one keeps its invented spine.
 
 **Phase 39.2 · Story library** · Critical · 9/10
-- Builds: the library in a table of its own, outside every list, count, stat and golden check; an importer like the reference loader (its own insert-only login, `--check`, counts only, safe to run again) that never changes a story already in the app; the hiding rule in `reveal` (D18); "pick from library" on Add entry; **Open** on a story's page, opening its file in your private Drive. Hidden library titles join the spoiler guard's list and the leak check. Runs on `dev`.
+- Builds: the library in a table of its own, outside every list, count, stat and golden check; an importer like the reference loader (its own insert-only login, `--check`, counts only, safe to run again) that never changes a story already in the app; the hiding rule in `reveal` (D18); "pick from library" on Add entry; the pages counted in 38.3, with "about" only on a story marked as an estimate; **Open** on a story's page, opening its PDF in your private Drive. Hidden library titles join the spoiler guard's list and the leak check. Runs on `dev`.
 - You check: your 106 stories and every stat are unchanged; the leak check passes; pick a story and see its details filled in; Open works on the phone.
 
 **Phase 40 · Design: Rankings** · Notable · 5/10
