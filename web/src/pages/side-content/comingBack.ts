@@ -18,3 +18,8 @@ export function comeBack(): { id: string; y: number } | null {
   left = null;
   return was !== null && was.address === window.location.search ? was : null;
 }
+
+/** Whether the story was opened from the list, so "back" is the list as it was left. */
+export function cameFromList(): boolean {
+  return left !== null;
+}

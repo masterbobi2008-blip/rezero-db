@@ -56,6 +56,10 @@ export function AppShell({ children, wide }: { children: ReactNode; wide: boolea
   const layout = useMatches({
     select: (matches) => matches.find((m) => m.staticData.layout !== undefined)?.staticData.layout,
   });
+  // A page with its own Log reading button on a wide screen (the Story page, phase 33).
+  const hideWideLog = useMatches({
+    select: (matches) => matches.some((m) => m.staticData.hideWideLog === true),
+  });
   const logPage = layout === "log" && signedIn;
   const bandPage = (layout === "log" || layout === "band") && signedIn;
   // In the installed app Log reading has its own Save bar: no top bar and no bottom bar.
@@ -139,7 +143,9 @@ export function AppShell({ children, wide }: { children: ReactNode; wide: boolea
         {children}
       </main>
       {mode === "bottom" && bars && <BottomBar />}
-      {(mode === "top" || mode === "menu") && !logPage && <LogButton placement="floating" />}
+      {(mode === "menu" || (mode === "top" && !hideWideLog)) && !logPage && (
+        <LogButton placement="floating" />
+      )}
     </div>
   );
 }

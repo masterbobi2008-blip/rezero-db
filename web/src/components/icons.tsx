@@ -1,5 +1,17 @@
 import {
   ArrowDown,
+  ArrowLeft,
+  Circle,
+  CircleCheck,
+  ClipboardCheck,
+  EllipsisVertical,
+  File,
+  ImageOff,
+  ListChecks,
+  ListPlus,
+  MapPin,
+  Paperclip,
+  Upload,
   ArrowUp,
   ArrowUpDown,
   BookOpen,
@@ -99,6 +111,20 @@ const fromLucide = {
   "filter-off": FunnelX,
   picture: Image,
   people: Users,
+  // The Story page (phase 33): the way back, confirming, the queue, chapters, places,
+  // the cover and the files.
+  "arrow-left": ArrowLeft,
+  confirm: ClipboardCheck,
+  queue: ListChecks,
+  "queue-add": ListPlus,
+  "part-finished": CircleCheck,
+  "part-open": Circle,
+  place: MapPin,
+  "no-picture": ImageOff,
+  upload: Upload,
+  attach: Paperclip,
+  file: File,
+  more: EllipsisVertical,
 } as const satisfies Record<string, LucideIcon>;
 
 /** What the app draws itself: its statuses, the "to confirm" mark and the spinner. */

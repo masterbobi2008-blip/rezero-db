@@ -49,7 +49,7 @@ test("the view is remembered, and coming back from a story keeps the place", asy
   expect(before).toBeGreaterThan(0);
   // In the covers grid a card is a link to its story, on the phone too.
   await last.getByRole("link").click();
-  await expect(page.getByRole("heading", { level: 1, name: "Story" })).toBeVisible();
+  await expect(page.getByRole("heading", { level: 1 })).toContainText("Lantern Keeper");
   await page.goBack();
   await expect(stories.first()).toBeAttached();
   await expect(page).toHaveURL(/status=completed/);
