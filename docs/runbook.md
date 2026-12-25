@@ -516,14 +516,14 @@ After the real data is on production (the move's "Production"), set `REF_DATABAS
 ## The browser tests (phase 30)
 
 ### What runs, and where
-A real Chromium (Playwright) opens the **built** web app, which talks to the Go API on made-up data, at laptop size (1280 × 800), phone size (360 × 780, touch), 320 px wide and 640 × 400 (a laptop at 200 % zoom). It runs only in CI, in the **Browser** job (a throwaway Postgres, `.github/scripts/browser.sh start`). **Never against the dev or production database**: the tests write sessions. The laptop has no database, so `npm run e2e` stops with a plain message instead of running.
+A real Chromium (Playwright) opens the **built** web app, which talks to the Go API on made-up data, at laptop size (1280 × 800), phone size (360 × 780, touch), 320 px wide and 640 × 400 (a laptop at 200 % zoom). It runs only in CI, in the three **Browser** jobs, each with a third of the tests (each has its own throwaway Postgres, `.github/scripts/browser.sh start`). **Never against the dev or production database**: the tests write sessions. The laptop has no database, so `npm run e2e` stops with a plain message instead of running.
 
 ### Read a run
-1. Open the run on GitHub (Actions → CI → the push). The **Browser** job's summary lists the tests that passed only on a retry ("flaky"), what axe could not decide, the known findings, and Home's timing in a throttled browser.
-2. Download the report and open it in your normal browser (the report holds the log-pages **video** and **trace**, and a failed test's screenshot, video and trace):
+1. Open the run on GitHub (Actions → CI → the push). Each **Browser** job's summary lists the tests that passed only on a retry ("flaky"), what axe could not decide, the known findings, and Home's timing in a throttled browser.
+2. Download the failed job's report (`browser-report-1`, `-2` or `-3`, the job's own number) and open it in your normal browser (the report holds the log-pages **video** and **trace**, and a failed test's screenshot, video and trace):
    ```powershell
    gh run list --workflow CI --branch phase-30 --limit 3
-   gh run download <run id> --name browser-report --dir $env:TEMP\browser-report
+   gh run download <run id> --name browser-report-1 --dir $env:TEMP\browser-report
    cd web; npx playwright show-report $env:TEMP\browser-report\playwright-report
    ```
    The report is kept 14 days. Click a test, then its trace: every step, the page at that moment, the network and the console.
