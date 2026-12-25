@@ -61,6 +61,10 @@ func (c *checker) formValues(v api.StoryFormValues, start *api.StoryFormValues) 
 			}
 		}
 	}
+	ref := func(field api.StoryFormField, id *string, name string) {
+		check(field, maxWorkRef, orEmpty(id))
+		check(field, maxTitleText, name)
+	}
 	check("name", maxTitleText, v.Name)
 	check("arc", maxWorkRef, orEmpty(v.Arc))
 	check("status", maxWorkRef, string(v.Status))
@@ -69,23 +73,23 @@ func (c *checker) formValues(v api.StoryFormValues, start *api.StoryFormValues) 
 	check("source", maxWorkRef, orEmpty(v.Source))
 	check("period", maxWorkRef, orEmpty(v.Period))
 	if v.Book != nil {
-		check("book", maxTitleText, v.Book.Name)
+		ref("book", v.Book.Id, v.Book.Name)
 	}
 	if v.Camp != nil {
-		check("camp", maxTitleText, v.Camp.Name)
+		ref("camp", v.Camp.Id, v.Camp.Name)
 	}
 	check("focusNote", noteLength, v.FocusNote)
 	if len(v.People) > maxNames {
 		c.add("people", "out_of_range", "That is too many people.")
 	}
 	for _, p := range v.People {
-		check("people", maxTitleText, p.Name)
+		ref("people", p.Id, p.Name)
 	}
 	if len(v.Places) > maxNames {
 		c.add("places", "out_of_range", "That is too many places.")
 	}
 	for _, p := range v.Places {
-		check("places", maxTitleText, p.Name)
+		ref("places", p.Id, p.Name)
 	}
 	check("notes", maxStoryNotes, v.Notes)
 }
@@ -103,8 +107,8 @@ func (server) PreviewStory(ctx context.Context, req api.PreviewStoryRequestObjec
 		return nil, views.ErrNotFound
 	}
 	var c checker
-	// Half-typed input is answered, not refused: only what can't be read.
-	c.formValues(req.Body.Values, &req.Body.Values)
+	// Half-typed input is answered, not refused: only what the contract doesn't allow.
+	c.formValues(req.Body.Values, nil)
 	if len(c.errs) > 0 {
 		return api.PreviewStory422ApplicationProblemPlusJSONResponse{
 			ProblemApplicationProblemPlusJSONResponse: api.ProblemApplicationProblemPlusJSONResponse(fieldProblems(ctx, c.errs)),

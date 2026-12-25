@@ -174,6 +174,8 @@ const storyForm: readonly PageState[] = [
   {
     name: "Add entry, problems",
     path: "/side-content/new",
+    // Pressed before the check has answered, the save is refused and lists the same problems.
+    expects: /status of 422/,
     drawn: formIsDrawn,
     open: async (page) => {
       // Saved until the server's check has answered and the list is there.
@@ -188,7 +190,7 @@ const storyForm: readonly PageState[] = [
     ...editState("more details"),
     open: async (page) => {
       await page.getByRole("button", { name: /More details/ }).click();
-      await expect(page.getByText("When it happens")).toBeVisible();
+      await expect(page.getByText("When it happens", { exact: true })).toBeVisible();
     },
   },
   {

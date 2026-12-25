@@ -582,7 +582,8 @@ export function StoryForm(props: StoryFormProps) {
           maxLength={20000}
           value={values.notes}
           aria-invalid={invalid("notes") || undefined}
-          aria-describedby={cx("sf-h-notes", invalid("notes") && messageId("notes"))}
+          aria-labelledby="sf-h-notes"
+          aria-describedby={invalid("notes") ? messageId("notes") : undefined}
           onChange={(text) => {
             set({ notes: text });
           }}

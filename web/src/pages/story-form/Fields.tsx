@@ -207,6 +207,7 @@ export function GrowingText({
   rows?: number;
   maxLength?: number;
   "aria-invalid"?: boolean;
+  "aria-labelledby"?: string;
   "aria-describedby"?: string;
   /** Enter adds nothing and saves nothing (the name). */
   oneLine?: boolean;

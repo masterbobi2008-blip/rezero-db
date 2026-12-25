@@ -34,7 +34,9 @@ async function openEdit(page: Page, name: string): Promise<void> {
 
 async function deleteStory(page: Page, name: string): Promise<void> {
   await openStory(page, name);
-  if (isPhoneLayout(page)) await page.getByRole("tab", { name: "About" }).click();
+  // On the phone Delete is on the About tab, unless the story is too empty to have tabs.
+  const about = page.getByRole("tab", { name: "About" });
+  if (isPhoneLayout(page) && (await about.count()) > 0) await about.click();
   await page.getByRole("button", { name: "Delete story" }).click();
   await expect(page).toHaveURL(/\/side-content(\?.*)?$/);
 }
@@ -54,7 +56,9 @@ test("add a story, change it, and see it in the list again", async ({ page }) =>
   await deleteStory(page, name);
 });
 
-test("an empty form says what to fix and adds nothing", async ({ page }) => {
+test("an empty form says what to fix and adds nothing", async ({ page, guard }) => {
+  // Pressed before the check has answered, the save is refused and lists the same problems.
+  guard.allowConsole(/status of 422/);
   await page.goto("/side-content/new");
   await expect(nameBox(page)).toBeVisible();
   await expect(async () => {

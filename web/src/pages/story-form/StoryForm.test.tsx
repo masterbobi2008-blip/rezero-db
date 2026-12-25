@@ -219,6 +219,16 @@ describe("editing a story", () => {
   });
 });
 
+describe("the phone's leave question", () => {
+  it("is a warning there too", async () => {
+    media(["(max-width: 700px)", "(max-width: 1000px)"]);
+    const { user } = edit();
+    await user.type(await nameBox(), " Again");
+    await user.click(button("Cancel"));
+    expect(await screen.findByRole("alertdialog")).toBeTruthy();
+  });
+});
+
 describe("the phone's picker", () => {
   it("takes a second pick in the same list", async () => {
     media(["(max-width: 700px)", "(max-width: 1000px)"]);

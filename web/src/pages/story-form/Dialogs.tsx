@@ -29,7 +29,7 @@ function Ask({
   };
   if (phone) {
     return (
-      <Sheet isOpen onOpenChange={change} title={title} short className="sf-sheet">
+      <Sheet isOpen onOpenChange={change} title={title} alert={alert} short className="sf-sheet">
         {children}
       </Sheet>
     );

@@ -166,8 +166,8 @@ html:has(.sf-page) .shell-top {
 .sf-name:focus,
 .sf-name:focus-visible {
   outline: none;
-  border-bottom: 2px solid var(--focus);
-  padding-bottom: calc(0.5rem - 1px);
+  border-bottom-color: var(--focus);
+  box-shadow: 0 1px 0 var(--focus);
 }
 
 .sf-name-bad {
@@ -471,12 +471,12 @@ html:has(.sf-page) .shell-top {
   cursor: pointer;
 }
 
+/* What is filled in wraps: cut off, it would be lost at 320 px and 200% zoom. */
 .sf-more-words {
   min-width: 0;
   flex: 1;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  padding-block: 0.5rem;
+  overflow-wrap: anywhere;
 }
 
 .sf-more-name {
@@ -805,7 +805,8 @@ html:has(.sf-page) .shell-top {
 /* The dialog itself takes no ring: its buttons do. */
 .sf-dialog [role="dialog"]:focus-visible,
 .sf-dialog [role="alertdialog"]:focus-visible,
-.sf-sheet [role="dialog"]:focus-visible {
+.sf-sheet [role="dialog"]:focus-visible,
+.sf-sheet [role="alertdialog"]:focus-visible {
   outline: none;
 }
 
