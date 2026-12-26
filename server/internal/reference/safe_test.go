@@ -2,6 +2,7 @@ package reference
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"strings"
@@ -216,5 +217,28 @@ func TestAHitInAnOwnNoteIsExcusedButStillListed(t *testing.T) {
 	lines := rep.Lines()
 	if !strings.Contains(lines[2], "excused (own text)") || !strings.HasPrefix(lines[len(lines)-1], "PASS") {
 		t.Errorf("lines = %q", lines)
+	}
+}
+
+// TestLeakSearchExcusesOnlyHisNoteInTheSearchLine: the side content search
+// line holds the focus note and names, so only the note's part is his own.
+func TestLeakSearchExcusesOnlyHisNoteInTheSearchLine(t *testing.T) {
+	noted, other := cn("Later Person"), cn("Other Stranger")
+	sets := views.NameSets{
+		Hidden:   []views.GuardName{hiddenName(noted, "entity"), hiddenName(other, "entity")},
+		OwnNotes: []string{"a note about " + strings.ToLower(noted)},
+	}
+	line, err := json.Marshal(map[string]any{"stories": []map[string]string{{
+		"searchText": "a made-up title\na note about " + strings.ToLower(noted) + "\n" + strings.ToLower(other),
+	}}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	rep, err := Search(sets, []views.ViewAnswer{{Route: "GET /views/side-content", JSON: line}}, 6)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(rep.Hits) != 2 || rep.Failures() != 1 {
+		t.Fatalf("%d hits, %d failures: want the note's excused and the other found", len(rep.Hits), rep.Failures())
 	}
 }

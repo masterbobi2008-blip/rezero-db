@@ -147,6 +147,14 @@ func Search(sets views.NameSets, answers []views.ViewAnswer, position int) (Leak
 		phrases = append(phrases, hidden{p, g.Class})
 	}
 	rep.Phrases = len(phrases)
+	var notes []string
+	for _, n := range sets.OwnNotes {
+		if p := Phrase(n); p != "" {
+			notes = append(notes, p)
+		}
+	}
+	// Longest first, so a note inside a longer one doesn't break it up.
+	sort.Slice(notes, func(i, j int) bool { return len(notes[i]) > len(notes[j]) })
 	for _, a := range answers {
 		values, err := valuesOf(a.JSON)
 		if err != nil {
@@ -154,22 +162,29 @@ func Search(sets views.NameSets, answers []views.ViewAnswer, position int) (Leak
 		}
 		for _, v := range values {
 			padded := " " + v.text + " "
-			var masked string
+			var masked, rest string
 			for _, h := range phrases {
 				needle := " " + h.phrase + " "
 				if !strings.Contains(padded, needle) {
 					continue
 				}
 				if masked == "" {
-					masked = padded
-					for _, s := range shownList {
-						masked = strings.ReplaceAll(masked, " "+s+" ", " # ")
+					masked = mask(padded, shownList)
+				}
+				why := excuse(v.field, masked, needle)
+				if why == "" && strings.HasSuffix(v.field, ".searchText") {
+					if rest == "" {
+						rest = mask(mask(padded, notes), shownList)
+					}
+					// Gone without his notes: it was only in his own words.
+					if !strings.Contains(rest, needle) {
+						why = "own text"
 					}
 				}
 				rep.Hits = append(rep.Hits, LeakHit{
 					Route: a.Route, Field: v.field, Class: h.class,
 					Words: len(strings.Fields(h.phrase)), Letters: letters(h.phrase),
-					Excuse: excuse(v.field, masked, needle),
+					Excuse: why,
 				})
 			}
 		}
@@ -177,8 +192,19 @@ func Search(sets views.NameSets, answers []views.ViewAnswer, position int) (Leak
 	return rep, nil
 }
 
+// mask replaces each of the texts, as whole words, so what is inside it
+// doesn't count.
+func mask(padded string, texts []string) string {
+	for _, s := range texts {
+		padded = strings.ReplaceAll(padded, " "+s+" ", " # ")
+	}
+	return padded
+}
+
 // ownText are the answer fields that hold what Bobi typed himself; the app
-// shows him his own words back, and they are no row reveal could hide.
+// shows him his own words back, and they are no row reveal could hide. The
+// side content's search line is not one of these fields: it holds names too,
+// so only the notes inside it are excused.
 var ownText = map[string]bool{"focusNote": true, "ratingNote": true, "notes": true, "noteUnscored": true, "noteRated": true}
 
 // excuse says why a hit tells Bobi nothing new, or "" if it does.

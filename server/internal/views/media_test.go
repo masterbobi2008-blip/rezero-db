@@ -4,6 +4,8 @@ import (
 	"encoding/json"
 	"strings"
 	"testing"
+
+	"github.com/masterbobi2008-blip/rezero-db/server/internal/api"
 )
 
 // withCovers gives every book and every story of the made-up journey a cover
@@ -92,5 +94,46 @@ func TestAnUnreachedVolumesCover(t *testing.T) {
 	}
 	if w.FileVisible("") || w.FileVisible("nothing-uses-this") {
 		t.Error("a file nothing uses must not be there")
+	}
+}
+
+// TestTheFormOffersOnlyBooksItMayName: a book no story of his uses, and a
+// volume past the next one, are not in the form's list, and typing such a
+// name answers like any new name while the save still reuses the book.
+func TestTheFormOffersOnlyBooksItMayName(t *testing.T) {
+	d := MadeUp()
+	d.Books["unused"] = Book{ID: "unused", Name: "CANARY#901 A Made-up Unused Book"}
+	w := Build(d, testNow)
+	used := map[string]bool{}
+	for _, s := range d.Stories {
+		used[d.Works[s.Work].Book] = true
+	}
+	offered := map[string]bool{}
+	for _, c := range w.FormChoices().Books {
+		offered[c.Id] = true
+	}
+	for book := range used {
+		if book != "" && !offered[book] {
+			t.Errorf("the book of a story of his is not offered")
+		}
+	}
+	for _, v := range d.Volumes {
+		if v.Number > 7 && offered[v.Book] && !used[v.Book] {
+			t.Errorf("Volume %d's book is offered", v.Number)
+		}
+	}
+	if offered["unused"] {
+		t.Fatal("a book nothing uses is offered")
+	}
+	ask := func(name string) string {
+		values := api.StoryFormValues{Name: "A Made-up Title", Book: &api.StoryFormRef{Name: name}}
+		b, err := json.Marshal(w.FormCheck("", values))
+		if err != nil {
+			t.Fatal(err)
+		}
+		return string(b)
+	}
+	if ask(d.Books["unused"].Name) != ask("A Name Nothing Has") {
+		t.Error("a hidden book's name answers differently from a new one")
 	}
 }
