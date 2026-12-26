@@ -1,7 +1,7 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useRouter } from "@tanstack/react-router";
 import { useEffect, useRef, useState } from "react";
-import { addStory, ApiProblem, previewStory, saveStory } from "../../api/client";
+import { addStory, ApiProblem, previewScore, previewStory, saveStory } from "../../api/client";
 import { newOpId } from "../../api/opId";
 import { sideContentQuery, storyFormQuery, storyQuery } from "../../api/queries";
 import { snackbar } from "../../components/Snackbar";
@@ -10,11 +10,15 @@ import type { SceneKey } from "../../scenes/scenes";
 import { arriveWith } from "../side-content/comingBack";
 import type { SaveState } from "./Bar";
 import {
+  draftValues,
   emptyValues,
+  ratingOf,
+  scoreKey,
   type Check,
   type Choices,
   type ConflictRow,
   type FieldKey,
+  type Scored,
   type Side,
   type Values,
 } from "./model";
@@ -121,6 +125,42 @@ export function StoryFormLive({ id, scene }: { id?: string; scene: SceneKey }) {
     };
   }, [typed, id, ping]);
 
+  // The live line: one question per rubric version whose values changed. An answer is used
+  // only if it was asked later than the one on screen, so a late one never goes back.
+  const [scores, setScores] = useState<Record<string, Scored>>({});
+  const asking = useRef(0);
+  const answered = useRef<Record<string, number>>({});
+  const choices = query.data?.choices;
+  useEffect(() => {
+    if (typed === undefined || choices?.rating === undefined) return;
+    const current = choices.rating.version;
+    const wanted = [
+      [current, ratingOf(typed).values] as const,
+      ...(choices.drafts ?? []).map((d) => [d.version, draftValues(typed, d.version)] as const),
+    ].filter(([version, values]) => scores[version]?.key !== scoreKey(values));
+    if (wanted.length === 0) return;
+    const timer = window.setTimeout(() => {
+      for (const [version, values] of wanted) {
+        const asked = ++asking.current;
+        // An empty box is a value not given yet.
+        const given = Object.entries(values).filter(([, text]) => text.trim() !== "");
+        previewScore({ rubric: version, values: Object.fromEntries(given) }).then(
+          (answer) => {
+            if (asked < (answered.current[version] ?? 0)) return;
+            answered.current[version] = asked;
+            setScores((all) => ({ ...all, [version]: { key: scoreKey(values), answer } }));
+          },
+          () => {
+            // Offline, the panel says so; the save checks everything again.
+          },
+        );
+      }
+    }, previewDelay);
+    return () => {
+      window.clearTimeout(timer);
+    };
+  }, [typed, choices, scores, ping]);
+
   const toList = () => void router.navigate({ to: "/side-content" });
 
   const send = async (start: Values, now: Values, confirm: boolean) => {
@@ -205,6 +245,7 @@ export function StoryFormLive({ id, scene }: { id?: string; scene: SceneKey }) {
       toConfirm={opened?.toConfirm === true}
       choices={query.data?.choices ?? noChoices}
       check={check}
+      scores={scores}
       refused={refused}
       offline={!online}
       save={save}

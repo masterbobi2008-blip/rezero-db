@@ -1,10 +1,39 @@
 // Made-up stories and choices for the tests only (never imported by the app). Every name is invented.
-import { emptyValues, type Choice, type Choices, type ConflictRow, type Values } from "./model";
+import {
+  emptyValues,
+  type Choice,
+  type Choices,
+  type ConflictRow,
+  type Rubric,
+  type Values,
+} from "./model";
 
 const list = (prefix: string, labels: readonly string[]): Choice[] =>
   labels.map((label, i) => ({ id: `${prefix}${i + 1}`, label }));
 
+const part = (code: string, name: string, min: string, max: string) => ({
+  code,
+  name,
+  min,
+  max,
+  range: `${min.replace("-", "−")} to ${min.startsWith("-") ? "+" : ""}${max}`,
+  span: min.startsWith("-") ? { start: "0", length: "50" } : { start: "37.5", length: "62.5" },
+});
+
+export const rubric: Rubric = {
+  version: "v3",
+  label: "v3",
+  components: [
+    part("character", "Character", "0", "5"),
+    part("world", "World", "0", "5"),
+    part("reach", "Reach", "0", "5"),
+    part("craft", "Craft", "-3", "1"),
+  ],
+};
+
 export const choices: Choices = {
+  rating: rubric,
+  drafts: [{ ...rubric, version: "v4", label: "v4 · Draft" }],
   arcs: list("a", ["Arc 1", "Arc 2", "Arc 3", "Arc 4", "Arc 5", "Arc 6"]),
   statuses: [
     { id: "upcoming", label: "Upcoming" },
@@ -99,6 +128,18 @@ export const twelvePeople: Values = {
     name: c.label,
     role: i < 3 ? "main" : "supporting",
   })),
+};
+
+export const ratedStory: Values = {
+  ...fullStory,
+  rating: {
+    values: { character: "2.50", world: "1.10", reach: "2.60", craft: "0.30" },
+    ratedOn: "2026-11-03",
+    datePicked: false,
+  },
+  drafts: [{ version: "v4", values: { character: "", world: "", reach: "", craft: "" } }],
+  noteRated: "A made-up reason.",
+  noteUnscored: "",
 };
 
 export const longName = `${"The Very Long Account of the Lamplighter Who Walked the Harbour Wall ".repeat(2)}and Came Home Late Again`;

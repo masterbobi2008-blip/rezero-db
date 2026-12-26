@@ -243,3 +243,122 @@ describe("the phone's picker", () => {
     }
   });
 });
+
+describe("the rating", () => {
+  const rated = (more: Replies = {}) =>
+    edit({
+      [`GET /api/v1/views/story-form/${id}`]: {
+        status: 200,
+        body: { id, toConfirm: false, values: made.ratedStory, choices: made.choices },
+      },
+      "POST /api/v1/previews/story": {
+        status: 200,
+        body: {
+          problems: [],
+          ratingDate: { today: "2026-12-11", date: "2026-11-03", words: "Rated on 3 Nov 2026" },
+        },
+      },
+      "POST /api/v1/previews/score": {
+        status: 200,
+        body: { complete: false, problems: [], bars: [] },
+      },
+      [`PUT /api/v1/side-stories/${id}/form`]: { status: 200, body: { id } },
+      ...more,
+    });
+  const box = (name: string) => screen.findByRole("textbox", { name: `${name} value` });
+
+  it("says nothing changed once a value is put back", async () => {
+    const { user } = rated();
+    const craft = await box("Craft");
+    await user.clear(craft);
+    await user.type(craft, "0.5");
+    expect(await screen.findByText("1 change")).toBeTruthy();
+    await user.clear(craft);
+    await user.type(craft, "0,3");
+    expect(await screen.findByText("No changes yet")).toBeTruthy();
+  });
+
+  it("saves the values as text and leaves the date to the server", async () => {
+    const { user, sent } = rated();
+    const world = await box("World");
+    await user.clear(world);
+    await user.type(world, "1.2");
+    await user.click(button("Save changes"));
+    await waitFor(() => {
+      expect(saves(sent)).toHaveLength(1);
+    });
+    const body = saves(sent)[0]?.body as { start: Values; values: Values };
+    expect(body.values.rating).toEqual({
+      values: { character: "2.50", world: "1.20", reach: "2.60", craft: "0.30" },
+      ratedOn: "2026-11-03",
+      datePicked: false,
+    });
+    expect(body.start.rating).toEqual(made.ratedStory.rating);
+  });
+
+  it("clears the rating and brings it back", async () => {
+    const { user } = rated();
+    await user.click(await screen.findByRole("button", { name: "Clear rating" }));
+    expect((await box("Character")).getAttribute("value")).toBe("");
+    await user.click(button("Undo clearing"));
+    expect((await box("Character")).getAttribute("value")).toBe("2.50");
+    expect(await screen.findByText("No changes yet")).toBeTruthy();
+  });
+
+  it("shows a value's problem at its row at once", async () => {
+    rated({
+      "POST /api/v1/previews/story": {
+        status: 200,
+        body: {
+          problems: [
+            {
+              field: "rating",
+              component: "world",
+              message: "World goes from 0 to 5.",
+              atOnce: true,
+            },
+          ],
+        },
+      },
+    });
+    const world = await box("World");
+    await waitFor(() => {
+      expect(world.getAttribute("aria-invalid")).toBe("true");
+    });
+    expect(screen.getByText("World goes from 0 to 5.")).toBeTruthy();
+  });
+
+  it("asks for the score with only the values given", async () => {
+    const { user, sent } = rated();
+    await user.clear(await box("Craft"));
+    await waitFor(() => {
+      const asked = sent
+        .filter((s) => s.path === "/api/v1/previews/score")
+        .map((s) => s.body as { rubric: string; values: Record<string, string> })
+        .filter((body) => body.rubric === "v3");
+      expect(asked.at(-1)?.values).toEqual({ character: "2.50", world: "1.10", reach: "2.60" });
+    });
+  });
+});
+
+describe("the focus note's names", () => {
+  const pieces = [
+    { text: "Hollis", kind: "person", id: "p8", name: "Hollis" },
+    { text: "the old keeper" },
+    { text: "|" },
+    { text: "Tidewater Mill", kind: "place", id: "l3", name: "Tidewater Mill" },
+  ];
+  const note = () =>
+    edit({
+      "POST /api/v1/previews/story": { status: 200, body: { problems: [], focus: pieces } },
+    });
+
+  it("adds a name on a press, and the rest with Add all", async () => {
+    const { user } = note();
+    await user.click(await screen.findByRole("button", { name: "Hollis" }));
+    expect(button("Make Hollis Main")).toBeTruthy();
+    await user.click(button("Add all 1"));
+    expect(screen.getByText("Everything in the note is added")).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "the old keeper" })).toBeNull();
+  });
+});

@@ -14,24 +14,35 @@ import { useMediaQuery } from "../../shell/useMediaQuery";
 import { Band } from "../log/Band";
 import "../log/log.css";
 import { useScrolledPast } from "../side-content/useScrolledPast";
+import { ScoreChip } from "../../components/ScoreChip";
 import { Bar, type SaveState } from "./Bar";
 import { ConflictDialog, LeaveDialog } from "./Dialogs";
 import { ErrorLine, Field, fieldId, GrowingText, ListField, messageId } from "./Fields";
+import { FocusButtons } from "./FocusNote";
 import {
   changedFields,
+  changedNames,
   changedWords,
+  draftValues,
+  ratingOf,
   sameName,
+  scoreKey,
   type Check,
   type Choice,
   type Choices,
   type ConflictRow,
   type FieldKey,
   type Problem,
+  type Rating,
+  type RatingValues,
   type Ref,
+  type Rubric,
+  type Scored,
   type Side,
   type Values,
 } from "./model";
 import { AddBox, PersonChip, PlaceChip } from "./Names";
+import { DateLine, DraftLine, Note, Rows, valueId, type Score } from "./Rating";
 import "./story-form.css";
 
 // Add entry and Edit story (phase 36, Bobi's picks in docs/design/add-edit-entry-picks.md). It
@@ -57,6 +68,8 @@ export interface StoryFormProps {
   toConfirm: boolean;
   choices: Choices;
   check: Check;
+  /** The live line's last answer for each rubric version. */
+  scores?: Readonly<Record<string, Scored>>;
   offline: boolean;
   save: SaveState;
   /** Set by whoever is leaving on purpose (after a save), so nothing is asked. */
@@ -92,6 +105,10 @@ export function StoryForm(props: StoryFormProps) {
   const [folded, setFolded] = useState(false);
   const [typingCamp, setTypingCamp] = useState(false);
   const [pickingBook, setPickingBook] = useState(false);
+  const [focusText, setFocusText] = useState(false);
+  const [openDrafts, setOpenDrafts] = useState<readonly string[]>([]);
+  // The rating as it was before Clear rating, until the next change.
+  const [cleared, setCleared] = useState<Rating>();
   const [said, setSaid] = useState("");
   const [head, setHead] = useState<HTMLElement | null>(null);
   const past = useScrolledPast(head);
@@ -100,7 +117,10 @@ export function StoryForm(props: StoryFormProps) {
 
   const changes = changedFields(start, values);
   const dirty = changes.length > 0;
+  const names = changedNames(start, values, changes, choices);
   const problems: readonly Problem[] = found > 0 ? check.problems : [];
+  // A value out of range is said at its row at once, before Save.
+  const rowProblems = check.problems.filter((p) => found > 0 || p.atOnce === true);
   // The tab says which story is being edited.
   useDocumentTitle(adding ? "Add entry" : ready ? `Edit story: ${start.name}` : "Edit story");
   // All fixed: the usual bar, until Save is pressed again.
@@ -120,6 +140,7 @@ export function StoryForm(props: StoryFormProps) {
   const onValues = props.onValues;
   const set = (change: Partial<Values>) => {
     const next = { ...values, ...change };
+    setCleared(undefined);
     setValues(next);
     onValues(next);
   };
@@ -132,8 +153,12 @@ export function StoryForm(props: StoryFormProps) {
   });
 
   // A problem's link: its field gets the focus, after More details has opened when it is inside.
-  const focusField = (field: string) => {
-    const el = document.getElementById(fieldId(field));
+  const controlOf = (problem: Problem) =>
+    problem.component === undefined
+      ? fieldId(problem.field)
+      : valueId(problem.component, problem.version);
+  const focusField = (control: string) => {
+    const el = document.getElementById(control);
     if (el === null) return false;
     el.focus({ preventScroll: true });
     el.scrollIntoView({ block: "center" });
@@ -145,7 +170,11 @@ export function StoryForm(props: StoryFormProps) {
   const toProblem = (problem: Problem) => {
     if (phone) setFolded(true);
     if (inDetails.includes(problem.field)) setDetails(true);
-    if (!focusField(problem.field)) wanted.current = problem.field;
+    const { version } = problem;
+    if (version !== undefined && !openDrafts.includes(version)) {
+      setOpenDrafts([...openDrafts, version]);
+    }
+    if (!focusField(controlOf(problem))) wanted.current = controlOf(problem);
   };
 
   const save = (confirm: boolean) => {
@@ -501,9 +530,66 @@ export function StoryForm(props: StoryFormProps) {
     </section>
   );
 
+  // The focus note leads its part on a story to confirm that has one (6C).
+  const focusFirst = toConfirm && start.focusNote.trim() !== "";
+  const focus = (
+    <>
+      {toConfirm && !focusText && values.focusNote.trim() !== "" ? (
+        <FocusButtons
+          pieces={check.focus ?? [{ text: values.focusNote }]}
+          start={start}
+          values={values}
+          onAdd={(change, words) => {
+            set(change);
+            setSaid(words);
+          }}
+          onRemove={(change, words) => {
+            set(change);
+            setSaid(words);
+          }}
+          onText={() => {
+            setFocusText(true);
+          }}
+        />
+      ) : (
+        <>
+          <Field {...fieldProps("focusNote")} changedOnly>
+            <label className="sf-label" htmlFor={fieldId("focusNote")}>
+              Focus note
+            </label>
+            <GrowingText
+              id={fieldId("focusNote")}
+              className="sf-box sf-area"
+              oneLine
+              maxLength={2000}
+              value={values.focusNote}
+              aria-invalid={invalid("focusNote") || undefined}
+              aria-describedby={invalid("focusNote") ? messageId("focusNote") : undefined}
+              onChange={(focusNote) => {
+                setFocusText(toConfirm);
+                set({ focusNote });
+              }}
+            />
+          </Field>
+          {toConfirm && focusText && (
+            <RacButton
+              className="sf-undo sf-keep"
+              onPress={() => {
+                setFocusText(false);
+              }}
+            >
+              Done
+            </RacButton>
+          )}
+        </>
+      )}
+    </>
+  );
+
   const peopleAndPlaces = (
     <section className="sf-part" aria-labelledby="sf-h-people">
       <h2 id="sf-h-people">People and places</h2>
+      {focusFirst && focus}
       <div className="sf-two sf-names">
         <div className="sf-namecol">
           <Field {...fieldProps("people")} onUndo={undefined}>
@@ -552,23 +638,7 @@ export function StoryForm(props: StoryFormProps) {
           </div>
         </div>
       </div>
-      <Field {...fieldProps("focusNote")} changedOnly>
-        <label className="sf-label" htmlFor={fieldId("focusNote")}>
-          Focus note
-        </label>
-        <GrowingText
-          id={fieldId("focusNote")}
-          className="sf-box sf-area"
-          oneLine
-          maxLength={2000}
-          value={values.focusNote}
-          aria-invalid={invalid("focusNote") || undefined}
-          aria-describedby={invalid("focusNote") ? messageId("focusNote") : undefined}
-          onChange={(focusNote) => {
-            set({ focusNote });
-          }}
-        />
-      </Field>
+      {!focusFirst && focus}
     </section>
   );
 
@@ -589,6 +659,140 @@ export function StoryForm(props: StoryFormProps) {
           }}
         />
       </Field>
+    </section>
+  );
+
+  // --- The rating -----------------------------------------------------------------------------
+
+  const current = choices.rating;
+  const rating = ratingOf(values);
+  const emptyOf = (rubric: Rubric, typed: RatingValues) =>
+    rubric.components.every((c) => (typed[c.code] ?? "").trim() === "");
+  const scoreOf = (version: string, typed: RatingValues): Score => {
+    const scored = props.scores?.[version];
+    return { answer: scored?.answer, fresh: scored?.key === scoreKey(typed) };
+  };
+  const main = current === undefined ? undefined : scoreOf(current.version, rating.values);
+  const unrated = current === undefined || emptyOf(current, rating.values);
+  const complete = !unrated && main?.answer?.complete === true;
+  const line = complete && !(offline && !main.fresh) ? main.answer?.line : undefined;
+  const lost = offline && !unrated && main?.fresh !== true;
+  const setRating = (change: Partial<Rating>) => {
+    set({ rating: { ...rating, ...change } });
+  };
+  const note = (field: "noteUnscored" | "noteRated", label: string, where: string) => (
+    <Note
+      field={field}
+      label={label}
+      where={where}
+      shown={field === "noteRated" ? complete : !complete}
+      value={values[field] ?? ""}
+      start={start[field] ?? ""}
+      error={errorOf(field)}
+      onChange={(text) => {
+        set({ [field]: text });
+      }}
+      onUndo={
+        !adding && changes.includes(field)
+          ? () => {
+              set({ [field]: start[field] ?? "" });
+            }
+          : undefined
+      }
+    />
+  );
+
+  const ratingPart = current !== undefined && main !== undefined && (
+    <section className="sf-part sf-rating" aria-labelledby="sf-h-rating">
+      <div className="sf-rhead">
+        <h2 id="sf-h-rating">Rating</h2>
+        <span className="sf-muted">{current.label}</span>
+      </div>
+      <div className="sf-rate">
+        <div className="sf-rate-a">
+          <Rows
+            rubric={current}
+            values={rating.values}
+            score={main}
+            offline={offline}
+            plusMinus={!wide}
+            problems={rowProblems.filter((p) => p.field === "rating")}
+            onValues={(next) => {
+              // Without a picked date the server says which one shows.
+              setRating({
+                values: next,
+                ratedOn: rating.datePicked ? rating.ratedOn : ratingOf(start).ratedOn,
+              });
+            }}
+          />
+          <DateLine
+            words={check.ratingDate?.words ?? "No rating date"}
+            date={check.ratingDate?.date ?? ""}
+            today={check.ratingDate?.today ?? ""}
+            empty={unrated}
+            cleared={cleared !== undefined}
+            onDate={(date) => {
+              setRating({ ratedOn: date === "" ? null : date, datePicked: true });
+            }}
+            onClear={() => {
+              const before = rating;
+              set({
+                rating: {
+                  values: Object.fromEntries(current.components.map((c) => [c.code, ""])),
+                  ratedOn: null,
+                  datePicked: false,
+                },
+              });
+              setCleared(before);
+              setSaid("Rating cleared");
+            }}
+            onUndoClear={() => {
+              if (cleared !== undefined) set({ rating: cleared });
+            }}
+          />
+        </div>
+        <div className="sf-rate-b">
+          {note(
+            "noteUnscored",
+            "Note while it has no score",
+            "On the story, in place of the score",
+          )}
+          {note("noteRated", "Note about the rating", "On the story, under the rating")}
+          {(choices.drafts ?? []).map((draft) => {
+            const typed = draftValues(values, draft.version);
+            return (
+              <DraftLine
+                key={draft.version}
+                rubric={draft}
+                version={draft.version}
+                values={typed}
+                score={scoreOf(draft.version, typed)}
+                offline={offline}
+                plusMinus={!wide}
+                problems={rowProblems.filter(
+                  (p) => p.field === "drafts" && p.version === draft.version,
+                )}
+                onValues={(next) => {
+                  set({
+                    drafts: [
+                      ...(values.drafts ?? []).filter((d) => d.version !== draft.version),
+                      { version: draft.version, values: next },
+                    ],
+                  });
+                }}
+                open={openDrafts.includes(draft.version)}
+                onToggle={() => {
+                  setOpenDrafts(
+                    openDrafts.includes(draft.version)
+                      ? openDrafts.filter((v) => v !== draft.version)
+                      : [...openDrafts, draft.version],
+                  );
+                }}
+              />
+            );
+          })}
+        </div>
+      </div>
     </section>
   );
 
@@ -736,9 +940,10 @@ export function StoryForm(props: StoryFormProps) {
             <div className="sf-col">
               {story}
               {peopleAndPlaces}
-              {!wide && notes}
+              {!wide && ratingPart}
+              {notes}
             </div>
-            {wide && <div className="sf-col">{notes}</div>}
+            {wide && <div className="sf-col">{ratingPart}</div>}
           </div>
         </div>
       )}
@@ -764,8 +969,15 @@ export function StoryForm(props: StoryFormProps) {
           <Bar
             adding={adding}
             toConfirm={toConfirm}
-            changes={changes.length}
-            changed={changedWords(changes)}
+            changes={names.length}
+            changed={changedWords(names)}
+            score={
+              current === undefined ? undefined : line !== undefined ? (
+                <ScoreChip score={line.score} />
+              ) : (
+                <span className="sf-muted">{lost ? "–" : "Unscored"}</span>
+              )
+            }
             ready={values.name.trim() !== "" && values.arc !== null}
             offline={offline}
             save={props.save}
@@ -788,13 +1000,18 @@ export function StoryForm(props: StoryFormProps) {
       <p role="status" className="sr-only">
         {props.save === "saving" ? "Saving…" : said}
       </p>
+      <p role="status" className="sr-only">
+        {changes.includes("rating") && line !== undefined && main?.fresh === true
+          ? `Score ${line.score.shown}, Worth it: ${main.answer?.worthIt === "no" ? "No" : "Yes"}`
+          : ""}
+      </p>
 
       {blocker.status === "blocked" && (
         <LeaveDialog
           words={
             adding
               ? "This story isn’t added yet. What you typed will be lost."
-              : `You changed ${changedWords(changes).replace(/, ([^,]*)$/, " and $1")}. Those changes will be lost.`
+              : `You changed ${changedWords(names).replace(/, ([^,]*)$/, " and $1")}. Those changes will be lost.`
           }
           onLeave={blocker.proceed}
           onStay={blocker.reset}

@@ -401,6 +401,15 @@ Tables:
   - **Bobi's pick 1B:** the buttons of later phases show greyed out with "Comes later" (they are not hidden).
   - **Bobi's pick 2A:** a deleted story is never removed for good yet. Phase 96 adds Restore and the 30-day emptying; until then a missed Undo is restored by hand (`docs/runbook.md`).
   - **Offline**, each story already opened shows its last copy, with "As of …".
+- *Phase 36 (25 Dec 2026): Build: Add / edit entry 1.* Version 0.36. No migration, no new module.
+  - **The form is on real data**, without the rating. A save compares what the page opened with, what it holds and what is stored, field by field; no version number.
+  - **Links to people and places not met** stay as they are, without a trace. A typed name that is one of theirs is reused and becomes met, and the answer is the same as for a new name.
+  - **A new book needs a Source.** Pages below what is logged save with a quiet warning. A new story, or one moved to another arc, goes to the end of that arc.
+- *Phase 37 (26 Dec 2026): Build: Add / edit entry 2.* Version 0.37. No migration, no new module; the contract only grew.
+  - **The rating is part of the form's one save.** Go works out every score, sum and bar; a dragged value travels as decimal text. Only values that changed are written, and Archived versions are never written.
+  - **The date:** today when the values change, unless one was picked; the old date again if they are put back. A cleared rating with a note keeps the note without a date; with no note the rating is removed.
+  - **Fill from Focus** looks only for met names, so a name not met is plain text like any other word. A camp is "… camp", or its bare name when no person or place has it.
+  - **Bobi's pick:** the Story page shows the note for an unscored story where the score would be, and the note about the rating under a scored one.
 - *Phase 32 (24 Dec 2026, Bobi's picks): Build: Side content list.* Version 0.32. No migration, no new module; the contract grew additively.
   - **Counts that follow filters (answer 9B):** the page tallies them; the server sends the whole list once, with each row's search text and the filter options, all through `reveal`.
   - **Character filter:** named "Character", any role (main or supporting), picked by typing with suggestions; chosen ones are chips.

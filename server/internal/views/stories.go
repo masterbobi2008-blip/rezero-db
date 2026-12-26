@@ -330,7 +330,7 @@ func (w *World) storyRating(work string) api.StoryRating {
 	cur, curDone := w.currentScore(work)
 	for _, r := range w.d.Ratings[work] {
 		rub := w.rubrics[r.Rubric]
-		if rub == nil {
+		if rub == nil || len(r.Values) == 0 {
 			continue
 		}
 		rating, res, done := ratingOf(rub, r)

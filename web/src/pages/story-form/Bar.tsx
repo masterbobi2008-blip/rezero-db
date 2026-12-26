@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import { Button as RacButton } from "react-aria-components/Button";
 import { Button } from "../../components/Button";
 import { cx } from "../../components/cx";
@@ -16,6 +16,8 @@ export type SaveState = "idle" | "saving" | "failed";
 export interface BarProps {
   adding: boolean;
   toConfirm: boolean;
+  /** The score chip, or "Unscored". */
+  score?: ReactNode;
   /** How many fields changed, and their names. */
   changes: number;
   changed: string;
@@ -125,42 +127,45 @@ export function Bar(props: BarProps) {
       style={keyboard ? { transform: `translateY(-${inset}px)` } : undefined}
     >
       <div className="sf-bar-in">
-        {listing && !keyboard ? (
-          <div className="sf-problems">
-            <div role="alert">
-              <p id="sf-problems" tabIndex={-1} className="sf-problems-head">
-                <Icon name="problem" />
-                {headline}
-              </p>
+        <div className="sf-bar-top">
+          {listing && !keyboard ? (
+            <div className="sf-problems">
+              <div role="alert">
+                <p id="sf-problems" tabIndex={-1} className="sf-problems-head">
+                  <Icon name="problem" />
+                  {headline}
+                </p>
+              </div>
+              {props.folded ? (
+                <Button variant="quiet" onPress={props.onShowProblems}>
+                  {left === 1 ? "Show it" : "Show them"}
+                </Button>
+              ) : (
+                <ul>
+                  {problems.map((p) => (
+                    <li key={`${p.field} ${p.message}`}>
+                      <RacButton
+                        className="sf-problem"
+                        onPress={() => {
+                          props.onProblem(p);
+                        }}
+                      >
+                        <Icon name="arrow-right" />
+                        <span>{p.message.replace(/\.$/, "")}</span>
+                      </RacButton>
+                    </li>
+                  ))}
+                </ul>
+              )}
             </div>
-            {props.folded ? (
-              <Button variant="quiet" onPress={props.onShowProblems}>
-                {left === 1 ? "Show it" : "Show them"}
-              </Button>
-            ) : (
-              <ul>
-                {problems.map((p) => (
-                  <li key={`${p.field} ${p.message}`}>
-                    <RacButton
-                      className="sf-problem"
-                      onPress={() => {
-                        props.onProblem(p);
-                      }}
-                    >
-                      <Icon name="arrow-right" />
-                      <span>{p.message.replace(/\.$/, "")}</span>
-                    </RacButton>
-                  </li>
-                ))}
-              </ul>
-            )}
-          </div>
-        ) : (
-          <div className="sf-bar-words" role={failed ? "alert" : undefined}>
-            <p className="sf-bar-first">{first}</p>
-            {second !== undefined && <p className="sf-bar-second">{second}</p>}
-          </div>
-        )}
+          ) : (
+            <div className="sf-bar-words" role={failed ? "alert" : undefined}>
+              <p className="sf-bar-first">{first}</p>
+              {second !== undefined && <p className="sf-bar-second">{second}</p>}
+            </div>
+          )}
+          {props.score !== undefined && <div className="sf-bar-score">{props.score}</div>}
+        </div>
         <div className="sf-bar-buttons">
           {!keyboard && (
             <span className="sf-cancel">

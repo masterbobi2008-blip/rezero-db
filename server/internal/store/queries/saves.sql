@@ -168,7 +168,7 @@ UPDATE core.work
 
 -- name: GetStoryFormRow :one
 SELECT s.status, s.banner_arc, s.story_period_id, s.placement_volume, s.source_type_id,
-       s.camp_id, s.focus_note, s.banner_sort_key::text AS banner_sort_key,
+       s.camp_id, s.focus_note, s.rating_note, s.banner_sort_key::text AS banner_sort_key,
        w.title, w.pages, w.publication_id, w.notes
   FROM core.side_story s
   JOIN core.work w ON w.id = s.work_id
@@ -188,10 +188,11 @@ RETURNING id;
 -- name: InsertStory :exec
 -- Entries added in the app start confirmed (03).
 INSERT INTO core.side_story (work_id, status, banner_arc, banner_sort_key, story_period_id,
-                             placement_volume, source_type_id, camp_id, focus_note, confirmed_at)
+                             placement_volume, source_type_id, camp_id, focus_note,
+                             rating_note, confirmed_at)
 VALUES (sqlc.arg(work_id)::uuid, sqlc.arg(status), sqlc.arg(banner_arc), sqlc.arg(banner_sort_key)::text::numeric,
         sqlc.narg(story_period_id), sqlc.narg(placement_volume), sqlc.narg(source_type_id),
-        sqlc.narg(camp_id), sqlc.narg(focus_note), now());
+        sqlc.narg(camp_id), sqlc.narg(focus_note), sqlc.narg(rating_note), now());
 
 -- name: UpdateStoryForm :exec
 UPDATE core.side_story
@@ -199,7 +200,7 @@ UPDATE core.side_story
        banner_sort_key = sqlc.arg(banner_sort_key)::text::numeric,
        story_period_id = sqlc.narg(story_period_id), placement_volume = sqlc.narg(placement_volume),
        source_type_id = sqlc.narg(source_type_id), camp_id = sqlc.narg(camp_id),
-       focus_note = sqlc.narg(focus_note)
+       focus_note = sqlc.narg(focus_note), rating_note = sqlc.narg(rating_note)
  WHERE work_id = sqlc.arg(work_id)::uuid;
 
 -- name: UpdateStoryWork :exec
@@ -242,3 +243,41 @@ UPDATE core.work_entity SET role = sqlc.narg(role), position = sqlc.arg(position
 
 -- name: DeleteStoryLink :exec
 UPDATE core.work_entity SET deleted_at = now() WHERE id = sqlc.arg(id)::uuid;
+
+-- Phase 37: the form's rating. A story has at most one live rating per rubric version, and a
+-- rating at most one live value per component.
+
+-- name: LockFormRating :one
+SELECT id, rated_on, note
+  FROM core.rating
+ WHERE work_id = sqlc.arg(work_id)::uuid AND rubric_version_id = sqlc.arg(rubric_version_id)::uuid
+   AND deleted_at IS NULL
+   FOR UPDATE;
+
+-- name: InsertFormRating :one
+INSERT INTO core.rating (work_id, rubric_version_id, rated_on, note)
+VALUES (sqlc.arg(work_id)::uuid, sqlc.arg(rubric_version_id)::uuid, sqlc.narg(rated_on), sqlc.narg(note))
+RETURNING id;
+
+-- name: UpdateFormRating :exec
+UPDATE core.rating SET rated_on = sqlc.narg(rated_on), note = sqlc.narg(note)
+ WHERE id = sqlc.arg(id)::uuid;
+
+-- name: DeleteFormRating :exec
+UPDATE core.rating SET deleted_at = now() WHERE id = sqlc.arg(id)::uuid;
+
+-- name: ListFormRatingValues :many
+SELECT id, component_id, value
+  FROM core.rating_value
+ WHERE rating_id = sqlc.arg(rating_id)::uuid AND deleted_at IS NULL;
+
+-- name: InsertFormRatingValue :one
+INSERT INTO core.rating_value (rating_id, rubric_version_id, component_id, value)
+VALUES (sqlc.arg(rating_id)::uuid, sqlc.arg(rubric_version_id)::uuid, sqlc.arg(component_id)::uuid, sqlc.arg(value))
+RETURNING id;
+
+-- name: UpdateFormRatingValue :exec
+UPDATE core.rating_value SET value = sqlc.arg(value) WHERE id = sqlc.arg(id)::uuid;
+
+-- name: DeleteFormRatingValue :exec
+UPDATE core.rating_value SET deleted_at = now() WHERE id = sqlc.arg(id)::uuid;

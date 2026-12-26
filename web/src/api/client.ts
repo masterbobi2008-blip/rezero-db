@@ -385,6 +385,14 @@ export async function fetchStoryForm(id: string): Promise<OpenedStoryForm> {
   throw problemFrom(response.status, error);
 }
 
+export async function previewScore(
+  body: Schemas["ScorePreviewRequest"],
+): Promise<Schemas["ScorePreview"]> {
+  const { data, error, response } = await api.POST("/previews/score", { body });
+  if (data !== undefined) return data;
+  throw problemFrom(response.status, error);
+}
+
 export async function previewStory(
   body: Schemas["StoryFormPreview"],
 ): Promise<Schemas["StoryFormCheck"]> {

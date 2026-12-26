@@ -327,7 +327,7 @@ func everyCall(x ids) []call {
 	if len(x.works) > 0 {
 		w := x.works[0]
 		add(
-			api("LogSession", http.MethodPost, "/reading-sessions", `{"opId":"0192f3a8-5b1c-7c3e-9a4d-2f6e8b1d0c57","work":"`+w+`","from":"1","to":"2","dateMode":"today","notes":"A made-up note"}`),
+			api("LogSession", http.MethodPost, "/reading-sessions", `{"opId":"0192f3a8-5b1c-7c3e-9a4d-2f6e8b1d0c57","work":"`+w+`","from":"1","to":"2","dateMode":"today","notes":"A made-up note","rating":{"values":{"character":"2","world":"1","reach":"2","craft":"0"},"ratedOn":null,"datePicked":false},"noteRated":"A made-up note about it","noteUnscored":"A made-up note without it"}`),
 			api("LogSession", http.MethodPost, "/reading-sessions", `{"opId":"0192f3a8-5b1c-7c3e-9a4d-2f6e8b1d0c58","work":"`+w+`","from":"9","to":"3","dateMode":"yesterday"}`),
 			api("LogSession", http.MethodPost, "/reading-sessions", `{"opId":"0192f3a8-5b1c-7c3e-9a4d-2f6e8b1d0c59","work":"`+w+`","from":"1","to":"2","dateMode":"other","otherDate":"2099-01-01"}`),
 			api("LogSession", http.MethodPost, "/reading-sessions", `{"opId":"not-an-op","work":"`+w+`","from":"1","to":"2"}`),
@@ -445,7 +445,7 @@ func everyCall(x ids) []call {
 	// and saving. A save from a made-up "as opened" answers "changed
 	// elsewhere" with the story as it is, which must show nothing hidden.
 	formValues := func(name, pages string) string {
-		return `{"name":"` + name + `","arc":"1","status":"upcoming","placement":"1","pages":"` + pages + `","source":null,"period":null,"book":null,"camp":{"name":"A made-up camp"},"focusNote":"","people":[{"name":"A made-up person","role":"main"}],"places":[{"name":"A made-up place"}],"notes":"A made-up note"}`
+		return `{"name":"` + name + `","arc":"1","status":"upcoming","placement":"1","pages":"` + pages + `","source":null,"period":null,"book":null,"camp":{"name":"A made-up camp"},"focusNote":"A made-up person | A made-up place","people":[{"name":"A made-up person","role":"main"}],"places":[{"name":"A made-up place"}],"notes":"A made-up note","rating":{"values":{"character":"2","world":"1","reach":"2","craft":"0"},"ratedOn":null,"datePicked":false},"noteRated":"A made-up note about it","noteUnscored":"A made-up note without it"}`
 	}
 	emptyForm := `{"name":"","arc":null,"status":"upcoming","placement":null,"pages":"","source":null,"period":null,"book":null,"camp":null,"focusNote":"","people":[],"places":[],"notes":""}`
 	add(

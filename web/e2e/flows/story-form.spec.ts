@@ -1,6 +1,7 @@
 // Add entry and Edit story (phase 36) on the real server and the made-up data. Every test adds
 // its own story and deletes it again, so the other files' counts stay as they were.
 import type { Page } from "@playwright/test";
+import { answerForm, editPath } from "../support/story-form.ts";
 import { expect, isPhoneLayout, test } from "../support/test.ts";
 
 /** A made-up name no other test or machine has used. */
@@ -104,4 +105,83 @@ test("a story changed elsewhere is settled field by field", async ({ page, conte
   await openEdit(page, name);
   await expect(page.getByRole("textbox", { name: "Pages" })).toHaveValue("12");
   await deleteStory(page, name);
+});
+
+// The rating (phase 37).
+
+const valueBox = (page: Page, component: string) =>
+  page.getByRole("textbox", { name: `${component} value` });
+
+async function rate(page: Page, values: Record<string, string>): Promise<void> {
+  for (const [component, value] of Object.entries(values)) {
+    await valueBox(page, component).fill(value);
+  }
+}
+
+const four = { Character: "2.50", World: "1.10", Reach: "2.60", Craft: "0.30" };
+
+test("rate a story, see the score on its page, then clear it", async ({ page }) => {
+  const name = madeName("Scored");
+  await addStory(page, name);
+
+  await openEdit(page, name);
+  await rate(page, four);
+  await expect(page.locator(".sf-panel")).toContainText("4.78 + 0.30");
+  await expect(page.locator(".sf-panel")).toContainText("5.08");
+  await page.getByRole("button", { name: "Save changes" }).click();
+  await expect(page.getByText("Changes saved")).toBeVisible();
+
+  await openStory(page, name);
+  await expect(page.locator("main").getByText("5.08").first()).toBeVisible();
+
+  await openEdit(page, name);
+  await expect(valueBox(page, "World")).toHaveValue("1.10");
+  await valueBox(page, "Craft").fill("0.5");
+  await expect(page.getByText("1 change")).toBeVisible();
+  await valueBox(page, "Craft").fill("0.30");
+  await expect(page.getByText("No changes yet")).toBeVisible();
+  await page.getByRole("button", { name: "Clear rating" }).click();
+  await expect(valueBox(page, "World")).toHaveValue("");
+  await page.getByRole("button", { name: "Undo clearing" }).click();
+  await expect(valueBox(page, "World")).toHaveValue("1.10");
+  await page.getByRole("button", { name: "Clear rating" }).click();
+  await page.getByRole("button", { name: "Save changes" }).click();
+  await expect(page.getByText("Changes saved")).toBeVisible();
+
+  await openEdit(page, name);
+  await expect(valueBox(page, "World")).toHaveValue("");
+  await deleteStory(page, name);
+});
+
+test("a rating out of range or half filled can't be saved", async ({ page, guard }) => {
+  const name = madeName("Halfway");
+  await addStory(page, name);
+  await openEdit(page, name);
+
+  // Pressed before the check has answered, the save is refused and lists the same problems.
+  guard.allowConsole(/status of 422/);
+  await valueBox(page, "World").fill("6");
+  await expect(page.getByText("World goes from 0 to 5.")).toBeVisible();
+  await valueBox(page, "World").fill("2");
+  await expect(page.getByText("A half-filled rating can’t be saved.")).toBeVisible();
+  await expect(async () => {
+    await page.getByRole("button", { name: "Save changes" }).click();
+    await expect(page.locator("#sf-problems")).toContainText("or clear the rating", {
+      timeout: 1000,
+    });
+  }).toPass();
+  await rate(page, four);
+  await page.getByRole("button", { name: "Save changes" }).click();
+  await expect(page.getByText("Changes saved")).toBeVisible();
+  await deleteStory(page, name);
+});
+
+// The made-up data holds no story waiting to be confirmed, so the form's answers are stood in.
+test("the names in the focus note are added by a press", async ({ page }) => {
+  await answerForm(page);
+  await page.goto(editPath);
+  await page.getByRole("button", { name: "Hollis", exact: true }).click();
+  await expect(page.getByRole("button", { name: "Make Hollis Main" })).toBeVisible();
+  await page.getByRole("button", { name: "Add all 1" }).click();
+  await expect(page.getByText("Everything in the note is added")).toBeVisible();
 });

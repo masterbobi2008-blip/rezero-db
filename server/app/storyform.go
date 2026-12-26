@@ -92,12 +92,37 @@ func (c *checker) formValues(v api.StoryFormValues, start *api.StoryFormValues) 
 		ref("places", p.Id, p.Name)
 	}
 	check("notes", maxStoryNotes, v.Notes)
+	check("noteUnscored", noteLength, orEmpty(v.NoteUnscored))
+	check("noteRated", noteLength, orEmpty(v.NoteRated))
+	values := func(field api.StoryFormField, typed api.StoryFormRatingValues) {
+		if len(typed) > maxVersions {
+			c.add(string(field), "out_of_range", "That is too many values.")
+		}
+		for _, s := range typed {
+			check(field, maxTypedValue, s)
+		}
+	}
+	if v.Rating != nil {
+		values("rating", v.Rating.Values)
+		check("rating", maxPageText, orEmpty(v.Rating.RatedOn))
+	}
+	if v.Drafts != nil {
+		if len(*v.Drafts) > maxVersions {
+			c.add("drafts", "out_of_range", "That is too many drafts.")
+		}
+		for _, d := range *v.Drafts {
+			check("drafts", maxWorkRef, d.Version)
+			values("drafts", d.Values)
+		}
+	}
 }
 
 // The form's limits the contract states.
 const (
 	maxNames      = 100
 	maxStoryNotes = 20_000
+	maxTypedValue = 20
+	maxVersions   = 20
 )
 
 // PreviewStory answers the form as it stands.
@@ -208,10 +233,11 @@ func (server) AddSideStory(ctx context.Context, req api.AddSideStoryRequestObjec
 			if err != nil {
 				return api.StoryFormSaved{}, err
 			}
+			views.FillForm(&b.Values, w.BlankForm())
 			if check := w.FormCheck("", b.Values); len(check.Problems) > 0 {
 				return api.StoryFormSaved{}, invalidForm(check.Problems)
 			}
-			id, err := saves.AddStory(ctx, s, w.FormPlan(b.Values, nil), w.Listed)
+			id, err := saves.AddStory(ctx, s, w.FormPlan("", b.Values, nil), w.Listed)
 			return api.StoryFormSaved{Id: id}, err
 		})
 	var bad *formInvalid
@@ -268,6 +294,9 @@ func (server) SaveSideStory(ctx context.Context, req api.SaveSideStoryRequestObj
 			if !ok {
 				return api.StoryFormSaved{}, views.ErrNotFound
 			}
+			// A tab opened before the rating was on the form leaves it alone.
+			views.FillForm(&b.Start, stored)
+			views.FillForm(&b.Values, b.Start)
 			if rows := w.FormConflicts(b.Start, b.Values, stored); rows != nil {
 				return api.StoryFormSaved{}, &formDiffers{rows, stored, toConfirm}
 			}
@@ -276,7 +305,7 @@ func (server) SaveSideStory(ctx context.Context, req api.SaveSideStoryRequestObj
 				if check := w.FormCheck(req.Id, b.Values); len(check.Problems) > 0 {
 					return api.StoryFormSaved{}, invalidForm(check.Problems)
 				}
-				if err := saves.SaveStory(ctx, s, req.Id, w.FormPlan(b.Values, changed), w.Listed); err != nil {
+				if err := saves.SaveStory(ctx, s, req.Id, w.FormPlan(req.Id, b.Values, changed), w.Listed); err != nil {
 					return api.StoryFormSaved{}, err
 				}
 			}

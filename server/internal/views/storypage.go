@@ -40,7 +40,14 @@ func (w *World) storyPage(s Story, v api.StoryView) api.StoryPage {
 		Detail: w.storyDetail(s),
 		Others: []api.PageOtherVersion{}, Facts: w.storyFacts(s), Main: []api.PagePerson{}, Supporting: []api.PagePerson{},
 		Places: append([]api.EntityRef{}, v.Locations...), Notes: paragraphs(work.Notes), Files: []api.PageFile{},
-		RatingNote: some(s.RatingNote), FocusNote: some(s.FocusNote), Cover: w.pageCover(s),
+		FocusNote: some(s.FocusNote), Cover: w.pageCover(s),
+	}
+	// The note while there is no score shows in the score's place; the note
+	// about the rating under a scored one (phase 37).
+	if _, ok := w.currentScore(s.Work); !ok {
+		page.NoteUnscored = some(s.RatingNote)
+	} else {
+		page.RatingNote = some(w.storedRating(s.Work, w.current).Note)
 	}
 	if r, ok := w.currentScore(s.Work); ok {
 		sc := score(r.Score, w.current.Decimals)
@@ -462,7 +469,7 @@ func (w *World) pageRating(work string) (*api.PageRating, []api.PageOtherVersion
 	cur, curDone := w.currentScore(work)
 	for _, r := range w.d.Ratings[work] {
 		rub := w.rubrics[r.Rubric]
-		if rub == nil {
+		if rub == nil || len(r.Values) == 0 {
 			continue
 		}
 		if rub == w.current {

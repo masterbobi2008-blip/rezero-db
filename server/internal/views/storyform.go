@@ -38,7 +38,8 @@ var formFields = []struct {
 }{
 	{"name", "Name"}, {"arc", "Arc"}, {"status", "Status"}, {"placement", "Placement"}, {"pages", "Pages"},
 	{"source", "Source"}, {"book", "Book"}, {"period", "When it happens"}, {"camp", "Camp"},
-	{"focusNote", "Focus note"}, {"people", "People"}, {"places", "Places"}, {"notes", "Notes"},
+	{"focusNote", "Focus note"}, {"people", "People"}, {"places", "Places"}, {"rating", "Rating"}, {"noteUnscored", "Note while it has no score"},
+	{"noteRated", "Note about the rating"}, {"drafts", "Drafts"}, {"notes", "Notes"},
 }
 
 // --- What the form offers ---------------------------------------------------
@@ -51,6 +52,15 @@ func (w *World) FormChoices() api.StoryFormChoices {
 		People: w.nameChoices(reveal.Character), Places: w.nameChoices(reveal.Location),
 		Camps: w.nameChoices(reveal.Camp),
 	}
+	if w.current != nil {
+		rating := ratingChoice(w.current, w.current.Code)
+		c.Rating = &rating
+	}
+	drafts := []api.StoryFormRubric{}
+	for _, r := range w.draftRubrics() {
+		drafts = append(drafts, ratingChoice(r, r.Code+" · Draft"))
+	}
+	c.Drafts = &drafts
 	for _, a := range w.d.Arcs {
 		c.Arcs = append(c.Arcs, api.StoryFormChoice{Id: strconv.Itoa(a.Number), Label: w.arc(a.Number).Label})
 	}
@@ -153,6 +163,7 @@ func (w *World) StoryForm(work string) (values api.StoryFormValues, toConfirm, o
 		}
 		v.People = append(v.People, api.StoryFormPerson{Id: &id, Name: e.Name, Role: api.StoryFormPersonRole(l.Role)})
 	}
+	w.formRating(work, &v)
 	return v, !s.Confirmed, true
 }
 
@@ -215,6 +226,14 @@ func fieldKey(v api.StoryFormValues, field api.StoryFormField) string {
 			out[i] = lower(p.Name)
 		}
 		return sortedKey(out)
+	case "rating":
+		return ratingKey(v)
+	case "noteUnscored":
+		return strings.TrimSpace(deref(v.NoteUnscored))
+	case "noteRated":
+		return strings.TrimSpace(deref(v.NoteRated))
+	case "drafts":
+		return draftsKey(v)
 	default:
 		return strings.TrimSpace(v.Notes)
 	}
@@ -240,8 +259,16 @@ func choiceLabel(list []api.StoryFormChoice, id *string) string {
 	return ""
 }
 
-func fieldWords(v api.StoryFormValues, field api.StoryFormField, c api.StoryFormChoices) string {
+func (w *World) fieldWords(v api.StoryFormValues, field api.StoryFormField, c api.StoryFormChoices) string {
 	switch field {
+	case "rating":
+		return w.ratingWords(v)
+	case "drafts":
+		return w.draftWords(v)
+	case "noteUnscored":
+		return deref(v.NoteUnscored)
+	case "noteRated":
+		return deref(v.NoteRated)
 	case "arc":
 		return choiceLabel(c.Arcs, v.Arc)
 	case "placement":
@@ -298,8 +325,21 @@ func fieldWords(v api.StoryFormValues, field api.StoryFormField, c api.StoryForm
 // FormConflicts compares a refused save field by field (pick 11B): start is
 // what the form was opened with, mine what it holds, theirs what is stored.
 // nil when nothing was changed elsewhere to something else, so the save may go
-// through; otherwise a row for every field that differs.
+// through; otherwise a row for every field that differs. The rating is one row:
+// its four values and its date are never mixed from the two sides.
 func (w *World) FormConflicts(start, mine, theirs api.StoryFormValues) []api.StoryFormConflictRow {
+	// The same new values put in on both devices: the other one's date is not a
+	// change to choose between, unless a date was picked here.
+	if mine.Rating != nil && !mine.Rating.DatePicked &&
+		valuesKey(mine.Rating.Values) != valuesKey(ratingValuesOf(start)) &&
+		valuesKey(mine.Rating.Values) == valuesKey(ratingValuesOf(theirs)) {
+		rating := *mine.Rating
+		rating.RatedOn = nil
+		if theirs.Rating != nil {
+			rating.RatedOn = theirs.Rating.RatedOn
+		}
+		mine.Rating = &rating
+	}
 	elsewhere := false
 	for _, f := range formFields {
 		t := fieldKey(theirs, f.id)
@@ -318,7 +358,7 @@ func (w *World) FormConflicts(start, mine, theirs api.StoryFormValues) []api.Sto
 		}
 		rows = append(rows, api.StoryFormConflictRow{
 			Field: f.id, Label: f.label,
-			Yours: fieldWords(mine, f.id, choices), Theirs: fieldWords(theirs, f.id, choices),
+			Yours: w.fieldWords(mine, f.id, choices), Theirs: w.fieldWords(theirs, f.id, choices),
 			Changed: fieldKey(mine, f.id) != fieldKey(start, f.id),
 		})
 	}
@@ -489,6 +529,7 @@ func (w *World) FormCheck(id string, v api.StoryFormValues) api.StoryFormCheck {
 	if slices.ContainsFunc(v.Places, func(p api.StoryFormRef) bool { return strings.TrimSpace(p.Name) == "" }) {
 		problem("places", "A place has no name.")
 	}
+	w.checkRating(id, v, &out)
 	if ok && id != "" {
 		out.PagesWarning = w.pagesWarning(id, pages)
 	}
@@ -553,6 +594,9 @@ type FormPlan struct {
 	Camp             *PlanName
 	FocusNote, Notes string
 	People, Places   []PlanName
+	// The side story's note while it has no score, and the ratings to write.
+	NoteUnscored string
+	Ratings      []PlanRating
 }
 
 // resolve finds what a typed name stands for: any entity of the kind with that
@@ -599,16 +643,18 @@ func (w *World) resolveAll(kind string, names, roles []string) []PlanName {
 	return out
 }
 
-// FormPlan turns a form that passed FormCheck into what to write. changed says
-// which fields to write.
-func (w *World) FormPlan(v api.StoryFormValues, changed map[api.StoryFormField]bool) FormPlan {
+// FormPlan turns a form that passed FormCheck into what to write. id is the
+// story being edited, empty when adding (then everything given is written);
+// changed says which fields to write.
+func (w *World) FormPlan(id string, v api.StoryFormValues, changed map[api.StoryFormField]bool) FormPlan {
 	arc, _ := strconv.Atoi(deref(v.Arc))
 	placement, _ := strconv.Atoi(deref(v.Placement))
 	pages, _ := pagesNumber(v.Pages)
 	p := FormPlan{
 		Changed: changed, Name: strings.TrimSpace(v.Name), Arc: arc, Status: string(v.Status),
 		Placement: placement, Pages: pages, Source: deref(v.Source), Period: deref(v.Period),
-		FocusNote: v.FocusNote, Notes: v.Notes,
+		FocusNote: v.FocusNote, Notes: v.Notes, NoteUnscored: deref(v.NoteUnscored),
+		Ratings: w.planRatings(id, v, changed, id == ""),
 	}
 	if v.Book != nil {
 		if b, ok := w.bookByName(v.Book.Name); ok {

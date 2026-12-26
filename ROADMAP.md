@@ -293,10 +293,12 @@ Left over for phase 1.1: Vercel's function region (Frankfurt, next to Neon).
 - Builds: the whole form from the phase 35 picks, without the rating: the title area with the name; the story's fields (four always open, four under More details); one box for people (everyone starts as Supporting, met names suggested while typing, an arrow moves them to Main and back) and one for places; the focus note as a plain field; notes; the bottom bar with `Save changes`, `Save and confirm` and `Confirm entry`; the list of problems in that bar; the unsaved-changes question; choosing field by field when the story was changed on the other device; back to the list with the row glowing. Unmet links are kept on save, without a word about them. A story's rating stays as it is.
 - Not here: Delete (it stays on the Story page only), "Safe after" (never shown; the old value is kept), the rating (37), the library (39.2).
 - You check: add a test entry and delete it from its Story page; edit an imported story, then Save and confirm; leave with unsaved changes; save the same story from two devices; unmet links still there after saving (shown by tests and counts, never by a name).
+- *Note (25 Dec 2026, `GEN2-DECISIONS.md` D10 "Phase 36"):* done as above: the form without the rating, on real data. Version 0.36.
 
 **Phase 37 · Build: Add / edit entry 2** · Major · 7/10
 - Builds: the v3 rating from the phase 35 picks: a light to drag or a number to type for each value, the ± button for Craft on the phone, the live panel with the sum, Worth it and the score, which also shows in the bottom bar; the rating date and Clear rating; the two notes, each saying whether it shows now; a folded line per Draft version; Fill from Focus as the names in the focus note, tapped to add (only on a story still to confirm).
 - You check: the Awkward Duo's values in a scratch entry show 5.08; on a story to confirm, tap the names in its focus note.
+- *Note (26 Dec 2026, `GEN2-DECISIONS.md` D10 "Phase 37"):* done as above, and the Story page now shows the two rating notes in their places. Version 0.37.
 
 **Phase 38 · The media service** · Major · 8/10
 - Builds: the Python media service: upload tokens (browser straight to Blob), byte checks, thumbnails and WebP, streaming delivery only after the API allows it; the Python parts' scoped keys; on the story page, set a cover (shared with its book) and attach, open and remove files, with "File missing".

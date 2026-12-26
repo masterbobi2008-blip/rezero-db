@@ -2,6 +2,7 @@ package views
 
 import (
 	"context"
+	"slices"
 	"strings"
 
 	"github.com/shopspring/decimal"
@@ -62,11 +63,24 @@ func ScorePreview(rubrics []Rubric, req api.ScorePreviewRequest) api.ScorePrevie
 		typed = *req.Values
 	}
 	values := map[string]decimal.Decimal{}
+	bars := []api.ScoreBar{}
+	var given int
+	var missing []string
 	known := map[string]bool{}
 	for _, c := range rub.Components {
 		known[strings.ToLower(c.Code)] = true
 		field := "values." + c.Code
 		x, sent := lookup(typed, c.Code)
+		if !sent || x.Problem() == wire.Missing {
+			missing = append(missing, c.Name)
+		} else {
+			given++
+		}
+		// A light for every value that can be read, in range or not.
+		if sent && x.Problem() == wire.OK {
+			row := pageComponent(c, map[string]decimal.Decimal{c.ID: x.Value()})
+			bars = append(bars, api.ScoreBar{Code: c.Code, At: wire.NewDecimal(position(x.Value())), Bar: *row.Bar})
+		}
 		switch {
 		case !sent || x.Problem() == wire.Missing:
 			problem(field, "missing", "Fill this in.")
@@ -88,7 +102,12 @@ func ScorePreview(rubrics []Rubric, req api.ScorePreviewRequest) api.ScorePrevie
 			break
 		}
 	}
+	out.Bars = &bars
 	if len(out.Problems) > 0 {
+		onlyMissing := !slices.ContainsFunc(out.Problems, func(p api.FieldError) bool { return p.Code != "missing" })
+		if onlyMissing && given > 0 && len(missing) > 0 {
+			out.Message = some("Fill in " + andList(missing) + " to get a score. A half-filled rating can’t be saved.")
+		}
 		return out
 	}
 	res, done := rate(rub, values)
@@ -102,11 +121,40 @@ func ScorePreview(rubrics []Rubric, req api.ScorePreviewRequest) api.ScorePrevie
 		y := number(res.Yield.Decimal, rub.Decimals)
 		out.Yield = &y
 	}
+	out.Sum = some(sumWords(rub, values, res))
+	if res.Uncapped.GreaterThan(res.Score) {
+		out.UncappedWords = some(rounding.Fixed(res.Uncapped, rub.Decimals) + " uncapped")
+	}
 	switch res.WorthIt {
 	case scoring.WorthItYes:
 		out.WorthIt = some(api.ScorePreviewWorthItYes)
 	case scoring.WorthItNo:
 		out.WorthIt = some(api.ScorePreviewWorthItNo)
+	}
+	return out
+}
+
+// sumWords is what adds up to the score: "4.78 + 0.30" (v3: the Yield and
+// Craft), or every value in turn.
+func sumWords(r *Rubric, values map[string]decimal.Decimal, res scoring.Result) string {
+	var out string
+	add := func(v decimal.Decimal) {
+		switch {
+		case out == "":
+			out = shownValue(v, r.Decimals)
+		case v.IsNegative():
+			out += " − " + shownValue(v.Abs(), r.Decimals)
+		default:
+			out += " + " + shownValue(v, r.Decimals)
+		}
+	}
+	if res.Yield.Valid {
+		out = rounding.Fixed(res.Yield.Decimal, r.Decimals)
+	}
+	for _, c := range r.Components {
+		if !res.Yield.Valid || c.Role != "yield" {
+			add(values[c.ID])
+		}
 	}
 	return out
 }

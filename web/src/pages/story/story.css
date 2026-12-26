@@ -71,6 +71,12 @@ html:has(.st-page) .shell-top {
   color: var(--text-2);
 }
 
+/* His own words: their line breaks stay. */
+.st-note {
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+}
+
 .st-strong {
   display: flex;
   align-items: center;
