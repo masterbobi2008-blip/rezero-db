@@ -1,0 +1,29 @@
+/* The look of a library story's PDF (phase 38.3). Explained in library-pdf-look.md.
+   Tested in headless Chromium: rebuilt from plain text with these rules, Bobi's own
+   PDF came out with all 273 lines on the same pages (widest shift 0.9 pt).
+   Liberation Serif must be embedded with @font-face: Windows doesn't have it. */
+
+@page { size: 522pt 742.4pt; margin: 47.2pt 32pt; }
+
+html { font: 15pt/17.25pt "Liberation Serif", "Times New Roman", serif; color: #000; }
+body { margin: 0; }
+
+p { margin: 0; text-align: left; hyphens: manual; text-indent: 27pt; orphans: 2; widows: 2; }
+h1 + p, h2 + p { text-indent: 0; }
+
+h1 {
+  margin: 0 0 40pt; padding-top: 77.6pt;
+  font-size: 21.25pt; line-height: 24.4pt; font-weight: bold; text-align: center;
+  color: #000; text-decoration: none; /* black, also when the title is a link in the EPUB */
+}
+
+/* A section number, never alone at the bottom of a page. */
+h2 { margin: 15pt 0 11.25pt; font-size: 15pt; line-height: 17.25pt; font-weight: bold; break-after: avoid; }
+
+/* "END" */
+p.end { margin: 15pt 0 0; font-weight: bold; text-align: center; text-indent: 0; break-before: avoid; }
+
+/* A small drawing or divider that belongs in the text. */
+img.inline { display: block; max-width: 100%; margin: 17.25pt auto; break-inside: avoid; }
+
+/* Full-page pictures are not laid out here: they are added as pages of their own afterwards. */
