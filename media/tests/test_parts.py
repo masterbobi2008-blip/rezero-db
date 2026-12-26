@@ -75,3 +75,9 @@ def test_vercels_requirements_are_the_locked_ones() -> None:
         check=True,
     ).stdout
     assert (ROOT / "api" / "requirements.txt").read_text(encoding="utf-8").split() == made.split()
+
+
+def test_vercel_runs_the_python_the_code_is_written_for() -> None:
+    """Without the file Vercel takes its own default, and the service can't even be read."""
+    wanted = (ROOT / "media" / ".python-version").read_text(encoding="utf-8")
+    assert (ROOT / "api" / ".python-version").read_text(encoding="utf-8") == wanted

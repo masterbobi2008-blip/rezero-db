@@ -18,6 +18,6 @@ Covers and attached files (phase 38; D6 DB3, D8 A4): upload tokens, checks on a 
 Settings (environment only): `MEDIA_DATABASE_URL`, `MEDIA_API_KEY` (its hash goes into the database with `account service-key`), `BLOB_READ_WRITE_TOKEN`; `MEDIA_API_URL` on the laptop only.
 
 ## Tooling
-The same as `tools/move/CLAUDE.md`'s "Tooling": Python 3.15 with uv (`media/` is its own project), exact versions, ruff, mypy strict, pytest, and **a new module needs Bobi's OK first** (Pillow, HPND licence, approved in phase 38). `api/requirements.txt` is what Vercel installs; after changing a dependency, make it again from `media/`:
+The same as `tools/move/CLAUDE.md`'s "Tooling": Python 3.15 with uv (`media/` is its own project), exact versions, ruff, mypy strict, pytest, and **a new module needs Bobi's OK first** (Pillow, HPND licence, approved in phase 38). `api/.python-version` tells Vercel which Python to run (without it it takes 3.12, which can't read this code); keep it the same as `media/.python-version`. `api/requirements.txt` is what Vercel installs; after changing a dependency, make it again from `media/`:
 
     uv export --locked --no-dev --no-emit-project --no-hashes --no-header --no-annotate -o ../api/requirements.txt
