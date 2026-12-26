@@ -94,26 +94,47 @@ func (c *checker) formValues(v api.StoryFormValues, start *api.StoryFormValues) 
 	check("notes", maxStoryNotes, v.Notes)
 	check("noteUnscored", noteLength, orEmpty(v.NoteUnscored))
 	check("noteRated", noteLength, orEmpty(v.NoteRated))
-	values := func(field api.StoryFormField, typed api.StoryFormRatingValues) {
+	c.ratingLimits(v)
+	if start != nil {
+		c.ratingLimits(*start)
+	}
+}
+
+// ratingLimits holds the rating's texts to the contract's limits, in what a
+// form was opened with too: unlike a note, a date or a value is never stored
+// longer than this, so no stored one can be in the way.
+func (c *checker) ratingLimits(v api.StoryFormValues) {
+	text := func(field, s string, limit int) {
+		switch {
+		case strings.ContainsRune(s, 0):
+			c.add(field, "not_text", "This text holds a character that can't be stored (a zero byte): remove it.")
+		case utf8.RuneCountInString(s) > limit:
+			c.add(field, "too_long", "Keep it to "+itoa(limit)+" characters.")
+		}
+	}
+	values := func(field string, typed api.StoryFormRatingValues) {
 		if len(typed) > maxVersions {
-			c.add(string(field), "out_of_range", "That is too many values.")
+			c.add(field, "out_of_range", "That is too many values.")
+			return
 		}
 		for _, s := range typed {
-			check(field, maxTypedValue, s)
+			text(field, s, maxTypedValue)
 		}
 	}
 	if v.Rating != nil {
 		values("rating", v.Rating.Values)
-		check("rating", maxPageText, orEmpty(v.Rating.RatedOn))
+		text("rating", orEmpty(v.Rating.RatedOn), maxDateText)
 	}
-	if v.Drafts != nil {
-		if len(*v.Drafts) > maxVersions {
-			c.add("drafts", "out_of_range", "That is too many drafts.")
-		}
-		for _, d := range *v.Drafts {
-			check("drafts", maxWorkRef, d.Version)
-			values("drafts", d.Values)
-		}
+	if v.Drafts == nil {
+		return
+	}
+	if len(*v.Drafts) > maxVersions {
+		c.add("drafts", "out_of_range", "That is too many drafts.")
+		return
+	}
+	for _, d := range *v.Drafts {
+		text("drafts", d.Version, maxWorkRef)
+		values("drafts", d.Values)
 	}
 }
 

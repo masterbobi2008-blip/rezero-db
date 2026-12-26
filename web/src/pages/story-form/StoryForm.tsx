@@ -68,6 +68,8 @@ export interface StoryFormProps {
   toConfirm: boolean;
   choices: Choices;
   check: Check;
+  /** The check's answer is about older values: a save then asks the server itself. */
+  stale?: boolean;
   /** The live line's last answer for each rubric version. */
   scores?: Readonly<Record<string, Scored>>;
   offline: boolean;
@@ -179,7 +181,8 @@ export function StoryForm(props: StoryFormProps) {
 
   const save = (confirm: boolean) => {
     lastConfirm.current = confirm;
-    if (check.problems.length > 0) {
+    // An old answer could refuse a form that is fine now, and show nothing.
+    if (props.stale !== true && check.problems.length > 0) {
       setFound(check.problems.length);
       setFolded(false);
       if (check.problems.some((p) => inDetails.includes(p.field))) setDetails(true);
@@ -703,7 +706,12 @@ export function StoryForm(props: StoryFormProps) {
   );
 
   const ratingPart = current !== undefined && main !== undefined && (
-    <section className="sf-part sf-rating" aria-labelledby="sf-h-rating">
+    <section
+      id={fieldId("rating")}
+      tabIndex={-1}
+      className="sf-part sf-rating"
+      aria-labelledby="sf-h-rating"
+    >
       <div className="sf-rhead">
         <h2 id="sf-h-rating">Rating</h2>
         <span className="sf-muted">{current.label}</span>

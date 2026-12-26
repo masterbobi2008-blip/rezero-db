@@ -81,6 +81,8 @@ export function StoryFormLive({ id, scene }: { id?: string; scene: SceneKey }) {
 
   const [values, setValues] = useState<Values>();
   const [check, setCheck] = useState<Check>({ problems: [] });
+  // The values the check's answer is about: an older one says nothing about what is typed now.
+  const [checked, setChecked] = useState<Values>();
   const [refused, setRefused] = useState(0);
   const [save, setSave] = useState<SaveState>("idle");
   const [differs, setDiffers] = useState<Differs>();
@@ -112,7 +114,9 @@ export function StoryFormLive({ id, scene }: { id?: string; scene: SceneKey }) {
     const timer = window.setTimeout(() => {
       previewStory({ id, values: typed }).then(
         (answer) => {
-          if (!late && asked === saves.current) setCheck(answer);
+          if (late || asked !== saves.current) return;
+          setCheck(answer);
+          setChecked(typed);
         },
         () => {
           // The save itself checks everything again, so nothing is lost by saying nothing.
@@ -188,6 +192,7 @@ export function StoryFormLive({ id, scene }: { id?: string; scene: SceneKey }) {
         }
         case "invalid":
           setCheck((c) => ({ ...c, problems: result.problems }));
+          setChecked(now);
           setRefused((n) => n + 1);
           break;
         case "differs":
@@ -245,6 +250,7 @@ export function StoryFormLive({ id, scene }: { id?: string; scene: SceneKey }) {
       toConfirm={opened?.toConfirm === true}
       choices={query.data?.choices ?? noChoices}
       check={check}
+      stale={checked !== typed}
       scores={scores}
       refused={refused}
       offline={!online}

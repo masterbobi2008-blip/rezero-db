@@ -1,6 +1,6 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { createMemoryHistory, createRouter, RouterProvider } from "@tanstack/react-router";
-import { cleanup, configure, render, screen, waitFor, within } from "@testing-library/react";
+import { act, cleanup, configure, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { dropAllViews } from "../../api/kept";
@@ -95,17 +95,43 @@ describe("adding a story", () => {
     expect(await screen.findByText("Entry added")).toBeTruthy();
   });
 
-  it("lists the problems the server's check found, and sends nothing", async () => {
+  it("sends the save when the check hasn't answered for what is typed", async () => {
     const { user, sent } = add({
       "POST /api/v1/previews/story": {
         status: 200,
         body: { problems: [{ field: "arc", message: "Pick an arc." }] },
       },
+      "POST /api/v1/side-stories": { status: 200, body: { id } },
     });
     await user.type(await nameBox(), "The Harbour Bell");
     await waitFor(() => {
       expect(sent.some((s) => s.path === "/api/v1/previews/story")).toBe(true);
     });
+    await user.type(await nameBox(), "s");
+    await user.click(button("Add entry"));
+    await waitFor(() => {
+      expect(saves(sent)).toHaveLength(1);
+    });
+  });
+
+  it("lists the problems the server's check found, and sends nothing", async () => {
+    const { user, sent } = add({
+      "POST /api/v1/previews/story": {
+        status: 200,
+        body: {
+          problems: [{ field: "arc", message: "Pick an arc." }],
+        },
+      },
+    });
+    await user.type(await nameBox(), "The Harbour Bell");
+    await waitFor(() => {
+      const asked = sent.filter((s) => s.path === "/api/v1/previews/story");
+      expect((asked.at(-1)?.body as { values: Values } | undefined)?.values.name).toBe(
+        "The Harbour Bell",
+      );
+    });
+    // The question has gone; a moment for its answer to arrive.
+    await act(() => new Promise((resolve) => setTimeout(resolve, 200)));
     await user.click(button("Add entry"));
     expect(await screen.findByText("1 left to fix")).toBeTruthy();
     expect(saves(sent)).toEqual([]);

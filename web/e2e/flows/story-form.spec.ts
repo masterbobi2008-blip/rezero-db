@@ -166,10 +166,10 @@ test("a rating out of range or half filled can't be saved", async ({ page, guard
   await expect(page.getByText("A half-filled rating can’t be saved.")).toBeVisible();
   await expect(async () => {
     await page.getByRole("button", { name: "Save changes" }).click();
-    await expect(page.locator("#sf-problems")).toContainText("or clear the rating", {
-      timeout: 1000,
-    });
+    await expect(page.locator("#sf-problems")).toBeVisible({ timeout: 1000 });
   }).toPass();
+  // The sentence is in the bar's list and at the row.
+  await expect(page.getByText("or clear the rating").first()).toBeVisible();
   await rate(page, four);
   await page.getByRole("button", { name: "Save changes" }).click();
   await expect(page.getByText("Changes saved")).toBeVisible();
