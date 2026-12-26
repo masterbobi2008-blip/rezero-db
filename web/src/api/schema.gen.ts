@@ -998,6 +998,8 @@ export interface components {
             chapters?: components["schemas"]["PageChapters"];
             rating?: components["schemas"]["PageRating"];
             others: components["schemas"]["PageOtherVersion"][];
+            /** @description The note shown where the score would be, while the story has none. */
+            noteUnscored?: string;
             ratingNote?: string;
             focusNote?: string;
             cover: components["schemas"]["PageCover"];
@@ -1290,6 +1292,14 @@ export interface components {
             yield?: components["schemas"]["Number"];
             /** @enum {string} */
             worthIt?: "yes" | "no";
+            /** @description The Yield and the modifier as words ("4.78 + 0.30"), when complete. */
+            sum?: string;
+            /** @description "10.43 uncapped", when the score is capped. */
+            uncappedWords?: string;
+            /** @description The sentence for a half-filled rating, before Save. */
+            message?: string;
+            /** @description For each component with a readable value, where its light and fill sit on the shared -3 to +5 scale, in percent. A value outside its range stops at the range's end. */
+            bars?: components["schemas"]["ScoreBar"][];
         };
         /** @description The session as typed so far. Missing or impossible pages come back as problems in a 200 answer (pick 4a); null is the same as leaving a page out. An unknown work is "not found". */
         PagesPreviewRequest: {
@@ -1877,6 +1887,60 @@ export interface components {
             version: number;
             status: components["schemas"]["StoryStatus"];
         };
+        ScoreBar: {
+            code: string;
+            at: components["schemas"]["Decimal"];
+            bar: components["schemas"]["PageBar"];
+        };
+        StoryFormComponent: {
+            code: string;
+            name: string;
+            /** @description "0 to 5". */
+            range: string;
+            min: components["schemas"]["Decimal"];
+            max: components["schemas"]["Decimal"];
+            span: components["schemas"]["PageSpan"];
+        };
+        StoryFormRubric: {
+            /** @description The version's code. */
+            version: string;
+            /** @description "v3", or a draft's code and "Draft". */
+            label: string;
+            components: components["schemas"]["StoryFormComponent"][];
+        };
+        /** @description Component code to the value as typed; empty when not set. */
+        StoryFormRatingValues: {
+            [key: string]: string;
+        };
+        /** @description The rating on the Current version. */
+        StoryFormRating: {
+            values: components["schemas"]["StoryFormRatingValues"];
+            /** @description The stored date, or the one picked; null without one. */
+            ratedOn: string | null;
+            /** @description Whether the date was picked. Otherwise the server sets it: today when the values change. */
+            datePicked: boolean;
+        };
+        StoryFormDraft: {
+            version: string;
+            values: components["schemas"]["StoryFormRatingValues"];
+        };
+        /** @description The rating date as it would be saved. */
+        StoryFormDate: {
+            today: components["schemas"]["Date"];
+            /** @description Empty without a date. */
+            date: string;
+            /** @description "Rated on 3 Dec 2026", "No rating date". */
+            words: string;
+        };
+        /** @description A word or name of the focus note, in order. Only a person, place or camp that is met has a kind; every other word is plain text. */
+        StoryFormPiece: {
+            text: string;
+            /** @enum {string} */
+            kind?: "person" | "place" | "camp";
+            id?: string;
+            /** @description The name it stands for. */
+            name?: string;
+        };
         /** @description A book, camp or place by name; id is left out for a new one. */
         StoryFormRef: {
             id?: string;
@@ -1904,6 +1968,13 @@ export interface components {
             people: components["schemas"]["StoryFormPerson"][];
             places: components["schemas"]["StoryFormRef"][];
             notes: string;
+            rating?: components["schemas"]["StoryFormRating"];
+            /** @description The rating on each Draft version. */
+            drafts?: components["schemas"]["StoryFormDraft"][];
+            /** @description The note while the story has no score. */
+            noteUnscored?: string;
+            /** @description The note about the rating. */
+            noteRated?: string;
         };
         StoryFormChoice: {
             id: string;
@@ -1925,6 +1996,8 @@ export interface components {
             people: components["schemas"]["StoryFormChoice"][];
             places: components["schemas"]["StoryFormChoice"][];
             camps: components["schemas"]["StoryFormChoice"][];
+            rating?: components["schemas"]["StoryFormRubric"];
+            drafts?: components["schemas"]["StoryFormRubric"][];
         };
         StoryFormNew: {
             choices: components["schemas"]["StoryFormChoices"];
@@ -1936,7 +2009,7 @@ export interface components {
             choices: components["schemas"]["StoryFormChoices"];
         };
         /** @enum {string} */
-        StoryFormField: "name" | "arc" | "status" | "placement" | "pages" | "source" | "period" | "book" | "camp" | "focusNote" | "people" | "places" | "notes";
+        StoryFormField: "name" | "arc" | "status" | "placement" | "pages" | "source" | "period" | "book" | "camp" | "focusNote" | "people" | "places" | "notes" | "rating" | "drafts" | "noteUnscored" | "noteRated";
         StoryFormPreview: {
             /** @description The story being edited; left out when adding. */
             id?: string;
@@ -1945,6 +2018,12 @@ export interface components {
         StoryFormProblem: {
             field: components["schemas"]["StoryFormField"];
             message: string;
+            /** @description The rating value it is about. */
+            component?: string;
+            /** @description The draft version it is about. */
+            version?: string;
+            /** @description Shown as soon as it is true, not only after Save. */
+            atOnce?: boolean;
         };
         StoryFormCheck: {
             /** @description Everything that stops a save, in page order. */
@@ -1956,6 +2035,9 @@ export interface components {
                 name: string;
             };
             pagesWarning?: string;
+            ratingDate?: components["schemas"]["StoryFormDate"];
+            /** @description The focus note in pieces. */
+            focus?: components["schemas"]["StoryFormPiece"][];
         };
         StoryFormAdd: {
             opId: string;

@@ -648,6 +648,479 @@ html:has(.sf-page) .shell-top {
   text-align: center;
 }
 
+/* --- The rating ------------------------------------------------------------------------- */
+
+.sf-rhead {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+}
+
+.sf-rhead span {
+  font-size: 0.875rem;
+}
+
+.sf-rate,
+.sf-rate-b {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: 0.875rem;
+}
+
+.sf-rate-a {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+}
+
+.sf-rows {
+  display: flex;
+  flex-direction: column;
+}
+
+.sf-rrow-in {
+  display: grid;
+  height: 3.75rem;
+  grid-template-columns: 4.875rem minmax(0, 1fr) 4.75rem;
+  align-items: center;
+  gap: 1.125rem;
+}
+
+.sf-rows-small .sf-rrow-in {
+  height: 3.25rem;
+}
+
+.sf-rrow > .sf-error {
+  margin: 0.125rem 0 0.375rem;
+}
+
+.sf-rname {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  line-height: 1.2;
+}
+
+.sf-rname .sf-muted {
+  font-size: 0.875rem;
+}
+
+/* The bar area runs from −3 to +5: zero sits at 37.5%, one line through all the rows. */
+.sf-plot {
+  position: relative;
+  height: 3rem;
+  min-width: 0;
+  isolation: isolate;
+}
+
+.sf-range {
+  position: absolute;
+  top: 1rem;
+  left: calc(var(--from) * 1%);
+  width: calc(var(--wide) * 1%);
+  height: 1rem;
+  border-radius: 0.5625rem;
+  background: var(--sf-field);
+  box-shadow: inset 0 0 0 1px var(--line);
+}
+
+.sf-zero {
+  position: absolute;
+  top: -0.375rem;
+  bottom: -0.375rem;
+  left: 37.5%;
+  width: 2px;
+  margin-left: -1px;
+  background: var(--edge);
+}
+
+.sf-rows-small .sf-zero {
+  top: -0.125rem;
+  bottom: -0.125rem;
+}
+
+/* The fill is as wide as the plot, moved to its start and squeezed to its length. */
+.sf-fill {
+  position: absolute;
+  top: 1.125rem;
+  left: 0;
+  width: 100%;
+  height: 0.75rem;
+  background: var(--spirit-5);
+  transform: translateX(calc(var(--start) * 1%)) scaleX(calc(var(--length) / 100));
+  transform-origin: 0 50%;
+}
+
+.sf-below {
+  background: var(--spirit-4);
+}
+
+/* In Light the two colours and the light are pale: an outline each. */
+:root[data-theme="light"] .sf-fill {
+  outline: 1px solid var(--band-outline);
+}
+
+:root[data-theme="light"] .sf-light {
+  border: 1px solid var(--action-ink);
+}
+
+@media (prefers-color-scheme: light) {
+  :root:not([data-theme]) .sf-fill {
+    outline: 1px solid var(--band-outline);
+  }
+
+  :root:not([data-theme]) .sf-light {
+    border: 1px solid var(--action-ink);
+  }
+}
+
+.sf-slider-hold {
+  position: absolute;
+  z-index: 2;
+  top: 0;
+  left: calc(var(--from) * 1%);
+  width: calc(var(--wide) * 1%);
+  height: 3rem;
+}
+
+.sf-slider,
+.sf-hit {
+  width: 100%;
+  height: 3rem;
+}
+
+.sf-hit {
+  position: relative;
+  cursor: grab;
+  touch-action: pan-y;
+}
+
+.sf-thumb {
+  top: 50%;
+  width: 2.75rem;
+  height: 3rem;
+  outline: none;
+  touch-action: none;
+  cursor: grab;
+}
+
+.sf-thumb[data-dragging] {
+  cursor: grabbing;
+}
+
+/* By finger only the light itself drags: a swipe over a bar scrolls the page, nothing else. */
+@media (pointer: coarse) {
+  .sf-hit {
+    pointer-events: none;
+  }
+
+  .sf-thumb {
+    pointer-events: auto;
+  }
+}
+
+.sf-light-layer {
+  position: absolute;
+  z-index: 1;
+  inset: 0;
+  pointer-events: none;
+  transform: translateX(calc(var(--light) * 1%));
+}
+
+.sf-light {
+  position: absolute;
+  top: 0.625rem;
+  left: -0.875rem;
+  width: 1.75rem;
+  height: 1.75rem;
+  border-radius: 50%;
+  background: radial-gradient(
+    circle at 40% 38%,
+    color-mix(in srgb, var(--action) 12%, white),
+    var(--action) 62%
+  );
+  box-shadow:
+    0 0 0 2px var(--ground),
+    0 0 18px color-mix(in srgb, var(--action) 65%, transparent);
+}
+
+.sf-light-unset {
+  background: radial-gradient(
+    circle at 40% 38%,
+    color-mix(in srgb, var(--action) 8%, white),
+    color-mix(in srgb, var(--action) 55%, white) 70%
+  );
+  box-shadow: 0 0 0 2px var(--ground);
+  opacity: 0.78;
+}
+
+.sf-plot:has(.sf-thumb[data-focus-visible]) .sf-light {
+  outline: 2px solid var(--focus);
+  outline-offset: 4px;
+}
+
+.sf-neg {
+  position: absolute;
+  z-index: 3;
+  top: 0.125rem;
+  right: 0;
+  width: 2.75rem;
+  height: 2.75rem;
+  border: 1px solid var(--edge);
+  border-radius: 0.75rem;
+  background: var(--ground);
+  font-weight: 500;
+  cursor: pointer;
+}
+
+.sf-num {
+  width: 100%;
+  min-width: 0;
+  height: 2.75rem;
+  border: 1px solid var(--edge);
+  border-radius: 0.75rem;
+  background: var(--sf-field);
+  padding: 0;
+  color: var(--text);
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+}
+
+.sf-num:focus,
+.sf-num:focus-visible {
+  outline: none;
+  border-color: var(--focus);
+  box-shadow: 0 0 0 1px var(--focus);
+}
+
+.sf-bad .sf-num {
+  border: 1.5px solid var(--danger);
+}
+
+.sf-panel {
+  display: flex;
+  min-height: 5.125rem;
+  align-items: center;
+  gap: 0.75rem;
+  border: 1px solid var(--line);
+  border-radius: 0.75rem;
+  background: var(--raised);
+  margin-top: 0.75rem;
+  padding: 0.8125rem 1.125rem;
+}
+
+.sf-panel > div {
+  min-width: 0;
+}
+
+.sf-panel-small {
+  min-height: 4.125rem;
+  padding: 0.625rem 0.875rem;
+}
+
+.sf-strong {
+  font-weight: 500;
+}
+
+.sf-text2 {
+  color: var(--text-2);
+}
+
+.sf-score {
+  display: flex;
+  flex: none;
+  justify-content: flex-end;
+  margin-left: auto;
+}
+
+.sf-score [role="img"],
+.sf-none {
+  min-width: 6.5rem;
+  min-height: 2.75rem;
+  font-size: 1.75rem;
+  text-align: center;
+}
+
+.sf-panel-small .sf-score [role="img"],
+.sf-panel-small .sf-none {
+  min-width: 4.5rem;
+  min-height: 2.125rem;
+  font-size: 1.1875rem;
+}
+
+.sf-none {
+  display: grid;
+  place-items: center;
+  color: var(--text-2);
+}
+
+/* The turning icon shows only when an answer takes more than 600 ms. */
+.sf-waiting {
+  margin-left: auto;
+  animation: sf-fade 10ms linear 600ms both;
+}
+
+.sf-waiting + .sf-score {
+  margin-left: 0;
+}
+
+.sf-rmessage {
+  display: flex;
+  min-height: 1.25rem;
+  align-items: flex-start;
+  gap: 0.375rem;
+  margin-top: 0.25rem;
+  color: var(--text-2);
+  font-size: 0.875rem;
+  line-height: 1.3;
+}
+
+.sf-rmessage svg {
+  flex: none;
+  margin-top: 0.0625rem;
+}
+
+.sf-date {
+  display: flex;
+  min-height: 2.75rem;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  font-size: 0.875rem;
+}
+
+.sf-date .sf-undo {
+  margin-block: 0;
+}
+
+.sf-date-words {
+  display: inline-flex;
+  min-height: 2.75rem;
+  align-items: center;
+  gap: 0.5rem;
+  color: var(--text-2);
+  cursor: pointer;
+}
+
+.sf-date-open {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.sf-day {
+  width: 10rem;
+}
+
+.sf-note-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  font-size: 0.875rem;
+}
+
+.sf-box.sf-unshown {
+  border-style: dashed;
+  color: var(--muted);
+}
+
+.sf-where {
+  color: var(--muted);
+  font-size: 0.875rem;
+}
+
+.sf-draft .sf-more [role="img"] {
+  flex: none;
+}
+
+.sf-draft-in {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  margin-top: 0.75rem;
+  border: 1px solid var(--line);
+  border-radius: 0.75rem;
+  padding: 0.75rem 1rem 0.625rem;
+}
+
+.sf-draft-in .sf-panel {
+  margin-top: 0.5rem;
+}
+
+.sf-draft-in .sf-rmessage {
+  margin-top: 0.125rem;
+}
+
+/* --- The focus note's names ------------------------------------------------------------- */
+
+.sf-pieces {
+  min-height: 3.875rem;
+  justify-content: space-between;
+  padding: 0.5rem 0.375rem 0.5rem 0.625rem;
+  font-weight: 500;
+}
+
+.sf-pieces-in {
+  display: flex;
+  min-width: 0;
+  flex: 1;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.25rem 0.375rem;
+}
+
+.sf-pick,
+.sf-had {
+  display: inline-flex;
+  min-height: 2.75rem;
+  max-width: 100%;
+  align-items: center;
+  gap: 0.5rem;
+  border: 1px solid transparent;
+  border-radius: 0.75rem;
+  padding: 0 0.625rem;
+  font-weight: 500;
+  overflow-wrap: anywhere;
+}
+
+.sf-pick {
+  border: 1px dashed var(--edge);
+  cursor: pointer;
+}
+
+.sf-picked {
+  border: 1px solid var(--action-ink);
+}
+
+.sf-pick[data-disabled] {
+  opacity: 0.5;
+  cursor: default;
+}
+
+.sf-word {
+  color: var(--text-2);
+  font-weight: 400;
+  overflow-wrap: anywhere;
+}
+
+.sf-rule {
+  width: 1px;
+  height: 1.75rem;
+  margin-inline: 0.25rem;
+  background: var(--edge);
+}
+
+.sf-addall {
+  display: flex;
+  min-height: 2.875rem;
+  align-items: center;
+}
+
 /* --- The slim bar ------------------------------------------------------------------------ */
 
 .sf-slim {
@@ -719,10 +1192,27 @@ html:has(.sf-page) .shell-top {
   align-items: flex-end;
 }
 
+.sf-bar-top {
+  display: flex;
+  min-width: 0;
+  flex: 1;
+  align-items: center;
+  gap: 1rem;
+}
+
+.sf-bar-problems .sf-bar-top {
+  align-items: flex-end;
+}
+
 .sf-bar-words,
 .sf-problems {
   min-width: 0;
   flex: 1;
+}
+
+.sf-bar-score {
+  flex: none;
+  margin-left: auto;
 }
 
 .sf-bar-first {
@@ -892,6 +1382,15 @@ html:has(.sf-page) .shell-top {
 
 /* --- Tablet and phone --------------------------------------------------------------------- */
 
+@media (min-width: 701px) and (max-width: 1000px) {
+  .sf-rate {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    align-items: start;
+    column-gap: 2.5rem;
+  }
+}
+
 @media (max-width: 1000px) {
   .sf-page {
     --sf-pad: 1.75rem;
@@ -956,6 +1455,21 @@ html:has(.sf-page) .shell-top {
     row-gap: 1.5rem;
   }
 
+  /* The score stays on the first row when the list of problems is open. */
+  .sf-bar-problems .sf-bar-top {
+    align-items: flex-start;
+  }
+
+  .sf-rrow-in {
+    grid-template-columns: 4.625rem minmax(0, 1fr) 4.75rem;
+    gap: 1rem;
+  }
+
+  /* The panel stays in view above the number keyboard while a value is typed. */
+  .sf-num {
+    scroll-margin-bottom: 11rem;
+  }
+
   .sf-bar {
     padding: 0;
     background: none;
@@ -984,8 +1498,19 @@ html:has(.sf-page) .shell-top {
     display: none;
   }
 
+  /* With the number keyboard open: one row, the score and the button. */
   .sf-bar[data-keyboard] .sf-bar-in {
+    flex-direction: row;
+    align-items: center;
     padding-bottom: 0.625rem;
+  }
+
+  .sf-bar[data-keyboard] .sf-bar-top {
+    flex: none;
+  }
+
+  .sf-bar[data-keyboard] .sf-bar-buttons {
+    flex: 1;
   }
 
   .sf-bar-buttons {
@@ -1016,46 +1541,34 @@ html:has(.sf-page) .shell-top {
     grid-template-columns: minmax(0, 1fr);
   }
 
-  /* Cancel moves up to the first row, and the buttons share the second. */
+  /* Cancel moves up to the first row, beside the score, and the buttons share the second. */
   .sf-bar .sf-bar-in {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+    position: relative;
   }
 
-  .sf-bar-words {
-    grid-column: 1;
-    grid-row: 1;
+  .sf-bar:not([data-keyboard]) .sf-bar-top {
+    min-height: 2.75rem;
+    gap: 0.5rem;
+    padding-right: 5rem;
   }
 
-  /* The list takes the whole width; only its headline makes room for Cancel. */
-  .sf-problems {
-    grid-column: 1 / -1;
-    grid-row: 1;
+  .sf-bar .sf-cancel {
+    position: absolute;
+    top: 0.625rem;
+    right: 0.75rem;
   }
 
-  .sf-problems-head {
-    margin-right: 5rem;
-  }
-
-  .sf-bar-buttons {
-    display: contents;
-  }
-
-  .sf-cancel {
-    z-index: 1;
-    grid-column: 2;
-    grid-row: 1;
-    align-self: start;
-    justify-self: end;
+  .sf-bar-problems .sf-bar-score {
+    display: none;
   }
 
   .sf-bar-buttons .sf-save button {
     padding-inline: 0.375rem;
   }
 
-  .sf-bar-buttons .sf-cancel + .sf-save:last-child,
-  .sf-bar-buttons .sf-save:only-child {
-    grid-column: 1 / -1;
+  .sf-rrow-in {
+    grid-template-columns: 4.125rem minmax(0, 1fr) 4.25rem;
+    gap: 0.75rem;
   }
 }
 
@@ -1113,6 +1626,22 @@ html:has(.sf-page) .shell-top {
 }
 
 @media (prefers-reduced-motion: no-preference) {
+  /* The lights come on as the page opens, then glide after typing; a drag has no delay. */
+  :root:not([data-motion="reduced"], [data-motion="off"]) .sf-light {
+    animation: sf-fade 500ms var(--ease-spring) calc(500ms + var(--n) * 90ms) both;
+  }
+
+  :root:not([data-motion="reduced"], [data-motion="off"])
+    .sf-plot:not([data-dragging])
+    :is(.sf-light-layer, .sf-fill) {
+    transition: transform 200ms var(--ease-spring);
+  }
+
+  :root:not([data-motion="reduced"], [data-motion="off"]) .sf-chip-in {
+    display: inline-block;
+    animation: sf-fade 200ms ease both;
+  }
+
   :root:not([data-motion="reduced"], [data-motion="off"]) .sf-chip {
     animation: sf-pin 400ms var(--ease-spring) both;
   }

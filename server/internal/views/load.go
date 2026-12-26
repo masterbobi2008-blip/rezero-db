@@ -195,6 +195,7 @@ type Rating struct {
 	Rubric  string // the version's ID
 	RatedOn calendar.Date
 	Values  map[string]decimal.Decimal // component ID → value
+	Note    string                     // about the rating
 }
 
 // ErrNoSettings means the database has no settings row: it isn't migrated.
@@ -504,7 +505,7 @@ func (d *Data) loadRatings(ctx context.Context, q *store.Queries) error {
 	}
 	for _, r := range ratings {
 		d.Ratings[r.WorkID] = append(d.Ratings[r.WorkID],
-			Rating{Rubric: r.RubricVersionID, RatedOn: store.Date(r.RatedOn), Values: byRating[r.ID]})
+			Rating{Rubric: r.RubricVersionID, RatedOn: store.Date(r.RatedOn), Values: byRating[r.ID], Note: text(r.Note)})
 	}
 	return nil
 }

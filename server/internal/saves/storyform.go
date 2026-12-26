@@ -14,9 +14,9 @@ import (
 
 // The story form's two saves (phase 36, 03 "Story form rules"): adding a story
 // and saving the edit form. views.FormCheck has passed the form and
-// views.World.Plan has said what it stands for; this writes it. Ratings, the
-// rating note, "safe after" and "read after" are never touched, and links to
-// people and places the form couldn't see stay as they are.
+// views.World.FormPlan has said what it stands for; this writes it. Ratings on
+// Archived versions, "safe after" and "read after" are never touched, and links
+// to people and places the form couldn't see stay as they are.
 
 // LockStory locks a live story for a form's save. ErrNotFound when it isn't
 // there.
@@ -221,6 +221,7 @@ func AddStory(ctx context.Context, s *Save, p views.FormPlan, listed func(string
 		WorkID: work, Status: p.Status, BannerArc: int16(p.Arc), BannerSortKey: end,
 		StoryPeriodID: strOrNil(p.Period), PlacementVolume: smallOrNil(p.Placement),
 		SourceTypeID: strOrNil(p.Source), CampID: camp, FocusNote: strOrNil(p.FocusNote),
+		RatingNote: strOrNil(p.NoteUnscored),
 	}); err != nil {
 		return "", oplog.Coded("story.insert", err)
 	}
@@ -230,7 +231,10 @@ func AddStory(ctx context.Context, s *Save, p views.FormPlan, listed func(string
 	if err := s.links(ctx, work, "character", p.People, listed); err != nil {
 		return "", err
 	}
-	return work, s.links(ctx, work, "location", p.Places, listed)
+	if err := s.links(ctx, work, "location", p.Places, listed); err != nil {
+		return "", err
+	}
+	return work, s.ratings(ctx, work, p.Ratings)
 }
 
 // SaveStory writes the plan's changed fields to a locked story.
@@ -276,6 +280,7 @@ func SaveStory(ctx context.Context, s *Save, work string, p views.FormPlan, list
 	status, arc, sortKey := row.Status, row.BannerArc, row.BannerSortKey
 	period, placement, source := row.StoryPeriodID, row.PlacementVolume, row.SourceTypeID
 	camp, focus := row.CampID, row.FocusNote
+	unscored := row.RatingNote
 	if c["status"] {
 		status = p.Status
 	}
@@ -307,6 +312,9 @@ func SaveStory(ctx context.Context, s *Save, work string, p views.FormPlan, list
 	if c["focusNote"] {
 		focus = strOrNil(p.FocusNote)
 	}
+	if c["noteUnscored"] {
+		unscored = strOrNil(p.NoteUnscored)
+	}
 	storyFields := Changed(
 		Field{Name: "status", Old: &row.Status, New: &status},
 		Field{Name: "banner_arc", Old: smallText(&row.BannerArc), New: smallText(&arc)},
@@ -316,11 +324,13 @@ func SaveStory(ctx context.Context, s *Save, work string, p views.FormPlan, list
 		Field{Name: "source_type_id", Old: row.SourceTypeID, New: source},
 		Field{Name: "camp_id", Old: row.CampID, New: camp},
 		Field{Name: "focus_note", Old: row.FocusNote, New: focus},
+		Field{Name: "rating_note", Old: row.RatingNote, New: unscored},
 	)
 	if len(storyFields) > 0 {
 		if err := s.q.UpdateStoryForm(ctx, store.UpdateStoryFormParams{
 			Status: status, BannerArc: arc, BannerSortKey: sortKey, StoryPeriodID: period,
-			PlacementVolume: placement, SourceTypeID: source, CampID: camp, FocusNote: focus, WorkID: work,
+			PlacementVolume: placement, SourceTypeID: source, CampID: camp, FocusNote: focus,
+			RatingNote: unscored, WorkID: work,
 		}); err != nil {
 			return oplog.Coded("story.update", err)
 		}
@@ -335,9 +345,11 @@ func SaveStory(ctx context.Context, s *Save, work string, p views.FormPlan, list
 		}
 	}
 	if c["places"] {
-		return s.links(ctx, work, "location", p.Places, listed)
+		if err := s.links(ctx, work, "location", p.Places, listed); err != nil {
+			return err
+		}
 	}
-	return nil
+	return s.ratings(ctx, work, p.Ratings)
 }
 
 // ConfirmLocked confirms a story that is locked already, if it isn't yet: the

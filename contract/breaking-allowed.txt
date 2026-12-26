@@ -9,17 +9,11 @@
 # a new required field) goes across two phases, like the migrations: add the
 # new and move the clients, then remove the old (server/CLAUDE.md).
 
-# Phase 18.1: the score band's name takes the scale's new names (teal, ocean
-# and sapphire are new; amber, lime and emerald are gone, which oasdiff does
-# not count). The only client is the web app, which never reads the name (the
-# score chip uses the band's number and its label) and changes in the same
-# phase, so nothing can be hurt. Each route that sends a band is listed.
-GET /views/side-content added the new `ocean` enum value to the `arcs/items/average/band/name` response property for the response status `200` (shared schema: `ScoreBand`, also at `stories/items/score/score/band/name`)
-GET /views/side-content added the new `sapphire` enum value to the `arcs/items/average/band/name` response property for the response status `200` (shared schema: `ScoreBand`, also at `stories/items/score/score/band/name`)
-GET /views/side-content added the new `teal` enum value to the `arcs/items/average/band/name` response property for the response status `200` (shared schema: `ScoreBand`, also at `stories/items/score/score/band/name`)
-GET /views/stories/{id} added the new `ocean` enum value to the `rating/current/line/score/band/name` response property for the response status `200` (shared schema: `ScoreLine`, also at `rating/others/items/line/score/band/name`)
-GET /views/stories/{id} added the new `sapphire` enum value to the `rating/current/line/score/band/name` response property for the response status `200` (shared schema: `ScoreLine`, also at `rating/others/items/line/score/band/name`)
-GET /views/stories/{id} added the new `teal` enum value to the `rating/current/line/score/band/name` response property for the response status `200` (shared schema: `ScoreLine`, also at `rating/others/items/line/score/band/name`)
-POST /previews/score added the new `ocean` enum value to the `line/score/band/name` response property for the response status `200`
-POST /previews/score added the new `sapphire` enum value to the `line/score/band/name` response property for the response status `200`
-POST /previews/score added the new `teal` enum value to the `line/score/band/name` response property for the response status `200`
+# Phase 37: the form's check can name the new fields (the rating, its two
+# notes, the drafts). The only client is the web app, which changes in the same
+# phase; a tab still open from before shows such a problem's sentence and can
+# only meet one by sending those fields, which it never does.
+POST /previews/story added the new `drafts` enum value to the `problems/items/field` response property for the response status `200`
+POST /previews/story added the new `noteRated` enum value to the `problems/items/field` response property for the response status `200`
+POST /previews/story added the new `noteUnscored` enum value to the `problems/items/field` response property for the response status `200`
+POST /previews/story added the new `rating` enum value to the `problems/items/field` response property for the response status `200`

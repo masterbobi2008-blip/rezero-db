@@ -51,6 +51,24 @@ func (q *Queries) CountStoryBlockers(ctx context.Context, workID string) (CountS
 	return i, err
 }
 
+const deleteFormRating = `-- name: DeleteFormRating :exec
+UPDATE core.rating SET deleted_at = now() WHERE id = $1::uuid
+`
+
+func (q *Queries) DeleteFormRating(ctx context.Context, id string) error {
+	_, err := q.db.Exec(ctx, deleteFormRating, id)
+	return err
+}
+
+const deleteFormRatingValue = `-- name: DeleteFormRatingValue :exec
+UPDATE core.rating_value SET deleted_at = now() WHERE id = $1::uuid
+`
+
+func (q *Queries) DeleteFormRatingValue(ctx context.Context, id string) error {
+	_, err := q.db.Exec(ctx, deleteFormRatingValue, id)
+	return err
+}
+
 const deleteStoryLink = `-- name: DeleteStoryLink :exec
 UPDATE core.work_entity SET deleted_at = now() WHERE id = $1::uuid
 `
@@ -81,7 +99,7 @@ func (q *Queries) GetProcessedOp(ctx context.Context, opID string) (GetProcessed
 const getStoryFormRow = `-- name: GetStoryFormRow :one
 
 SELECT s.status, s.banner_arc, s.story_period_id, s.placement_volume, s.source_type_id,
-       s.camp_id, s.focus_note, s.banner_sort_key::text AS banner_sort_key,
+       s.camp_id, s.focus_note, s.rating_note, s.banner_sort_key::text AS banner_sort_key,
        w.title, w.pages, w.publication_id, w.notes
   FROM core.side_story s
   JOIN core.work w ON w.id = s.work_id
@@ -96,6 +114,7 @@ type GetStoryFormRowRow struct {
 	SourceTypeID    *string
 	CampID          *string
 	FocusNote       *string
+	RatingNote      *string
 	BannerSortKey   string
 	Title           *string
 	Pages           *int32
@@ -116,6 +135,7 @@ func (q *Queries) GetStoryFormRow(ctx context.Context, workID string) (GetStoryF
 		&i.SourceTypeID,
 		&i.CampID,
 		&i.FocusNote,
+		&i.RatingNote,
 		&i.BannerSortKey,
 		&i.Title,
 		&i.Pages,
@@ -123,6 +143,56 @@ func (q *Queries) GetStoryFormRow(ctx context.Context, workID string) (GetStoryF
 		&i.Notes,
 	)
 	return i, err
+}
+
+const insertFormRating = `-- name: InsertFormRating :one
+INSERT INTO core.rating (work_id, rubric_version_id, rated_on, note)
+VALUES ($1::uuid, $2::uuid, $3, $4)
+RETURNING id
+`
+
+type InsertFormRatingParams struct {
+	WorkID          string
+	RubricVersionID string
+	RatedOn         pgtype.Date
+	Note            *string
+}
+
+func (q *Queries) InsertFormRating(ctx context.Context, arg InsertFormRatingParams) (string, error) {
+	row := q.db.QueryRow(ctx, insertFormRating,
+		arg.WorkID,
+		arg.RubricVersionID,
+		arg.RatedOn,
+		arg.Note,
+	)
+	var id string
+	err := row.Scan(&id)
+	return id, err
+}
+
+const insertFormRatingValue = `-- name: InsertFormRatingValue :one
+INSERT INTO core.rating_value (rating_id, rubric_version_id, component_id, value)
+VALUES ($1::uuid, $2::uuid, $3::uuid, $4)
+RETURNING id
+`
+
+type InsertFormRatingValueParams struct {
+	RatingID        string
+	RubricVersionID string
+	ComponentID     string
+	Value           pgtype.Numeric
+}
+
+func (q *Queries) InsertFormRatingValue(ctx context.Context, arg InsertFormRatingValueParams) (string, error) {
+	row := q.db.QueryRow(ctx, insertFormRatingValue,
+		arg.RatingID,
+		arg.RubricVersionID,
+		arg.ComponentID,
+		arg.Value,
+	)
+	var id string
+	err := row.Scan(&id)
+	return id, err
 }
 
 const insertProcessedOp = `-- name: InsertProcessedOp :exec
@@ -143,10 +213,11 @@ func (q *Queries) InsertProcessedOp(ctx context.Context, arg InsertProcessedOpPa
 
 const insertStory = `-- name: InsertStory :exec
 INSERT INTO core.side_story (work_id, status, banner_arc, banner_sort_key, story_period_id,
-                             placement_volume, source_type_id, camp_id, focus_note, confirmed_at)
+                             placement_volume, source_type_id, camp_id, focus_note,
+                             rating_note, confirmed_at)
 VALUES ($1::uuid, $2, $3, $4::text::numeric,
         $5, $6, $7,
-        $8, $9, now())
+        $8, $9, $10, now())
 `
 
 type InsertStoryParams struct {
@@ -159,6 +230,7 @@ type InsertStoryParams struct {
 	SourceTypeID    *string
 	CampID          *string
 	FocusNote       *string
+	RatingNote      *string
 }
 
 // Entries added in the app start confirmed (03).
@@ -173,6 +245,7 @@ func (q *Queries) InsertStory(ctx context.Context, arg InsertStoryParams) error 
 		arg.SourceTypeID,
 		arg.CampID,
 		arg.FocusNote,
+		arg.RatingNote,
 	)
 	return err
 }
@@ -266,6 +339,38 @@ func (q *Queries) InsertTypedName(ctx context.Context, arg InsertTypedNameParams
 	return id, err
 }
 
+const listFormRatingValues = `-- name: ListFormRatingValues :many
+SELECT id, component_id, value
+  FROM core.rating_value
+ WHERE rating_id = $1::uuid AND deleted_at IS NULL
+`
+
+type ListFormRatingValuesRow struct {
+	ID          string
+	ComponentID string
+	Value       pgtype.Numeric
+}
+
+func (q *Queries) ListFormRatingValues(ctx context.Context, ratingID string) ([]ListFormRatingValuesRow, error) {
+	rows, err := q.db.Query(ctx, listFormRatingValues, ratingID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []ListFormRatingValuesRow{}
+	for rows.Next() {
+		var i ListFormRatingValuesRow
+		if err := rows.Scan(&i.ID, &i.ComponentID, &i.Value); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const listStoryLinks = `-- name: ListStoryLinks :many
 SELECT id, entity_id, entity_kind, role, position
   FROM core.work_entity
@@ -341,6 +446,35 @@ func (q *Queries) LockEntity(ctx context.Context, id string) (LockEntityRow, err
 	row := q.db.QueryRow(ctx, lockEntity, id)
 	var i LockEntityRow
 	err := row.Scan(&i.Name, &i.Visibility)
+	return i, err
+}
+
+const lockFormRating = `-- name: LockFormRating :one
+
+SELECT id, rated_on, note
+  FROM core.rating
+ WHERE work_id = $1::uuid AND rubric_version_id = $2::uuid
+   AND deleted_at IS NULL
+   FOR UPDATE
+`
+
+type LockFormRatingParams struct {
+	WorkID          string
+	RubricVersionID string
+}
+
+type LockFormRatingRow struct {
+	ID      string
+	RatedOn pgtype.Date
+	Note    *string
+}
+
+// Phase 37: the form's rating. A story has at most one live rating per rubric version, and a
+// rating at most one live value per component.
+func (q *Queries) LockFormRating(ctx context.Context, arg LockFormRatingParams) (LockFormRatingRow, error) {
+	row := q.db.QueryRow(ctx, lockFormRating, arg.WorkID, arg.RubricVersionID)
+	var i LockFormRatingRow
+	err := row.Scan(&i.ID, &i.RatedOn, &i.Note)
 	return i, err
 }
 
@@ -638,6 +772,36 @@ func (q *Queries) SoftDeleteWork(ctx context.Context, workID string) error {
 	return err
 }
 
+const updateFormRating = `-- name: UpdateFormRating :exec
+UPDATE core.rating SET rated_on = $1, note = $2
+ WHERE id = $3::uuid
+`
+
+type UpdateFormRatingParams struct {
+	RatedOn pgtype.Date
+	Note    *string
+	ID      string
+}
+
+func (q *Queries) UpdateFormRating(ctx context.Context, arg UpdateFormRatingParams) error {
+	_, err := q.db.Exec(ctx, updateFormRating, arg.RatedOn, arg.Note, arg.ID)
+	return err
+}
+
+const updateFormRatingValue = `-- name: UpdateFormRatingValue :exec
+UPDATE core.rating_value SET value = $1 WHERE id = $2::uuid
+`
+
+type UpdateFormRatingValueParams struct {
+	Value pgtype.Numeric
+	ID    string
+}
+
+func (q *Queries) UpdateFormRatingValue(ctx context.Context, arg UpdateFormRatingValueParams) error {
+	_, err := q.db.Exec(ctx, updateFormRatingValue, arg.Value, arg.ID)
+	return err
+}
+
 const updateSettings = `-- name: UpdateSettings :one
 UPDATE core.settings
    SET planning_pace = $1, list_density = $2
@@ -705,8 +869,8 @@ UPDATE core.side_story
        banner_sort_key = $3::text::numeric,
        story_period_id = $4, placement_volume = $5,
        source_type_id = $6, camp_id = $7,
-       focus_note = $8
- WHERE work_id = $9::uuid
+       focus_note = $8, rating_note = $9
+ WHERE work_id = $10::uuid
 `
 
 type UpdateStoryFormParams struct {
@@ -718,6 +882,7 @@ type UpdateStoryFormParams struct {
 	SourceTypeID    *string
 	CampID          *string
 	FocusNote       *string
+	RatingNote      *string
 	WorkID          string
 }
 
@@ -731,6 +896,7 @@ func (q *Queries) UpdateStoryForm(ctx context.Context, arg UpdateStoryFormParams
 		arg.SourceTypeID,
 		arg.CampID,
 		arg.FocusNote,
+		arg.RatingNote,
 		arg.WorkID,
 	)
 	return err

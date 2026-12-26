@@ -565,19 +565,23 @@ func (e StoryCharacterRole) Valid() bool {
 
 // Defines values for StoryFormField.
 const (
-	StoryFormFieldArc       StoryFormField = "arc"
-	StoryFormFieldBook      StoryFormField = "book"
-	StoryFormFieldCamp      StoryFormField = "camp"
-	StoryFormFieldFocusNote StoryFormField = "focusNote"
-	StoryFormFieldName      StoryFormField = "name"
-	StoryFormFieldNotes     StoryFormField = "notes"
-	StoryFormFieldPages     StoryFormField = "pages"
-	StoryFormFieldPeople    StoryFormField = "people"
-	StoryFormFieldPeriod    StoryFormField = "period"
-	StoryFormFieldPlacement StoryFormField = "placement"
-	StoryFormFieldPlaces    StoryFormField = "places"
-	StoryFormFieldSource    StoryFormField = "source"
-	StoryFormFieldStatus    StoryFormField = "status"
+	StoryFormFieldArc          StoryFormField = "arc"
+	StoryFormFieldBook         StoryFormField = "book"
+	StoryFormFieldCamp         StoryFormField = "camp"
+	StoryFormFieldDrafts       StoryFormField = "drafts"
+	StoryFormFieldFocusNote    StoryFormField = "focusNote"
+	StoryFormFieldName         StoryFormField = "name"
+	StoryFormFieldNoteRated    StoryFormField = "noteRated"
+	StoryFormFieldNoteUnscored StoryFormField = "noteUnscored"
+	StoryFormFieldNotes        StoryFormField = "notes"
+	StoryFormFieldPages        StoryFormField = "pages"
+	StoryFormFieldPeople       StoryFormField = "people"
+	StoryFormFieldPeriod       StoryFormField = "period"
+	StoryFormFieldPlacement    StoryFormField = "placement"
+	StoryFormFieldPlaces       StoryFormField = "places"
+	StoryFormFieldRating       StoryFormField = "rating"
+	StoryFormFieldSource       StoryFormField = "source"
+	StoryFormFieldStatus       StoryFormField = "status"
 )
 
 // Valid indicates whether the value is a known member of the StoryFormField enum.
@@ -589,9 +593,15 @@ func (e StoryFormField) Valid() bool {
 		return true
 	case StoryFormFieldCamp:
 		return true
+	case StoryFormFieldDrafts:
+		return true
 	case StoryFormFieldFocusNote:
 		return true
 	case StoryFormFieldName:
+		return true
+	case StoryFormFieldNoteRated:
+		return true
+	case StoryFormFieldNoteUnscored:
 		return true
 	case StoryFormFieldNotes:
 		return true
@@ -604,6 +614,8 @@ func (e StoryFormField) Valid() bool {
 	case StoryFormFieldPlacement:
 		return true
 	case StoryFormFieldPlaces:
+		return true
+	case StoryFormFieldRating:
 		return true
 	case StoryFormFieldSource:
 		return true
@@ -626,6 +638,27 @@ func (e StoryFormPersonRole) Valid() bool {
 	case StoryFormPersonRoleMain:
 		return true
 	case StoryFormPersonRoleSupporting:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for StoryFormPieceKind.
+const (
+	StoryFormPieceKindCamp   StoryFormPieceKind = "camp"
+	StoryFormPieceKindPerson StoryFormPieceKind = "person"
+	StoryFormPieceKindPlace  StoryFormPieceKind = "place"
+)
+
+// Valid indicates whether the value is a known member of the StoryFormPieceKind enum.
+func (e StoryFormPieceKind) Valid() bool {
+	switch e {
+	case StoryFormPieceKindCamp:
+		return true
+	case StoryFormPieceKindPerson:
+		return true
+	case StoryFormPieceKindPlace:
 		return true
 	default:
 		return false
@@ -2214,6 +2247,16 @@ type ScoreBand struct {
 // ScoreBandName defines model for ScoreBand.Name.
 type ScoreBandName string
 
+// ScoreBar defines model for ScoreBar.
+type ScoreBar struct {
+	// At An exact decimal as text, such as "5.075" (D8). Never a JSON number.
+	//
+	// Examples: 5.075
+	At   Decimal `json:"at"`
+	Bar  PageBar `json:"bar"`
+	Code string  `json:"code"`
+}
+
 // ScoreLine A rating's score with its uncapped value (03, "Uncapped score and ties").
 type ScoreLine struct {
 	// Score A score as the API sends every score (D7 R2) - exact, shown and band.
@@ -2228,16 +2271,28 @@ type ScoreLine struct {
 
 // ScorePreview defines model for ScorePreview.
 type ScorePreview struct {
+	// Bars For each component with a readable value, where its light and fill sit on the shared -3 to +5 scale, in percent. A value outside its range stops at the range's end.
+	Bars *[]ScoreBar `json:"bars,omitempty"`
+
 	// Complete True when every component has a good value.
 	Complete bool `json:"complete"`
 
 	// Line A rating's score with its uncapped value (03, "Uncapped score and ties").
 	Line *ScoreLine `json:"line,omitempty"`
 
+	// Message The sentence for a half-filled rating, before Save.
+	Message *string `json:"message,omitempty"`
+
 	// Problems What's missing or out of range, by field ("values.craft").
-	Problems []FieldError         `json:"problems"`
-	Rubric   *RubricRef           `json:"rubric,omitempty"`
-	WorthIt  *ScorePreviewWorthIt `json:"worthIt,omitempty"`
+	Problems []FieldError `json:"problems"`
+	Rubric   *RubricRef   `json:"rubric,omitempty"`
+
+	// Sum The Yield and the modifier as words ("4.78 + 0.30"), when complete.
+	Sum *string `json:"sum,omitempty"`
+
+	// UncappedWords "10.43 uncapped", when the score is capped.
+	UncappedWords *string              `json:"uncappedWords,omitempty"`
+	WorthIt       *ScorePreviewWorthIt `json:"worthIt,omitempty"`
 
 	// Yield An exact value and how it shows, rounded half away from zero by Go (D7 R2): {"exact":"18.4666…","shown":"18.5"}. The web app never rounds; it may only add thousands commas.
 	Yield *Number `json:"yield,omitempty"`
@@ -2571,10 +2626,15 @@ type StoryFormAdd struct {
 
 // StoryFormCheck defines model for StoryFormCheck.
 type StoryFormCheck struct {
-	PagesWarning *string `json:"pagesWarning,omitempty"`
+	// Focus The focus note in pieces.
+	Focus        *[]StoryFormPiece `json:"focus,omitempty"`
+	PagesWarning *string           `json:"pagesWarning,omitempty"`
 
 	// Problems Everything that stops a save, in page order.
 	Problems []StoryFormProblem `json:"problems"`
+
+	// RatingDate The rating date as it would be saved.
+	RatingDate *StoryFormDate `json:"ratingDate,omitempty"`
 
 	// SameName The sentence, when the name is exactly another story's.
 	SameName *string `json:"sameName,omitempty"`
@@ -2597,12 +2657,36 @@ type StoryFormChoices struct {
 	Arcs       []StoryFormChoice       `json:"arcs"`
 	Books      []StoryFormChoice       `json:"books"`
 	Camps      []StoryFormChoice       `json:"camps"`
+	Drafts     *[]StoryFormRubric      `json:"drafts,omitempty"`
 	People     []StoryFormChoice       `json:"people"`
 	Periods    []StoryFormChoice       `json:"periods"`
 	Placements []StoryFormChoice       `json:"placements"`
 	Places     []StoryFormChoice       `json:"places"`
+	Rating     *StoryFormRubric        `json:"rating,omitempty"`
 	Sources    []StoryFormChoice       `json:"sources"`
 	Statuses   []StoryFormStatusChoice `json:"statuses"`
+}
+
+// StoryFormComponent defines model for StoryFormComponent.
+type StoryFormComponent struct {
+	Code string `json:"code"`
+
+	// Max An exact decimal as text, such as "5.075" (D8). Never a JSON number.
+	//
+	// Examples: 5.075
+	Max Decimal `json:"max"`
+
+	// Min An exact decimal as text, such as "5.075" (D8). Never a JSON number.
+	//
+	// Examples: 5.075
+	Min  Decimal `json:"min"`
+	Name string  `json:"name"`
+
+	// Range "0 to 5".
+	Range string `json:"range"`
+
+	// Span A stretch of the rating's shared scale from -3 to +5, in percent.
+	Span PageSpan `json:"span"`
 }
 
 // StoryFormConflictRow defines model for StoryFormConflictRow.
@@ -2613,6 +2697,27 @@ type StoryFormConflictRow struct {
 	Label   string         `json:"label"`
 	Theirs  string         `json:"theirs"`
 	Yours   string         `json:"yours"`
+}
+
+// StoryFormDate The rating date as it would be saved.
+type StoryFormDate struct {
+	// Date Empty without a date.
+	Date string `json:"date"`
+
+	// Today A plain date, such as "2026-11-28".
+	//
+	// Examples: 2026-11-28
+	Today Date `json:"today"`
+
+	// Words "Rated on 3 Dec 2026", "No rating date".
+	Words string `json:"words"`
+}
+
+// StoryFormDraft defines model for StoryFormDraft.
+type StoryFormDraft struct {
+	// Values Component code to the value as typed; empty when not set.
+	Values  StoryFormRatingValues `json:"values"`
+	Version string                `json:"version"`
 }
 
 // StoryFormField defines model for StoryFormField.
@@ -2633,6 +2738,19 @@ type StoryFormPerson struct {
 // StoryFormPersonRole defines model for StoryFormPerson.Role.
 type StoryFormPersonRole string
 
+// StoryFormPiece A word or name of the focus note, in order. Only a person, place or camp that is met has a kind; every other word is plain text.
+type StoryFormPiece struct {
+	Id   *string             `json:"id,omitempty"`
+	Kind *StoryFormPieceKind `json:"kind,omitempty"`
+
+	// Name The name it stands for.
+	Name *string `json:"name,omitempty"`
+	Text string  `json:"text"`
+}
+
+// StoryFormPieceKind defines model for StoryFormPiece.Kind.
+type StoryFormPieceKind string
+
 // StoryFormPreview defines model for StoryFormPreview.
 type StoryFormPreview struct {
 	// Id The story being edited; left out when adding.
@@ -2644,9 +2762,32 @@ type StoryFormPreview struct {
 
 // StoryFormProblem defines model for StoryFormProblem.
 type StoryFormProblem struct {
-	Field   StoryFormField `json:"field"`
-	Message string         `json:"message"`
+	// AtOnce Shown as soon as it is true, not only after Save.
+	AtOnce *bool `json:"atOnce,omitempty"`
+
+	// Component The rating value it is about.
+	Component *string        `json:"component,omitempty"`
+	Field     StoryFormField `json:"field"`
+	Message   string         `json:"message"`
+
+	// Version The draft version it is about.
+	Version *string `json:"version,omitempty"`
 }
+
+// StoryFormRating The rating on the Current version.
+type StoryFormRating struct {
+	// DatePicked Whether the date was picked. Otherwise the server sets it: today when the values change.
+	DatePicked bool `json:"datePicked"`
+
+	// RatedOn The stored date, or the one picked; null without one.
+	RatedOn *string `json:"ratedOn"`
+
+	// Values Component code to the value as typed; empty when not set.
+	Values StoryFormRatingValues `json:"values"`
+}
+
+// StoryFormRatingValues Component code to the value as typed; empty when not set.
+type StoryFormRatingValues map[string]string
 
 // StoryFormRef A book, camp or place by name; id is left out for a new one.
 type StoryFormRef struct {
@@ -2680,6 +2821,17 @@ type StoryFormRefused struct {
 	Type string `json:"type"`
 }
 
+// StoryFormRubric defines model for StoryFormRubric.
+type StoryFormRubric struct {
+	Components []StoryFormComponent `json:"components"`
+
+	// Label "v3", or a draft's code and "Draft".
+	Label string `json:"label"`
+
+	// Version The version's code.
+	Version string `json:"version"`
+}
+
 // StoryFormSave defines model for StoryFormSave.
 type StoryFormSave struct {
 	Confirm *bool  `json:"confirm,omitempty"`
@@ -2705,12 +2857,21 @@ type StoryFormStatusChoice struct {
 
 // StoryFormValues The form as it stands, everything as ids and words. Text takes no zero byte; a value that can't be saved comes back as a field problem.
 type StoryFormValues struct {
-	Arc       *string       `json:"arc"`
-	Book      *StoryFormRef `json:"book"`
-	Camp      *StoryFormRef `json:"camp"`
-	FocusNote string        `json:"focusNote"`
-	Name      string        `json:"name"`
-	Notes     string        `json:"notes"`
+	Arc  *string       `json:"arc"`
+	Book *StoryFormRef `json:"book"`
+	Camp *StoryFormRef `json:"camp"`
+
+	// Drafts The rating on each Draft version.
+	Drafts    *[]StoryFormDraft `json:"drafts,omitempty"`
+	FocusNote string            `json:"focusNote"`
+	Name      string            `json:"name"`
+
+	// NoteRated The note about the rating.
+	NoteRated *string `json:"noteRated,omitempty"`
+
+	// NoteUnscored The note while the story has no score.
+	NoteUnscored *string `json:"noteUnscored,omitempty"`
+	Notes        string  `json:"notes"`
 
 	// Pages As typed; empty when unknown.
 	Pages     string            `json:"pages"`
@@ -2718,8 +2879,11 @@ type StoryFormValues struct {
 	Period    *string           `json:"period"`
 	Placement *string           `json:"placement"`
 	Places    []StoryFormRef    `json:"places"`
-	Source    *string           `json:"source"`
-	Status    StoryStatus       `json:"status"`
+
+	// Rating The rating on the Current version.
+	Rating *StoryFormRating `json:"rating,omitempty"`
+	Source *string          `json:"source"`
+	Status StoryStatus      `json:"status"`
 }
 
 // StoryNotes defines model for StoryNotes.
@@ -2781,6 +2945,9 @@ type StoryPage struct {
 	Files     []PageFile   `json:"files"`
 	FocusNote *string      `json:"focusNote,omitempty"`
 	Main      []PagePerson `json:"main"`
+
+	// NoteUnscored The note shown where the score would be, while the story has none.
+	NoteUnscored *string `json:"noteUnscored,omitempty"`
 
 	// Notes The story's notes, one paragraph each.
 	Notes  []string           `json:"notes"`

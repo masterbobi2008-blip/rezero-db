@@ -242,7 +242,7 @@ export function StoryPage(props: StoryPageProps) {
       <ChaptersPart chapters={story.chapters} />
     );
     const sessions = read && <SessionsPart reading={story.reading} story={story.id} />;
-    const rating = <RatingPart rating={story.rating} />;
+    const rating = <RatingPart rating={story.rating} noteUnscored={story.noteUnscored} />;
     const others = (
       <OthersPart
         others={story.others}
@@ -276,6 +276,7 @@ export function StoryPage(props: StoryPageProps) {
           <div className="st-columns st-columns-nothing">
             {compact && <div>{reading}</div>}
             <div>
+              {story.noteUnscored !== undefined && rating}
               {about}
               {people}
               {notes}

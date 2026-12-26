@@ -30,7 +30,15 @@ function Row({ row, i }: { row: ComponentRow; i: number }) {
   );
 }
 
-export function RatingPart({ rating }: { rating: Rating | undefined }) {
+export function RatingPart({
+  rating,
+  noteUnscored,
+}: {
+  rating: Rating | undefined;
+  /** The note that stands where the score would be, while the story has none. */
+  noteUnscored?: string | undefined;
+}) {
+  const note = noteUnscored !== undefined && <p className="st-note">{noteUnscored}</p>;
   return (
     <section className="st-part" aria-labelledby="st-rating">
       <div className="st-head">
@@ -38,7 +46,7 @@ export function RatingPart({ rating }: { rating: Rating | undefined }) {
         {rating !== undefined && <span className="st-muted">{rating.version}</span>}
       </div>
       {rating === undefined ? (
-        <p className="st-text2">Not rated yet. You can rate it on the edit page.</p>
+        note || <p className="st-text2">Not rated yet. You can rate it on the edit page.</p>
       ) : (
         <>
           <div aria-hidden="true" className="st-comp st-axis">
@@ -77,6 +85,7 @@ export function RatingPart({ rating }: { rating: Rating | undefined }) {
                 <p className="st-text2">{rating.total.capped}</p>
               )}
               {rating.noScore !== undefined && <p className="st-text2">{rating.noScore}</p>}
+              {note}
             </div>
             {rating.total !== undefined && (
               <span className="st-big">

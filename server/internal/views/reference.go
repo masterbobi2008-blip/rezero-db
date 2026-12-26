@@ -124,6 +124,9 @@ func (w *World) EveryView() ([]ViewAnswer, error) {
 	if err := add("GET /views/side-content", side); err != nil {
 		return nil, err
 	}
+	if err := add("GET /views/story-form", w.FormChoices()); err != nil {
+		return nil, err
+	}
 	works := make([]string, 0, len(w.d.Volumes)+len(side.Stories))
 	for _, v := range w.d.Volumes {
 		works = append(works, v.Work)
@@ -135,6 +138,16 @@ func (w *World) EveryView() ([]ViewAnswer, error) {
 			return nil, fmt.Errorf("views.story: %w", err)
 		}
 		if err := add("GET /views/stories/{id}", story); err != nil {
+			return nil, err
+		}
+		values, _, ok := w.StoryForm(row.Id)
+		if !ok {
+			continue
+		}
+		if err := add("GET /views/story-form/{id}", values); err != nil {
+			return nil, err
+		}
+		if err := add("POST /previews/story", w.FormCheck(row.Id, values)); err != nil {
 			return nil, err
 		}
 	}

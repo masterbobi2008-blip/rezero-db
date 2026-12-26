@@ -179,7 +179,7 @@ func Search(sets views.NameSets, answers []views.ViewAnswer, position int) (Leak
 
 // ownText are the answer fields that hold what Bobi typed himself; the app
 // shows him his own words back, and they are no row reveal could hide.
-var ownText = map[string]bool{"focusNote": true, "ratingNote": true, "notes": true}
+var ownText = map[string]bool{"focusNote": true, "ratingNote": true, "notes": true, "noteUnscored": true, "noteRated": true}
 
 // excuse says why a hit tells Bobi nothing new, or "" if it does.
 func excuse(field, masked, needle string) string {
@@ -188,7 +188,7 @@ func excuse(field, masked, needle string) string {
 		last = field[i+1:]
 	}
 	switch {
-	case ownText[last]:
+	case ownText[last], last == "text" && strings.Contains(field, "focus"):
 		return "own text"
 	case !strings.Contains(masked, needle):
 		return "shown name"

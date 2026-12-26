@@ -14,6 +14,7 @@ import (
 	"github.com/masterbobi2008-blip/rezero-db/server/internal/api"
 	"github.com/masterbobi2008-blip/rezero-db/server/internal/database"
 	"github.com/masterbobi2008-blip/rezero-db/server/internal/fakedata"
+	"github.com/masterbobi2008-blip/rezero-db/server/internal/rules/calendar"
 	"github.com/masterbobi2008-blip/rezero-db/server/internal/store"
 	"github.com/masterbobi2008-blip/rezero-db/server/internal/views"
 )
@@ -202,5 +203,81 @@ func TestTheStoryFormSaves(t *testing.T) {
 		}
 		add.OpId = opID(6)
 		ask[api.Problem](t, http.MethodPost, "/side-stories", add, 422) // the name is taken now
+
+		// The rating (phase 37): saved with the form, dated today, and only
+		// what changed is written.
+		rows := func() []string {
+			return column(ctx, t, tx, `SELECT concat_ws(' ', c.code, v.value, v.version)
+				FROM core.rating r JOIN core.rating_value v ON v.rating_id = r.id AND v.deleted_at IS NULL
+				JOIN core.rubric_component c ON c.id = v.component_id
+				WHERE r.work_id = $1 AND r.deleted_at IS NULL ORDER BY c.code`, made.Id)
+		}
+		current := func() api.StoryFormValues {
+			got, _ := ask[api.StoryForm](t, http.MethodGet, "/views/story-form/"+made.Id, nil, 200)
+			return got.Values
+		}
+		rated := func(v api.StoryFormValues, values map[string]string) api.StoryFormValues {
+			v.Rating = &api.StoryFormRating{Values: values}
+			return v
+		}
+		put := func(n int, start, values api.StoryFormValues, want int) {
+			t.Helper()
+			ask[json.RawMessage](t, http.MethodPut, "/side-stories/"+made.Id+"/form", save(n, start, values, false), want)
+		}
+		four := map[string]string{"character": "2.50", "world": "1.10", "reach": "2.60", "craft": "0.30"}
+		empty := current()
+		put(7, empty, rated(empty, map[string]string{"character": "2"}), 422)
+		if len(rows()) != 0 {
+			t.Fatal("half a rating was saved")
+		}
+		put(8, empty, rated(empty, four), 200)
+		if got := rows(); !slices.Equal(got, []string{"character 2.50 1", "craft 0.30 1", "reach 2.60 1", "world 1.10 1"}) {
+			t.Fatalf("the rating: %v", got)
+		}
+		first37 := current()
+		if first37.Rating.RatedOn == nil || *first37.Rating.RatedOn != calendar.InSofia(leakNow).String() {
+			t.Fatal("the rating isn't dated today")
+		}
+		story37, _ := ask[api.StoryView](t, http.MethodGet, "/views/stories/"+made.Id, nil, 200)
+		if story37.Page.Score == nil || story37.Page.Score.Shown != "5.08" {
+			t.Error("the Story page doesn't show 5.08")
+		}
+
+		// One value changed: only it is written; the note about it too.
+		note := "A made-up reason"
+		changed := rated(first37, map[string]string{"character": "2.5", "world": "1.1", "reach": "2.6", "craft": "0.5"})
+		changed.Rating.RatedOn = first37.Rating.RatedOn
+		changed.NoteRated = &note
+		put(9, first37, changed, 200)
+		if got := rows(); !slices.Equal(got, []string{"character 2.50 1", "craft 0.50 2", "reach 2.60 1", "world 1.10 1"}) {
+			t.Fatalf("after one change: %v", got)
+		}
+
+		// The same save from a form opened before it: one rating row.
+		other := rated(first37, map[string]string{"character": "3", "world": "1.1", "reach": "2.6", "craft": "0.3"})
+		other.Rating.RatedOn = first37.Rating.RatedOn
+		refused37, _ := ask[api.StoryFormRefused](t, http.MethodPut, "/side-stories/"+made.Id+"/form", save(10, first37, other, false), 409)
+		if refused37.Rows == nil || !slices.ContainsFunc(*refused37.Rows, func(r api.StoryFormConflictRow) bool { return r.Field == "rating" }) {
+			t.Error("no rating row")
+		}
+
+		// Cleared: the values and the date go, the note keeps the row; with no
+		// note either, the row goes too.
+		now37 := current()
+		blank := map[string]string{"character": "", "world": "", "reach": "", "craft": ""}
+		put(11, now37, rated(now37, blank), 200)
+		kept := column(ctx, t, tx, `SELECT concat_ws(' ', coalesce(rated_on::text, '-'), note) FROM core.rating
+			WHERE work_id = $1 AND deleted_at IS NULL`, made.Id)
+		if len(rows()) != 0 || !slices.Equal(kept, []string{"- " + note}) {
+			t.Errorf("cleared: %v %v", rows(), kept)
+		}
+		cleared := current()
+		none := cleared
+		nothing := ""
+		none.NoteRated = &nothing
+		put(12, cleared, none, 200)
+		if got := column(ctx, t, tx, `SELECT id::text FROM core.rating WHERE work_id = $1 AND deleted_at IS NULL`, made.Id); len(got) != 0 {
+			t.Error("an empty rating row stayed")
+		}
 	})
 }

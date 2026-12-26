@@ -39,7 +39,8 @@ func (v *StoryFormValues) UnmarshalJSON(data []byte) error {
 	err := whole(data, []string{
 		"name", "arc", "status", "placement", "pages", "source", "period",
 		"book", "camp", "focusNote", "people", "places", "notes",
-	}, nil, "arc", "placement", "source", "period", "book", "camp")
+	}, []string{"rating", "drafts", "noteUnscored", "noteRated"},
+		"arc", "placement", "source", "period", "book", "camp")
 	if err != nil {
 		return err
 	}
@@ -50,6 +51,41 @@ func (v *StoryFormValues) UnmarshalJSON(data []byte) error {
 	if !v.Status.Valid() {
 		return errIncomplete
 	}
+	return nil
+}
+
+// UnmarshalJSON reads the rating on the Current version.
+func (r *StoryFormRating) UnmarshalJSON(data []byte) error {
+	if err := whole(data, []string{"values", "ratedOn", "datePicked"}, nil, "ratedOn"); err != nil {
+		return err
+	}
+	type plain StoryFormRating
+	return json.Unmarshal(data, (*plain)(r))
+}
+
+// UnmarshalJSON reads a draft's values.
+func (d *StoryFormDraft) UnmarshalJSON(data []byte) error {
+	if err := whole(data, []string{"version", "values"}, nil); err != nil {
+		return err
+	}
+	type plain StoryFormDraft
+	return json.Unmarshal(data, (*plain)(d))
+}
+
+// UnmarshalJSON reads component codes and their values, none of them null.
+func (v *StoryFormRatingValues) UnmarshalJSON(data []byte) error {
+	var keys map[string]*string
+	if err := json.Unmarshal(data, &keys); err != nil {
+		return err
+	}
+	out := StoryFormRatingValues{}
+	for code, value := range keys {
+		if value == nil {
+			return errIncomplete
+		}
+		out[code] = *value
+	}
+	*v = out
 	return nil
 }
 

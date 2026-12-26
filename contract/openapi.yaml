@@ -29,7 +29,7 @@
 openapi: 3.1.0
 info:
   title: Re:Zero DB API
-  version: "0.36"
+  version: "0.37"
   description: >-
     Bobi's reading journey and side-story ratings. Every answer is filtered
     to his reading position.
@@ -1757,6 +1757,9 @@ components:
         others:
           type: array
           items: { $ref: "#/components/schemas/PageOtherVersion" }
+        noteUnscored:
+          type: string
+          description: The note shown where the score would be, while the story has none.
         ratingNote: { type: string }
         focusNote: { type: string }
         cover: { $ref: "#/components/schemas/PageCover" }
@@ -2234,6 +2237,22 @@ components:
         worthIt:
           type: string
           enum: ["yes", "no"]
+        sum:
+          description: The Yield and the modifier as words ("4.78 + 0.30"), when complete.
+          type: string
+        uncappedWords:
+          description: '"10.43 uncapped", when the score is capped.'
+          type: string
+        message:
+          description: The sentence for a half-filled rating, before Save.
+          type: string
+        bars:
+          description: >-
+            For each component with a readable value, where its light and fill
+            sit on the shared -3 to +5 scale, in percent. A value outside its
+            range stops at the range's end.
+          type: array
+          items: { $ref: "#/components/schemas/ScoreBar" }
 
     PagesPreviewRequest:
       description: >-
@@ -3304,6 +3323,85 @@ components:
 
     # --- Phase 36: Add entry and Edit story ---------------------------------------
 
+    ScoreBar:
+      type: object
+      required: [code, at, bar]
+      properties:
+        code: { type: string }
+        at: { $ref: "#/components/schemas/Decimal" }
+        bar: { $ref: "#/components/schemas/PageBar" }
+
+    StoryFormComponent:
+      type: object
+      required: [code, name, range, min, max, span]
+      properties:
+        code: { type: string }
+        name: { type: string }
+        range: { description: '"0 to 5".', type: string }
+        min: { $ref: "#/components/schemas/Decimal" }
+        max: { $ref: "#/components/schemas/Decimal" }
+        span: { $ref: "#/components/schemas/PageSpan" }
+
+    StoryFormRubric:
+      type: object
+      required: [version, label, components]
+      properties:
+        version: { description: The version's code., type: string }
+        label: { description: '"v3", or a draft''s code and "Draft".', type: string }
+        components: { type: array, items: { $ref: "#/components/schemas/StoryFormComponent" } }
+
+    StoryFormRatingValues:
+      description: Component code to the value as typed; empty when not set.
+      type: object
+      maxProperties: 20
+      additionalProperties: { type: string, maxLength: 20 }
+
+    StoryFormRating:
+      description: The rating on the Current version.
+      type: object
+      required: [values, ratedOn, datePicked]
+      properties:
+        values: { $ref: "#/components/schemas/StoryFormRatingValues" }
+        ratedOn:
+          description: The stored date, or the one picked; null without one.
+          type: ["string", "null"]
+          maxLength: 10
+        datePicked:
+          description: >-
+            Whether the date was picked. Otherwise the server sets it: today
+            when the values change.
+          type: boolean
+
+    StoryFormDraft:
+      type: object
+      required: [version, values]
+      properties:
+        version: { type: string, maxLength: 64 }
+        values: { $ref: "#/components/schemas/StoryFormRatingValues" }
+
+    StoryFormDate:
+      description: The rating date as it would be saved.
+      type: object
+      required: [today, date, words]
+      properties:
+        today: { $ref: "#/components/schemas/Date" }
+        date:
+          description: Empty without a date.
+          type: string
+        words: { description: '"Rated on 3 Dec 2026", "No rating date".', type: string }
+
+    StoryFormPiece:
+      description: >-
+        A word or name of the focus note, in order. Only a person, place or camp
+        that is met has a kind; every other word is plain text.
+      type: object
+      required: [text]
+      properties:
+        text: { type: string }
+        kind: { type: string, enum: [person, place, camp] }
+        id: { type: string }
+        name: { description: The name it stands for., type: string }
+
     StoryFormRef:
       description: A book, camp or place by name; id is left out for a new one.
       type: object
@@ -3355,6 +3453,20 @@ components:
           maxItems: 100
           items: { $ref: "#/components/schemas/StoryFormRef" }
         notes: { type: string, maxLength: 20000 }
+        rating: { $ref: "#/components/schemas/StoryFormRating" }
+        drafts:
+          description: The rating on each Draft version.
+          type: array
+          maxItems: 20
+          items: { $ref: "#/components/schemas/StoryFormDraft" }
+        noteUnscored:
+          description: The note while the story has no score.
+          type: string
+          maxLength: 2000
+        noteRated:
+          description: The note about the rating.
+          type: string
+          maxLength: 2000
 
     StoryFormChoice:
       type: object
@@ -3387,6 +3499,8 @@ components:
         people: { type: array, items: { $ref: "#/components/schemas/StoryFormChoice" } }
         places: { type: array, items: { $ref: "#/components/schemas/StoryFormChoice" } }
         camps: { type: array, items: { $ref: "#/components/schemas/StoryFormChoice" } }
+        rating: { $ref: "#/components/schemas/StoryFormRubric" }
+        drafts: { type: array, items: { $ref: "#/components/schemas/StoryFormRubric" } }
 
     StoryFormNew:
       type: object
@@ -3405,7 +3519,7 @@ components:
 
     StoryFormField:
       type: string
-      enum: [name, arc, status, placement, pages, source, period, book, camp, focusNote, people, places, notes]
+      enum: [name, arc, status, placement, pages, source, period, book, camp, focusNote, people, places, notes, rating, drafts, noteUnscored, noteRated]
 
     StoryFormPreview:
       type: object
@@ -3423,6 +3537,11 @@ components:
       properties:
         field: { $ref: "#/components/schemas/StoryFormField" }
         message: { type: string }
+        component: { description: The rating value it is about., type: string }
+        version: { description: The draft version it is about., type: string }
+        atOnce:
+          description: Shown as soon as it is true, not only after Save.
+          type: boolean
 
     StoryFormCheck:
       type: object
@@ -3442,6 +3561,11 @@ components:
             id: { type: string }
             name: { type: string }
         pagesWarning: { type: string }
+        ratingDate: { $ref: "#/components/schemas/StoryFormDate" }
+        focus:
+          description: The focus note in pieces.
+          type: array
+          items: { $ref: "#/components/schemas/StoryFormPiece" }
 
     StoryFormAdd:
       type: object
