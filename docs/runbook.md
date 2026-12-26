@@ -459,7 +459,7 @@ Phase 22 adds the files; after its checks pass on `dev`, you decide when the rea
 Stories' covers and attached files live in the private Blob store (phase 22). The media service (`media/`) checks and sends them; it needs its own database login and a key it shares with the API.
 
 ### Set up (once)
-1. **Vercel, the store:** **Storage** → your Blob store → **Projects** → **Connect Project** → `rezero-db`, for **Production** and **Preview**. Then check **rezero-db → Settings → Environment Variables** lists `BLOB_READ_WRITE_TOKEN`.
+1. **Vercel, the store:** **Storage** → your Blob store → **Projects** tab → **Connect to Project** → `rezero-db`, for **Production** and **Preview**, with **"Add a read-write token env var to this connection" ticked**. Already connected without it? On the same tab, open the connection's menu → **Update Project Connection** and tick it. Then **rezero-db → Settings → Environment Variables** must list `BLOB_READ_WRITE_TOKEN` (`BLOB_STORE_ID` and `BLOB_WEBHOOK_PUBLIC_KEY` also appear; the app doesn't use them). The service needs this token to make the one-file upload passes.
 2. **The laptop's `.env`** gets two lines: `rezero_media`'s connection string on `dev`, and a new random key. This resets that login's password and writes both without showing them:
    ```powershell
    cd C:\dev\rezero-db
