@@ -71,6 +71,7 @@ func (w *World) storyPage(s Story, v api.StoryView) api.StoryPage {
 		}
 		page.Files = append(page.Files, api.PageFile{
 			Id: f.ID, Name: f.Name, Size: fileSize(f.Size), Added: "Added " + f.Added.Display(), Kind: kind,
+			Href: some(mediaPath + f.ID),
 		})
 	}
 	queued := 0
@@ -183,9 +184,9 @@ func (w *World) storyFacts(s Story) []api.PageFact {
 	return facts
 }
 
-// pageCover is the cover's placeholder kind. No image shows until the media
-// service (phase 38): "coming" is a cover that may show, "hidden" one the
-// cover rule holds back, "none" no file at all.
+// pageCover is the cover's kind: "coming" is one that may show (with its
+// picture's address), "hidden" one the cover rule holds back, "none" no file
+// at all.
 func (w *World) pageCover(s Story) api.PageCover {
 	c := w.gate.StoryCover(s.Work)
 	out := api.PageCover{Kind: api.PageCoverKindNone}
@@ -197,6 +198,7 @@ func (w *World) pageCover(s Story) api.PageCover {
 		return out
 	}
 	out.Kind = api.PageCoverKindComing
+	out.Image = w.coverImage(c, s.CoverFile)
 	name := ""
 	switch c.From {
 	case reveal.FromBook:

@@ -80,11 +80,26 @@ func (w *World) FormChoices() api.StoryFormChoices {
 	for _, id := range w.d.SourceOrder {
 		c.Sources = append(c.Sources, api.StoryFormChoice{Id: id, Label: w.d.SourceTypes[id]})
 	}
-	for _, b := range w.d.Books {
+	for _, b := range w.offeredBooks() {
 		c.Books = append(c.Books, api.StoryFormChoice{Id: b.ID, Label: b.Name})
 	}
 	sortChoices(c.Books)
 	return c
+}
+
+// offeredBooks is the books whose names may be shown: the ones a story he
+// keeps comes from, so nothing his pages don't show already. Another book's
+// name can say what he hasn't read, a main volume's too, so it is never
+// offered; typing its name still finds it, as for a person he hasn't met.
+func (w *World) offeredBooks() map[string]Book {
+	out := map[string]Book{}
+	for _, s := range w.d.Stories {
+		id := w.d.Works[s.Work].Book
+		if b, ok := w.d.Books[id]; ok {
+			out[id] = b
+		}
+	}
+	return out
 }
 
 func afterVolume(n int) string { return "after Volume " + strconv.Itoa(n) }
@@ -505,8 +520,11 @@ func (w *World) FormCheck(id string, v api.StoryFormValues) api.StoryFormCheck {
 	}
 	newBook := false
 	if v.Book != nil {
-		_, known := w.bookByName(v.Book.Name)
-		newBook = !known
+		// A name that isn't offered counts as new, also when a book has it:
+		// the answer must not tell the two apart. The save reuses the book.
+		b, known := w.bookByName(v.Book.Name)
+		_, offered := w.offeredBooks()[b.ID]
+		newBook = !known || !offered
 	}
 	switch {
 	case v.Source != nil && choiceLabel(choices.Sources, v.Source) == "":

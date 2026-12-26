@@ -26,6 +26,10 @@ type GuardName struct {
 // one it hides: the spoiler guard's names file and leakcheck's phrases.
 type NameSets struct {
 	Shown, Hidden []GuardName
+	// OwnNotes is each story's focus note as the side content search carries
+	// it: his own words, which leakcheck excuses there and nowhere else in
+	// that line. Never printed or written out.
+	OwnNotes []string
 }
 
 // GuardMap is a chapter map as the loader reads it: parked maps too, which
@@ -82,6 +86,9 @@ func (w *World) GuardNames(maps []GuardMap, parts []GuardPart) NameSets {
 		wk := w.d.Works[st.Work]
 		put(true, wk.Title, "work")
 		put(true, w.d.Books[wk.Book].Name, "book")
+		if st.FocusNote != "" {
+			s.OwnNotes = append(s.OwnNotes, searchText([]string{st.FocusNote}))
+		}
 	}
 	workOf := map[string]string{}
 	for _, m := range maps {

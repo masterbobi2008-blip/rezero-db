@@ -820,6 +820,8 @@ type ChapterPart struct {
 
 // Cover Whether a cover may be shown (the cover rule, 03). When the rule hides it, only the placeholder is sent ("Vol. 12", "Not reached yet"); nothing says whose cover it would be. Neither set means there is no cover file. The file itself comes from the media service (phase 38).
 type Cover struct {
+	// Image The picture's address, when there is one and it may be shown.
+	Image       *string `json:"image,omitempty"`
 	Placeholder *string `json:"placeholder,omitempty"`
 	Shown       bool    `json:"shown"`
 }
@@ -1401,6 +1403,9 @@ type LogItemLines struct {
 	// Chapter "Chapter 3 of 6, 21 pages to its end". Left out with no chapter map or when finished.
 	Chapter *string `json:"chapter,omitempty"`
 
+	// Cover The item's cover (phase 38). Left out for "Something else".
+	Cover *Cover `json:"cover,omitempty"`
+
 	// FirstPage What "Pages from" becomes when Re-read is turned on.
 	FirstPage int `json:"firstPage"`
 
@@ -1769,6 +1774,8 @@ type PageComponent struct {
 
 // PageCover defines model for PageCover.
 type PageCover struct {
+	// Image The picture's address. Only with "coming"; never for a hidden cover.
+	Image  *string       `json:"image,omitempty"`
 	Kind   PageCoverKind `json:"kind"`
 	Shared *string       `json:"shared,omitempty"`
 }
@@ -1802,11 +1809,14 @@ type PageFact struct {
 
 // PageFile defines model for PageFile.
 type PageFile struct {
-	Added string       `json:"added"`
-	Id    string       `json:"id"`
-	Kind  PageFileKind `json:"kind"`
-	Name  string       `json:"name"`
-	Size  string       `json:"size"`
+	Added string `json:"added"`
+
+	// Href Where the file opens.
+	Href *string      `json:"href,omitempty"`
+	Id   string       `json:"id"`
+	Kind PageFileKind `json:"kind"`
+	Name string       `json:"name"`
+	Size string       `json:"size"`
 }
 
 // PageFileKind defines model for PageFile.Kind.
@@ -2606,6 +2616,12 @@ type StoryDeleted struct {
 	Version int `json:"version"`
 }
 
+// StoryFileRef defines model for StoryFileRef.
+type StoryFileRef struct {
+	// File The checked file's ID.
+	File string `json:"file"`
+}
+
 // StoryForm defines model for StoryForm.
 type StoryForm struct {
 	Choices   StoryFormChoices `json:"choices"`
@@ -3221,6 +3237,11 @@ type SignedOut = Problem
 // TooManyTries One error format for every route: RFC 9457 problem details, plus gen 1's error ID and, for forms, the fields to fix (D8). Not-found and wrong-method answers carry no error ID and write no log line (phase 8, pick 3a), so a hidden item's answer is byte-identical to a missing one's (phase 10).
 type TooManyTries = Problem
 
+// CheckMediaAccessParams defines parameters for CheckMediaAccess.
+type CheckMediaAccessParams struct {
+	XMediaKey *string `json:"X-Media-Key,omitempty"`
+}
+
 // DeleteReadingSessionParams defines parameters for DeleteReadingSession.
 type DeleteReadingSessionParams struct {
 	BaseVersion BaseVersion `form:"baseVersion" json:"baseVersion"`
@@ -3292,6 +3313,12 @@ type ChangeSideStoryJSONRequestBody = StoryNotesChange
 // ConfirmSideStoryJSONRequestBody defines body for ConfirmSideStory for application/json ContentType.
 type ConfirmSideStoryJSONRequestBody = StoryConfirm
 
+// SetStoryCoverJSONRequestBody defines body for SetStoryCover for application/json ContentType.
+type SetStoryCoverJSONRequestBody = StoryFileRef
+
+// AttachStoryFileJSONRequestBody defines body for AttachStoryFile for application/json ContentType.
+type AttachStoryFileJSONRequestBody = StoryFileRef
+
 // SaveSideStoryJSONRequestBody defines body for SaveSideStory for application/json ContentType.
 type SaveSideStoryJSONRequestBody = StoryFormSave
 
@@ -3312,6 +3339,9 @@ type ServerInterface interface {
 	// GetHealth Is the API up and its database ready?
 	// (GET /health)
 	GetHealth(w http.ResponseWriter, r *http.Request)
+	// CheckMediaAccess May this file be shown? (asked by the media service)
+	// (GET /media-access/{id})
+	CheckMediaAccess(w http.ResponseWriter, r *http.Request, id string, params CheckMediaAccessParams)
 	// PreviewLog Log reading's answer to the form as it stands
 	// (POST /previews/log)
 	PreviewLog(w http.ResponseWriter, r *http.Request)
@@ -3369,6 +3399,18 @@ type ServerInterface interface {
 	// ConfirmSideStory Confirm an imported story
 	// (POST /side-stories/{id}/confirm)
 	ConfirmSideStory(w http.ResponseWriter, r *http.Request, id StoryId)
+	// RemoveStoryCover Remove a story's cover
+	// (DELETE /side-stories/{id}/cover)
+	RemoveStoryCover(w http.ResponseWriter, r *http.Request, id StoryId)
+	// SetStoryCover Set a story's cover
+	// (PUT /side-stories/{id}/cover)
+	SetStoryCover(w http.ResponseWriter, r *http.Request, id StoryId)
+	// AttachStoryFile Attach a file to a story
+	// (POST /side-stories/{id}/files)
+	AttachStoryFile(w http.ResponseWriter, r *http.Request, id StoryId)
+	// RemoveStoryFile Remove a file from a story
+	// (DELETE /side-stories/{id}/files/{fileId})
+	RemoveStoryFile(w http.ResponseWriter, r *http.Request, id StoryId, fileId string)
 	// SaveSideStory Save the whole edit form
 	// (PUT /side-stories/{id}/form)
 	SaveSideStory(w http.ResponseWriter, r *http.Request, id StoryId)
@@ -3449,6 +3491,56 @@ func (siw *ServerInterfaceWrapper) GetHealth(w http.ResponseWriter, r *http.Requ
 
 	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		siw.Handler.GetHealth(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// CheckMediaAccess operation middleware
+func (siw *ServerInterfaceWrapper) CheckMediaAccess(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "id" -------------
+	var id string
+
+	err = runtime.BindStyledParameterWithOptions("simple", "id", r.PathValue("id"), &id, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "id", Err: err})
+		return
+	}
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params CheckMediaAccessParams
+
+	headers := r.Header
+
+	// ------------- Optional header parameter "X-Media-Key" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("X-Media-Key")]; found {
+		var XMediaKey string
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandlerFunc(w, r, &TooManyValuesForParamError{ParamName: "X-Media-Key", Count: n})
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "X-Media-Key", valueList[0], &XMediaKey, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""})
+		if err != nil {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "X-Media-Key", Err: err})
+			return
+		}
+
+		params.XMediaKey = &XMediaKey
+
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.CheckMediaAccess(w, r, id, params)
 	}))
 
 	for _, middleware := range siw.HandlerMiddlewares {
@@ -3857,6 +3949,119 @@ func (siw *ServerInterfaceWrapper) ConfirmSideStory(w http.ResponseWriter, r *ht
 
 	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		siw.Handler.ConfirmSideStory(w, r, id)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// RemoveStoryCover operation middleware
+func (siw *ServerInterfaceWrapper) RemoveStoryCover(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "id" -------------
+	var id StoryId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "id", r.PathValue("id"), &id, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "id", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.RemoveStoryCover(w, r, id)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// SetStoryCover operation middleware
+func (siw *ServerInterfaceWrapper) SetStoryCover(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "id" -------------
+	var id StoryId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "id", r.PathValue("id"), &id, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "id", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.SetStoryCover(w, r, id)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// AttachStoryFile operation middleware
+func (siw *ServerInterfaceWrapper) AttachStoryFile(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "id" -------------
+	var id StoryId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "id", r.PathValue("id"), &id, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "id", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.AttachStoryFile(w, r, id)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// RemoveStoryFile operation middleware
+func (siw *ServerInterfaceWrapper) RemoveStoryFile(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "id" -------------
+	var id StoryId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "id", r.PathValue("id"), &id, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "id", Err: err})
+		return
+	}
+
+	// ------------- Path parameter "fileId" -------------
+	var fileId string
+
+	err = runtime.BindStyledParameterWithOptions("simple", "fileId", r.PathValue("fileId"), &fileId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "fileId", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.RemoveStoryFile(w, r, id, fileId)
 	}))
 
 	for _, middleware := range siw.HandlerMiddlewares {
@@ -4320,6 +4525,11 @@ func HandlerWithOptions(si ServerInterface, options StdHTTPServerOptions) http.H
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/side-stories/{id}/confirm", wrapper.ConfirmSideStory)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/side-stories/{id}/restore", wrapper.RestoreSideStory)
 	m.HandleFunc(http.MethodPatch+" "+options.BaseURL+"/side-stories/{id}/status", wrapper.ChangeSideStoryStatus)
+	m.HandleFunc(http.MethodDelete+" "+options.BaseURL+"/side-stories/{id}/cover", wrapper.RemoveStoryCover)
+	m.HandleFunc(http.MethodPut+" "+options.BaseURL+"/side-stories/{id}/cover", wrapper.SetStoryCover)
+	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/side-stories/{id}/files", wrapper.AttachStoryFile)
+	m.HandleFunc(http.MethodDelete+" "+options.BaseURL+"/side-stories/{id}/files/{fileId}", wrapper.RemoveStoryFile)
+	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/media-access/{id}", wrapper.CheckMediaAccess)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/views/story-form", wrapper.GetNewStoryForm)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/views/story-form/{id}", wrapper.GetStoryForm)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/previews/story", wrapper.PreviewStory)
@@ -4559,6 +4769,56 @@ type GetHealthdefaultApplicationProblemPlusJSONResponse struct {
 }
 
 func (response GetHealthdefaultApplicationProblemPlusJSONResponse) VisitGetHealthResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(response.StatusCode)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CheckMediaAccessRequestObject struct {
+	Id     string `json:"id"`
+	Params CheckMediaAccessParams
+}
+
+type CheckMediaAccessResponseObject interface {
+	VisitCheckMediaAccessResponse(w http.ResponseWriter) error
+}
+
+type CheckMediaAccess204Response struct {
+}
+
+func (response CheckMediaAccess204Response) VisitCheckMediaAccessResponse(w http.ResponseWriter) error {
+	w.WriteHeader(204)
+	return nil
+}
+
+type CheckMediaAccess401ApplicationProblemPlusJSONResponse struct {
+	SignedOutApplicationProblemPlusJSONResponse
+}
+
+func (response CheckMediaAccess401ApplicationProblemPlusJSONResponse) VisitCheckMediaAccessResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.SignedOutApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CheckMediaAccessdefaultApplicationProblemPlusJSONResponse struct {
+	Body       Problem
+	StatusCode int
+}
+
+func (response CheckMediaAccessdefaultApplicationProblemPlusJSONResponse) VisitCheckMediaAccessResponse(w http.ResponseWriter) error {
 
 	var buf bytes.Buffer
 	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
@@ -6230,6 +6490,301 @@ func (response ConfirmSideStorydefaultApplicationProblemPlusJSONResponse) VisitC
 	return err
 }
 
+type RemoveStoryCoverRequestObject struct {
+	Id StoryId `json:"id"`
+}
+
+type RemoveStoryCoverResponseObject interface {
+	VisitRemoveStoryCoverResponse(w http.ResponseWriter) error
+}
+
+type RemoveStoryCover204Response struct {
+}
+
+func (response RemoveStoryCover204Response) VisitRemoveStoryCoverResponse(w http.ResponseWriter) error {
+	w.WriteHeader(204)
+	return nil
+}
+
+type RemoveStoryCover401ApplicationProblemPlusJSONResponse struct {
+	SignedOutApplicationProblemPlusJSONResponse
+}
+
+func (response RemoveStoryCover401ApplicationProblemPlusJSONResponse) VisitRemoveStoryCoverResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.SignedOutApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type RemoveStoryCover403ApplicationProblemPlusJSONResponse struct {
+	CrossSiteApplicationProblemPlusJSONResponse
+}
+
+func (response RemoveStoryCover403ApplicationProblemPlusJSONResponse) VisitRemoveStoryCoverResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.CrossSiteApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type RemoveStoryCoverdefaultApplicationProblemPlusJSONResponse struct {
+	Body       Problem
+	StatusCode int
+}
+
+func (response RemoveStoryCoverdefaultApplicationProblemPlusJSONResponse) VisitRemoveStoryCoverResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(response.StatusCode)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type SetStoryCoverRequestObject struct {
+	Id   StoryId `json:"id"`
+	Body *SetStoryCoverJSONRequestBody
+}
+
+type SetStoryCoverResponseObject interface {
+	VisitSetStoryCoverResponse(w http.ResponseWriter) error
+}
+
+type SetStoryCover204Response struct {
+}
+
+func (response SetStoryCover204Response) VisitSetStoryCoverResponse(w http.ResponseWriter) error {
+	w.WriteHeader(204)
+	return nil
+}
+
+type SetStoryCover401ApplicationProblemPlusJSONResponse struct {
+	SignedOutApplicationProblemPlusJSONResponse
+}
+
+func (response SetStoryCover401ApplicationProblemPlusJSONResponse) VisitSetStoryCoverResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.SignedOutApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type SetStoryCover403ApplicationProblemPlusJSONResponse struct {
+	CrossSiteApplicationProblemPlusJSONResponse
+}
+
+func (response SetStoryCover403ApplicationProblemPlusJSONResponse) VisitSetStoryCoverResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.CrossSiteApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type SetStoryCover422ApplicationProblemPlusJSONResponse struct {
+	ProblemApplicationProblemPlusJSONResponse
+}
+
+func (response SetStoryCover422ApplicationProblemPlusJSONResponse) VisitSetStoryCoverResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.ProblemApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(422)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type SetStoryCoverdefaultApplicationProblemPlusJSONResponse struct {
+	Body       Problem
+	StatusCode int
+}
+
+func (response SetStoryCoverdefaultApplicationProblemPlusJSONResponse) VisitSetStoryCoverResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(response.StatusCode)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type AttachStoryFileRequestObject struct {
+	Id   StoryId `json:"id"`
+	Body *AttachStoryFileJSONRequestBody
+}
+
+type AttachStoryFileResponseObject interface {
+	VisitAttachStoryFileResponse(w http.ResponseWriter) error
+}
+
+type AttachStoryFile204Response struct {
+}
+
+func (response AttachStoryFile204Response) VisitAttachStoryFileResponse(w http.ResponseWriter) error {
+	w.WriteHeader(204)
+	return nil
+}
+
+type AttachStoryFile401ApplicationProblemPlusJSONResponse struct {
+	SignedOutApplicationProblemPlusJSONResponse
+}
+
+func (response AttachStoryFile401ApplicationProblemPlusJSONResponse) VisitAttachStoryFileResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.SignedOutApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type AttachStoryFile403ApplicationProblemPlusJSONResponse struct {
+	CrossSiteApplicationProblemPlusJSONResponse
+}
+
+func (response AttachStoryFile403ApplicationProblemPlusJSONResponse) VisitAttachStoryFileResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.CrossSiteApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type AttachStoryFile422ApplicationProblemPlusJSONResponse struct {
+	ProblemApplicationProblemPlusJSONResponse
+}
+
+func (response AttachStoryFile422ApplicationProblemPlusJSONResponse) VisitAttachStoryFileResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.ProblemApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(422)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type AttachStoryFiledefaultApplicationProblemPlusJSONResponse struct {
+	Body       Problem
+	StatusCode int
+}
+
+func (response AttachStoryFiledefaultApplicationProblemPlusJSONResponse) VisitAttachStoryFileResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(response.StatusCode)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type RemoveStoryFileRequestObject struct {
+	Id     StoryId `json:"id"`
+	FileId string  `json:"fileId"`
+}
+
+type RemoveStoryFileResponseObject interface {
+	VisitRemoveStoryFileResponse(w http.ResponseWriter) error
+}
+
+type RemoveStoryFile204Response struct {
+}
+
+func (response RemoveStoryFile204Response) VisitRemoveStoryFileResponse(w http.ResponseWriter) error {
+	w.WriteHeader(204)
+	return nil
+}
+
+type RemoveStoryFile401ApplicationProblemPlusJSONResponse struct {
+	SignedOutApplicationProblemPlusJSONResponse
+}
+
+func (response RemoveStoryFile401ApplicationProblemPlusJSONResponse) VisitRemoveStoryFileResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.SignedOutApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type RemoveStoryFile403ApplicationProblemPlusJSONResponse struct {
+	CrossSiteApplicationProblemPlusJSONResponse
+}
+
+func (response RemoveStoryFile403ApplicationProblemPlusJSONResponse) VisitRemoveStoryFileResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.CrossSiteApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type RemoveStoryFiledefaultApplicationProblemPlusJSONResponse struct {
+	Body       Problem
+	StatusCode int
+}
+
+func (response RemoveStoryFiledefaultApplicationProblemPlusJSONResponse) VisitRemoveStoryFileResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(response.StatusCode)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type SaveSideStoryRequestObject struct {
 	Id   StoryId `json:"id"`
 	Body *SaveSideStoryJSONRequestBody
@@ -7069,6 +7624,9 @@ type StrictServerInterface interface {
 	// GetHealth Is the API up and its database ready?
 	// (GET /health)
 	GetHealth(ctx context.Context, request GetHealthRequestObject) (GetHealthResponseObject, error)
+	// CheckMediaAccess May this file be shown? (asked by the media service)
+	// (GET /media-access/{id})
+	CheckMediaAccess(ctx context.Context, request CheckMediaAccessRequestObject) (CheckMediaAccessResponseObject, error)
 	// PreviewLog Log reading's answer to the form as it stands
 	// (POST /previews/log)
 	PreviewLog(ctx context.Context, request PreviewLogRequestObject) (PreviewLogResponseObject, error)
@@ -7126,6 +7684,18 @@ type StrictServerInterface interface {
 	// ConfirmSideStory Confirm an imported story
 	// (POST /side-stories/{id}/confirm)
 	ConfirmSideStory(ctx context.Context, request ConfirmSideStoryRequestObject) (ConfirmSideStoryResponseObject, error)
+	// RemoveStoryCover Remove a story's cover
+	// (DELETE /side-stories/{id}/cover)
+	RemoveStoryCover(ctx context.Context, request RemoveStoryCoverRequestObject) (RemoveStoryCoverResponseObject, error)
+	// SetStoryCover Set a story's cover
+	// (PUT /side-stories/{id}/cover)
+	SetStoryCover(ctx context.Context, request SetStoryCoverRequestObject) (SetStoryCoverResponseObject, error)
+	// AttachStoryFile Attach a file to a story
+	// (POST /side-stories/{id}/files)
+	AttachStoryFile(ctx context.Context, request AttachStoryFileRequestObject) (AttachStoryFileResponseObject, error)
+	// RemoveStoryFile Remove a file from a story
+	// (DELETE /side-stories/{id}/files/{fileId})
+	RemoveStoryFile(ctx context.Context, request RemoveStoryFileRequestObject) (RemoveStoryFileResponseObject, error)
 	// SaveSideStory Save the whole edit form
 	// (PUT /side-stories/{id}/form)
 	SaveSideStory(ctx context.Context, request SaveSideStoryRequestObject) (SaveSideStoryResponseObject, error)
@@ -7285,6 +7855,33 @@ func (sh *strictHandler) GetHealth(w http.ResponseWriter, r *http.Request) {
 		sh.options.ResponseErrorHandlerFunc(w, r, err)
 	} else if validResponse, ok := response.(GetHealthResponseObject); ok {
 		if err := validResponse.VisitGetHealthResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// CheckMediaAccess operation middleware
+func (sh *strictHandler) CheckMediaAccess(w http.ResponseWriter, r *http.Request, id string, params CheckMediaAccessParams) {
+	var request CheckMediaAccessRequestObject
+
+	request.Id = id
+	request.Params = params
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.CheckMediaAccess(ctx, request.(CheckMediaAccessRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "CheckMediaAccess")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(CheckMediaAccessResponseObject); ok {
+		if err := validResponse.VisitCheckMediaAccessResponse(w); err != nil {
 			sh.options.ResponseErrorHandlerFunc(w, r, err)
 		}
 	} else if response != nil {
@@ -7841,6 +8438,125 @@ func (sh *strictHandler) ConfirmSideStory(w http.ResponseWriter, r *http.Request
 		sh.options.ResponseErrorHandlerFunc(w, r, err)
 	} else if validResponse, ok := response.(ConfirmSideStoryResponseObject); ok {
 		if err := validResponse.VisitConfirmSideStoryResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// RemoveStoryCover operation middleware
+func (sh *strictHandler) RemoveStoryCover(w http.ResponseWriter, r *http.Request, id StoryId) {
+	var request RemoveStoryCoverRequestObject
+
+	request.Id = id
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.RemoveStoryCover(ctx, request.(RemoveStoryCoverRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "RemoveStoryCover")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(RemoveStoryCoverResponseObject); ok {
+		if err := validResponse.VisitRemoveStoryCoverResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// SetStoryCover operation middleware
+func (sh *strictHandler) SetStoryCover(w http.ResponseWriter, r *http.Request, id StoryId) {
+	var request SetStoryCoverRequestObject
+
+	request.Id = id
+
+	var body SetStoryCoverJSONRequestBody
+	if err := runtime.BindJSONBody(r, &body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.SetStoryCover(ctx, request.(SetStoryCoverRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "SetStoryCover")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(SetStoryCoverResponseObject); ok {
+		if err := validResponse.VisitSetStoryCoverResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// AttachStoryFile operation middleware
+func (sh *strictHandler) AttachStoryFile(w http.ResponseWriter, r *http.Request, id StoryId) {
+	var request AttachStoryFileRequestObject
+
+	request.Id = id
+
+	var body AttachStoryFileJSONRequestBody
+	if err := runtime.BindJSONBody(r, &body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.AttachStoryFile(ctx, request.(AttachStoryFileRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "AttachStoryFile")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(AttachStoryFileResponseObject); ok {
+		if err := validResponse.VisitAttachStoryFileResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// RemoveStoryFile operation middleware
+func (sh *strictHandler) RemoveStoryFile(w http.ResponseWriter, r *http.Request, id StoryId, fileId string) {
+	var request RemoveStoryFileRequestObject
+
+	request.Id = id
+	request.FileId = fileId
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.RemoveStoryFile(ctx, request.(RemoveStoryFileRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "RemoveStoryFile")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(RemoveStoryFileResponseObject); ok {
+		if err := validResponse.VisitRemoveStoryFileResponse(w); err != nil {
 			sh.options.ResponseErrorHandlerFunc(w, r, err)
 		}
 	} else if response != nil {

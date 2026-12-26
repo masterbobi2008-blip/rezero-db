@@ -1,14 +1,15 @@
 import { Link } from "@tanstack/react-router";
-import { useLayoutEffect, useState } from "react";
+import { useLayoutEffect, useState, type ReactNode } from "react";
 import { Dialog, DialogTrigger } from "react-aria-components/Dialog";
+import { FileTrigger } from "react-aria-components/FileTrigger";
 import { Popover } from "react-aria-components/Popover";
 import { Button } from "../../components/Button";
 import { cx } from "../../components/cx";
 import { Icon } from "../../components/icons";
 import { IconButton } from "../../components/IconButton";
 import { Sheet } from "../log/Sheet";
-import type { Person, Story, StoryFile } from "./model";
-import { ComesLater, NotYet } from "./parts";
+import type { Cover, Person, Story, StoryFile } from "./model";
+import { Change } from "./parts";
 
 // The About tab (picks 5, 6, 15, 16): the cover beside the facts, people as chips, places
 // with a pin, the notes and one quiet line per file.
@@ -19,26 +20,105 @@ const coverWords = {
   none: "No cover",
 } as const;
 
+/** What the page can do with covers and files, and what is going on with them. */
+export interface Media {
+  offline: boolean;
+  busy?: "cover" | "attach" | "removing";
+  /** The files the store no longer holds. */
+  missing: ReadonlySet<string>;
+  onSetCover: (file: File) => void;
+  onRemoveCover: () => void;
+  onAttach: (file: File) => void;
+  onRemoveFile: (id: string) => void;
+}
+
+const pictures = ["image/jpeg", "image/png", "image/webp"];
+// What the picker offers. The server decides what is allowed, by the file's bytes.
+const documents = [...pictures, ".pdf", ".epub", ".doc", ".docx"];
+
+/** A button that opens the device's file picker. */
+function Pick({
+  accept,
+  icon,
+  sending,
+  media,
+  onFile,
+  children,
+}: {
+  accept: string[];
+  icon: "upload" | "attach";
+  sending: boolean;
+  media: Media;
+  onFile: (file: File) => void;
+  children: ReactNode;
+}) {
+  const unavailable = media.offline || media.busy !== undefined;
+  const button = (
+    <Change offline={unavailable} variant="quiet" icon={sending ? "spinner" : icon}>
+      {sending ? "Uploading…" : children}
+    </Change>
+  );
+  if (unavailable) return button;
+  return (
+    <FileTrigger
+      acceptedFileTypes={accept}
+      onSelect={(list) => {
+        const file = list?.[0];
+        if (file !== undefined) onFile(file);
+      }}
+    >
+      {button}
+    </FileTrigger>
+  );
+}
+
+function CoverBox({ cover }: { cover: Cover }) {
+  // The picture that failed to load: a new one gets its own try.
+  const [broken, setBroken] = useState<string>();
+  const image = cover.kind === "coming" ? cover.image : undefined;
+  if (image !== undefined && image !== broken) {
+    return (
+      <div className="st-cover st-cover-picture">
+        <img
+          src={image}
+          alt="Cover"
+          onError={() => {
+            setBroken(image);
+          }}
+        />
+      </div>
+    );
+  }
+  const gone = image !== undefined;
+  return (
+    <div className={cx("st-cover", gone && "st-gone")}>
+      <Icon name={gone ? "alert" : cover.kind === "coming" ? "picture" : "no-picture"} />
+      <span>{gone ? "File missing" : coverWords[cover.kind]}</span>
+    </div>
+  );
+}
+
 export function AboutPart({
   story,
   attachHere,
+  media,
 }: {
   story: Story;
   /** A story with nothing in it yet has no Files part: Attach file sits by Set cover. */
   attachHere: boolean;
+  media: Media;
 }) {
   const { cover, facts, focusNote } = story;
   return (
     <section className="st-part" aria-labelledby="st-about">
       <div className="st-head">
-        <h2 id="st-about">About the story</h2>
+        <h2 id="st-about" tabIndex={-1}>
+          About the story
+        </h2>
       </div>
       {focusNote !== undefined && <p className="st-focus-note">{focusNote}</p>}
       <div className="st-facts">
-        <div className="st-cover">
-          <Icon name={cover.kind === "coming" ? "picture" : "no-picture"} />
-          <span>{coverWords[cover.kind]}</span>
-        </div>
+        <CoverBox cover={cover} />
         <dl>
           {facts.map(({ label, value }) => (
             <div key={label}>
@@ -50,25 +130,36 @@ export function AboutPart({
       </div>
       {cover.shared !== undefined && <p className="st-muted">{cover.shared}</p>}
       <div className="st-actions">
-        <ComesLater>
-          {(later) => (
-            <>
-              <NotYet describedBy={later} variant="quiet" icon="upload">
-                Set cover
-              </NotYet>
-              {cover.kind === "coming" && (
-                <NotYet describedBy={later} variant="quiet">
-                  Remove cover
-                </NotYet>
-              )}
-              {attachHere && (
-                <NotYet describedBy={later} variant="quiet" icon="attach">
-                  Attach file
-                </NotYet>
-              )}
-            </>
-          )}
-        </ComesLater>
+        <Pick
+          accept={pictures}
+          icon="upload"
+          sending={media.busy === "cover"}
+          media={media}
+          onFile={media.onSetCover}
+        >
+          Set cover
+        </Pick>
+        {/* On a hidden cover it is always there, so it says nothing about what is behind it. */}
+        {cover.kind !== "none" && (
+          <Change
+            offline={media.offline || media.busy !== undefined}
+            variant="quiet"
+            onPress={media.onRemoveCover}
+          >
+            Remove cover
+          </Change>
+        )}
+        {attachHere && (
+          <Pick
+            accept={documents}
+            icon="attach"
+            sending={media.busy === "attach"}
+            media={media}
+            onFile={media.onAttach}
+          >
+            Attach file
+          </Pick>
+        )}
       </div>
     </section>
   );
@@ -176,28 +267,45 @@ function FileName({ name }: { name: string }) {
   );
 }
 
-function FileActions({ file }: { file: StoryFile }) {
+function FileActions({
+  file,
+  media,
+  onDone,
+}: {
+  file: StoryFile;
+  media: Media;
+  onDone: () => void;
+}) {
+  const href = media.offline || media.missing.has(file.id) ? undefined : file.href;
   return (
     <>
       <p className="st-muted">{file.added}</p>
-      <ComesLater>
-        {(later) => (
-          <>
-            <NotYet describedBy={later} variant="quiet">
-              Open
-            </NotYet>
-            <NotYet describedBy={later} variant="destructive">
-              Remove
-            </NotYet>
-          </>
-        )}
-      </ComesLater>
+      {href !== undefined && (
+        <a href={href} target="_blank" rel="noopener" className="st-textlink" onClick={onDone}>
+          Open
+        </a>
+      )}
+      <Change
+        offline={media.offline || media.busy !== undefined}
+        variant="destructive"
+        onPress={() => {
+          onDone();
+          media.onRemoveFile(file.id);
+        }}
+      >
+        Remove
+      </Change>
     </>
   );
 }
 
-function FileRow({ file, phone }: { file: StoryFile; phone: boolean }) {
+function FileRow({ file, phone, media }: { file: StoryFile; phone: boolean; media: Media }) {
   const [open, setOpen] = useState(false);
+  const gone = media.missing.has(file.id);
+  const href = media.offline || gone ? undefined : file.href;
+  const close = () => {
+    setOpen(false);
+  };
   const more = (
     <IconButton
       icon="more"
@@ -207,20 +315,28 @@ function FileRow({ file, phone }: { file: StoryFile; phone: boolean }) {
       }}
     />
   );
+  const line = (
+    <>
+      <Icon name={gone ? "alert" : file.kind === "image" ? "picture" : "file"} />
+      <FileName name={file.name} />
+      <span className="st-muted">{gone ? "File missing" : file.size}</span>
+    </>
+  );
   return (
-    <li className="st-file">
-      {/* Opening the file itself arrives with the media phase. */}
-      <span className="st-file-main">
-        <Icon name={file.kind === "image" ? "picture" : "file"} />
-        <FileName name={file.name} />
-        <span className="st-muted">{file.size}</span>
-      </span>
+    <li className={cx("st-file", gone && "st-gone")}>
+      {href === undefined ? (
+        <span className="st-file-main">{line}</span>
+      ) : (
+        <a href={href} target="_blank" rel="noopener" className="st-file-main">
+          {line}
+        </a>
+      )}
       {phone ? (
         <>
           {more}
           <Sheet isOpen={open} onOpenChange={setOpen} title={file.name} short className="st-sheet">
             <div className="st-menu">
-              <FileActions file={file} />
+              <FileActions file={file} media={media} onDone={close} />
             </div>
           </Sheet>
         </>
@@ -229,7 +345,7 @@ function FileRow({ file, phone }: { file: StoryFile; phone: boolean }) {
           {more}
           <Popover placement="bottom end" className="st-popover">
             <Dialog aria-label={file.name} className="st-menu">
-              <FileActions file={file} />
+              <FileActions file={file} media={media} onDone={close} />
             </Dialog>
           </Popover>
         </DialogTrigger>
@@ -238,7 +354,15 @@ function FileRow({ file, phone }: { file: StoryFile; phone: boolean }) {
   );
 }
 
-export function FilesPart({ files, phone }: { files: readonly StoryFile[]; phone: boolean }) {
+export function FilesPart({
+  files,
+  phone,
+  media,
+}: {
+  files: readonly StoryFile[];
+  phone: boolean;
+  media: Media;
+}) {
   return (
     <section className="st-part" aria-labelledby="st-files">
       <div className="st-head">
@@ -251,18 +375,20 @@ export function FilesPart({ files, phone }: { files: readonly StoryFile[]; phone
       ) : (
         <ul className="st-files">
           {files.map((file) => (
-            <FileRow key={file.id} file={file} phone={phone} />
+            <FileRow key={file.id} file={file} phone={phone} media={media} />
           ))}
         </ul>
       )}
       <div className="st-actions">
-        <ComesLater>
-          {(later) => (
-            <NotYet describedBy={later} variant="quiet" icon="attach">
-              Attach file
-            </NotYet>
-          )}
-        </ComesLater>
+        <Pick
+          accept={documents}
+          icon="attach"
+          sending={media.busy === "attach"}
+          media={media}
+          onFile={media.onAttach}
+        >
+          Attach file
+        </Pick>
       </div>
     </section>
   );

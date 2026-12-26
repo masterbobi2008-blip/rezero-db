@@ -24,6 +24,9 @@
 - **Library pages are counted, not estimated:** Bobi counts pages from PDFs, so every library story becomes a PDF (`GEN2-DECISIONS.md`, D18 L6).
 - **Phases 36 and 37 follow the picks of phase 35** (`docs/design/add-edit-entry-picks.md`): no confirm tick box, no Delete on the form, one box for people.
 
+### Changed after approval (26 Dec 2026)
+- **The story library's plan is settled further**, from Bobi's planning chat (`docs/design/library-pdf/`, committed with phase 38; D18 L4, L6, L8). Phases 38.1, 38.2, 38.3, 39.2 and 78.1 say so below. No number moves.
+
 ## How a phase works
 - **One phase = one Claude Code session = one branch = one squashed commit** (design phases from 35 on have none of their own, see below). CI must be green. Vercel builds a preview with its own Neon branch; Bobi checks it on the laptop and the phone; then it merges.
 - **The app's version is the last finished phase that shipped code** (0.25 after phase 25; a design phase from 35 on has no version, so 0.34.1 is followed by 0.36). The switch from gen 1 (phase 78) makes it 1.0.
@@ -305,18 +308,20 @@ Left over for phase 1.1: Vercel's function region (Frankfurt, next to Neon).
 - You check: attach a PDF from the phone; set a cover; an unreached volume shows its placeholder.
 
 **Phase 38.1 · Split the omnibus** (laptop) · Major · 7/10
+- First: find out how the omnibus is built (its own contents, how many levels, how many pictures), as counts only. Side stories may sit in a "Bonus Short Stories" part at the end of each volume, which would separate them from the main story (`docs/design/library-pdf/library-sources.md`).
 - Builds: a script you run in your own window. It reads the omnibus (one EPUB of about 300 MB) by its own table of contents, cuts it into pieces and sorts them into three piles: the main web novel (set aside, never imported), side stories, and unclear. The pieces and their index stay in `data/sealed/library/`, under neutral names. It never changes the omnibus, is safe to run again, and prints counts only.
 - Settled with you first: what to do if the table of contents is poor.
 - You check: the count in each pile, never a title.
 
 **Phase 38.2 · Match the side stories** (laptop) · Major · 8/10
-- Builds: the full list of side stories (title, arc, the volume it comes after, source), from the Scribd listing and the Eminent Translations page; then a match of every piece to that list, to your side story folder and to the stories already in the app. An unclear piece shows you a title only when every likely match is a story you may already see (D18 L2); the others are only a number, and wait until you have read further. The list and the matches stay in `data/sealed/library/`.
-- Settled with you first: how the list is made without you or Claude reading later titles, and which copy wins when a story is in both places.
+- Builds: the full list of side stories (title, arc, the volume it comes after, source), read by a script from witchcult.cc's side story list (366 entries) into `data/sealed/library/`, after checking the site's terms; its side-content EPUB is a cross-check and fills gaps (`docs/design/library-pdf/library-sources.md`). Then a match of every piece to that list, to your side story folder and to the stories already in the app. An unclear piece shows you a title only when every likely match is a story you may already see (D18 L2); the others are only a number, and wait until you have read further. The list and the matches stay in `data/sealed/library/`.
+- Settled with you first: whether the site's terms allow reading the list (if not, how else it is made without you or Claude reading later titles), and which copy wins when a story is in both places.
 - You check: counts only (matched, unclear, in both places, missing, without a placement).
 
 **Phase 38.3 · One PDF per story** (laptop) · Notable · 6/10
-- Builds: one PDF for every matched story, all made with the same settings, under a neutral name (`story-0147.pdf`), with its pages counted from the PDF. The counts are checked against stories whose page count is already known; a story that can't be counted reliably is marked as an estimate. The PDFs go into your private Drive. The page counts already in the app don't change.
-- Settled with you first: the PDF program (free), page size, font and margins, so that the counts match the ones you have; and what to do if those came from different PDFs.
+- Builds: one PDF for every matched story, all made with the same settings, under a neutral name (`story-0147.pdf`), with its pages counted from the PDF. The counts are checked against stories whose page count is already known; a story that can't be counted reliably is marked as an estimate. The PDFs go into your private Drive. It also makes a list of old page counts to correct (a story you have read, the old count, the true count, the reason) and changes nothing itself: you approve the corrections, applied in phase 78.1.
+- Read before planning: `docs/design/library-pdf/library-pdf-look.md`, where the page size, font, margins and picture rules are settled.
+- Settled with you first: what is under "Still open" there.
 - You check: known stories next to their counted pages; one PDF downloaded from Drive and opened on the phone; the count of PDFs against the count of matched stories.
 
 **Phase 39 · Cover import** · Notable · 5/10
@@ -328,7 +333,7 @@ Left over for phase 1.1: Vercel's function region (Frankfurt, next to Neon).
 - You check: the spines of Volumes 1 to 6 on the shelf; a volume without one keeps its invented spine.
 
 **Phase 39.2 · Story library** · Critical · 9/10
-- Builds: the library in a table of its own, outside every list, count, stat and golden check; an importer like the reference loader (its own insert-only login, `--check`, counts only, safe to run again) that never changes a story already in the app; the hiding rule in `reveal` (D18); "pick from library" on Add entry; the pages counted in 38.3, with "about" only on a story marked as an estimate; **Open** on a story's page, opening its PDF in your private Drive. Hidden library titles join the spoiler guard's list and the leak check. Runs on `dev`.
+- Builds: the library in a table of its own, outside every list, count, stat and golden check; an importer like the reference loader (its own insert-only login, `--check`, counts only, safe to run again) that never changes a story already in the app; the hiding rule in `reveal` (D18); "pick from library" on Add entry; the pages counted in 38.3, with "about" only on a story marked as an estimate; **Open** on a story's page, opening its PDF in your private Drive; translator's notes and credits (cut out of the PDFs in 38.3) on the story's page, in a part of their own. Hidden library titles join the spoiler guard's list and the leak check. Runs on `dev`.
 - You check: your 106 stories and every stat are unchanged; the leak check passes; pick a story and see its details filled in; Open works on the phone.
 
 **Phase 40 · Design: Rankings** · Notable · 5/10
@@ -484,7 +489,7 @@ Left over for phase 1.1: Vercel's function region (Frankfurt, next to Neon).
 - You check: the real sheet updates from gen 2; gen 1 no longer pushes; Home matches gen 1's last day.
 
 **Phase 78.1 · The library on the live app** (laptop) · Major · 7/10
-- Builds: phase 39.2's import, run on production after the switch (the switch loads everything afresh from gen 1, so the library has to go in again).
+- Builds: phase 39.2's import, run on production after the switch (the switch loads everything afresh from gen 1, so the library has to go in again). Then the page-count corrections you approved (the list from phase 38.3): each changes the story's pages, its logged sessions, the totals and the golden numbers together.
 - You check: the same counts as in phase 39.2; the leak check passes.
 
 ## Block K: streaks, forecasts, recaps (before 30 Jun 2027)

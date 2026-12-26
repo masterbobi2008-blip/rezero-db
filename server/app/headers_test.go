@@ -66,6 +66,11 @@ func TestStaticFilesGetTheSameHeaders(t *testing.T) {
 	for _, h := range cfg.Headers[0].Headers {
 		static.Set(h.Key, h.Value)
 	}
+	// The app may connect to itself and, to upload a file with its one-use
+	// token, to the Blob store's upload address (phase 38): nothing wider.
+	if csp := static.Get("Content-Security-Policy"); !strings.Contains(csp, "; connect-src 'self' https://vercel.com/api/blob/;") {
+		t.Errorf("static CSP's connect-src is not the app and the upload address: %q", csp)
+	}
 	goHeaders := http.Header{}
 	securityHeaders(goHeaders)
 	for name := range goHeaders {
@@ -99,6 +104,7 @@ func TestGoRoutesComeBeforeTheWebApp(t *testing.T) {
 		t.Fatal(err)
 	}
 	want := []struct{ Source, Destination string }{
+		{"/api/v1/media/(.*)", "/api/media"},
 		{"/api/v1/(.*)", "/api"},
 		{"/golden", "/api"},
 		{"/dev/views", "/api"},

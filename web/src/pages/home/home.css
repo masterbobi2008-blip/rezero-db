@@ -1012,6 +1012,7 @@
 /* A cover: a framed blank with a book on it (the files come with the media phase), or the
    placeholder words when the cover rule hides it. */
 .hm-cover {
+  overflow: hidden;
   display: grid;
   width: 3.75rem;
   height: 5.375rem;
@@ -1170,4 +1171,9 @@
 :root:is([data-motion="reduced"], [data-motion="off"]) :is(.hm-hero, .hm-deck) *::after {
   animation: none !important;
   transition: none !important;
+}
+
+/* A cover with its picture has a plain edge, not the dashed one of an empty place (phase 38). */
+.hm-cover:has(img) {
+  border-style: solid;
 }

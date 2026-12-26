@@ -247,6 +247,20 @@ func chapterOrdinal(p chapters.Info, parts []chapters.Info) string {
 
 // --- The item row ------------------------------------------------------------------
 
+// itemLines adds the item's cover, under the same rule as everywhere (03,
+// "Covers"): a volume's book, a story's book or own; none for something typed.
+func (w *World) itemLines(it logItem) api.LogItemLines {
+	out := it.lines()
+	if v, ok := w.volByWork[it.id]; ok {
+		cover := w.cover(w.gate.VolumeCover(v.Number), "")
+		out.Cover = &cover
+	} else if it.story != nil {
+		cover := w.cover(w.gate.StoryCover(it.id), it.story.CoverFile)
+		out.Cover = &cover
+	}
+	return out
+}
+
 func (it logItem) lines() api.LogItemLines {
 	out := api.LogItemLines{Title: it.title, StatusText: it.statusWord(), Reading: it.reading(), FirstPage: it.first, NextPage: it.next()}
 	if it.other {
@@ -553,7 +567,7 @@ func (w *World) LogCheck(f LogForm, edit bool) (api.LogPreview, LogDraft, error)
 	}
 
 	preview := api.LogPreview{
-		Item: it.lines(), Errors: errs, ProblemCount: problems, Complete: complete, Hint: hint,
+		Item: w.itemLines(it), Errors: errs, ProblemCount: problems, Complete: complete, Hint: hint,
 		LiveLine: liveLine, ChapterLine: chapterLine, Notes: notes, Warning: warning,
 		SaveAllowed: saveAllowed, ReachesEnd: reachesEnd, AutoReading: autoReading,
 		Thread: thread, OpenEnded: openEnded, Quick: quick, Steps: steps, EndReason: endReason,

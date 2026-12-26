@@ -122,7 +122,7 @@ func (w *World) homeItem(id string) api.HomeItem {
 		item.Kind, item.Title, item.Volume, item.Arc = api.WorkKindVolume, "Volume "+strconv.Itoa(v.Number), &v.Number, &arc
 		item.KindLine = "Main volume"
 		item.LengthLine = lengthLine(item.KindLine, p)
-		item.Cover = cover(w.gate.VolumeCover(v.Number))
+		item.Cover = w.cover(w.gate.VolumeCover(v.Number), "")
 		return item
 	}
 	work := w.d.Works[id]
@@ -143,7 +143,7 @@ func (w *World) homeItem(id string) api.HomeItem {
 		item.KindLine += ", after Volume " + strconv.Itoa(s.Placement)
 	}
 	item.LengthLine = lengthLine("Side story", p)
-	item.Cover = cover(w.gate.StoryCover(id))
+	item.Cover = w.cover(w.gate.StoryCover(id), s.CoverFile)
 	return item
 }
 

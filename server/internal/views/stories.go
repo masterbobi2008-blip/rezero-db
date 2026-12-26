@@ -83,7 +83,7 @@ func (w *World) storyRow(s Story) api.StoryRow {
 		Id: s.Work, Title: work.Title, Status: api.StoryStatus(s.Status), Arc: w.arc(s.BannerArc),
 		Pages: some(work.Pages), Placement: some(s.Placement), Source: w.source(s),
 		MainCharacters: []api.EntityRef{}, Camp: w.entity(s.Camp), ToConfirm: !s.Confirmed,
-		Cover:        cover(w.gate.StoryCover(s.Work)),
+		Cover:        w.cover(w.gate.StoryCover(s.Work), s.CoverFile),
 		CharacterIds: []string{}, Places: []api.EntityRef{},
 	}
 	row.CoverKind = api.StoryRowCoverKindComing
@@ -242,7 +242,7 @@ func (w *World) Story(id string) (api.StoryView, error) {
 	v := api.StoryView{
 		Id: id, Version: s.Version, Title: work.Title, Status: api.StoryStatus(s.Status), Arc: w.arc(s.BannerArc),
 		Period: w.period(s.Period), Placement: some(s.Placement), Pages: some(work.Pages), Source: w.source(s),
-		Camp: w.entity(s.Camp), ToConfirm: !s.Confirmed, Cover: cover(w.gate.StoryCover(id)),
+		Camp: w.entity(s.Camp), ToConfirm: !s.Confirmed, Cover: w.cover(w.gate.StoryCover(id), s.CoverFile),
 		Rating:     w.storyRating(id),
 		Reading:    api.StoryReading{Progress: progressOf(p), Sessions: []api.SessionRow{}},
 		Characters: []api.StoryCharacter{}, Locations: []api.EntityRef{}, Files: []api.FileDetails{},

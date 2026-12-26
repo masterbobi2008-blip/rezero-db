@@ -9,6 +9,10 @@
 //	go run ./server/cmd/account sign-out-everywhere     sign every device out
 //	go run ./server/cmd/account clear-tries             end a slow-down after wrong tries
 //	go run ./server/cmd/account status                  who, and on which devices
+//	go run ./server/cmd/account service-key             store the media service's key
+//
+// service-key (phase 38) reads the key from MEDIA_API_KEY and keeps only its
+// hash. It prints neither.
 //
 // The name is typed in the open; the passphrase is typed twice with nothing
 // shown. It goes straight into the hash: never into PowerShell's history, a
@@ -19,6 +23,8 @@ package main
 
 import (
 	"context"
+	"crypto/sha256"
+	"encoding/hex"
 	"errors"
 	"flag"
 	"fmt"
@@ -48,7 +54,7 @@ func main() {
 func run() error {
 	envName := flag.String("env", "DATABASE_URL", "the environment variable holding the connection string")
 	flag.Usage = func() {
-		fmt.Fprintln(os.Stderr, "usage: account [-env NAME] create | password | sign-out-everywhere | clear-tries | status")
+		fmt.Fprintln(os.Stderr, "usage: account [-env NAME] create | password | sign-out-everywhere | clear-tries | status | service-key")
 	}
 	flag.Parse()
 	if flag.NArg() != 1 {
@@ -57,7 +63,7 @@ func run() error {
 	}
 	command := flag.Arg(0)
 	switch command {
-	case "create", "password", "sign-out-everywhere", "clear-tries", "status":
+	case "create", "password", "sign-out-everywhere", "clear-tries", "status", "service-key":
 	default:
 		flag.Usage()
 		return fmt.Errorf("unknown command %q", command)
@@ -99,7 +105,25 @@ func run() error {
 		fmt.Println("Every slow-down is cleared.")
 	case "status":
 		return status(ctx, pool)
+	case "service-key":
+		return serviceKey(ctx, pool, os.Getenv("MEDIA_API_KEY"))
 	}
+	return nil
+}
+
+// serviceKey stores the media service's key as its hash (D8 A4).
+func serviceKey(ctx context.Context, pool database.DB, key string) error {
+	if len(key) < 32 {
+		return errors.New("MEDIA_API_KEY is not set, or shorter than 32 characters (docs/runbook.md)")
+	}
+	if v, err := database.Migrated(ctx, pool); err != nil || v < 16 {
+		return errors.New("the database needs migration 16 first (go run ./server/cmd/migrate up)")
+	}
+	sum := sha256.Sum256([]byte(key))
+	if err := store.New(pool).PutServiceKey(ctx, store.PutServiceKeyParams{Part: "media", KeySha256: hex.EncodeToString(sum[:])}); err != nil {
+		return errors.New("the key could not be stored")
+	}
+	fmt.Println("The media service's key is stored (only its hash).")
 	return nil
 }
 

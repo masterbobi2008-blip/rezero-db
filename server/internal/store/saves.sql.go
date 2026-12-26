@@ -11,6 +11,28 @@ import (
 	"github.com/jackc/pgx/v5/pgtype"
 )
 
+const attachFile = `-- name: AttachFile :one
+INSERT INTO core.work_attachment (work_id, file_id, position)
+SELECT $1::uuid, $2::uuid,
+       coalesce(max(position) + 1, 0)
+  FROM core.work_attachment
+ WHERE work_id = $1::uuid AND deleted_at IS NULL
+HAVING count(*) FILTER (WHERE file_id = $2::uuid) = 0
+RETURNING id
+`
+
+type AttachFileParams struct {
+	WorkID string
+	FileID string
+}
+
+func (q *Queries) AttachFile(ctx context.Context, arg AttachFileParams) (string, error) {
+	row := q.db.QueryRow(ctx, attachFile, arg.WorkID, arg.FileID)
+	var id string
+	err := row.Scan(&id)
+	return id, err
+}
+
 const confirmSideStory = `-- name: ConfirmSideStory :one
 UPDATE core.side_story
    SET confirmed_at = now()
@@ -78,6 +100,39 @@ func (q *Queries) DeleteStoryLink(ctx context.Context, id string) error {
 	return err
 }
 
+const detachFile = `-- name: DetachFile :one
+UPDATE core.work_attachment
+   SET deleted_at = now()
+ WHERE work_id = $1::uuid AND file_id = $2::uuid
+   AND deleted_at IS NULL
+RETURNING id
+`
+
+type DetachFileParams struct {
+	WorkID string
+	FileID string
+}
+
+func (q *Queries) DetachFile(ctx context.Context, arg DetachFileParams) (string, error) {
+	row := q.db.QueryRow(ctx, detachFile, arg.WorkID, arg.FileID)
+	var id string
+	err := row.Scan(&id)
+	return id, err
+}
+
+const getFilePurpose = `-- name: GetFilePurpose :one
+SELECT purpose
+  FROM media.file
+ WHERE id = $1::uuid AND deleted_at IS NULL
+`
+
+func (q *Queries) GetFilePurpose(ctx context.Context, fileID string) (string, error) {
+	row := q.db.QueryRow(ctx, getFilePurpose, fileID)
+	var purpose string
+	err := row.Scan(&purpose)
+	return purpose, err
+}
+
 const getProcessedOp = `-- name: GetProcessedOp :one
 SELECT result_status, result
   FROM core.processed_ops
@@ -94,6 +149,19 @@ func (q *Queries) GetProcessedOp(ctx context.Context, opID string) (GetProcessed
 	var i GetProcessedOpRow
 	err := row.Scan(&i.ResultStatus, &i.Result)
 	return i, err
+}
+
+const getServiceKey = `-- name: GetServiceKey :one
+SELECT key_sha256
+  FROM auth.service_key
+ WHERE part = $1
+`
+
+func (q *Queries) GetServiceKey(ctx context.Context, part string) (string, error) {
+	row := q.db.QueryRow(ctx, getServiceKey, part)
+	var key_sha256 string
+	err := row.Scan(&key_sha256)
+	return key_sha256, err
 }
 
 const getStoryFormRow = `-- name: GetStoryFormRow :one
@@ -589,6 +657,29 @@ func (q *Queries) LockSideStoryStatus(ctx context.Context, workID string) (LockS
 	return i, err
 }
 
+const lockStoryForMedia = `-- name: LockStoryForMedia :one
+
+SELECT s.work_id, w.publication_id
+  FROM core.side_story s
+  JOIN core.work w ON w.id = s.work_id
+ WHERE s.work_id = $1::uuid AND s.deleted_at IS NULL AND w.deleted_at IS NULL
+   FOR UPDATE OF s
+`
+
+type LockStoryForMediaRow struct {
+	WorkID        string
+	PublicationID *string
+}
+
+// Covers and files (phase 38). The API reads a file's purpose, never its
+// storage key.
+func (q *Queries) LockStoryForMedia(ctx context.Context, workID string) (LockStoryForMediaRow, error) {
+	row := q.db.QueryRow(ctx, lockStoryForMedia, workID)
+	var i LockStoryForMediaRow
+	err := row.Scan(&i.WorkID, &i.PublicationID)
+	return i, err
+}
+
 const logChange = `-- name: LogChange :exec
 INSERT INTO core.change_log (save_id, table_name, row_id, action, field, old_value, new_value, device, actor)
 VALUES ($1::uuid, $2, $3::uuid, $4,
@@ -667,6 +758,22 @@ func (q *Queries) NextBannerSortKey(ctx context.Context, bannerArc int16) (strin
 	return sort_key, err
 }
 
+const putServiceKey = `-- name: PutServiceKey :exec
+INSERT INTO auth.service_key (part, key_sha256)
+VALUES ($1, $2)
+ON CONFLICT (part) DO UPDATE SET key_sha256 = excluded.key_sha256, created_at = now()
+`
+
+type PutServiceKeyParams struct {
+	Part      string
+	KeySha256 string
+}
+
+func (q *Queries) PutServiceKey(ctx context.Context, arg PutServiceKeyParams) error {
+	_, err := q.db.Exec(ctx, putServiceKey, arg.Part, arg.KeySha256)
+	return err
+}
+
 const restoreSideStory = `-- name: RestoreSideStory :one
 UPDATE core.side_story
    SET deleted_at = NULL
@@ -717,6 +824,46 @@ UPDATE core.work
 func (q *Queries) RestoreWork(ctx context.Context, workID string) error {
 	_, err := q.db.Exec(ctx, restoreWork, workID)
 	return err
+}
+
+const setPublicationCover = `-- name: SetPublicationCover :execrows
+UPDATE core.publication
+   SET cover_file_id = $1::uuid
+ WHERE id = $2::uuid AND deleted_at IS NULL
+   AND cover_file_id IS DISTINCT FROM $1::uuid
+`
+
+type SetPublicationCoverParams struct {
+	FileID *string
+	ID     string
+}
+
+func (q *Queries) SetPublicationCover(ctx context.Context, arg SetPublicationCoverParams) (int64, error) {
+	result, err := q.db.Exec(ctx, setPublicationCover, arg.FileID, arg.ID)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
+}
+
+const setStoryOwnCover = `-- name: SetStoryOwnCover :execrows
+UPDATE core.side_story
+   SET cover_file_id = $1::uuid
+ WHERE work_id = $2::uuid AND deleted_at IS NULL
+   AND cover_file_id IS DISTINCT FROM $1::uuid
+`
+
+type SetStoryOwnCoverParams struct {
+	FileID *string
+	WorkID string
+}
+
+func (q *Queries) SetStoryOwnCover(ctx context.Context, arg SetStoryOwnCoverParams) (int64, error) {
+	result, err := q.db.Exec(ctx, setStoryOwnCover, arg.FileID, arg.WorkID)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
 }
 
 const softDeleteSideStory = `-- name: SoftDeleteSideStory :one

@@ -48,7 +48,7 @@ func (q *Queries) ListArcs(ctx context.Context) ([]ListArcsRow, error) {
 
 const listPublications = `-- name: ListPublications :many
 SELECT id, name, source_type_id, number, came_with_volume, release_date, edition,
-       (cover_file_id IS NOT NULL)::boolean AS has_cover
+       (cover_file_id IS NOT NULL)::boolean AS has_cover, cover_file_id
   FROM core.publication
  WHERE deleted_at IS NULL
  ORDER BY lower(name)
@@ -63,6 +63,7 @@ type ListPublicationsRow struct {
 	ReleaseDate    pgtype.Date
 	Edition        *string
 	HasCover       bool
+	CoverFileID    *string
 }
 
 // has_cover is all the cover rule needs; the file itself is the media
@@ -85,6 +86,7 @@ func (q *Queries) ListPublications(ctx context.Context) ([]ListPublicationsRow, 
 			&i.ReleaseDate,
 			&i.Edition,
 			&i.HasCover,
+			&i.CoverFileID,
 		); err != nil {
 			return nil, err
 		}

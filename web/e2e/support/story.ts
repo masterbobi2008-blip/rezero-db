@@ -11,5 +11,10 @@ type Story = typeof made.lantern;
 export const storyPath = "/side-content/sample-1";
 export const storyView = "**/api/v1/views/stories/sample-1";
 
-export const answerStory = (page: Page, story: Story) =>
-  page.route(storyView, (route) => route.fulfill({ json: made.viewOf(story) }));
+export const answerStory = async (page: Page, story: Story) => {
+  // The browser job runs no media service (phase 38): "is this file still stored?" is stood in for.
+  await page.route("**/api/v1/media/files/*/status", (route) =>
+    route.fulfill({ json: { missing: false } }),
+  );
+  await page.route(storyView, (route) => route.fulfill({ json: made.viewOf(story) }));
+};

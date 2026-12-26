@@ -1,4 +1,4 @@
-import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { useQueries, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useRouter } from "@tanstack/react-router";
 import { useEffect, useRef, useState } from "react";
 import { ApiProblem, confirmStory } from "../../api/client";
@@ -9,6 +9,7 @@ import { isNetworkFailure, useOnline } from "../../outbox/connection";
 import { sceneFrom, type SceneKey } from "../../scenes/scenes";
 import { cameFromList } from "../side-content/comingBack";
 import { removeStory } from "./actions";
+import { attachFile, isMissing, MediaRefused, removeCover, removeFile, setCover } from "./media";
 import { storyOf } from "./model";
 import type { StorySearch } from "./search";
 import { StoryPage, type ConfirmState, type StoryPageProps } from "./StoryPage";
@@ -63,6 +64,74 @@ export function StoryLive({ id, search }: { id: string; search: StorySearch }) {
     }
   };
 
+  const [busy, setBusy] = useState<StoryPageProps["media"]["busy"]>();
+  // One change at a time; the page's own words for a success, the server's for a refusal.
+  const change = async (
+    what: NonNullable<StoryPageProps["media"]["busy"]>,
+    work: () => Promise<void>,
+    done: string,
+    failed: string,
+    focus?: string,
+  ) => {
+    setBusy(what);
+    try {
+      await work();
+      await client.invalidateQueries({ queryKey: ["views"] });
+      snackbar.success(done);
+      // The button that was pressed may be gone: the focus goes to its part's heading.
+      if (focus !== undefined) document.getElementById(focus)?.focus({ preventScroll: true });
+    } catch (error) {
+      snackbar.error(error instanceof MediaRefused ? error.message : failed);
+    } finally {
+      setBusy(undefined);
+    }
+  };
+
+  const files = view?.page.files ?? [];
+  const checks = useQueries({
+    queries: files.map((file) => ({
+      queryKey: ["media-status", file.id],
+      queryFn: () => isMissing(file.id),
+      retry: false,
+    })),
+  });
+  const missing = new Set(files.filter((_, i) => checks[i]?.data === true).map((f) => f.id));
+
+  const media: StoryPageProps["media"] = {
+    busy,
+    missing,
+    onSetCover: (file) =>
+      void change(
+        "cover",
+        () => setCover(id, file),
+        "Cover set",
+        "Couldn't set the cover. Check your connection and try again.",
+      ),
+    onRemoveCover: () =>
+      void change(
+        "removing",
+        () => removeCover(id),
+        "Cover removed",
+        "Couldn't remove the cover. Check your connection and try again.",
+        "st-about",
+      ),
+    onAttach: (file) =>
+      void change(
+        "attach",
+        () => attachFile(id, file),
+        "File attached",
+        "Couldn't attach the file. Check your connection and try again.",
+      ),
+    onRemoveFile: (fileID) =>
+      void change(
+        "removing",
+        () => removeFile(id, fileID),
+        "File removed",
+        "Couldn't remove the file. Check your connection and try again.",
+        "st-files",
+      ),
+  };
+
   const toList = () => router.navigate({ to: "/side-content" });
   const deleting = useRef(false);
   const onDelete = async () => {
@@ -114,6 +183,7 @@ export function StoryLive({ id, search }: { id: string; search: StorySearch }) {
         void router.navigate({ to: "/log", search: { story: id, from: `/side-content/${id}` } })
       }
       onEdit={() => void router.navigate({ to: "/side-content/$id/edit", params: { id } })}
+      media={media}
     />
   );
 }

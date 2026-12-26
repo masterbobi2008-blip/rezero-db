@@ -29,7 +29,7 @@
 openapi: 3.1.0
 info:
   title: Re:Zero DB API
-  version: "0.37"
+  version: "0.38"
   description: >-
     Bobi's reading journey and side-story ratings. Every answer is filtered
     to his reading position.
@@ -836,6 +836,221 @@ paths:
         "403": { $ref: "#/components/responses/CrossSite" }
         default: { $ref: "#/components/responses/Problem" }
 
+  # Phase 38: covers and files. The bytes are the media service's (below).
+  /side-stories/{id}/cover:
+    put:
+      operationId: setStoryCover
+      summary: Set a story's cover
+      description: >-
+        Phase 38. The file has been uploaded and checked by the media service.
+        A story with a book gets the book's cover (every story of the book
+        shows it); one without gets its own. The same answer whether or not a
+        cover was there before.
+      parameters:
+        - { $ref: "#/components/parameters/StoryId" }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/StoryFileRef" }
+      responses:
+        "204":
+          description: Done (or nothing to change).
+        "422": { $ref: "#/components/responses/Problem" }
+        "401": { $ref: "#/components/responses/SignedOut" }
+        "403": { $ref: "#/components/responses/CrossSite" }
+        default: { $ref: "#/components/responses/Problem" }
+    delete:
+      operationId: removeStoryCover
+      summary: Remove a story's cover
+      description: >-
+        Phase 38. Unlinks the cover the story would show; the stored file is
+        kept. The answer is the same whether there was one or not, so it says
+        nothing about a cover that isn't reached yet.
+      parameters:
+        - { $ref: "#/components/parameters/StoryId" }
+      responses:
+        "204":
+          description: Done (or nothing to change).
+        "401": { $ref: "#/components/responses/SignedOut" }
+        "403": { $ref: "#/components/responses/CrossSite" }
+        default: { $ref: "#/components/responses/Problem" }
+
+  /side-stories/{id}/files:
+    post:
+      operationId: attachStoryFile
+      summary: Attach a file to a story
+      description: >-
+        Phase 38. The file has been uploaded and checked by the media service.
+        A file attached already changes nothing.
+      parameters:
+        - { $ref: "#/components/parameters/StoryId" }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/StoryFileRef" }
+      responses:
+        "204":
+          description: Done (or nothing to change).
+        "422": { $ref: "#/components/responses/Problem" }
+        "401": { $ref: "#/components/responses/SignedOut" }
+        "403": { $ref: "#/components/responses/CrossSite" }
+        default: { $ref: "#/components/responses/Problem" }
+
+  /side-stories/{id}/files/{fileId}:
+    delete:
+      operationId: removeStoryFile
+      summary: Remove a file from a story
+      description: Phase 38. The stored file is kept.
+      parameters:
+        - { $ref: "#/components/parameters/StoryId" }
+        - name: fileId
+          in: path
+          required: true
+          description: The file's ID. A malformed ID gets the same "not found".
+          schema: { type: string }
+      responses:
+        "204":
+          description: Done (or nothing to change).
+        "401": { $ref: "#/components/responses/SignedOut" }
+        "403": { $ref: "#/components/responses/CrossSite" }
+        default: { $ref: "#/components/responses/Problem" }
+
+  /media-access/{id}:
+    get:
+      operationId: checkMediaAccess
+      summary: May this file be shown? (asked by the media service)
+      description: >-
+        Phase 38 (D8 A4, DB3). Only the media service asks, with its own key and
+        the session of the person asking it for the file. 204 when some page
+        may show the file now (the cover rule, 03); else the plain "not found",
+        also for a wrong key.
+      parameters:
+        - name: id
+          in: path
+          required: true
+          description: The file's ID. A malformed ID gets the same "not found".
+          schema: { type: string }
+        - name: X-Media-Key
+          in: header
+          required: false
+          schema: { type: string }
+      responses:
+        "204":
+          description: It may be shown.
+        "401": { $ref: "#/components/responses/SignedOut" }
+        default: { $ref: "#/components/responses/Problem" }
+
+  # Served by the media service (media/, Python), not by the Go API.
+  /media/uploads:
+    post:
+      operationId: startUpload
+      tags: [media]
+      summary: Ask to upload one file
+      description: >-
+        Gives a token good for one file, one type and one size, so the browser
+        can send the bytes straight to the private store (D6 DB3).
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/UploadRequest" }
+      responses:
+        "200":
+          description: Where to send the bytes.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/UploadTicket" }
+        "422": { $ref: "#/components/responses/Problem" }
+        "401": { $ref: "#/components/responses/SignedOut" }
+        "403": { $ref: "#/components/responses/CrossSite" }
+        default: { $ref: "#/components/responses/Problem" }
+
+  /media/uploads/{ticket}/finish:
+    post:
+      operationId: finishUpload
+      tags: [media]
+      summary: Check what was uploaded
+      description: >-
+        Reads the stored bytes and checks them. A file that fails is deleted and
+        answered 422 with the reason.
+      parameters:
+        - name: ticket
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        "200":
+          description: The checked file.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/StoryFileRef" }
+        "422": { $ref: "#/components/responses/Problem" }
+        "401": { $ref: "#/components/responses/SignedOut" }
+        "403": { $ref: "#/components/responses/CrossSite" }
+        default: { $ref: "#/components/responses/Problem" }
+
+  /media/files/{id}:
+    get:
+      operationId: getMediaFile
+      tags: [media]
+      summary: A file's bytes, if it may be shown
+      parameters:
+        - name: id
+          in: path
+          required: true
+          description: The file's ID. A malformed ID gets the same "not found".
+          schema: { type: string }
+      responses:
+        "200":
+          description: The bytes, streamed.
+          content:
+            application/octet-stream:
+              schema: { type: string, format: binary }
+        "401": { $ref: "#/components/responses/SignedOut" }
+        default: { $ref: "#/components/responses/Problem" }
+
+  /media/files/{id}/thumb:
+    get:
+      operationId: getMediaThumbnail
+      tags: [media]
+      summary: A picture's small WebP copy, if it may be shown
+      parameters:
+        - name: id
+          in: path
+          required: true
+          description: The file's ID. A malformed ID gets the same "not found".
+          schema: { type: string }
+      responses:
+        "200":
+          description: The picture.
+          content:
+            image/webp:
+              schema: { type: string, format: binary }
+        "401": { $ref: "#/components/responses/SignedOut" }
+        default: { $ref: "#/components/responses/Problem" }
+
+  /media/files/{id}/status:
+    get:
+      operationId: getMediaStatus
+      tags: [media]
+      summary: Whether the store still holds a file
+      parameters:
+        - name: id
+          in: path
+          required: true
+          description: The file's ID. A malformed ID gets the same "not found".
+          schema: { type: string }
+      responses:
+        "200":
+          description: Its state.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/MediaStatus" }
+        "401": { $ref: "#/components/responses/SignedOut" }
+        default: { $ref: "#/components/responses/Problem" }
+
   # Phase 36: Add entry and Edit story.
   /views/story-form:
     get:
@@ -1029,6 +1244,39 @@ components:
           schema: { $ref: "#/components/schemas/Problem" }
 
   schemas:
+    StoryFileRef:
+      type: object
+      required: [file]
+      properties:
+        file:
+          type: string
+          description: The checked file's ID.
+          pattern: '^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$'
+
+    UploadRequest:
+      type: object
+      required: [purpose, name, size]
+      properties:
+        purpose: { type: string, enum: [cover, attachment] }
+        name: { type: string, maxLength: 255 }
+        size: { type: integer, minimum: 1 }
+
+    UploadTicket:
+      type: object
+      required: [id, url, headers]
+      properties:
+        id: { type: string, description: Sent back to the finish route. }
+        url: { type: string, description: Where to PUT the bytes. }
+        headers:
+          type: object
+          additionalProperties: { type: string }
+
+    MediaStatus:
+      type: object
+      required: [missing]
+      properties:
+        missing: { type: boolean }
+
     Decimal:
       description: An exact decimal as text, such as "5.075" (D8). Never a JSON number.
       type: string
@@ -1400,6 +1648,9 @@ components:
       properties:
         shown: { type: boolean }
         placeholder: { type: string }
+        image:
+          description: The picture's address, when there is one and it may be shown.
+          type: string
 
     EntityRef:
       description: A character, place or camp Bobi has met (listed). Unmet ones are never sent.
@@ -1964,6 +2215,9 @@ components:
       properties:
         kind: { type: string, enum: [coming, hidden, none] }
         shared: { type: string }
+        image:
+          description: The picture's address. Only with "coming"; never for a hidden cover.
+          type: string
 
     PagePerson:
       type: object
@@ -1982,6 +2236,7 @@ components:
         size: { type: string }
         added: { type: string }
         kind: { type: string, enum: [file, image] }
+        href: { type: string, description: Where the file opens. }
 
     PageBlocker:
       type: object
@@ -2585,6 +2840,9 @@ components:
         nextPage:
           description: What "Pages from" becomes when Re-read is turned off.
           type: integer
+        cover:
+          description: The item's cover (phase 38). Left out for "Something else".
+          $ref: "#/components/schemas/Cover"
 
     LogFieldErrors:
       description: The messages by their fields; a field with no problem is left out.
