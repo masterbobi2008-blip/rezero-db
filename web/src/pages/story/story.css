@@ -924,7 +924,6 @@ html:has(.st-page) .shell-top {
   text-align: center;
 }
 
-/* The cover file itself arrives with the media phase. */
 .st-facts dl {
   display: flex;
   min-width: 0;
@@ -1195,6 +1194,35 @@ html:has(.st-page) .shell-top {
 }
 
 /* --- A tablet -------------------------------------------------------------------------- */
+
+/* A cover's picture fills its 2 : 3 box (phase 38). */
+.st-cover-picture {
+  overflow: hidden;
+  padding: 0;
+}
+
+.st-cover-picture img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+/* A file the store no longer holds: an icon and words, never colour alone. */
+.st-cover.st-gone,
+.st-gone .st-file-main > svg,
+.st-gone .st-file-main > .st-muted {
+  color: var(--danger);
+}
+
+a.st-file-main {
+  color: inherit;
+  min-height: 2.75rem;
+  text-decoration: none;
+}
+
+a.st-file-main:hover .st-file-name {
+  text-decoration: underline;
+}
 
 @media (max-width: 1000px) {
   .st-page .lg-band {

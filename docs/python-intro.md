@@ -1,6 +1,6 @@
 # Python: a short introduction
 
-Python is the language of gen 2's tools: the move tool now (phase 21), the media service and the scheduled jobs later (D5, D12). It joined in phase 21. This page is a quick start for someone who knows C# (and has met a little Go here). It isn't a course: it covers what you'll see in `tools/move/` and the commands you'll type.
+Python is the language of gen 2's tools: the move tool (phase 21), the media service (phase 38, `media/`, which runs on Vercel as a small web app) and the scheduled jobs later (D5, D12). It joined in phase 21. This page is a quick start for someone who knows C# (and has met a little Go here). It isn't a course: it covers what you'll see in `tools/move/` and the commands you'll type.
 
 Python was made in 1991 and is meant to be easy to read: blocks are marked by **indentation**, not braces. It runs a program by reading it line by line (no build step). It is the usual choice for scripts that read files, reshape data and write it somewhere, which is exactly what the move does.
 

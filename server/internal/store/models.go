@@ -17,6 +17,12 @@ type AuthAccount struct {
 	PasswordChangedAt pgtype.Timestamptz
 }
 
+type AuthServiceKey struct {
+	Part      string
+	KeySha256 string
+	CreatedAt pgtype.Timestamptz
+}
+
 type AuthSession struct {
 	ID         string
 	AccountID  string

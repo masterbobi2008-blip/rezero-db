@@ -1,0 +1,4 @@
+pillow==13.0.0
+psycopg==3.3.10
+psycopg-binary==3.3.10 ; implementation_name != 'pypy'
+tzdata==2026.6 ; sys_platform == 'win32'

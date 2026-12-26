@@ -15,7 +15,7 @@ import { useMediaQuery } from "../../shell/useMediaQuery";
 import { Band } from "../log/Band";
 import "../log/log.css";
 import { useScrolledPast } from "../side-content/useScrolledPast";
-import { AboutPart, FilesPart, NotesPart, PeoplePart } from "./About";
+import { AboutPart, FilesPart, NotesPart, PeoplePart, type Media } from "./About";
 import type { Blocker, Story } from "./model";
 import { Change } from "./parts";
 import { OthersPart, RatingPart } from "./Rating";
@@ -48,6 +48,7 @@ export interface StoryPageProps {
   onList: () => void;
   onLog: () => void;
   onEdit: () => void;
+  media: Omit<Media, "offline">;
 }
 
 const offlineWords =
@@ -249,11 +250,12 @@ export function StoryPage(props: StoryPageProps) {
         note={story.rating === undefined ? undefined : story.ratingNote}
       />
     );
-    const about = <AboutPart story={story} attachHere={nothing} />;
+    const media: Media = { ...props.media, offline };
+    const about = <AboutPart story={story} attachHere={nothing} media={media} />;
     const people = <PeoplePart story={story} />;
     const notes = <NotesPart notes={story.notes} />;
     const files = (!nothing || story.files.length > 0) && (
-      <FilesPart files={story.files} phone={phone} />
+      <FilesPart files={story.files} phone={phone} media={media} />
     );
     const end = (
       <Danger

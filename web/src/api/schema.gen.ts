@@ -482,6 +482,181 @@ export interface paths {
         patch: operations["changeSideStoryStatus"];
         trace?: never;
     };
+    "/side-stories/{id}/cover": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Set a story's cover
+         * @description Phase 38. The file has been uploaded and checked by the media service. A story with a book gets the book's cover (every story of the book shows it); one without gets its own. The same answer whether or not a cover was there before.
+         */
+        put: operations["setStoryCover"];
+        post?: never;
+        /**
+         * Remove a story's cover
+         * @description Phase 38. Unlinks the cover the story would show; the stored file is kept. The answer is the same whether there was one or not, so it says nothing about a cover that isn't reached yet.
+         */
+        delete: operations["removeStoryCover"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/side-stories/{id}/files": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Attach a file to a story
+         * @description Phase 38. The file has been uploaded and checked by the media service. A file attached already changes nothing.
+         */
+        post: operations["attachStoryFile"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/side-stories/{id}/files/{fileId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Remove a file from a story
+         * @description Phase 38. The stored file is kept.
+         */
+        delete: operations["removeStoryFile"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/media-access/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * May this file be shown? (asked by the media service)
+         * @description Phase 38 (D8 A4, DB3). Only the media service asks, with its own key and the session of the person asking it for the file. 204 when some page may show the file now (the cover rule, 03); else the plain "not found", also for a wrong key.
+         */
+        get: operations["checkMediaAccess"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/media/uploads": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Ask to upload one file
+         * @description Gives a token good for one file, one type and one size, so the browser can send the bytes straight to the private store (D6 DB3).
+         */
+        post: operations["startUpload"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/media/uploads/{ticket}/finish": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Check what was uploaded
+         * @description Reads the stored bytes and checks them. A file that fails is deleted and answered 422 with the reason.
+         */
+        post: operations["finishUpload"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/media/files/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** A file's bytes, if it may be shown */
+        get: operations["getMediaFile"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/media/files/{id}/thumb": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** A picture's small WebP copy, if it may be shown */
+        get: operations["getMediaThumbnail"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/media/files/{id}/status": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Whether the store still holds a file */
+        get: operations["getMediaStatus"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/views/story-form": {
         parameters: {
             query?: never;
@@ -586,6 +761,28 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        StoryFileRef: {
+            /** @description The checked file's ID. */
+            file: string;
+        };
+        UploadRequest: {
+            /** @enum {string} */
+            purpose: "cover" | "attachment";
+            name: string;
+            size: number;
+        };
+        UploadTicket: {
+            /** @description Sent back to the finish route. */
+            id: string;
+            /** @description Where to PUT the bytes. */
+            url: string;
+            headers: {
+                [key: string]: string;
+            };
+        };
+        MediaStatus: {
+            missing: boolean;
+        };
         /**
          * @description An exact decimal as text, such as "5.075" (D8). Never a JSON number.
          * @example 5.075
@@ -786,6 +983,8 @@ export interface components {
         Cover: {
             shown: boolean;
             placeholder?: string;
+            /** @description The picture's address, when there is one and it may be shown. */
+            image?: string;
         };
         /** @description A character, place or camp Bobi has met (listed). Unmet ones are never sent. */
         EntityRef: {
@@ -1131,6 +1330,8 @@ export interface components {
             /** @enum {string} */
             kind: "coming" | "hidden" | "none";
             shared?: string;
+            /** @description The picture's address. Only with "coming"; never for a hidden cover. */
+            image?: string;
         };
         PagePerson: {
             id: string;
@@ -1144,6 +1345,8 @@ export interface components {
             added: string;
             /** @enum {string} */
             kind: "file" | "image";
+            /** @description Where the file opens. */
+            href?: string;
         };
         PageBlocker: {
             /** @enum {string} */
@@ -1457,6 +1660,8 @@ export interface components {
             firstPage: number;
             /** @description What "Pages from" becomes when Re-read is turned off. */
             nextPage: number;
+            /** @description The item's cover (phase 38). Left out for "Something else". */
+            cover?: components["schemas"]["Cover"];
         };
         /** @description The messages by their fields; a field with no problem is left out. */
         LogFieldErrors: {
@@ -2995,6 +3200,268 @@ export interface operations {
                 };
             };
             422: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    setStoryCover: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The story's ID. Plain text on purpose: a malformed ID gets the same "not found" as a missing story. */
+                id: components["parameters"]["StoryId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StoryFileRef"];
+            };
+        };
+        responses: {
+            /** @description Done (or nothing to change). */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            401: components["responses"]["SignedOut"];
+            403: components["responses"]["CrossSite"];
+            422: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    removeStoryCover: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The story's ID. Plain text on purpose: a malformed ID gets the same "not found" as a missing story. */
+                id: components["parameters"]["StoryId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Done (or nothing to change). */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            401: components["responses"]["SignedOut"];
+            403: components["responses"]["CrossSite"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    attachStoryFile: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The story's ID. Plain text on purpose: a malformed ID gets the same "not found" as a missing story. */
+                id: components["parameters"]["StoryId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StoryFileRef"];
+            };
+        };
+        responses: {
+            /** @description Done (or nothing to change). */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            401: components["responses"]["SignedOut"];
+            403: components["responses"]["CrossSite"];
+            422: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    removeStoryFile: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The story's ID. Plain text on purpose: a malformed ID gets the same "not found" as a missing story. */
+                id: components["parameters"]["StoryId"];
+                /** @description The file's ID. A malformed ID gets the same "not found". */
+                fileId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Done (or nothing to change). */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            401: components["responses"]["SignedOut"];
+            403: components["responses"]["CrossSite"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    checkMediaAccess: {
+        parameters: {
+            query?: never;
+            header?: {
+                "X-Media-Key"?: string;
+            };
+            path: {
+                /** @description The file's ID. A malformed ID gets the same "not found". */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description It may be shown. */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            401: components["responses"]["SignedOut"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    startUpload: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UploadRequest"];
+            };
+        };
+        responses: {
+            /** @description Where to send the bytes. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["UploadTicket"];
+                };
+            };
+            401: components["responses"]["SignedOut"];
+            403: components["responses"]["CrossSite"];
+            422: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    finishUpload: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                ticket: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The checked file. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StoryFileRef"];
+                };
+            };
+            401: components["responses"]["SignedOut"];
+            403: components["responses"]["CrossSite"];
+            422: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    getMediaFile: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The file's ID. A malformed ID gets the same "not found". */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The bytes, streamed. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/octet-stream": string;
+                };
+            };
+            401: components["responses"]["SignedOut"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    getMediaThumbnail: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The file's ID. A malformed ID gets the same "not found". */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The picture. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "image/webp": string;
+                };
+            };
+            401: components["responses"]["SignedOut"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    getMediaStatus: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The file's ID. A malformed ID gets the same "not found". */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Its state. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MediaStatus"];
+                };
+            };
+            401: components["responses"]["SignedOut"];
             default: components["responses"]["Problem"];
         };
     };

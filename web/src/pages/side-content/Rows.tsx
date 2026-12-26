@@ -1,5 +1,6 @@
 import { Link } from "@tanstack/react-router";
 import { useEffect, useRef, useState, type CSSProperties } from "react";
+import { CoverPicture } from "../../components/CoverPicture";
 import { cx } from "../../components/cx";
 import { Icon } from "../../components/icons";
 import { ScoreChip } from "../../components/ScoreChip";
@@ -60,8 +61,15 @@ export function CoverBox({ story }: { story: Story }) {
   const hidden = story.coverKind === "hidden";
   return (
     <span className="sl-coverbox">
-      <Icon name={hidden ? "eye-off" : "picture"} size={20} />
-      <span>{hidden ? "Not reached yet" : "Cover coming"}</span>
+      <CoverPicture
+        src={hidden ? undefined : story.cover.image}
+        fallback={
+          <>
+            <Icon name={hidden ? "eye-off" : "picture"} size={20} />
+            <span>{hidden ? "Not reached yet" : "Cover coming"}</span>
+          </>
+        }
+      />
     </span>
   );
 }

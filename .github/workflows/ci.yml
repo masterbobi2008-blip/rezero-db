@@ -299,7 +299,7 @@ jobs:
         run: >-
           uvx schemathesis@4.35.3 --config-file contract/schemathesis.toml
           run contract/openapi.yaml --url http://127.0.0.1:8080/api/v1
-          --include-method GET
+          --include-method GET --exclude-tag media
           --report har --report-har-path "$RUNNER_TEMP/schemathesis-reads.har" --no-color
       - name: Schemathesis (generated requests, every answer checked against the contract)
         # Settings and their reasons: contract/schemathesis.toml. The seed is
@@ -307,6 +307,7 @@ jobs:
         run: >-
           uvx schemathesis@4.35.3 --config-file contract/schemathesis.toml
           run contract/openapi.yaml --url http://127.0.0.1:8080/api/v1
+          --exclude-tag media
           --report har --report-har-path "$RUNNER_TEMP/schemathesis.har" --no-color
       - name: No hidden value in any answer Schemathesis recorded, or in the API's log
         if: ${{ !cancelled() }}
@@ -447,6 +448,22 @@ jobs:
         run: go run ./server/cmd/migrate -env TEST_DATABASE_URL up
       - name: Tests against the database (the move, its locks, its walls)
         run: uv run pytest -q -m db
+      - name: The media service (phase 38) — lock file, lint, format, types, tests
+        working-directory: media
+        run: |
+          uv sync --locked
+          uv run ruff check .
+          uv run ruff format --check .
+          uv run mypy
+          uv run pytest -q
+      - name: The media service's known vulnerabilities
+        working-directory: media
+        # CVE-2026-137940 (Pillow's ImageMath divide): the service never uses
+        # ImageMath and opens only JPEG, PNG and WebP, and no release fixes it
+        # yet (26 Dec 2026). Remove the line when Pillow has one.
+        run: >-
+          uvx pip-audit@2.10.1 -r ../api/requirements.txt --no-deps --disable-pip
+          --ignore-vuln CVE-2026-137940
 
   preview:
     name: Preview (with its own database branch)
@@ -504,7 +521,18 @@ jobs:
         run: |
           db="$(bash .github/scripts/neon.sh api-url "preview/$GITHUB_REF_NAME")"
           echo "::add-mask::$db"
-          address="$(npx --yes vercel@68 deploy --yes --env DATABASE_URL="$db")"
+          # The media service (phase 38) signs in as its own login, and asks
+          # the API with a key made new for this preview: the database keeps
+          # only its hash. The Blob store's token is in Vercel's own settings.
+          media="$(bash .github/scripts/neon.sh media-url "preview/$GITHUB_REF_NAME")"
+          echo "::add-mask::$media"
+          key="$(openssl rand -hex 32)"
+          echo "::add-mask::$key"
+          owner="$(bash .github/scripts/neon.sh url "preview/$GITHUB_REF_NAME")"
+          echo "::add-mask::$owner"
+          DATABASE_URL="$owner" MEDIA_API_KEY="$key" go run ./server/cmd/account service-key
+          address="$(npx --yes vercel@68 deploy --yes --env DATABASE_URL="$db" \
+            --env MEDIA_DATABASE_URL="$media" --env MEDIA_API_KEY="$key")"
           echo "Preview: $address"
           echo "address=$address" >> "$GITHUB_OUTPUT"
       - name: Health check of the preview

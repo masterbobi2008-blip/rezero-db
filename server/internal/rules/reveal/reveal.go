@@ -452,6 +452,29 @@ func (g *Gate) StoryCover(work string) Cover {
 	return Cover{}
 }
 
+// CoverHolder is whose cover StoryCover is about, whether or not it may be
+// shown: what "Remove cover" unlinks (phase 38). The same order as
+// StoryCover; From is zero when nothing holds one.
+func (g *Gate) CoverHolder(work string) Cover {
+	s, ok := g.stories[work]
+	if !ok {
+		return Cover{}
+	}
+	b, hasBook := g.books[s.Book]
+	switch {
+	case hasBook && b.Volume > 0 && g.volBook[b.Volume].Cover:
+		return Cover{From: FromVolume, Volume: b.Volume}
+	case hasBook && b.Volume == 0 && b.Cover:
+		return Cover{From: FromBook, Book: b.ID}
+	case hasBook && b.CameWith > 0 && g.volBook[b.CameWith].Cover:
+		return Cover{From: FromVolume, Volume: b.CameWith}
+	}
+	if s.Cover {
+		return Cover{From: FromOwn}
+	}
+	return Cover{}
+}
+
 // --- Chapter titles and volume details -----------------------------------
 
 // Titles says whether a work's chapter titles (and its Other parts'

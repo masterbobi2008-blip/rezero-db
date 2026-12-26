@@ -4,6 +4,7 @@ import { Header } from "react-aria-components/Header";
 import { ListBox, ListBoxItem, ListBoxSection } from "react-aria-components/ListBox";
 import { Popover } from "react-aria-components/Popover";
 import { Button } from "../../components/Button";
+import { CoverPicture } from "../../components/CoverPicture";
 import { SearchField } from "../../components/SearchField";
 import type { ItemLines, ListGroup } from "./model";
 import { Sheet } from "./Sheet";
@@ -50,7 +51,7 @@ export function ItemRow({ lines, phone, currentId, canChange = true, list, onPic
   return (
     <div className="relative">
       <div className="flex items-start gap-[1.125rem] max-[700px]:gap-3.5">
-        <Cover reading={lines.reading} />
+        <Cover reading={lines.reading} image={lines.cover?.image} />
         <div className="min-w-0 flex-1">
           <div className="flex flex-wrap items-baseline gap-x-3">
             <h2 className="font-serif text-[1.5rem] leading-tight font-medium max-[700px]:text-[1.25rem]">
@@ -122,20 +123,23 @@ function Lines({ lines }: { lines: ItemLines }) {
   );
 }
 
-/** A book stand-in: a raised spine with a ring (ember while it is being read). */
-function Cover({ reading }: { reading: boolean }) {
+/** The cover, or a book stand-in: a raised spine with a ring (ember while it is being read). */
+function Cover({ reading, image }: { reading: boolean; image: string | undefined }) {
+  const ring = (
+    <span
+      className={
+        reading
+          ? "size-3.5 rounded-full border-[1.5px] border-reading"
+          : "size-3.5 rounded-full border-[1.5px] border-muted"
+      }
+    />
+  );
   return (
     <div
       aria-hidden="true"
-      className="grid h-[4.375rem] w-12 flex-none place-items-center rounded bg-raised shadow-[inset_0_0_0_1px_var(--line),inset_7px_0_0_color-mix(in_srgb,black_20%,transparent)] max-[700px]:h-[3.625rem] max-[700px]:w-10"
+      className="grid h-[4.375rem] w-12 flex-none place-items-center overflow-hidden rounded bg-raised shadow-[inset_0_0_0_1px_var(--line),inset_7px_0_0_color-mix(in_srgb,black_20%,transparent)] max-[700px]:h-[3.625rem] max-[700px]:w-10"
     >
-      <span
-        className={
-          reading
-            ? "size-3.5 rounded-full border-[1.5px] border-reading"
-            : "size-3.5 rounded-full border-[1.5px] border-muted"
-        }
-      />
+      <CoverPicture src={image} fallback={ring} />
     </div>
   );
 }

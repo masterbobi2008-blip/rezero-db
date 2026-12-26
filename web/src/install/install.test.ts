@@ -142,6 +142,8 @@ describe("the headers", () => {
     const all = vercel.headers.find((h) => h.source.startsWith("/((?!api/"));
     const csp = all?.headers.find((h) => h.key === "Content-Security-Policy")?.value ?? "";
     expect(csp).toContain("default-src 'self'");
-    expect(csp).not.toMatch(/worker-src|manifest-src|\*|https?:/);
+    // One address outside the site: where a file is uploaded with its one-use token (phase 38).
+    const rest = csp.replace("connect-src 'self' https://vercel.com/api/blob/;", "");
+    expect(rest).not.toMatch(/worker-src|manifest-src|connect-src|\*|https?:/);
   });
 });

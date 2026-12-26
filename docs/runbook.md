@@ -455,6 +455,53 @@ After `move run` on `dev`, open the preview or local app on that branch, **sign 
 ### Production (not in this phase)
 Phase 22 adds the files; after its checks pass on `dev`, you decide when the real data goes to production. The Blob store is shared (keys start `gen1/`), so a production run uploads nothing new. Then: set `MOVE_DATABASE_URL` to production's `rezero_move` (reset its password on the `production` branch, the same command), run `move run --production`, type the words, and set it back (reset the password again, so the wall closes). Previews then copy real data and the made-up data stops by itself.
 
+## Covers and files (phase 38)
+Stories' covers and attached files live in the private Blob store (phase 22). The media service (`media/`) checks and sends them; it needs its own database login and a key it shares with the API.
+
+### Set up (once)
+1. **Vercel, the store:** **Storage** → your Blob store → **Projects** → **Connect Project** → `rezero-db`, for **Production** and **Preview**. Then check **rezero-db → Settings → Environment Variables** lists `BLOB_READ_WRITE_TOKEN`.
+2. **The laptop's `.env`** gets two lines: `rezero_media`'s connection string on `dev`, and a new random key. This resets that login's password and writes both without showing them:
+   ```powershell
+   cd C:\dev\rezero-db
+   npx --yes neonctl@9.15.3 roles reset-password rezero_media --branch dev --project-id cold-truth-38825327 -o json > $null
+   $url = npx --yes neonctl@9.15.3 connection-string dev --role-name rezero_media --pooled --project-id cold-truth-38825327
+   $b = New-Object byte[] 32; [Security.Cryptography.RandomNumberGenerator]::Create().GetBytes($b); $key = -join ($b | ForEach-Object { $_.ToString('x2') })
+   $lines = @(Get-Content .env | Where-Object { $_ -notmatch '^(MEDIA_DATABASE_URL|MEDIA_API_KEY)=' })
+   [IO.File]::WriteAllLines("$PWD\.env", [string[]]($lines + "MEDIA_DATABASE_URL=$url" + "MEDIA_API_KEY=$key"), (New-Object Text.UTF8Encoding $false)); Remove-Variable url, b, key, lines
+   ```
+3. **`dev`: the migration and the key's hash** (load `.env` again first, "Load `.env` into PowerShell"):
+   ```powershell
+   go run ./server/cmd/migrate -env MIGRATE_DATABASE_URL up
+   go run ./server/cmd/account -env MIGRATE_DATABASE_URL service-key
+   ```
+4. **Production, before the merge.** This makes a new password and key, copies each to the clipboard for Vercel, and shows neither:
+   ```powershell
+   npx --yes neonctl@9.15.3 roles reset-password rezero_media --branch production --project-id cold-truth-38825327 -o json > $null
+   npx --yes neonctl@9.15.3 connection-string production --role-name rezero_media --pooled --project-id cold-truth-38825327 | Set-Clipboard
+   ```
+   In Vercel (**rezero-db → Settings → Environment Variables**) add `MEDIA_DATABASE_URL`, paste, **Production** only, **Sensitive**. Then:
+   ```powershell
+   $b = New-Object byte[] 32; [Security.Cryptography.RandomNumberGenerator]::Create().GetBytes($b); $env:MEDIA_API_KEY = -join ($b | ForEach-Object { $_.ToString('x2') }); $env:MEDIA_API_KEY | Set-Clipboard
+   ```
+   Add `MEDIA_API_KEY` the same way. **Keep that window open.**
+5. **After the merge has published** (the migration is then on production), in that same window store the key's hash, then close the window:
+   ```powershell
+   cd C:\dev\rezero-db
+   $env:DATABASE_URL = npx --yes neonctl@9.15.3 connection-string production --role-name neondb_owner --project-id cold-truth-38825327
+   go run ./server/cmd/account service-key
+   Remove-Item env:DATABASE_URL, env:MEDIA_API_KEY; Set-Clipboard ' '
+   ```
+
+Previews need nothing from you: CI makes their login and key each time.
+
+### Run it on the laptop
+Three windows, each started in `C:\dev\rezero-db` with `.env` loaded: `go run ./server/cmd/serve`; `uv run --project media python -m rezero_media`; and `cd web; npm run dev`. The dev copy and production share the Blob store.
+
+### If it refuses or fails
+- **"Something went wrong" on every upload:** the service isn't set up (a setting or the stored key is missing). Its log line says `media.not_set_up` or `api.http_…` with an error ID.
+- **A cover or file never shows:** the key in the database doesn't match `MEDIA_API_KEY`; run `account service-key` again with the right one.
+- **"The file store is full":** 900 MB of 1 GB is used. Nothing is ever deleted by itself.
+
 ## The reference loader (phase 23)
 
 The loader adds the master lists' and research files' missing names and chapter maps to the database, builds the spoiler guard's names file from the app's own reveal rule, and searches every view built from your real data for hidden names (`server/cmd/reference/`, Go; code rules in `server/CLAUDE.md`). **You run it in your own window; Claude never opens `data/sealed/`.** It prints only counts, codes and row numbers, never a name.

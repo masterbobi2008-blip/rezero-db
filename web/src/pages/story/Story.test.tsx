@@ -68,12 +68,6 @@ function open(story: Story = made.lantern, replies: Replies = {}, extra = "") {
 const h1 = (name: string | RegExp) => screen.findByRole("heading", { level: 1, name });
 const lantern = () => h1("The Lantern Keeper’s Long Night");
 const h2s = () => screen.getAllByRole("heading", { level: 2 }).map((h) => h.textContent);
-const later = (name: string) => {
-  const button = screen.getAllByRole("button", { name })[0];
-  expect(button?.getAttribute("aria-disabled")).toBe("true");
-  const line = document.getElementById(button?.getAttribute("aria-describedby") ?? "");
-  expect(line?.textContent).toBe("Comes later");
-};
 
 describe("the story page on a wide screen", () => {
   it("shows the title area and every part, in two columns", async () => {
@@ -106,9 +100,6 @@ describe("the story page on a wide screen", () => {
       "/log/s3/edit?from=%2Fside-content%2Fsample-lantern",
     );
     // The buttons of later phases are there, greyed out.
-    later("Set cover");
-    later("Remove cover");
-    later("Attach file");
     cleanup();
     open(made.errand);
     await h1("The Lamplighter’s Errand");
@@ -233,8 +224,94 @@ describe("the story page on a wide screen", () => {
     await user.click(screen.getByRole("button", { name: "More for lantern-keeper-scan.pdf" }));
     const menu = await screen.findByRole("dialog");
     expect(within(menu).getByText("Added 6 Dec 2026")).toBeTruthy();
-    expect(within(menu).getByText("Comes later")).toBeTruthy();
     expect(within(menu).getByRole("button", { name: "Remove" })).toBeTruthy();
+  });
+
+  const withCover = (cover: Story["cover"], files = made.lantern.files): Story => ({
+    ...made.lantern,
+    cover,
+    files,
+  });
+  const button = (name: string) => screen.queryByRole("button", { name });
+
+  it("draws a cover's picture, with Set cover and Remove cover", async () => {
+    open(withCover({ kind: "coming", image: "/api/v1/media/files/c1/thumb" }));
+    await lantern();
+    expect(screen.getByRole("img", { name: "Cover" }).getAttribute("src")).toBe(
+      "/api/v1/media/files/c1/thumb",
+    );
+    expect(button("Set cover")).toBeTruthy();
+    expect(button("Remove cover")).toBeTruthy();
+  });
+
+  it("offers both on a cover not reached, and draws no picture", async () => {
+    open(withCover({ kind: "hidden" }));
+    await lantern();
+    expect(screen.getByText("Not reached yet")).toBeTruthy();
+    expect(screen.queryByRole("img", { name: "Cover" })).toBeNull();
+    expect(button("Set cover")).toBeTruthy();
+    expect(button("Remove cover")).toBeTruthy();
+  });
+
+  it("offers no Remove cover where there is no cover", async () => {
+    open(withCover({ kind: "none" }));
+    await lantern();
+    expect(screen.getByText("No cover")).toBeTruthy();
+    expect(button("Remove cover")).toBeNull();
+  });
+
+  it("says a file is missing, and doesn't link it", async () => {
+    const file = {
+      ...(made.lantern.files[0] as Story["files"][number]),
+      href: "/api/v1/media/files/f1",
+    };
+    open(withCover({ kind: "none" }, [file]), {
+      "GET /api/v1/media/files/f1/status": { status: 200, body: { missing: true } },
+    });
+    await lantern();
+    await screen.findByText("File missing");
+    expect(screen.queryByRole("link", { name: /lantern-keeper-scan/ })).toBeNull();
+  });
+
+  it("links a file that is there", async () => {
+    const file = {
+      ...(made.lantern.files[0] as Story["files"][number]),
+      href: "/api/v1/media/files/f1",
+    };
+    open(withCover({ kind: "none" }, [file]));
+    await lantern();
+    expect(screen.getByRole("link", { name: /lantern-keeper-scan/ }).getAttribute("href")).toBe(
+      "/api/v1/media/files/f1",
+    );
+  });
+
+  it("removes a cover, and says so", async () => {
+    const { user, sent } = open(withCover({ kind: "hidden" }), {
+      [`DELETE /api/v1/side-stories/${made.lantern.id}/cover`]: { status: 200, body: {} },
+    });
+    await lantern();
+    await user.click(screen.getByRole("button", { name: "Remove cover" }));
+    await screen.findByText("Cover removed");
+    expect(sent.some((s) => s.method === "DELETE" && s.path.endsWith("/cover"))).toBe(true);
+  });
+
+  it("shows the server's words when a file is refused", async () => {
+    const { user } = open(made.lantern, {
+      "POST /api/v1/media/uploads": {
+        status: 422,
+        body: { detail: "That file isn't a PDF, EPUB, Word document or picture." },
+      },
+    });
+    await lantern();
+    // The Files part's picker is the last one on the page.
+    const picker = [...document.querySelectorAll<HTMLInputElement>("input[type=file]")].at(
+      -1,
+    ) as HTMLInputElement;
+    await user.upload(
+      picker,
+      new File(["just text"], "not-really.pdf", { type: "application/pdf" }),
+    );
+    await screen.findByText("That file isn't a PDF, EPUB, Word document or picture.");
   });
 
   it("offline, shows the copy kept on the device with every change unavailable", async () => {

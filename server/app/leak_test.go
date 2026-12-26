@@ -216,6 +216,28 @@ func everyCall(x ids) []call {
 	var out []call
 	add := func(cs ...call) { out = append(out, cs...) }
 
+	// Covers and files (phase 38). Nothing here changes a row (a successful
+	// link would change the answers the differential test compares), so the
+	// calls are the refusals and the no-ops.
+	nothing := notThere[0]
+	story := "/side-stories/" + x.story
+	add(
+		missing(api("SetStoryCover", http.MethodPut, story+"/cover", `{"file":"`+nothing+`"}`)),
+		missing(api("SetStoryCover", http.MethodPut, "/side-stories/"+nothing+"/cover", `{"file":"`+nothing+`"}`)),
+		api("SetStoryCover", http.MethodPut, story+"/cover", `{"file":""}`),
+		api("SetStoryCover", http.MethodPut, story+"/cover", `{"file":7}`),
+		api("AttachStoryFile", http.MethodPost, story+"/files", `{}`),
+		missing(api("AttachStoryFile", http.MethodPost, story+"/files", `{"file":"`+nothing+`"}`)),
+		api("RemoveStoryFile", http.MethodDelete, story+"/files/"+nothing, ""),
+		missing(api("RemoveStoryFile", http.MethodDelete, "/side-stories/"+nothing+"/files/"+nothing, "")),
+	)
+	for _, id := range notThere {
+		add(
+			missing(api("RemoveStoryCover", http.MethodDelete, "/side-stories/"+id+"/cover", "")),
+			missing(api("CheckMediaAccess", http.MethodGet, "/media-access/"+id, "")),
+		)
+	}
+
 	add(api("GetHealth", http.MethodGet, "/health", ""))
 	add(
 		api("CheckForm", http.MethodPost, "/dev/form-check", `{"date":"2026-11-28","pages":24,"score":"5.075"}`),

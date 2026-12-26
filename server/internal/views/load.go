@@ -87,6 +87,7 @@ type Book struct {
 	ID, Name, SourceType string
 	CameWith             int
 	HasCover             bool
+	CoverFile            string // its ID; empty when none
 }
 
 // Work is a side story's or an "other" work's own facts.
@@ -110,6 +111,7 @@ type Story struct {
 	Camp                   string // its entity ID
 	FocusNote, RatingNote  string
 	Confirmed, HasOwnCover bool
+	CoverFile              string // its own cover's ID; empty when none
 }
 
 // Entity is a character, place or camp, with its aliases.
@@ -305,7 +307,7 @@ func (d *Data) loadStoryWorld(ctx context.Context, q *store.Queries) error {
 		return err
 	}
 	for _, b := range books {
-		d.Books[b.ID] = Book{ID: b.ID, Name: b.Name, SourceType: b.SourceTypeID, CameWith: num16(b.CameWithVolume), HasCover: b.HasCover}
+		d.Books[b.ID] = Book{ID: b.ID, Name: b.Name, SourceType: b.SourceTypeID, CameWith: num16(b.CameWithVolume), HasCover: b.HasCover, CoverFile: text(b.CoverFileID)}
 	}
 	return nil
 }
@@ -334,7 +336,7 @@ func (d *Data) loadWorks(ctx context.Context, q *store.Queries) error {
 			Period: text(s.StoryPeriodID), Placement: num16(s.PlacementVolume), ReadAfter: num16(s.ReadAfterOverride),
 			SourceType: text(s.SourceTypeID), Camp: text(s.CampID),
 			FocusNote: text(s.FocusNote), RatingNote: text(s.RatingNote),
-			Confirmed: s.ConfirmedAt.Valid, HasOwnCover: s.HasOwnCover,
+			Confirmed: s.ConfirmedAt.Valid, HasOwnCover: s.HasOwnCover, CoverFile: text(s.CoverFileID),
 		})
 	}
 	return nil

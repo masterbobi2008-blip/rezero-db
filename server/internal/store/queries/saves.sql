@@ -281,3 +281,56 @@ UPDATE core.rating_value SET value = sqlc.arg(value) WHERE id = sqlc.arg(id)::uu
 
 -- name: DeleteFormRatingValue :exec
 UPDATE core.rating_value SET deleted_at = now() WHERE id = sqlc.arg(id)::uuid;
+
+-- Covers and files (phase 38). The API reads a file's purpose, never its
+-- storage key.
+
+-- name: LockStoryForMedia :one
+SELECT s.work_id, w.publication_id
+  FROM core.side_story s
+  JOIN core.work w ON w.id = s.work_id
+ WHERE s.work_id = sqlc.arg(work_id)::uuid AND s.deleted_at IS NULL AND w.deleted_at IS NULL
+   FOR UPDATE OF s;
+
+-- name: GetFilePurpose :one
+SELECT purpose
+  FROM media.file
+ WHERE id = sqlc.arg(file_id)::uuid AND deleted_at IS NULL;
+
+-- name: SetPublicationCover :execrows
+UPDATE core.publication
+   SET cover_file_id = sqlc.narg(file_id)::uuid
+ WHERE id = sqlc.arg(id)::uuid AND deleted_at IS NULL
+   AND cover_file_id IS DISTINCT FROM sqlc.narg(file_id)::uuid;
+
+-- name: SetStoryOwnCover :execrows
+UPDATE core.side_story
+   SET cover_file_id = sqlc.narg(file_id)::uuid
+ WHERE work_id = sqlc.arg(work_id)::uuid AND deleted_at IS NULL
+   AND cover_file_id IS DISTINCT FROM sqlc.narg(file_id)::uuid;
+
+-- name: AttachFile :one
+INSERT INTO core.work_attachment (work_id, file_id, position)
+SELECT sqlc.arg(work_id)::uuid, sqlc.arg(file_id)::uuid,
+       coalesce(max(position) + 1, 0)
+  FROM core.work_attachment
+ WHERE work_id = sqlc.arg(work_id)::uuid AND deleted_at IS NULL
+HAVING count(*) FILTER (WHERE file_id = sqlc.arg(file_id)::uuid) = 0
+RETURNING id;
+
+-- name: DetachFile :one
+UPDATE core.work_attachment
+   SET deleted_at = now()
+ WHERE work_id = sqlc.arg(work_id)::uuid AND file_id = sqlc.arg(file_id)::uuid
+   AND deleted_at IS NULL
+RETURNING id;
+
+-- name: GetServiceKey :one
+SELECT key_sha256
+  FROM auth.service_key
+ WHERE part = sqlc.arg(part);
+
+-- name: PutServiceKey :exec
+INSERT INTO auth.service_key (part, key_sha256)
+VALUES (sqlc.arg(part), sqlc.arg(key_sha256))
+ON CONFLICT (part) DO UPDATE SET key_sha256 = excluded.key_sha256, created_at = now();

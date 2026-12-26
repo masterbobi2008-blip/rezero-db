@@ -2,6 +2,7 @@ import { Link } from "@tanstack/react-router";
 import type { CSSProperties } from "react";
 import type { HomeView } from "../../api/client";
 import { homeQuery } from "../../api/queries";
+import { CoverPicture } from "../../components/CoverPicture";
 import { ErrorState } from "../../components/ErrorState";
 import { Icon } from "../../components/icons";
 import { Loading } from "../../components/Skeleton";
@@ -243,8 +244,8 @@ function ItemBody({ item, scene }: { item: Item; scene: SceneKey }) {
 }
 
 /**
- * A cover. There are no image files before the media phase, so a cover the rule allows is a
- * framed blank with a book on it, and one the rule hides shows the API's placeholder words.
+ * A cover: its picture when there is one, a framed blank with a book on it when the rule
+ * allows a cover but there is no file, and the API's placeholder words when the rule hides it.
  */
 function Cover({ item, className }: { item: Item; className?: string }) {
   return (
@@ -252,7 +253,11 @@ function Cover({ item, className }: { item: Item; className?: string }) {
       className={className === undefined ? "hm-cover" : `hm-cover ${className}`}
       aria-hidden="true"
     >
-      {item.cover.shown ? <Icon name="reading" size={22} /> : (item.cover.placeholder ?? "")}
+      {item.cover.shown ? (
+        <CoverPicture src={item.cover.image} fallback={<Icon name="reading" size={22} />} />
+      ) : (
+        (item.cover.placeholder ?? "")
+      )}
     </span>
   );
 }

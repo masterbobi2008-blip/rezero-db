@@ -251,14 +251,6 @@ func (w *World) chapterMap(book journey.Work) (m chapters.Map, titles []string, 
 	return chapters.Build(book, plain), titles, true
 }
 
-func cover(c reveal.Cover) api.Cover {
-	out := api.Cover{Shown: c.Show}
-	if c.Placeholder != "" {
-		out.Placeholder = &c.Placeholder
-	}
-	return out
-}
-
 // --- Values as shown (D7 R2) ------------------------------------------------
 
 // number is an exact value and how it shows.

@@ -31,7 +31,7 @@ SELECT mv.number, mv.arc_number, w.id AS work_id, w.pages, w.first_text_page,
 -- has_cover is all the cover rule needs; the file itself is the media
 -- service's to deliver.
 SELECT id, name, source_type_id, number, came_with_volume, release_date, edition,
-       (cover_file_id IS NOT NULL)::boolean AS has_cover
+       (cover_file_id IS NOT NULL)::boolean AS has_cover, cover_file_id
   FROM core.publication
  WHERE deleted_at IS NULL
  ORDER BY lower(name);

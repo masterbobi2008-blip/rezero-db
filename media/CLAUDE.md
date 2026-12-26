@@ -1,0 +1,23 @@
+# media/: the media service (Python)
+
+Covers and attached files (phase 38; D6 DB3, D8 A4): upload tokens, checks on a file's bytes, WebP thumbnails, and sending a file after the Go API says it may be shown. The root `CLAUDE.md` and `docs/GEN2-DECISIONS.md` still apply, above all the spoiler rules.
+
+## Never break these
+- **The service decides no rule.** Sign-in and the cover rule are Go's: every read asks `GET /api/v1/media-access/{id}` first (`api.py`), and nothing is read from the store before the answer. A refused file and an unknown one answer the same.
+- **Never open or look at a real picture or file.** Tests make their own.
+- **A type comes from the bytes** (`checks.sniff`), never the name. The name only says what the upload token may carry.
+- **Only one thing is ever deleted:** an upload that just failed its check or repeats a file already kept, under its own `up/<random>` name. `dev` and production share the store, so never delete anything else.
+- **Nothing is logged but codes**: no file name, storage key, ID, ticket, cookie, token or connection string. An error is a short code and an error ID.
+- **The store's read-write token never leaves the server.** The browser gets a token for one name, one type and one size, ten minutes long.
+- **Free only:** 1 GB of store (uploads stop at 900 MB), and Vercel's free limits.
+- The service writes `media.file` only (login `rezero_media`, migration 00005).
+
+## Layout (`src/rezero_media/`)
+`service.py` (the routes; no network or database of its own, so the tests use made-up ones), `web.py` (the WSGI `app`, settings, headers), `blob.py` (the store's HTTP calls), `db.py` (the only SQL), `api.py` (the questions to Go), `checks.py` (types and sizes), `images.py` (pictures), `__main__.py` (the laptop's server, port 8081). `api/media.py` is Vercel's entry file.
+
+Settings (environment only): `MEDIA_DATABASE_URL`, `MEDIA_API_KEY` (its hash goes into the database with `account service-key`), `BLOB_READ_WRITE_TOKEN`; `MEDIA_API_URL` on the laptop only.
+
+## Tooling
+The same as `tools/move/CLAUDE.md`'s "Tooling": Python 3.15 with uv (`media/` is its own project), exact versions, ruff, mypy strict, pytest, and **a new module needs Bobi's OK first** (Pillow, HPND licence, approved in phase 38). `api/requirements.txt` is what Vercel installs; after changing a dependency, make it again from `media/`:
+
+    uv export --locked --no-dev --no-emit-project --no-hashes --no-header --no-annotate -o ../api/requirements.txt

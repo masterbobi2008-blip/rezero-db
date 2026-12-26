@@ -52,8 +52,10 @@ function serviceWorker(): Plugin {
   };
 }
 
-// Go's local server (go run ./server/cmd/serve) answers these on the laptop.
+// Go's local server (go run ./server/cmd/serve) answers these on the laptop, and the media
+// service (python -m rezero_media, phase 38) the covers and files. The media line comes first.
 const goServer = "http://127.0.0.1:8080";
+const mediaServer = "http://127.0.0.1:8081";
 
 // The security headers vercel.json gives the site's static files (the policy above all). The
 // browser tests (phase 30) open the built app with `vite preview`, which sends none of
@@ -87,7 +89,12 @@ export default defineConfig({
     host: "127.0.0.1",
     port: 5173,
     strictPort: true,
-    proxy: { "/api": goServer, "/golden": goServer, "/dev/views": goServer },
+    proxy: {
+      "/api/v1/media": mediaServer,
+      "/api": goServer,
+      "/golden": goServer,
+      "/dev/views": goServer,
+    },
   },
   // `npm run preview` serves the build (dist/) on its own port, for the browser tests (phase 30,
   // web/playwright.config.ts). It sends Go's routes to the same local server as `npm run dev`
