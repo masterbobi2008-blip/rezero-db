@@ -88,22 +88,15 @@ func (w *World) FormChoices() api.StoryFormChoices {
 }
 
 // offeredBooks is the books whose names may be shown: the ones a story he
-// keeps comes from, and the volumes up to the next one (03, "Covers"). A book
-// nothing of his uses can name what he hasn't read, so it is never offered;
-// typing its name still finds it, as for a person he hasn't met.
+// keeps comes from, so nothing his pages don't show already. Another book's
+// name can say what he hasn't read, a main volume's too, so it is never
+// offered; typing its name still finds it, as for a person he hasn't met.
 func (w *World) offeredBooks() map[string]Book {
 	out := map[string]Book{}
-	add := func(id string) {
+	for _, s := range w.d.Stories {
+		id := w.d.Works[s.Work].Book
 		if b, ok := w.d.Books[id]; ok {
 			out[id] = b
-		}
-	}
-	for _, s := range w.d.Stories {
-		add(w.d.Works[s.Work].Book)
-	}
-	for _, v := range w.d.Volumes {
-		if v.Number <= w.position+1 {
-			add(v.Book)
 		}
 	}
 	return out

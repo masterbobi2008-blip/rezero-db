@@ -97,9 +97,9 @@ func TestAnUnreachedVolumesCover(t *testing.T) {
 	}
 }
 
-// TestTheFormOffersOnlyBooksItMayName: a book no story of his uses, and a
-// volume past the next one, are not in the form's list, and typing such a
-// name answers like any new name while the save still reuses the book.
+// TestTheFormOffersOnlyBooksItMayName: a book no story of his uses, a main
+// volume's too, is not in the form's list, and typing such a name answers
+// like any new name.
 func TestTheFormOffersOnlyBooksItMayName(t *testing.T) {
 	d := MadeUp()
 	d.Books["unused"] = Book{ID: "unused", Name: "CANARY#901 A Made-up Unused Book"}
@@ -117,9 +117,9 @@ func TestTheFormOffersOnlyBooksItMayName(t *testing.T) {
 			t.Errorf("the book of a story of his is not offered")
 		}
 	}
-	for _, v := range d.Volumes {
-		if v.Number > 7 && offered[v.Book] && !used[v.Book] {
-			t.Errorf("Volume %d's book is offered", v.Number)
+	for book := range offered {
+		if !used[book] {
+			t.Errorf("a book no story of his uses is offered")
 		}
 	}
 	if offered["unused"] {
