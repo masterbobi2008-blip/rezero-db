@@ -116,6 +116,21 @@ OTHER_CODES = {
     "fake.already_there",
 }
 
+# The codes of the pieces' index and the list, each with a case in test_match.py.
+LIST_CODES = {
+    "index.missing",
+    "index.unreadable",
+    "index.another_maker",
+    "index.not_as_expected",
+    "index.number_twice",
+    "index.outside_its_folder",
+    "index.documents_dont_fit",
+    "list.missing",
+    "list.unreadable",
+    "list.another_format",
+    "list.not_as_expected",
+}
+
 
 def test_every_error_code_has_a_case() -> None:
     sources = Path(__file__).parent.parent / "src" / "rezero_library"
@@ -123,7 +138,7 @@ def test_every_error_code_has_a_case() -> None:
     for source in sources.glob("*.py"):
         text = source.read_text(encoding="utf-8")
         raised.update(re.findall(r'LibraryError\(\s*"([a-z_.0-9]+)"', text))
-    assert raised == OTHER_CODES | {code for code, _ in BAD_BOOKS}
+    assert raised == OTHER_CODES | LIST_CODES | {code for code, _ in BAD_BOOKS}
 
 
 @pytest.mark.parametrize("command", ["inspect", "split"])

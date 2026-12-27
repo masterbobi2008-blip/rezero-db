@@ -1,6 +1,6 @@
 [project]
 name = "rezero-library"
-version = "0.38.1"
+version = "0.38.2"
 description = "Prepares the story library on the laptop: cuts the omnibus into pieces (phase 38.1)."
 requires-python = ">=3.15"
 # The standard library only (tools/library/CLAUDE.md).
