@@ -29,7 +29,7 @@
 openapi: 3.1.0
 info:
   title: Re:Zero DB API
-  version: "0.38.3"
+  version: "0.39"
   description: >-
     Bobi's reading journey and side-story ratings. Every answer is filtered
     to his reading position.
@@ -626,7 +626,7 @@ paths:
   /settings:
     get:
       operationId: getSettings
-      summary: The settings phase 9 can change, with their version
+      summary: The settings that can be changed, with their version
       responses:
         "200":
           description: The settings.
@@ -637,7 +637,7 @@ paths:
         default: { $ref: "#/components/responses/Problem" }
     patch:
       operationId: changeSettings
-      summary: Change the planning pace or the list density
+      summary: Change the planning pace, the list density or whether all covers show
       description: >-
         Send only the fields that changed, and the version the page started
         from. Every changed field goes into the change log. A save that
@@ -991,6 +991,33 @@ paths:
         "403": { $ref: "#/components/responses/CrossSite" }
         default: { $ref: "#/components/responses/Problem" }
 
+  /media/links:
+    post:
+      operationId: importFromLink
+      tags: [media]
+      summary: Fetch a cover from a link
+      description: >-
+        Phase 39. The service fetches the picture itself: https only, public
+        addresses only, three redirects at most (each checked again), 10 MB at
+        most, no cookies. The bytes get the same checks as an upload. A link
+        that can't be used answers 422 in the service's own words, never the
+        other site's.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/LinkRequest" }
+      responses:
+        "200":
+          description: The checked file.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/StoryFileRef" }
+        "422": { $ref: "#/components/responses/Problem" }
+        "401": { $ref: "#/components/responses/SignedOut" }
+        "403": { $ref: "#/components/responses/CrossSite" }
+        default: { $ref: "#/components/responses/Problem" }
+
   /media/files/{id}:
     get:
       operationId: getMediaFile
@@ -1252,6 +1279,12 @@ components:
           type: string
           description: The checked file's ID.
           pattern: '^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$'
+
+    LinkRequest:
+      type: object
+      required: [url]
+      properties:
+        url: { type: string, minLength: 1, maxLength: 2048 }
 
     UploadRequest:
       type: object
@@ -2587,13 +2620,18 @@ components:
 
     Settings:
       type: object
-      required: [version, listDensity]
+      required: [version, listDensity, showAllCovers]
       properties:
         version: { type: integer }
         planningPace:
           description: Pages a day the queue plans with; missing means the measured pace.
           $ref: "#/components/schemas/Decimal"
         listDensity: { $ref: "#/components/schemas/ListDensity" }
+        showAllCovers:
+          description: >-
+            Covers of volumes not reached yet show too (phase 39). It changes
+            covers and spines only, never a title or a name.
+          type: boolean
 
     SettingsChange:
       type: object
@@ -2608,6 +2646,9 @@ components:
           type: ["string", "null"]
           enum: [comfortable, compact, null]
           x-go-type: ListDensity
+        showAllCovers:
+          description: Left out or null leaves it as it is.
+          type: ["boolean", "null"]
 
     BaseVersion:
       description: >-

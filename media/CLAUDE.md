@@ -8,12 +8,13 @@ Covers and attached files (phase 38; D6 DB3, D8 A4): upload tokens, checks on a 
 - **A type comes from the bytes** (`checks.sniff`), never the name. The name only says what the upload token may carry.
 - **Only one thing is ever deleted:** an upload that just failed its check or repeats a file already kept, under its own `up/<random>` name. `dev` and production share the store, so never delete anything else.
 - **Nothing is logged but codes**: no file name, storage key, ID, ticket, cookie, token or connection string. An error is a short code and an error ID.
+- **A link is fetched as if it were hostile** (`fetch.py`, phase 39): https and port 443 only, public addresses only, checked again after every redirect (3 at most), the connection made to the very address that was checked, 10 MB, 15 seconds, no cookies, and none of the other site's words in an answer or a log. Never loosen one of these, and never add a list of allowed or refused hosts instead.
 - **The store's read-write token never leaves the server.** The browser gets a token for one name, one type and one size, ten minutes long.
 - **Free only:** 1 GB of store (uploads stop at 900 MB), and Vercel's free limits.
 - The service writes `media.file` only (login `rezero_media`, migration 00005).
 
 ## Layout (`src/rezero_media/`)
-`service.py` (the routes; no network or database of its own, so the tests use made-up ones), `web.py` (the WSGI `app`, settings, headers), `blob.py` (the store's HTTP calls), `db.py` (the only SQL), `api.py` (the questions to Go), `checks.py` (types and sizes), `images.py` (pictures), `__main__.py` (the laptop's server, port 8081). `api/media.py` is Vercel's entry file.
+`service.py` (the routes; no network or database of its own, so the tests use made-up ones), `web.py` (the WSGI `app`, settings, headers), `blob.py` (the store's HTTP calls), `db.py` (the only SQL), `api.py` (the questions to Go), `checks.py` (types and sizes), `fetch.py` (a picture from a link, phase 39), `images.py` (pictures), `__main__.py` (the laptop's server, port 8081). `api/media.py` is Vercel's entry file.
 
 Settings (environment only): `MEDIA_DATABASE_URL`, `MEDIA_API_KEY` (its hash goes into the database with `account service-key`), `BLOB_READ_WRITE_TOKEN`; `MEDIA_API_URL` on the laptop only.
 

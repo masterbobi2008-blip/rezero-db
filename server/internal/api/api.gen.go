@@ -2412,7 +2412,10 @@ type Settings struct {
 	//
 	// Examples: 5.075
 	PlanningPace *Decimal `json:"planningPace,omitempty"`
-	Version      int      `json:"version"`
+
+	// ShowAllCovers Covers of volumes not reached yet show too (phase 39). It changes covers and spines only, never a title or a name.
+	ShowAllCovers bool `json:"showAllCovers"`
+	Version       int  `json:"version"`
 }
 
 // SettingsChange defines model for SettingsChange.
@@ -2425,6 +2428,9 @@ type SettingsChange struct {
 
 	// PlanningPace 0.1 to 999.9, one decimal at most; null to use the measured pace.
 	PlanningPace NullableDecimal `json:"planningPace"`
+
+	// ShowAllCovers Left out or null leaves it as it is.
+	ShowAllCovers *bool `json:"showAllCovers"`
 }
 
 // SettingsChangedElsewhere defines model for SettingsChangedElsewhere.
@@ -3381,10 +3387,10 @@ type ServerInterface interface {
 	// SignOutEverywhere Sign every device out, this one included
 	// (DELETE /sessions)
 	SignOutEverywhere(w http.ResponseWriter, r *http.Request)
-	// GetSettings The settings phase 9 can change, with their version
+	// GetSettings The settings that can be changed, with their version
 	// (GET /settings)
 	GetSettings(w http.ResponseWriter, r *http.Request)
-	// ChangeSettings Change the planning pace or the list density
+	// ChangeSettings Change the planning pace, the list density or whether all covers show
 	// (PATCH /settings)
 	ChangeSettings(w http.ResponseWriter, r *http.Request)
 	// AddSideStory Add a side story
@@ -7666,10 +7672,10 @@ type StrictServerInterface interface {
 	// SignOutEverywhere Sign every device out, this one included
 	// (DELETE /sessions)
 	SignOutEverywhere(ctx context.Context, request SignOutEverywhereRequestObject) (SignOutEverywhereResponseObject, error)
-	// GetSettings The settings phase 9 can change, with their version
+	// GetSettings The settings that can be changed, with their version
 	// (GET /settings)
 	GetSettings(ctx context.Context, request GetSettingsRequestObject) (GetSettingsResponseObject, error)
-	// ChangeSettings Change the planning pace or the list density
+	// ChangeSettings Change the planning pace, the list density or whether all covers show
 	// (PATCH /settings)
 	ChangeSettings(ctx context.Context, request ChangeSettingsRequestObject) (ChangeSettingsResponseObject, error)
 	// AddSideStory Add a side story

@@ -316,6 +316,13 @@ const story: readonly PageState[] = [
     },
   },
   {
+    ...storyState("a cover from a link", "threeFiles", "about"),
+    open: async (page) => {
+      await page.getByRole("button", { name: "From a link" }).click();
+      await dialogIsOpen(page);
+    },
+  },
+  {
     ...storyState("a file’s menu", "threeFiles", "about"),
     open: async (page) => {
       await page.getByRole("button", { name: "More for lantern-keeper-scan.pdf" }).click();
@@ -323,6 +330,11 @@ const story: readonly PageState[] = [
     },
   },
 ];
+
+/** The settings have come from the server, so the switch can be used. */
+async function settingsIsDrawn(page: Page): Promise<void> {
+  await expect(page.getByRole("switch", { name: "Show all covers" })).toBeEnabled();
+}
 
 export const pageStates: readonly PageState[] = [
   { name: "Home", path: "/", drawn: homeIsDrawn },
@@ -409,7 +421,7 @@ export const pageStates: readonly PageState[] = [
   },
   { name: "Waiting to send", path: "/waiting" },
   { name: "Account", path: "/account" },
-  { name: "Settings", path: "/settings" },
+  { name: "Settings", path: "/settings", drawn: settingsIsDrawn },
   { name: "What’s new", path: "/whats-new" },
   { name: "Reading (stand-in)", path: "/reading" },
   ...sideContent,

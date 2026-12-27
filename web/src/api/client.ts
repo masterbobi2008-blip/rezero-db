@@ -158,6 +158,28 @@ export async function signOutEverywhere(): Promise<void> {
   if (!response.ok && response.status !== 401) throw problemFrom(response.status, error);
 }
 
+// --- The settings (phase 39) -----------------------------------------------------------------
+
+export type Settings = Schemas["Settings"];
+
+export async function fetchSettings(): Promise<Settings> {
+  const { data, error, response } = await api.GET("/settings");
+  if (data !== undefined) return data;
+  throw problemFrom(response.status, error);
+}
+
+/** Saves a changed setting; a conflict brings the settings as they are now. */
+export async function changeSettings(
+  body: Schemas["SettingsChange"],
+): Promise<{ kind: "saved" | "conflict"; settings: Settings }> {
+  const { data, error, response } = await api.PATCH("/settings", { body });
+  if (data !== undefined) return { kind: "saved", settings: data };
+  if (response.status === 409 && typeof error === "object" && "current" in error) {
+    return { kind: "conflict", settings: error.current };
+  }
+  throw problemFrom(response.status, error);
+}
+
 // --- Log reading (phase 25) ------------------------------------------------------------------
 
 export type LogView = Schemas["LogView"];

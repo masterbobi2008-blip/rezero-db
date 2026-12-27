@@ -330,6 +330,7 @@ Left over for phase 1.1: Vercel's function region (Frankfurt, next to Neon).
 **Phase 39 · Cover import** · Notable · 5/10
 - Builds: importing covers from links with gen 1's byte checks; the "Show all covers" setting.
 - You check: import a cover from a link; a GIF or a web page is refused.
+- *Note (27 Dec 2026):* the server fetches the link itself, from public https addresses only. "Show all covers" is off until you turn it on, and changes covers only. Version 0.39.
 
 **Phase 39.1 · Real spines** · Modest · 4/10
 - Builds: a spine picture per volume (the English edition), uploaded through the media service into the private store; shown on Home's shelf and wherever a spine stands, under the same reveal rule as covers; the invented spine stays for every volume without one. Upload only: nothing searches for spines, and they can be added one at a time.

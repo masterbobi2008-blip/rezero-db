@@ -11,6 +11,7 @@ import {
   ListChecks,
   ListPlus,
   MapPin,
+  Link2,
   Paperclip,
   Upload,
   ArrowUp,
@@ -128,6 +129,7 @@ const fromLucide = {
   "no-picture": ImageOff,
   upload: Upload,
   attach: Paperclip,
+  link: Link2,
   file: File,
   more: EllipsisVertical,
 } as const satisfies Record<string, LucideIcon>;

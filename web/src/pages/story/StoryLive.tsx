@@ -9,7 +9,15 @@ import { isNetworkFailure, useOnline } from "../../outbox/connection";
 import { sceneFrom, type SceneKey } from "../../scenes/scenes";
 import { cameFromList } from "../side-content/comingBack";
 import { removeStory } from "./actions";
-import { attachFile, isMissing, MediaRefused, removeCover, removeFile, setCover } from "./media";
+import {
+  attachFile,
+  isMissing,
+  MediaRefused,
+  removeCover,
+  removeFile,
+  setCover,
+  setCoverFromLink,
+} from "./media";
 import { storyOf } from "./model";
 import type { StorySearch } from "./search";
 import { StoryPage, type ConfirmState, type StoryPageProps } from "./StoryPage";
@@ -107,6 +115,21 @@ export function StoryLive({ id, search }: { id: string; search: StorySearch }) {
         "Cover set",
         "Couldn't set the cover. Check your connection and try again.",
       ),
+    onCoverLink: async (url) => {
+      setBusy("cover");
+      try {
+        await setCoverFromLink(id, url);
+        await client.invalidateQueries({ queryKey: ["views"] });
+        snackbar.success("Cover set");
+        return undefined;
+      } catch (error) {
+        return error instanceof MediaRefused
+          ? error.message
+          : "Couldn't set the cover. Check your connection and try again.";
+      } finally {
+        setBusy(undefined);
+      }
+    },
     onRemoveCover: () =>
       void change(
         "removing",

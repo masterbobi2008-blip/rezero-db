@@ -295,6 +295,57 @@ describe("the story page on a wide screen", () => {
     expect(sent.some((s) => s.method === "DELETE" && s.path.endsWith("/cover"))).toBe(true);
   });
 
+  const link = "https://pictures.test/a.jpg";
+  const openLink = async (user: ReturnType<typeof userEvent.setup>) => {
+    await user.click(screen.getByRole("button", { name: "From a link" }));
+    const form = await screen.findByRole("dialog", { name: "Cover from a link" });
+    return {
+      field: within(form).getByRole("textbox", { name: "Link to a picture" }),
+      send: within(form).getByRole("button", { name: "Set cover" }),
+    };
+  };
+
+  it.each([
+    ["the laptop", false],
+    ["the phone", true],
+  ])("sets a cover from a link, on %s", async (_, small) => {
+    if (small) phone();
+    const { user, sent } = open(
+      withCover({ kind: "none" }),
+      {
+        "POST /api/v1/media/links": { status: 200, body: { file: "f9" } },
+        [`PUT /api/v1/side-stories/${made.lantern.id}/cover`]: { status: 200, body: {} },
+      },
+      "tab=about",
+    );
+    await lantern();
+    const { field, send } = await openLink(user);
+    await user.type(field, ` ${link} `);
+    await user.click(send);
+    await screen.findByText("Cover set");
+    await waitFor(() => {
+      expect(screen.queryByRole("dialog")).toBeNull();
+    });
+    expect(sent.find((s) => s.path.endsWith("/media/links"))?.body).toEqual({ url: link });
+    expect(sent.find((s) => s.method === "PUT")?.body).toEqual({ file: "f9" });
+  });
+
+  it("keeps the link and says what is wrong with it, in the server's words", async () => {
+    const words = "That link doesn't open a JPEG, PNG or WebP picture.";
+    const { user, sent } = open(withCover({ kind: "none" }), {
+      "POST /api/v1/media/links": { status: 422, body: { detail: words } },
+    });
+    await lantern();
+    const { field, send } = await openLink(user);
+    await user.click(send);
+    expect(screen.getByText("Paste a link to a picture.")).toBeTruthy();
+    expect(sent.some((s) => s.path.endsWith("/media/links"))).toBe(false);
+    await user.type(field, `${link}{Enter}`);
+    await screen.findByText(words);
+    expect((field as HTMLInputElement).value).toBe(link);
+    expect(field.getAttribute("aria-invalid")).toBe("true");
+  });
+
   it("shows the server's words when a file is refused", async () => {
     const { user } = open(made.lantern, {
       "POST /api/v1/media/uploads": {
