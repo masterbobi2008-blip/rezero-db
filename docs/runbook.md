@@ -579,6 +579,12 @@ uv run --locked --project tools/library library split
 ```
 It prints the same counts and writes `data\sealed\library\omnibus\`: `pieces\0001\` and so on, `book\` (credits, notes, stylesheet) and `index.json`. Running it again replaces that folder with the same bytes. Delete it and nothing is lost but the time to run it again.
 
+Then the list of side stories (phase 38.2). It checks `data\sealed\library\list.json` against the pieces and writes nothing:
+```powershell
+uv run --locked --project tools/library library match
+```
+A list that fits prints its counts. One that doesn't prints a code and the story and piece numbers it is about; paste that to the planning chat. **When you get a newer list or a new book for `extra\`**, put the files in place and run `match` again: `List: ANOTHER ONE` is normal then, and so are DIFFERENT lines.
+
 To try the tool on a made-up book instead:
 ```powershell
 uv run --locked --project tools/library library fake $env:TEMP\library-try
@@ -591,6 +597,8 @@ It prints a code and, where it can, a number (`entry` is the line's place in the
 - **`out.folder_busy`:** something holds the output folder open (an Explorer window, an antivirus scan). Close it and run again.
 - **`out.not_made_by_this_tool`:** there is an `omnibus\` folder the tool didn't write. Move it away yourself.
 - **`contents.…` or `epub.…`:** the book isn't built as expected. Nothing was written; paste the line to Claude.
+- **`index.…`:** the index of `omnibus\` or `extra\` isn't as expected. For `omnibus\`, run `split` again.
+- **`list.…`:** `list.json` is missing, or it isn't in the format the tool knows.
 - **`error.unexpected`:** a fault in the tool. Paste the line to Claude.
 
 ## The browser tests (phase 30)

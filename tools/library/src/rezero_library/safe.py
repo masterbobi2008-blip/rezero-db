@@ -34,14 +34,24 @@ class LibraryError(Exception):
     """A failure the tool understands: a code and where it happened.
 
     ``entry`` is the contents entry's number and ``document`` the document's
-    place in reading order, both counted from 1. No value goes in.
+    place in reading order, both counted from 1; ``story`` and ``piece`` are the
+    list's and the index's own numbers. No value goes in.
     """
 
-    def __init__(self, code: str, entry: int | None = None, document: int | None = None) -> None:
+    def __init__(
+        self,
+        code: str,
+        entry: int | None = None,
+        document: int | None = None,
+        story: int | None = None,
+        piece: int | None = None,
+    ) -> None:
         super().__init__(code)
         self.code = code
         self.entry = entry
         self.document = document
+        self.story = story
+        self.piece = piece
 
     def __str__(self) -> str:
         parts = [self.code]
@@ -49,6 +59,10 @@ class LibraryError(Exception):
             parts.append(f"entry={self.entry}")
         if self.document is not None:
             parts.append(f"document={self.document}")
+        if self.story is not None:
+            parts.append(f"story={self.story}")
+        if self.piece is not None:
+            parts.append(f"piece={self.piece}")
         return " ".join(parts)
 
 

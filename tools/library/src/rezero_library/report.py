@@ -35,7 +35,7 @@ def _line(label: str, got: str, expected: str | None = None, ok: bool | None = N
     return f"  {label:<44}{got:>20}   expected {expected:<20}{mark}"
 
 
-def _number(label: str, got: int, expected: int | None = None) -> str:
+def number(label: str, got: int, expected: int | None = None) -> str:
     if expected is None:
         return _line(label, f"{got:,}")
     return _line(label, f"{got:,}", f"{expected:,}", got == expected)
@@ -48,32 +48,32 @@ def _about(words: int) -> str:
 def render(result: Result) -> str:
     out = ["The book"]
     entries = result.entries
-    out.append(_number("contents entries", len(entries), 1474))
-    out.append(_number("documents", len(result.documents), 2516))
-    out.append(_number("picture files", result.picture_files, 606))
+    out.append(number("contents entries", len(entries), 1474))
+    out.append(number("documents", len(result.documents), 2516))
+    out.append(number("picture files", result.picture_files, 606))
     arcs = {arc for e in entries if (arc := rules.arc_and_volume(e)[0]) is not None}
     volumes = {v for e in entries if (v := rules.arc_and_volume(e)[1]) is not None}
-    out.append(_number("arcs found", len(arcs), 10))
-    out.append(_number("volumes found", len(volumes), 47))
+    out.append(number("arcs found", len(arcs), 10))
+    out.append(number("volumes found", len(volumes), 47))
 
     for pile, (name, (want_entries, want_documents, want_pictures)) in _PILES.items():
         mine = [e for e in entries if e.pile is pile]
         documents = [d for e in mine for d in result.documents_of(e)]
         pictures = [p for d in documents for p in d.pictures]
         out.extend(("", name.capitalize()))
-        out.append(_number("entries", len(mine), want_entries))
-        out.append(_number("documents", len(documents), want_documents))
-        out.append(_number("pictures used", len(pictures), want_pictures))
+        out.append(number("entries", len(mine), want_entries))
+        out.append(number("documents", len(documents), want_documents))
+        out.append(number("pictures used", len(pictures), want_pictures))
         if pile in (Pile.MAIN, Pile.SIDE):
             out.append(
-                _number(
+                number(
                     "different picture files",
                     len(set(pictures)),
                     180 if pile is Pile.SIDE else None,
                 )
             )
             out.append(
-                _number(
+                number(
                     "links to notes",
                     sum(len(d.note_links) for d in documents),
                     68 if pile is Pile.SIDE else None,
@@ -92,23 +92,23 @@ def render(result: Result) -> str:
 
     pieces = result.pieces
     out.extend(("", "Side-story pieces"))
-    out.append(_number("pieces", len(pieces), 428))
-    out.append(_number("with text", sum(p.has_text for p in pieces), 370))
-    out.append(_number("without text", sum(not p.has_text for p in pieces), 58))
-    out.append(_number("with more than one part", sum(len(p.parts) > 1 for p in pieces), 16))
+    out.append(number("pieces", len(pieces), 428))
+    out.append(number("with text", sum(p.has_text for p in pieces), 370))
+    out.append(number("without text", sum(not p.has_text for p in pieces), 58))
+    out.append(number("with more than one part", sum(len(p.parts) > 1 for p in pieces), 16))
     pending = sum(rules.is_pending(e.title) for e in entries if e.pile is Pile.SIDE)
-    out.append(_number("entries marked Translation Pending", pending, 58))
+    out.append(number("entries marked Translation Pending", pending, 58))
     for kind in Translation:
         count = sum(p.has_text and p.translation is kind for p in pieces)
-        out.append(_number(f"with text, {kind.label} translation", count))
+        out.append(number(f"with text, {kind.label} translation", count))
 
     out.extend(("", "Headings that are one work cut into chapters"))
     works = [rules.work_rule(e) for e in entries]
-    out.append(_number("under IF Stories (Web Novel)", works.count("if")))
-    out.append(_number("under Blu-ray Specials", works.count("blu-ray")))
-    out.append(_number("under Movie Specials", works.count("movie")))
-    out.append(_number("a heading whose title ends in II", works.count("ii"), 1))
-    out.append(_number("Ex 6 (Comic Alive)", works.count("ex-6"), 1))
+    out.append(number("under IF Stories (Web Novel)", works.count("if")))
+    out.append(number("under Blu-ray Specials", works.count("blu-ray")))
+    out.append(number("under Movie Specials", works.count("movie")))
+    out.append(number("a heading whose title ends in II", works.count("ii"), 1))
+    out.append(number("Ex 6 (Comic Alive)", works.count("ex-6"), 1))
 
     out.extend(("", "Links and notes"))
     out.extend(_problems(result))

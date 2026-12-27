@@ -51,7 +51,7 @@ The list counts parts and episodes separately, so one text can cover several row
 
 ## What this means for the phases
 - **38.1:** cut the omnibus by the rules in "How to cut it" below. Tried in the planning chat on 27 Dec 2026: every entry finds a pile and nothing stays unclear.
-- **38.2:** match every piece to the 366. Expect the same story under different names, one story in several parts, and bonus parts inside a story. The Japanese title, the release date and the collection help when the English titles differ.
+- **38.2** (done in the planning chat, see "The list and its matches"): match every piece to the 366. Expect the same story under different names, one story in several parts, and bonus parts inside a story. The Japanese title, the release date and the collection help when the English titles differ.
 - **38.2:** each listed story ends in one of these groups, reported as counts: found once; found in several places; only in the smaller collection; no text anywhere. A piece that matches nothing in the list is "unclear".
 - **A machine or AI translation is marked as such**, and a human one wins when both exist.
 
@@ -83,10 +83,25 @@ Only these words from the contents list are needed. The first rule that fits win
 
 The 516 side entries make **428 pieces: 370 with text and 58 without**, 16 of them with more than one part. They hold 68 links to notes. Their pictures take about 65 MB. Many of the 370 are the same story twice (the compendiums), which 38.2 sorts out.
 
+## The list and its matches (phase 38.2)
+Made in the planning chat, not by a script: `data/sealed/library/list.json`, format 4. `library match` checks it against the pieces and prints counts.
+- **`rows`** are the lines of the full list; **`stories`** are the stories of the library, each with its pieces in reading order, its arc, whether it is short or has chapters, and one unlock arc per chapter. A row's arc can differ from its story's; the story's is the one to use.
+- **A chapter** is one piece when a story has several, and one part when it has a single piece with parts.
+- **Counts on 27 Dec 2026:** 379 rows (339 matched, 24 missing, 3 unsure, 13 extra) and 271 stories from 301 pieces: 245 short, 26 with 150 chapters together, 5 that unlock in steps. 99 of them are already in the app.
+- **It will grow.** A newer list adds stories and chapters; a story keeps its number, and nothing already there changes.
+
+## Books that aren't in the omnibus
+`data/sealed/library/extra/` holds them, already cut in the planning chat, in the same layout as `omnibus/`: `index.json` (`made_by` is `planning-chat`), `pieces/`, `book/style-01.css`, and `source/` with the original files. Each piece says its own source, its checksum and its credit.
+- **Its numbers go on after the omnibus's 428,** so the first is 429. The two indexes are read as one set of pieces, and no number may be in both.
+- **`split` never touches it,** and a missing `extra/` is fine while the list needs none of it.
+
 ## Placement and hiding (D18 L2)
-- "LN vol. N" becomes "after Volume N".
-- Only an arc given: after the last volume of that arc, so it stays hidden longer, never shorter.
-- **For the stories already in the app, Bobi's own placement always wins.**
+*Changed 27 Dec 2026 (Bobi): was "LN vol. N becomes after Volume N". That number says where a story was published, not when it may be shown, so it is never used for this.*
+- **For the stories already in the app, what Bobi set there or in his sheet always wins** for the story itself. Its library chapters still follow their own unlock arcs.
+- **A library story of Arc 1, 2 or 3 is always visible.**
+- **A library story of a later arc is visible once he has finished the last volume of that arc** (from the arcs and volumes in the database). While that arc's last volume isn't known, it stays hidden. The last volume of an arc is known once the database has a volume of a later arc.
+- **The same rule goes for each chapter,** by its own unlock arc. Chapters still locked leave no trace: no count, no gap, no "more to come".
+- **No arc means hidden.**
 
 ## Not checked
 - The site's terms, and how often the list changes.
