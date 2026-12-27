@@ -21,6 +21,7 @@ from dataclasses import dataclass, field, replace
 from typing import Protocol
 
 from rezero_media import checks, fetch, images
+from rezero_media.checks import FileRefusedError
 from rezero_media.db import New, Row
 
 ALLOWANCE_BYTES = 900 * checks.MB
@@ -229,28 +230,21 @@ class Service:
             return refused(_NOT_ARRIVED)
         if len(data) != size:
             return self._discard(key, _NOT_ARRIVED)
-        new = self._checked(key, purpose, name, data)
-        if new is None:
-            return self._discard(key, checks.WRONG_TYPE[purpose])
+        try:
+            new = self._checked(key, purpose, name, data)
+        except FileRefusedError as exc:
+            return self._discard(key, exc.words)
         twin = self._twin(new)
         if twin is not None:
             self._store.delete(key)
             return _json(200, {"file": twin.id})
         return _json(200, {"file": self._records.add(new)})
 
-    def _checked(self, key: str, purpose: str, name: str, data: bytes) -> New | None:
-        """What a file is, by its bytes; None when its purpose doesn't allow it."""
-        content_type = checks.sniff(data, purpose)
-        if content_type is None:
-            return None
-        width = height = None
-        if content_type.startswith("image/"):
-            pixels = images.pixel_size(data)
-            if pixels is None:
-                return None
-            width, height = pixels
-        # A cover's own file name is not kept (it can say what the picture shows).
-        kept = f"cover.{checks.EXTENSIONS[content_type]}" if purpose == "cover" else name
+    def _checked(self, key: str, purpose: str, name: str, data: bytes) -> New:
+        """What a file is, by its bytes; FileRefusedError when its purpose doesn't allow it."""
+        content_type, width, height = checks.check(purpose, data)
+        # A picture's own file name is not kept (it can say what the picture shows).
+        kept = name if purpose == "attachment" else f"{purpose}.{checks.EXTENSIONS[content_type]}"
         sha256 = hashlib.sha256(data).hexdigest()
         return New(key, purpose, kept, content_type, len(data), sha256, width, height)
 
@@ -267,24 +261,29 @@ class Service:
                 return refused(fetch.NOT_FETCHED)
         except ValueError, TypeError, KeyError:
             return refused(fetch.NOT_FETCHED)
-        limit = checks.LIMITS["cover"]
         try:
-            data = self._get(link, limit)
+            data = self._get(link, checks.LIMITS["cover"])
         except fetch.RefusedError as exc:
             return refused(exc.words)
         except fetch.TooBigError:
             return refused(checks.TOO_BIG["cover"])
-        new = self._checked("", "cover", "", data)
-        if new is None:
-            return refused(checks.WRONG_LINK)
+        try:
+            return _json(200, {"file": self.keep("cover", "", data)})
+        except FileRefusedError as exc:
+            wrong_type = exc.words == checks.WRONG_TYPE["cover"]
+            return refused(checks.WRONG_LINK if wrong_type else exc.words)
+
+    def keep(self, purpose: str, name: str, data: bytes) -> str:
+        """Checks and stores bytes the server holds itself; the file's ID."""
+        new = self._checked("", purpose, name, data)
         twin = self._twin(new)
         if twin is not None:
-            return _json(200, {"file": twin.id})
+            return twin.id
         if self._store.total_bytes() + new.size > ALLOWANCE_BYTES:
-            return refused("The file store is full. Nothing was added.")
+            raise FileRefusedError("The file store is full. Nothing was added.")
         key = f"up/{secrets.token_hex(16)}.{checks.EXTENSIONS[new.content_type]}"
         self._store.put(key, data, new.content_type)
-        return _json(200, {"file": self._records.add(replace(new, storage_key=key))})
+        return self._records.add(replace(new, storage_key=key))
 
     # --- serving --------------------------------------------------------------------
 
@@ -324,13 +323,14 @@ class Service:
         if (kept := self._cached(request, etag)) is not None:
             return kept
         # Named by the picture's checksum, so dev and production share one copy.
-        key = f"thumb/{row.sha256}-{images.THUMB_WIDTH}.webp"
+        width = images.SPINE_WIDTH if row.purpose == "spine" else images.THUMB_WIDTH
+        key = f"thumb/{row.sha256}-{width}.webp"
         small = self._store.read(key, checks.LIMITS["cover"])
         if small is None:
             original = self._store.read(row.storage_key, checks.LIMITS["attachment"])
             if original is None:
                 return not_found()
-            small = images.thumbnail(original)
+            small = images.thumbnail(original, width)
             if not self._store.exists(key):
                 self._store.put(key, small, "image/webp")
         return Response(

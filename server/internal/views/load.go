@@ -80,6 +80,7 @@ type Volume struct {
 	Pages         int // 0 when unknown
 	FirstTextPage int
 	Book          string // its publication's ID
+	SpineFile     string // its spine picture's ID; empty when none
 }
 
 // Book is a publication.
@@ -292,6 +293,14 @@ func (d *Data) loadStoryWorld(ctx context.Context, q *store.Queries) error {
 		d.SourceTypes[t.ID] = t.Name
 		d.SourceOrder = append(d.SourceOrder, t.ID)
 	}
+	spines, err := q.ListSpines(ctx)
+	if err != nil {
+		return err
+	}
+	spineOf := map[int16]string{}
+	for _, s := range spines {
+		spineOf[s.VolumeNumber] = s.FileID
+	}
 	vols, err := q.ListVolumes(ctx)
 	if err != nil {
 		return err
@@ -300,6 +309,7 @@ func (d *Data) loadStoryWorld(ctx context.Context, q *store.Queries) error {
 		d.Volumes = append(d.Volumes, Volume{
 			Number: int(v.Number), Arc: int(v.ArcNumber), Work: v.WorkID,
 			Pages: num32(v.Pages), FirstTextPage: int(v.FirstTextPage), Book: text(v.PublicationID),
+			SpineFile: spineOf[v.Number],
 		})
 	}
 	books, err := q.ListPublications(ctx)

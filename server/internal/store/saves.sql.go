@@ -11,6 +11,24 @@ import (
 	"github.com/jackc/pgx/v5/pgtype"
 )
 
+const addSpine = `-- name: AddSpine :one
+INSERT INTO core.volume_spine (volume_number, file_id)
+VALUES ($1::smallint, $2::uuid)
+RETURNING id
+`
+
+type AddSpineParams struct {
+	VolumeNumber int16
+	FileID       string
+}
+
+func (q *Queries) AddSpine(ctx context.Context, arg AddSpineParams) (string, error) {
+	row := q.db.QueryRow(ctx, addSpine, arg.VolumeNumber, arg.FileID)
+	var id string
+	err := row.Scan(&id)
+	return id, err
+}
+
 const attachFile = `-- name: AttachFile :one
 INSERT INTO core.work_attachment (work_id, file_id, position)
 SELECT $1::uuid, $2::uuid,
@@ -162,6 +180,26 @@ func (q *Queries) GetServiceKey(ctx context.Context, part string) (string, error
 	var key_sha256 string
 	err := row.Scan(&key_sha256)
 	return key_sha256, err
+}
+
+const getSpine = `-- name: GetSpine :one
+SELECT id, file_id, (deleted_at IS NOT NULL)::boolean AS removed
+  FROM core.volume_spine
+ WHERE volume_number = $1::smallint
+`
+
+type GetSpineRow struct {
+	ID      string
+	FileID  string
+	Removed bool
+}
+
+// The volume's spine row, a removed one too (then removed is true).
+func (q *Queries) GetSpine(ctx context.Context, volumeNumber int16) (GetSpineRow, error) {
+	row := q.db.QueryRow(ctx, getSpine, volumeNumber)
+	var i GetSpineRow
+	err := row.Scan(&i.ID, &i.FileID, &i.Removed)
+	return i, err
 }
 
 const getStoryFormRow = `-- name: GetStoryFormRow :one
@@ -682,6 +720,20 @@ func (q *Queries) LockStoryForMedia(ctx context.Context, workID string) (LockSto
 	return i, err
 }
 
+const lockVolume = `-- name: LockVolume :one
+SELECT number
+  FROM core.main_volume
+ WHERE number = $1::smallint AND deleted_at IS NULL
+   FOR UPDATE
+`
+
+func (q *Queries) LockVolume(ctx context.Context, number int16) (int16, error) {
+	row := q.db.QueryRow(ctx, lockVolume, number)
+	var number_2 int16
+	err := row.Scan(&number_2)
+	return number_2, err
+}
+
 const logChange = `-- name: LogChange :exec
 INSERT INTO core.change_log (save_id, table_name, row_id, action, field, old_value, new_value, device, actor)
 VALUES ($1::uuid, $2, $3::uuid, $4,
@@ -776,6 +828,17 @@ func (q *Queries) PutServiceKey(ctx context.Context, arg PutServiceKeyParams) er
 	return err
 }
 
+const removeSpine = `-- name: RemoveSpine :exec
+UPDATE core.volume_spine
+   SET deleted_at = now()
+ WHERE id = $1::uuid AND deleted_at IS NULL
+`
+
+func (q *Queries) RemoveSpine(ctx context.Context, id string) error {
+	_, err := q.db.Exec(ctx, removeSpine, id)
+	return err
+}
+
 const restoreSideStory = `-- name: RestoreSideStory :one
 UPDATE core.side_story
    SET deleted_at = NULL
@@ -846,6 +909,22 @@ func (q *Queries) SetPublicationCover(ctx context.Context, arg SetPublicationCov
 		return 0, err
 	}
 	return result.RowsAffected(), nil
+}
+
+const setSpineFile = `-- name: SetSpineFile :exec
+UPDATE core.volume_spine
+   SET file_id = $1::uuid, deleted_at = NULL
+ WHERE id = $2::uuid
+`
+
+type SetSpineFileParams struct {
+	FileID string
+	ID     string
+}
+
+func (q *Queries) SetSpineFile(ctx context.Context, arg SetSpineFileParams) error {
+	_, err := q.db.Exec(ctx, setSpineFile, arg.FileID, arg.ID)
+	return err
 }
 
 const setStoryOwnCover = `-- name: SetStoryOwnCover :execrows

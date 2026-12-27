@@ -2,6 +2,7 @@ package views
 
 import (
 	"encoding/json"
+	"strconv"
 	"strings"
 	"testing"
 
@@ -95,6 +96,64 @@ func TestAnUnreachedVolumesCover(t *testing.T) {
 	if w.FileVisible("") || w.FileVisible("nothing-uses-this") {
 		t.Error("a file nothing uses must not be there")
 	}
+}
+
+// TestSpinesFollowTheCoverRule: position Volume 6. A spine of Volumes 1 to 7
+// may be shown and a later one may not, unless "Show all covers" is on; and
+// Settings never shows a later one either way, only that one is stored.
+func TestSpinesFollowTheCoverRule(t *testing.T) {
+	d := MadeUp()
+	for i := range d.Volumes {
+		if n := d.Volumes[i].Number; n != 2 {
+			d.Volumes[i].SpineFile = "file-of-spine-" + strconv.Itoa(n)
+		}
+	}
+	for _, all := range []bool{false, true} {
+		d.Settings.ShowAllCovers = all
+		w := Build(d, testNow)
+		later := 0
+		for _, slot := range w.Spines().Volumes {
+			n := slot.Number
+			file := "file-of-spine-" + strconv.Itoa(n)
+			reached := n <= 7
+			if !reached {
+				later++
+			}
+			if slot.Stored != (n != 2) || (slot.Image != nil) != (reached && n != 2) {
+				t.Errorf("all %v, Volume %d in Settings: stored %v, image %v", all, n, slot.Stored, slot.Image != nil)
+			}
+			if got, want := w.FileVisible(file), n != 2 && (reached || all); got != want {
+				t.Errorf("all %v, Volume %d's spine: visible %v, want %v", all, n, got, want)
+			}
+		}
+		if later == 0 {
+			t.Fatal("the check needs a volume not reached")
+		}
+		shelf := w.Home().Shelf
+		onShelf := shelf.Recent
+		if shelf.Reading != nil {
+			onShelf = append(onShelf, *shelf.Reading)
+		}
+		if len(onShelf) < 2 {
+			t.Fatal("the check needs spines on the shelf")
+		}
+		for _, s := range onShelf {
+			want := "/api/v1/media/files/file-of-spine-" + strconv.Itoa(s.Number) + "/thumb"
+			if s.Number == 2 {
+				want = ""
+			}
+			if got := orEmpty(s.Image); got != want {
+				t.Errorf("Volume %d on the shelf: %q, want %q", s.Number, got, want)
+			}
+		}
+	}
+}
+
+func orEmpty(s *string) string {
+	if s == nil {
+		return ""
+	}
+	return *s
 }
 
 // TestTheFormOffersOnlyBooksItMayName: a book no story of his uses, a main

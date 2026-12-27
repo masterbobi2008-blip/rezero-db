@@ -29,7 +29,7 @@
 openapi: 3.1.0
 info:
   title: Re:Zero DB API
-  version: "0.39"
+  version: "0.39.1"
   description: >-
     Bobi's reading journey and side-story ratings. Every answer is filtered
     to his reading position.
@@ -917,6 +917,57 @@ paths:
         "403": { $ref: "#/components/responses/CrossSite" }
         default: { $ref: "#/components/responses/Problem" }
 
+  /views/spines:
+    get:
+      operationId: getSpinesView
+      summary: Which volumes have a spine picture
+      description: >-
+        Phase 39.1, for Settings. Every volume by its number. A volume not
+        reached yet says only that a spine is stored, never its picture.
+      responses:
+        "200":
+          description: The volumes.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/SpinesView" }
+        "401": { $ref: "#/components/responses/SignedOut" }
+        default: { $ref: "#/components/responses/Problem" }
+
+  /volumes/{number}/spine:
+    put:
+      operationId: setVolumeSpine
+      summary: Set a volume's spine picture
+      description: >-
+        Phase 39.1. The file has been uploaded and checked by the media
+        service. It replaces the one that was there; the same file again
+        changes nothing.
+      parameters:
+        - { $ref: "#/components/parameters/VolumeInPath" }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/StoryFileRef" }
+      responses:
+        "204":
+          description: Done (or nothing to change).
+        "422": { $ref: "#/components/responses/Problem" }
+        "401": { $ref: "#/components/responses/SignedOut" }
+        "403": { $ref: "#/components/responses/CrossSite" }
+        default: { $ref: "#/components/responses/Problem" }
+    delete:
+      operationId: removeVolumeSpine
+      summary: Remove a volume's spine picture
+      description: Phase 39.1. The stored file is kept; the invented spine is back.
+      parameters:
+        - { $ref: "#/components/parameters/VolumeInPath" }
+      responses:
+        "204":
+          description: Done (or nothing to change).
+        "401": { $ref: "#/components/responses/SignedOut" }
+        "403": { $ref: "#/components/responses/CrossSite" }
+        default: { $ref: "#/components/responses/Problem" }
+
   /media-access/{id}:
     get:
       operationId: checkMediaAccess
@@ -1226,6 +1277,13 @@ components:
         "not found" as a missing story.
       schema:
         type: string
+    VolumeInPath:
+      name: number
+      in: path
+      required: true
+      description: The volume's number. A malformed one gets the same "not found".
+      schema:
+        type: string
     ReadingSessionId:
       name: id
       in: path
@@ -1290,9 +1348,28 @@ components:
       type: object
       required: [purpose, name, size]
       properties:
-        purpose: { type: string, enum: [cover, attachment] }
+        purpose: { type: string, enum: [cover, attachment, spine] }
         name: { type: string, maxLength: 255 }
         size: { type: integer, minimum: 1 }
+
+    SpinesView:
+      type: object
+      required: [volumes]
+      properties:
+        volumes:
+          type: array
+          items: { $ref: "#/components/schemas/SpineSlot" }
+
+    SpineSlot:
+      description: A volume's place for a spine picture (phase 39.1).
+      type: object
+      required: [number, stored]
+      properties:
+        number: { type: integer }
+        stored: { type: boolean }
+        image:
+          description: The picture's address, only for a volume already reached.
+          type: string
 
     UploadTicket:
       type: object
@@ -2363,6 +2440,11 @@ components:
           description: >-
             For a screen reader: "Volume 3, finished in 12 days", or "Volume 7,
             reading now".
+          type: string
+        image:
+          description: >-
+            The real spine's picture (phase 39.1); not sent when there is none
+            or it may not be shown, and the invented spine stands there.
           type: string
 
     WeekDay:

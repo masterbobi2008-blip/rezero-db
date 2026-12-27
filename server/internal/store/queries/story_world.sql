@@ -27,6 +27,12 @@ SELECT mv.number, mv.arc_number, w.id AS work_id, w.pages, w.first_text_page,
  WHERE mv.deleted_at IS NULL AND w.deleted_at IS NULL
  ORDER BY mv.number;
 
+-- name: ListSpines :many
+SELECT volume_number, file_id
+  FROM core.volume_spine
+ WHERE deleted_at IS NULL
+ ORDER BY volume_number;
+
 -- name: ListPublications :many
 -- has_cover is all the cover rule needs; the file itself is the media
 -- service's to deliver.

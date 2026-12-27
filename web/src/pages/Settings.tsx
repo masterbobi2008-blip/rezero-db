@@ -1,5 +1,6 @@
 import { Link } from "@tanstack/react-router";
 import { Covers } from "./settings/Covers";
+import { Spines } from "./settings/Spines";
 import { Panel } from "../components/Panel";
 import { RadioGroup, type RadioOption } from "../components/RadioGroup";
 import {
@@ -67,6 +68,8 @@ export function Settings() {
       </Panel>
 
       <Covers />
+
+      <Spines />
 
       <Panel heading="Account">
         <p>

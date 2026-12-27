@@ -75,6 +75,9 @@ func (w *World) FileVisible(id string) bool {
 		}
 	}
 	for _, v := range w.d.Volumes {
+		if v.SpineFile == id && w.gate.SpineShows(v.Number) {
+			return true
+		}
 		if w.d.Books[v.Book].CoverFile == id && w.gate.VolumeCover(v.Number).Show {
 			return true
 		}
@@ -91,6 +94,31 @@ func (w *World) FileVisible(id string) bool {
 		}
 	}
 	return false
+}
+
+// spineImage is the address of a volume's spine picture; nil when it has none
+// or may not be shown.
+func (w *World) spineImage(n int) *string {
+	v, ok := w.volume(n)
+	if !ok || v.SpineFile == "" || !w.gate.SpineShows(n) {
+		return nil
+	}
+	return some(mediaPath + v.SpineFile + "/thumb")
+}
+
+// Spines is Settings' list: every volume by number, whether a spine is
+// stored, and the picture of one already reached. A volume not reached says
+// only that one is stored, with "Show all covers" on too (Bobi, 27 Dec 2026).
+func (w *World) Spines() api.SpinesView {
+	out := api.SpinesView{Volumes: []api.SpineSlot{}}
+	for _, v := range w.d.Volumes {
+		slot := api.SpineSlot{Number: v.Number, Stored: v.SpineFile != ""}
+		if w.gate.Reached(v.Number) {
+			slot.Image = w.spineImage(v.Number)
+		}
+		out.Volumes = append(out.Volumes, slot)
+	}
+	return out
 }
 
 // RemoveCoverTarget is what "Remove cover" unlinks: the holder of the cover

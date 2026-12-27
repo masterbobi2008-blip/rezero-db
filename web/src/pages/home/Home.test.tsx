@@ -1,6 +1,14 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { createMemoryHistory, createRouter, RouterProvider } from "@tanstack/react-router";
-import { cleanup, configure, render, screen, waitFor, within } from "@testing-library/react";
+import {
+  cleanup,
+  configure,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+  within,
+} from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { HomeView } from "../../api/client";
@@ -239,6 +247,21 @@ describe("The shelf and Up next", () => {
     expect(links[0]?.getAttribute("href")).toBe("/volumes/2");
     expect(shelf.getByText("6 volumes finished · 9 side stories completed")).toBeTruthy();
     expect(shelf.queryByText("Reading now")).toBeNull();
+    expect(document.querySelector(".hm-spine-real")).toBeNull();
+  });
+
+  it("shows a real spine, and the invented one when it can't be loaded", async () => {
+    const base = homeView();
+    const image = "/api/v1/media/files/made-up/thumb";
+    const recent = base.shelf.recent.map((v) => (v.number === 4 ? { ...v, image } : v));
+    await home(homeView({ shelf: { ...base.shelf, recent } }));
+    const link = screen.getByRole("link", { name: "Volume 4, finished in 9 days" });
+    const picture = link.querySelector("img");
+    expect(picture?.getAttribute("src")).toBe(image);
+    expect(document.querySelectorAll(".hm-spine")).toHaveLength(4);
+    if (picture !== null) fireEvent.error(picture);
+    expect(link.querySelector("img")).toBeNull();
+    expect(document.querySelectorAll(".hm-spine")).toHaveLength(5);
   });
 
   it("outlines and labels the volume being read, and shows nothing for volumes not reached", async () => {

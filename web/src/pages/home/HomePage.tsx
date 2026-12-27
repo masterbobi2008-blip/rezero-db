@@ -337,7 +337,7 @@ function Shelf({ shelf }: { shelf: HomeView["shelf"] }) {
                 aria-label={v.label}
               >
                 <SpringSpine>
-                  <Spine volume={v.number} />
+                  <Spine volume={v.number} image={v.image} />
                 </SpringSpine>
               </Link>
             </li>
@@ -345,7 +345,7 @@ function Shelf({ shelf }: { shelf: HomeView["shelf"] }) {
           {reading !== undefined && (
             <li className="hm-spine-in" style={step(recent.length)}>
               <span role="img" aria-label={reading.label}>
-                <Spine volume={reading.number} now />
+                <Spine volume={reading.number} now image={reading.image} />
               </span>
               <span className="hm-reading-tag" aria-hidden="true">
                 Reading now

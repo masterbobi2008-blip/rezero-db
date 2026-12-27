@@ -359,7 +359,7 @@ func hidden(placeholder string) Cover { return Cover{Placeholder: placeholder} }
 // VolumeCover is a volume's cover (03): it shows when the volume is
 // reached, or with "Show all covers"; otherwise the placeholder "Vol. N".
 func (g *Gate) VolumeCover(n int) Cover {
-	if !g.w.ShowAllCovers && !g.Reached(n) {
+	if !g.SpineShows(n) {
 		return hidden("Vol. " + strconv.Itoa(n))
 	}
 	if b, ok := g.volBook[n]; ok && b.Cover {
@@ -367,6 +367,10 @@ func (g *Gate) VolumeCover(n int) Cover {
 	}
 	return Cover{}
 }
+
+// SpineShows is the rule for a volume's spine picture (phase 39.1): the
+// cover rule's own.
+func (g *Gate) SpineShows(n int) bool { return g.w.ShowAllCovers || g.Reached(n) }
 
 // BookCover is a book's own cover: a main volume's book follows the volume
 // (3a); any other book follows its stories (03).

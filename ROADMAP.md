@@ -335,6 +335,7 @@ Left over for phase 1.1: Vercel's function region (Frankfurt, next to Neon).
 **Phase 39.1 · Real spines** · Modest · 4/10
 - Builds: a spine picture per volume (the English edition), uploaded through the media service into the private store; shown on Home's shelf and wherever a spine stands, under the same reveal rule as covers; the invented spine stays for every volume without one. Upload only: nothing searches for spines, and they can be added one at a time.
 - You check: the spines of Volumes 1 to 6 on the shelf; a volume without one keeps its invented spine.
+- *Note (27 Dec 2026):* Settings has a Spines part, and a script imports a whole folder at once. A web search found no spine pictures that could be taken, so none are stored yet. Version 0.39.1.
 
 **Phase 39.2 · Story library** · Critical · 9/10
 - Builds: the library in a table of its own, outside every list, count, stat and golden check; an importer like the reference loader (its own insert-only login, `--check`, counts only, safe to run again) that never changes a story already in the app; the hiding rule in `reveal` (D18); "pick from library" on Add entry; the pages counted in 38.3, with "about" only on a story marked as an estimate; **Open** on a story's page, opening its PDF in your private Drive; translator's notes and credits (cut out of the PDFs in 38.3) on the story's page, in a part of their own. Hidden library titles join the spoiler guard's list and the leak check. Runs on `dev`.

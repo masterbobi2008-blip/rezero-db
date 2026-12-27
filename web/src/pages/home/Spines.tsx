@@ -1,13 +1,13 @@
 import { m, useReducedMotion } from "motion/react";
-import type { CSSProperties, ReactNode } from "react";
+import { useState, type CSSProperties, type ReactNode } from "react";
 import { formatWhole } from "../../format/format";
 
 /**
  * The shelf's invented spines (design concept 3, phases 16 and 16.1; the colours are tokens
  * since phase 29): a size (24 to 30 px wide, 84 to 100 tall, slightly different each), a
  * colour, a band colour and a small geometric mark for each volume number, so every spine is
- * its own. They are made up and tie to nothing in the story; the real shelf will show the
- * official spines when the real covers come. Colour is never the only signal: each spine
+ * its own. They are made up and tie to nothing in the story; a volume with a real spine
+ * (phase 39.1) shows its picture instead. Colour is never the only signal: each spine
  * also carries its number and its mark, and the API's label names it for a screen reader.
  */
 const looks = [
@@ -33,8 +33,32 @@ function lookFor(volume: number) {
   return { look: looks[i] ?? looks[0], mark: marks[i] ?? marks[0], n: i + 1 };
 }
 
-/** One spine: the volume's number up top, its mark below. */
-export function Spine({ volume, now = false }: { volume: number; now?: boolean }) {
+/**
+ * One spine: the real one's picture when the server sent its address, else (or when it can't be
+ * loaded) the invented one, with the volume's number up top and its mark below.
+ */
+export function Spine({
+  volume,
+  now = false,
+  image,
+}: {
+  volume: number;
+  now?: boolean;
+  image?: string;
+}) {
+  const [broken, setBroken] = useState<string>();
+  if (image !== undefined && image !== broken) {
+    return (
+      <img
+        className={now ? "hm-spine-real hm-spine--now" : "hm-spine-real"}
+        src={image}
+        alt=""
+        onError={() => {
+          setBroken(image);
+        }}
+      />
+    );
+  }
   const { look, mark, n } = lookFor(volume);
   const style = {
     "--base": `var(--spine-${String(n)})`,

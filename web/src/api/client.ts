@@ -94,6 +94,13 @@ export async function fetchSideContent(): Promise<Schemas["SideContentView"]> {
   throw problemFrom(response.status, error);
 }
 
+/** Which volumes have a spine picture, for Settings (phase 39.1). */
+export async function fetchSpines(): Promise<Schemas["SpinesView"]> {
+  const { data, error, response } = await api.GET("/views/spines");
+  if (data !== undefined) return data;
+  throw problemFrom(response.status, error);
+}
+
 /** What each finished phase built, newest first (phase 13). Locked like Home. */
 export async function fetchWhatsNew(): Promise<WhatsNew> {
   const { data, error, response } = await api.GET("/whats-new");

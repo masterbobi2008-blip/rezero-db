@@ -131,6 +131,38 @@ func (q *Queries) ListSourceTypes(ctx context.Context) ([]ListSourceTypesRow, er
 	return items, nil
 }
 
+const listSpines = `-- name: ListSpines :many
+SELECT volume_number, file_id
+  FROM core.volume_spine
+ WHERE deleted_at IS NULL
+ ORDER BY volume_number
+`
+
+type ListSpinesRow struct {
+	VolumeNumber int16
+	FileID       string
+}
+
+func (q *Queries) ListSpines(ctx context.Context) ([]ListSpinesRow, error) {
+	rows, err := q.db.Query(ctx, listSpines)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []ListSpinesRow{}
+	for rows.Next() {
+		var i ListSpinesRow
+		if err := rows.Scan(&i.VolumeNumber, &i.FileID); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const listStoryPeriods = `-- name: ListStoryPeriods :many
 SELECT id, name, sort_key, kind
   FROM core.story_period

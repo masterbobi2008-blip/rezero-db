@@ -238,6 +238,17 @@ func everyCall(x ids) []call {
 		)
 	}
 
+	// Spines (phase 39.1): the refusals and the no-ops, for the same reason.
+	add(
+		api("GetSpinesView", http.MethodGet, "/views/spines", ""),
+		missing(api("SetVolumeSpine", http.MethodPut, "/volumes/1/spine", `{"file":"`+nothing+`"}`)),
+		missing(api("SetVolumeSpine", http.MethodPut, "/volumes/999/spine", `{"file":"`+nothing+`"}`)),
+		api("SetVolumeSpine", http.MethodPut, "/volumes/1/spine", `{"file":""}`),
+		api("RemoveVolumeSpine", http.MethodDelete, "/volumes/1/spine", ""),
+		missing(api("RemoveVolumeSpine", http.MethodDelete, "/volumes/999/spine", "")),
+		missing(api("RemoveVolumeSpine", http.MethodDelete, "/volumes/not-a-number/spine", "")),
+	)
+
 	add(api("GetHealth", http.MethodGet, "/health", ""))
 	add(
 		api("CheckForm", http.MethodPost, "/dev/form-check", `{"date":"2026-11-28","pages":24,"score":"5.075"}`),

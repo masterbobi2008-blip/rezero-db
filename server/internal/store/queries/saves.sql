@@ -326,6 +326,33 @@ UPDATE core.work_attachment
    AND deleted_at IS NULL
 RETURNING id;
 
+-- name: LockVolume :one
+SELECT number
+  FROM core.main_volume
+ WHERE number = sqlc.arg(number)::smallint AND deleted_at IS NULL
+   FOR UPDATE;
+
+-- name: GetSpine :one
+-- The volume's spine row, a removed one too (then removed is true).
+SELECT id, file_id, (deleted_at IS NOT NULL)::boolean AS removed
+  FROM core.volume_spine
+ WHERE volume_number = sqlc.arg(volume_number)::smallint;
+
+-- name: AddSpine :one
+INSERT INTO core.volume_spine (volume_number, file_id)
+VALUES (sqlc.arg(volume_number)::smallint, sqlc.arg(file_id)::uuid)
+RETURNING id;
+
+-- name: SetSpineFile :exec
+UPDATE core.volume_spine
+   SET file_id = sqlc.arg(file_id)::uuid, deleted_at = NULL
+ WHERE id = sqlc.arg(id)::uuid;
+
+-- name: RemoveSpine :exec
+UPDATE core.volume_spine
+   SET deleted_at = now()
+ WHERE id = sqlc.arg(id)::uuid AND deleted_at IS NULL;
+
 -- name: GetServiceKey :one
 SELECT key_sha256
   FROM auth.service_key

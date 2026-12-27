@@ -10,6 +10,8 @@ MAX_PIXELS = 50_000_000
 """A larger picture is refused before it is decoded."""
 THUMB_WIDTH = 420
 """Three times the Story page's 140 px cover."""
+SPINE_WIDTH = 120
+"""Three times the widest spine on the shelf."""
 
 
 def pixel_size(data: bytes) -> tuple[int, int] | None:
@@ -25,13 +27,21 @@ def pixel_size(data: bytes) -> tuple[int, int] | None:
         return None
 
 
-def thumbnail(data: bytes) -> bytes:
-    """The picture as WebP, at most THUMB_WIDTH wide, turned the way it is meant."""
+def stands(data: bytes) -> bool:
+    """Whether a picture is taller than wide, turned the way it is meant."""
+    with Image.open(io.BytesIO(data), formats=("JPEG", "PNG", "WEBP")) as image:
+        width, height = image.size
+        sideways = image.getexif().get(0x0112, 1) in (5, 6, 7, 8)
+    return width > height if sideways else height > width
+
+
+def thumbnail(data: bytes, widest: int = THUMB_WIDTH) -> bytes:
+    """The picture as WebP, at most ``widest`` wide, turned the way it is meant."""
     with Image.open(io.BytesIO(data), formats=("JPEG", "PNG", "WEBP")) as image:
         upright = ImageOps.exif_transpose(image)
-        if upright.width > THUMB_WIDTH:
-            height = max(1, round(upright.height * THUMB_WIDTH / upright.width))
-            upright = upright.resize((THUMB_WIDTH, height), Image.Resampling.LANCZOS)
+        if upright.width > widest:
+            height = max(1, round(upright.height * widest / upright.width))
+            upright = upright.resize((widest, height), Image.Resampling.LANCZOS)
         if upright.mode not in ("RGB", "RGBA"):
             upright = upright.convert("RGBA")
         out = io.BytesIO()

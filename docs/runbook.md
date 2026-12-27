@@ -502,6 +502,32 @@ Three windows, each started in `C:\dev\rezero-db` with `.env` loaded: `go run ./
 - **A cover or file never shows:** the key in the database doesn't match `MEDIA_API_KEY`; run `account service-key` again with the right one.
 - **"The file store is full":** 900 MB of 1 GB is used. Nothing is ever deleted by itself.
 
+## Real spines (phase 39.1)
+A spine is a picture of a volume's back, for the shelf on Home. One at a time: **Settings → Spines**, choose the volume, **Upload spine**. A whole folder at once:
+
+1. **The table** (once per database; production gets it with the merge). Load `.env` first ("Load `.env` into PowerShell"):
+   ```powershell
+   cd C:\dev\rezero-db
+   go run ./server/cmd/migrate -env MIGRATE_DATABASE_URL up
+   ```
+2. **The pictures:** make the folder and put them in, named by volume: `01.jpg`, `02.png`, `03.webp`. JPEG, PNG or WebP, taller than wide, up to 10 MB, one per volume. A photo of a shelf is fine once it is cropped to one spine and straight.
+   ```powershell
+   New-Item -ItemType Directory -Force data\assets\spines
+   ```
+3. **Check them** (reads the files only, needs no key), then **import them:**
+   ```powershell
+   uv run --locked --project media python -m rezero_media.spines --check
+   uv run --locked --project media python -m rezero_media.spines
+   ```
+
+It prints a line per volume (`added`, `replaced`, `same`, or why a picture was refused) and changes nothing in the folder. Run it again whenever there are new pictures. It uses `MEDIA_DATABASE_URL`, `MEDIA_API_KEY`, `BLOB_READ_WRITE_TOKEN` and `DATABASE_URL` from `.env`.
+
+- **`spines.two_databases`:** `DATABASE_URL` and `MEDIA_DATABASE_URL` open different databases. Both must be `dev`'s.
+- **`spines.UndefinedTable`:** step 1 hasn't been done on this database.
+- **`spines.number_twice_or_zero`:** two pictures have the same number (`1.jpg` and `01.png`).
+
+A volume you haven't reached never shows its spine: Settings says only that one is stored.
+
 ## The reference loader (phase 23)
 
 The loader adds the master lists' and research files' missing names and chapter maps to the database, builds the spoiler guard's names file from the app's own reveal rule, and searches every view built from your real data for hidden names (`server/cmd/reference/`, Go; code rules in `server/CLAUDE.md`). **You run it in your own window; Claude never opens `data/sealed/`.** It prints only counts, codes and row numbers, never a name.
