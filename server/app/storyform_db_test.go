@@ -281,3 +281,72 @@ func TestTheStoryFormSaves(t *testing.T) {
 		}
 	})
 }
+
+// A story picked from the made-up library (phase 39.2; internal/fakedata's
+// 9001): the link is stored, its pages follow the library until he types a
+// number, a new name keeps the link, and a hidden or unknown ID changes nothing.
+func TestAStoryPickedFromTheLibrary(t *testing.T) {
+	inMadeUpJourney(t, func(ctx context.Context, tx pgx.Tx, _ ids) {
+		restore := database.Override(database.InTx{Tx: tx})
+		defer restore()
+		const title = "The Lamplighter's Cat"
+		offered := func() []api.LibrarySuggestion {
+			got, _ := ask[api.LibrarySuggestions](t, http.MethodPost, "/previews/library", api.LibrarySearch{Name: "lamplighter's c"}, 200)
+			return got.Suggestions
+		}
+		first := offered()
+		if len(first) != 1 || first[0].Title != title || first[0].Pages != "24" {
+			t.Fatalf("offered: %+v", first)
+		}
+		stored := func(work string) string {
+			got := column(ctx, t, tx, `SELECT concat_ws(' ', coalesce(library_story::text, '-'), library_pages) FROM core.side_story WHERE work_id = $1`, work)
+			return strings.Join(got, ",")
+		}
+		add := func(n int, name, pages, library string) string {
+			arc := first[0].Arc
+			got, _ := ask[api.StoryFormSaved](t, http.MethodPost, "/side-stories", api.StoryFormAdd{OpId: opID(n), Values: api.StoryFormValues{
+				Name: name, Arc: &arc, Status: "upcoming", Pages: pages, Library: &library,
+				People: []api.StoryFormPerson{}, Places: []api.StoryFormRef{},
+			}}, 200)
+			return got.Id
+		}
+
+		// A hidden story's ID, and one of nothing, are both as if not sent.
+		hidden := column(ctx, t, tx, `SELECT id::text FROM core.library_story WHERE number = 9005`)
+		for i, id := range []string{hidden[0], "00000000-0000-4000-8000-00000000dead"} {
+			if got := stored(add(20+i, "A made-up story "+strconv.Itoa(i), "24", id)); got != "- f" && got != "- false" {
+				t.Errorf("story %d is linked: %s", i, got)
+			}
+		}
+
+		work := add(22, title, "24", first[0].Id)
+		if got := stored(work); got != "9001 t" && got != "9001 true" {
+			t.Fatalf("stored: %s", got)
+		}
+		if len(offered()) != 0 {
+			t.Error("a story that is his is still offered")
+		}
+		page, _ := ask[api.StoryView](t, http.MethodGet, "/views/stories/"+work, nil, 200)
+		if page.Page.Library == nil || page.Page.Library.Open == nil || len(page.Page.Library.Notes) != 1 {
+			t.Error("the story page has no PDF or no notes")
+		}
+
+		// A new name keeps the link; a typed number is his own.
+		put := func(n int, change func(*api.StoryFormValues)) {
+			form, _ := ask[api.StoryForm](t, http.MethodGet, "/views/story-form/"+work, nil, 200)
+			values := form.Values
+			change(&values)
+			no := false
+			ask[api.StoryFormSaved](t, http.MethodPut, "/side-stories/"+work+"/form",
+				api.StoryFormSave{OpId: opID(n), Start: form.Values, Values: values, Confirm: &no}, 200)
+		}
+		put(23, func(v *api.StoryFormValues) { v.Name = "A made-up new name" })
+		if got := stored(work); got != "9001 t" && got != "9001 true" {
+			t.Errorf("after a new name: %s", got)
+		}
+		put(24, func(v *api.StoryFormValues) { v.Pages = "30" })
+		if got := stored(work); got != "9001 f" && got != "9001 false" {
+			t.Errorf("after a typed number: %s", got)
+		}
+	})
+}

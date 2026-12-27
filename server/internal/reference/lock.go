@@ -34,7 +34,13 @@ func endpoint(connection string) (string, error) {
 // ask reads what Bobi types (a test passes its own). It never prints, and
 // nothing it returns or says holds the host.
 func ChooseTarget(env func(string) string, productionFlag bool, ask func(prompt string) (string, error)) (string, error) {
-	connection := env(URLVariable)
+	return ChooseTargetFrom(URLVariable, env, productionFlag, ask)
+}
+
+// ChooseTargetFrom is the same lock for another login's variable (the story
+// library's importer, phase 39.2).
+func ChooseTargetFrom(variable string, env func(string) string, productionFlag bool, ask func(prompt string) (string, error)) (string, error) {
+	connection := env(variable)
 	if connection == "" {
 		return "", fail("lock.no_database_url", "", 0, "")
 	}

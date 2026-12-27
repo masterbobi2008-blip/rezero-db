@@ -37,6 +37,11 @@ type World struct {
 	rubrics     map[string]*Rubric
 	readAfter   map[string]int   // story work ID → the volume it was read after
 	readOrder   map[int][]string // volume → the stories read after it, in order
+	// The story library (phase 39.2): what his stories get from it, which
+	// library story each is, and whether an arc's library stories may show.
+	library   map[string]libraryLink
+	libraryOf map[string]int
+	arcsDone  func(arc int) bool
 }
 
 // Build works the data out at the moment now.
@@ -69,6 +74,7 @@ func Build(d *Data, now time.Time) *World {
 		w.sessions = append(w.sessions, journey.Session{Date: s.Date, Work: s.Work, Kind: w.kindOf(s), From: s.From, To: s.To})
 	}
 	w.position = journey.ReadingPosition(w.volumes, w.sessions)
+	w.linkLibrary()
 	w.items = w.queueItems()
 	w.plan = queue.Project(queue.Input{
 		Start: w.start, Today: w.today, Items: w.items, Sessions: w.sessions, PaceOverride: d.Settings.PlanningPace,
@@ -151,7 +157,7 @@ func (w *World) revealWorld() reveal.World {
 	firstVolume := map[int]int{}
 	bookVolume := map[string]int{}
 	for _, v := range w.d.Volumes {
-		rw.Volumes = append(rw.Volumes, reveal.Volume{Number: v.Number, Work: v.Work})
+		rw.Volumes = append(rw.Volumes, reveal.Volume{Number: v.Number, Arc: v.Arc, Work: v.Work})
 		if f, ok := firstVolume[v.Arc]; !ok || v.Number < f {
 			firstVolume[v.Arc] = v.Number
 		}
@@ -219,6 +225,12 @@ func (w *World) period(id string) *string {
 	return &name
 }
 
+// chapterKinds are the parts' kinds, by the database's words.
+var chapterKinds = map[string]chapters.Kind{
+	"prologue": chapters.Prologue, "chapter": chapters.Chapter, "interlude": chapters.Interlude,
+	"epilogue": chapters.Epilogue, "other": chapters.Other,
+}
+
 // chapterMap is a work's chapter map as it may be shown: hidden titles and
 // Other parts' labels dropped by the gate before anything is worked out,
 // so no name built from a label can carry one. ok is false when the work
@@ -231,14 +243,10 @@ func (w *World) chapterMap(book journey.Work) (m chapters.Map, titles []string, 
 	if _, story := w.storyByWork[book.ID]; story && !stored.Track {
 		return chapters.Map{}, nil, false
 	}
-	kinds := map[string]chapters.Kind{
-		"prologue": chapters.Prologue, "chapter": chapters.Chapter, "interlude": chapters.Interlude,
-		"epilogue": chapters.Epilogue, "other": chapters.Other,
-	}
 	parts := make([]reveal.TitledPart, len(stored.Parts))
 	for i, p := range stored.Parts {
 		parts[i] = reveal.TitledPart{
-			Part:  chapters.Part{Kind: kinds[p.Kind], Number: p.Number, Label: p.Label, Start: p.Start},
+			Part:  chapters.Part{Kind: chapterKinds[p.Kind], Number: p.Number, Label: p.Label, Start: p.Start},
 			Title: p.Title,
 		}
 	}

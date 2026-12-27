@@ -103,12 +103,14 @@ SELECT (
       WHERE e.kind <> 'camp'
         AND NOT EXISTS (SELECT FROM core.work_entity we JOIN core.work w ON w.id = we.work_id
                          WHERE we.entity_id = e.id AND w.notes = $1::text))
+  + (SELECT count(*) FROM core.library_story l WHERE l.number <= 9000)
 )::bigint AS real_rows
 `
 
 // Rows the generator didn't make: works, sessions, books, queue entries and
 // chapter maps without its marker, and characters or places linked to no
-// marked work. Seeds don't count. The generator writes and resets only when
+// marked work, and library stories numbered below the generator's (its own
+// start at 9001). Seeds don't count. The generator writes and resets only when
 // this is 0, so it can never touch Bobi's real data.
 func (q *Queries) CountRealRows(ctx context.Context, marker string) (int64, error) {
 	row := q.db.QueryRow(ctx, countRealRows, marker)
@@ -134,6 +136,45 @@ DELETE FROM core.entity WHERE name LIKE '%' || $1::text || '%'
 
 func (q *Queries) DeleteHiddenEntities(ctx context.Context, canary string) error {
 	_, err := q.db.Exec(ctx, deleteHiddenEntities, canary)
+	return err
+}
+
+const deleteHiddenLibraryChapters = `-- name: DeleteHiddenLibraryChapters :exec
+DELETE FROM core.library_chapter WHERE title LIKE '%' || $1::text || '%'
+`
+
+func (q *Queries) DeleteHiddenLibraryChapters(ctx context.Context, canary string) error {
+	_, err := q.db.Exec(ctx, deleteHiddenLibraryChapters, canary)
+	return err
+}
+
+const deleteHiddenLibraryPDFs = `-- name: DeleteHiddenLibraryPDFs :exec
+DELETE FROM core.library_pdf WHERE drive_id LIKE '%' || $1::text || '%'
+`
+
+func (q *Queries) DeleteHiddenLibraryPDFs(ctx context.Context, canary string) error {
+	_, err := q.db.Exec(ctx, deleteHiddenLibraryPDFs, canary)
+	return err
+}
+
+const deleteHiddenLibraryStories = `-- name: DeleteHiddenLibraryStories :exec
+DELETE FROM core.library_story WHERE title LIKE '%' || $1::text || '%'
+`
+
+func (q *Queries) DeleteHiddenLibraryStories(ctx context.Context, canary string) error {
+	_, err := q.db.Exec(ctx, deleteHiddenLibraryStories, canary)
+	return err
+}
+
+const deleteHiddenLibraryTexts = `-- name: DeleteHiddenLibraryTexts :exec
+
+DELETE FROM core.library_text WHERE text LIKE '%' || $1::text || '%'
+`
+
+// The hidden library rows: every one carries a canary of its own (a PDF in
+// its Drive ID), a hidden story's chapters, PDFs and notes too.
+func (q *Queries) DeleteHiddenLibraryTexts(ctx context.Context, canary string) error {
+	_, err := q.db.Exec(ctx, deleteHiddenLibraryTexts, canary)
 	return err
 }
 
@@ -167,6 +208,45 @@ DELETE FROM core.chapter_map WHERE research_name = $1::text
 
 func (q *Queries) DeleteMadeUpChapterMaps(ctx context.Context, marker string) error {
 	_, err := q.db.Exec(ctx, deleteMadeUpChapterMaps, marker)
+	return err
+}
+
+const deleteMadeUpLibraryChapters = `-- name: DeleteMadeUpLibraryChapters :exec
+DELETE FROM core.library_chapter WHERE story > 9000
+`
+
+func (q *Queries) DeleteMadeUpLibraryChapters(ctx context.Context) error {
+	_, err := q.db.Exec(ctx, deleteMadeUpLibraryChapters)
+	return err
+}
+
+const deleteMadeUpLibraryPDFs = `-- name: DeleteMadeUpLibraryPDFs :exec
+DELETE FROM core.library_pdf WHERE story > 9000
+`
+
+func (q *Queries) DeleteMadeUpLibraryPDFs(ctx context.Context) error {
+	_, err := q.db.Exec(ctx, deleteMadeUpLibraryPDFs)
+	return err
+}
+
+const deleteMadeUpLibraryStories = `-- name: DeleteMadeUpLibraryStories :exec
+DELETE FROM core.library_story WHERE number > 9000
+`
+
+func (q *Queries) DeleteMadeUpLibraryStories(ctx context.Context) error {
+	_, err := q.db.Exec(ctx, deleteMadeUpLibraryStories)
+	return err
+}
+
+const deleteMadeUpLibraryTexts = `-- name: DeleteMadeUpLibraryTexts :exec
+
+DELETE FROM core.library_text WHERE story > 9000
+`
+
+// The story library (phase 39.2): the generator's stories are numbered from
+// 9001, so a reset can tell them from real ones.
+func (q *Queries) DeleteMadeUpLibraryTexts(ctx context.Context) error {
+	_, err := q.db.Exec(ctx, deleteMadeUpLibraryTexts)
 	return err
 }
 
@@ -541,6 +621,47 @@ UPDATE core.arc SET name = 'AAA ' || md5(name) || ' ' || name || ' rewritten'
 
 func (q *Queries) RewriteHiddenArcNames(ctx context.Context, canary string) error {
 	_, err := q.db.Exec(ctx, rewriteHiddenArcNames, canary)
+	return err
+}
+
+const rewriteHiddenLibraryChapters = `-- name: RewriteHiddenLibraryChapters :exec
+UPDATE core.library_chapter SET title = 'AAA ' || md5(title) || ' ' || title || ' rewritten at length'
+ WHERE title LIKE '%' || $1::text || '%'
+`
+
+func (q *Queries) RewriteHiddenLibraryChapters(ctx context.Context, canary string) error {
+	_, err := q.db.Exec(ctx, rewriteHiddenLibraryChapters, canary)
+	return err
+}
+
+const rewriteHiddenLibraryPDFs = `-- name: RewriteHiddenLibraryPDFs :exec
+UPDATE core.library_pdf SET drive_id = 'AAA' || md5(drive_id) || drive_id, pages = pages + 77
+ WHERE drive_id LIKE '%' || $1::text || '%'
+`
+
+// The page counts too: a hidden step's size must show nowhere.
+func (q *Queries) RewriteHiddenLibraryPDFs(ctx context.Context, canary string) error {
+	_, err := q.db.Exec(ctx, rewriteHiddenLibraryPDFs, canary)
+	return err
+}
+
+const rewriteHiddenLibraryStories = `-- name: RewriteHiddenLibraryStories :exec
+UPDATE core.library_story SET title = 'AAA ' || md5(title) || ' ' || title || ' rewritten at length'
+ WHERE title LIKE '%' || $1::text || '%'
+`
+
+func (q *Queries) RewriteHiddenLibraryStories(ctx context.Context, canary string) error {
+	_, err := q.db.Exec(ctx, rewriteHiddenLibraryStories, canary)
+	return err
+}
+
+const rewriteHiddenLibraryTexts = `-- name: RewriteHiddenLibraryTexts :exec
+UPDATE core.library_text SET text = 'AAA ' || md5(text) || ' ' || text || ' rewritten at length'
+ WHERE text LIKE '%' || $1::text || '%'
+`
+
+func (q *Queries) RewriteHiddenLibraryTexts(ctx context.Context, canary string) error {
+	_, err := q.db.Exec(ctx, rewriteHiddenLibraryTexts, canary)
 	return err
 }
 

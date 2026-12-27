@@ -170,7 +170,7 @@ UPDATE core.work
 -- name: GetStoryFormRow :one
 SELECT s.status, s.banner_arc, s.story_period_id, s.placement_volume, s.source_type_id,
        s.camp_id, s.focus_note, s.rating_note, s.banner_sort_key::text AS banner_sort_key,
-       w.title, w.pages, w.publication_id, w.notes
+       s.library_story, s.library_pages, w.title, w.pages, w.publication_id, w.notes
   FROM core.side_story s
   JOIN core.work w ON w.id = s.work_id
  WHERE s.work_id = sqlc.arg(work_id)::uuid;
@@ -190,10 +190,11 @@ RETURNING id;
 -- Entries added in the app start confirmed (03).
 INSERT INTO core.side_story (work_id, status, banner_arc, banner_sort_key, story_period_id,
                              placement_volume, source_type_id, camp_id, focus_note,
-                             rating_note, confirmed_at)
+                             rating_note, library_story, library_pages, confirmed_at)
 VALUES (sqlc.arg(work_id)::uuid, sqlc.arg(status), sqlc.arg(banner_arc), sqlc.arg(banner_sort_key)::text::numeric,
         sqlc.narg(story_period_id), sqlc.narg(placement_volume), sqlc.narg(source_type_id),
-        sqlc.narg(camp_id), sqlc.narg(focus_note), sqlc.narg(rating_note), now());
+        sqlc.narg(camp_id), sqlc.narg(focus_note), sqlc.narg(rating_note),
+        sqlc.narg(library_story), sqlc.arg(library_pages), now());
 
 -- name: UpdateStoryForm :exec
 UPDATE core.side_story
@@ -201,7 +202,8 @@ UPDATE core.side_story
        banner_sort_key = sqlc.arg(banner_sort_key)::text::numeric,
        story_period_id = sqlc.narg(story_period_id), placement_volume = sqlc.narg(placement_volume),
        source_type_id = sqlc.narg(source_type_id), camp_id = sqlc.narg(camp_id),
-       focus_note = sqlc.narg(focus_note), rating_note = sqlc.narg(rating_note)
+       focus_note = sqlc.narg(focus_note), rating_note = sqlc.narg(rating_note),
+       library_story = sqlc.narg(library_story), library_pages = sqlc.arg(library_pages)
  WHERE work_id = sqlc.arg(work_id)::uuid;
 
 -- name: UpdateStoryWork :exec

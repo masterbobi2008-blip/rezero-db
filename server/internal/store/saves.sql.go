@@ -206,7 +206,7 @@ const getStoryFormRow = `-- name: GetStoryFormRow :one
 
 SELECT s.status, s.banner_arc, s.story_period_id, s.placement_volume, s.source_type_id,
        s.camp_id, s.focus_note, s.rating_note, s.banner_sort_key::text AS banner_sort_key,
-       w.title, w.pages, w.publication_id, w.notes
+       s.library_story, s.library_pages, w.title, w.pages, w.publication_id, w.notes
   FROM core.side_story s
   JOIN core.work w ON w.id = s.work_id
  WHERE s.work_id = $1::uuid
@@ -222,6 +222,8 @@ type GetStoryFormRowRow struct {
 	FocusNote       *string
 	RatingNote      *string
 	BannerSortKey   string
+	LibraryStory    *int32
+	LibraryPages    bool
 	Title           *string
 	Pages           *int32
 	PublicationID   *string
@@ -243,6 +245,8 @@ func (q *Queries) GetStoryFormRow(ctx context.Context, workID string) (GetStoryF
 		&i.FocusNote,
 		&i.RatingNote,
 		&i.BannerSortKey,
+		&i.LibraryStory,
+		&i.LibraryPages,
 		&i.Title,
 		&i.Pages,
 		&i.PublicationID,
@@ -320,10 +324,11 @@ func (q *Queries) InsertProcessedOp(ctx context.Context, arg InsertProcessedOpPa
 const insertStory = `-- name: InsertStory :exec
 INSERT INTO core.side_story (work_id, status, banner_arc, banner_sort_key, story_period_id,
                              placement_volume, source_type_id, camp_id, focus_note,
-                             rating_note, confirmed_at)
+                             rating_note, library_story, library_pages, confirmed_at)
 VALUES ($1::uuid, $2, $3, $4::text::numeric,
         $5, $6, $7,
-        $8, $9, $10, now())
+        $8, $9, $10,
+        $11, $12, now())
 `
 
 type InsertStoryParams struct {
@@ -337,6 +342,8 @@ type InsertStoryParams struct {
 	CampID          *string
 	FocusNote       *string
 	RatingNote      *string
+	LibraryStory    *int32
+	LibraryPages    bool
 }
 
 // Entries added in the app start confirmed (03).
@@ -352,6 +359,8 @@ func (q *Queries) InsertStory(ctx context.Context, arg InsertStoryParams) error 
 		arg.CampID,
 		arg.FocusNote,
 		arg.RatingNote,
+		arg.LibraryStory,
+		arg.LibraryPages,
 	)
 	return err
 }
@@ -1104,8 +1113,9 @@ UPDATE core.side_story
        banner_sort_key = $3::text::numeric,
        story_period_id = $4, placement_volume = $5,
        source_type_id = $6, camp_id = $7,
-       focus_note = $8, rating_note = $9
- WHERE work_id = $10::uuid
+       focus_note = $8, rating_note = $9,
+       library_story = $10, library_pages = $11
+ WHERE work_id = $12::uuid
 `
 
 type UpdateStoryFormParams struct {
@@ -1118,6 +1128,8 @@ type UpdateStoryFormParams struct {
 	CampID          *string
 	FocusNote       *string
 	RatingNote      *string
+	LibraryStory    *int32
+	LibraryPages    bool
 	WorkID          string
 }
 
@@ -1132,6 +1144,8 @@ func (q *Queries) UpdateStoryForm(ctx context.Context, arg UpdateStoryFormParams
 		arg.CampID,
 		arg.FocusNote,
 		arg.RatingNote,
+		arg.LibraryStory,
+		arg.LibraryPages,
 		arg.WorkID,
 	)
 	return err

@@ -1,7 +1,14 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useRouter } from "@tanstack/react-router";
 import { useEffect, useRef, useState } from "react";
-import { addStory, ApiProblem, previewScore, previewStory, saveStory } from "../../api/client";
+import {
+  addStory,
+  ApiProblem,
+  previewScore,
+  previewStory,
+  saveStory,
+  suggestFromLibrary,
+} from "../../api/client";
 import { newOpId } from "../../api/opId";
 import { sideContentQuery, storyFormQuery, storyQuery } from "../../api/queries";
 import { snackbar } from "../../components/Snackbar";
@@ -250,6 +257,7 @@ export function StoryFormLive({ id, scene }: { id?: string; scene: SceneKey }) {
       toConfirm={opened?.toConfirm === true}
       choices={query.data?.choices ?? noChoices}
       check={check}
+      suggest={id === undefined && online ? suggestFromLibrary : undefined}
       stale={checked !== typed}
       scores={scores}
       refused={refused}

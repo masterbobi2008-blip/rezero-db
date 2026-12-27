@@ -340,6 +340,7 @@ Left over for phase 1.1: Vercel's function region (Frankfurt, next to Neon).
 **Phase 39.2 · Story library** · Critical · 9/10
 - Builds: the library in a table of its own, outside every list, count, stat and golden check; an importer like the reference loader (its own insert-only login, `--check`, counts only, safe to run again) that never changes a story already in the app; the hiding rule in `reveal` (D18); "pick from library" on Add entry; the pages counted in 38.3, with "about" only on a story marked as an estimate; **Open** on a story's page, opening its PDF in your private Drive; translator's notes and credits (cut out of the PDFs in 38.3) on the story's page, in a part of their own. Hidden library titles join the spoiler guard's list and the leak check. Runs on `dev`.
 - You check: your 106 stories and every stat are unchanged; the leak check passes; pick a story and see its details filled in; Open works on the phone.
+- *Note (27 Dec 2026):* built, and tested on made-up data; the import on `dev` is Bobi's to run. Picking fills in name, arc and pages; Placement, Source and Book stay empty, because the list only knows where a story was published. EX 1 to 6 are not part of it. Version 0.39.2.
 
 **Phase 40 · Design: Rankings** · Notable · 5/10
 - Builds: the design hand-off, your picks in the desktop app, then one prototype with made-up data; no app code (see "How a phase works").

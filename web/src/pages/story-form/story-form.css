@@ -616,6 +616,122 @@ html:has(.sf-page) .shell-top {
   margin-left: -0.25rem;
 }
 
+/* --- The story library (phase 39.2) ----------------------------------------------------- */
+
+.sf-library {
+  width: 100%;
+}
+
+.sf-library-label {
+  display: flex;
+  align-items: center;
+  gap: 0.375rem;
+  margin-bottom: 0.375rem;
+  color: var(--text-2);
+  font-size: 0.875rem;
+  font-weight: 500;
+}
+
+.sf-library-label svg,
+.sf-lib svg,
+.sf-filled-line svg {
+  flex: none;
+  color: var(--sf-books);
+}
+
+.sf-page {
+  --sf-books: var(--spirit-5);
+}
+
+:root[data-theme="light"] .sf-page {
+  --sf-books: var(--action-ink);
+}
+
+@media (prefers-color-scheme: light) {
+  :root:not([data-theme]) .sf-page {
+    --sf-books: var(--action-ink);
+  }
+}
+
+.sf-library-row {
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.125rem;
+  padding-block: 0.5rem;
+  overflow-wrap: anywhere;
+}
+
+.sf-library-row:hover {
+  background: color-mix(in srgb, var(--text) 6%, transparent);
+}
+
+.sf-library-title {
+  font-weight: 500;
+}
+
+.sf-library-line {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.25rem 0.5rem;
+  color: var(--text-2);
+  font-size: 0.875rem;
+}
+
+.sf-translation {
+  border: 1px solid var(--edge);
+  border-radius: 999px;
+  padding: 0 0.5rem;
+  font-size: 0.8125rem;
+}
+
+/* The mark sits on the label's own line, at its end. */
+.sf-lib {
+  position: absolute;
+  top: 0;
+  right: 0;
+  display: inline-flex;
+  min-height: 1.1875rem;
+  align-items: center;
+  gap: 0.25rem;
+  color: var(--text-2);
+  font-size: 0.8125rem;
+  line-height: 1.3;
+}
+
+.sf-field,
+.sf-nameblock {
+  position: relative;
+}
+
+.sf-filled-line {
+  color: var(--text-2);
+}
+
+.sf-pages {
+  position: relative;
+  display: block;
+}
+
+.sf-about {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 0.875rem;
+  display: flex;
+  align-items: center;
+  color: var(--text-2);
+  pointer-events: none;
+}
+
+.sf-pages .sf-text-about {
+  padding-left: 3.75rem;
+}
+
+.sf-small {
+  font-size: 0.875rem;
+}
+
 /* --- Loading and messages --------------------------------------------------------------- */
 
 .sf-sk-line {

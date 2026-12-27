@@ -231,6 +231,55 @@ func TestTheReferenceLoginOnlyAdds(t *testing.T) {
 	})
 }
 
+// TestTheLibraryLoginOnlyAdds: rezero_library (migration 00018, phase 39.2)
+// reads what the views read and adds library rows and its job-run record. It
+// can't change or remove one, nor touch a story of Bobi's; the API's login
+// can't write the library at all.
+func TestTheLibraryLoginOnlyAdds(t *testing.T) {
+	pool := testPool(t)
+	inTx(t, pool, func(tx pgx.Tx) {
+		file := aFile(t, tx)
+		asLogin(t, tx, "rezero_library")
+		allowed(t, tx, `SELECT title, app_title FROM core.library_story`)
+		allowed(t, tx, `SELECT library_story, library_pages FROM core.side_story`)
+		allowed(t, tx, `SELECT title, pages FROM core.work`)
+		allowed(t, tx, `SELECT session_date FROM core.reading_session`)
+		allowed(t, tx, `SELECT original_name FROM media.file WHERE id = '`+file+`'`)
+
+		allowed(t, tx, `INSERT INTO core.library_story (number, title, arc, kind, translation) VALUES (9500, 'A made-up title', 1, 'chapters', 'human')`)
+		allowed(t, tx, `INSERT INTO core.library_chapter (story, position, title, unlock_arc) VALUES (9500, 1, 'Made up', 1)`)
+		allowed(t, tx, `INSERT INTO core.library_pdf (story, step_arc, chapters, pages, estimate) VALUES (9500, 1, 1, 10, false)`)
+		allowed(t, tx, `INSERT INTO core.library_text (story, kind, chapter, position, text) VALUES (9500, 'note', 1, 1, 'Made up')`)
+		allowed(t, tx, `INSERT INTO ops.job_run (job, status, started_at, finished_at, rows_written, report)
+			VALUES ('library', 'succeeded', now(), now(), 0, 'made-up counts')`)
+
+		for _, table := range []string{"library_story", "library_chapter", "library_pdf", "library_text"} {
+			denied(t, tx, `DELETE FROM core.`+table)
+			denied(t, tx, `TRUNCATE core.`+table)
+		}
+		denied(t, tx, `UPDATE core.library_story SET title = 'Renamed'`)
+		denied(t, tx, `UPDATE core.library_chapter SET title = 'Renamed'`)
+		denied(t, tx, `UPDATE core.library_pdf SET pages = 1`)
+		denied(t, tx, `UPDATE core.library_text SET text = 'Changed'`)
+		denied(t, tx, `UPDATE core.side_story SET library_story = 9500`)
+		denied(t, tx, `UPDATE core.work SET pages = 1`)
+		denied(t, tx, `INSERT INTO core.work (kind, title) VALUES ('other', 'Made-up notebook')`)
+		denied(t, tx, `INSERT INTO core.chapter_map (research_key) VALUES ('made-up-key')`)
+		denied(t, tx, `INSERT INTO core.entity (kind, name) VALUES ('character', 'Made-up person')`)
+		denied(t, tx, `DELETE FROM core.side_story`)
+		denied(t, tx, `SELECT password_hash FROM auth.account`)
+		denied(t, tx, `SELECT storage_key FROM media.file`)
+		denied(t, tx, `CREATE TABLE core.made_up (id int)`)
+	})
+	inTx(t, pool, func(tx pgx.Tx) {
+		asLogin(t, tx, APILogin)
+		allowed(t, tx, `SELECT title FROM core.library_story`)
+		denied(t, tx, `INSERT INTO core.library_story (number, title, arc, kind, translation) VALUES (9501, 'A made-up title', 1, 'short', 'human')`)
+		denied(t, tx, `UPDATE core.library_story SET title = 'Renamed'`)
+		denied(t, tx, `DELETE FROM core.library_pdf`)
+	})
+}
+
 // TestTheGoldenPageSeesTheWalls: the golden page's login rows are all green
 // when it signs in as rezero_api, and say so when it doesn't.
 func TestTheGoldenPageSeesTheWalls(t *testing.T) {

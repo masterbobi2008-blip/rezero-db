@@ -493,6 +493,18 @@ func everyCall(x ids) []call {
 		api("AddSideStory", http.MethodPost, "/side-stories", `{"opId":"0192f3a8-5b1c-7c3e-9a4d-2f6e8b1d0c81","values":`+emptyForm+`}`),
 		api("AddSideStory", http.MethodPost, "/side-stories", `{"opId":"not-an-op","values":`+emptyForm+`}`),
 	)
+	// The library (phase 39.2): words of a shown title, of a hidden one ("flood"
+	// is only in a hidden title, "lamps" in both), of a story he has, nothing.
+	for _, typed := range []string{"lamp", "Lamps", "flood", "lamps after the flood", "winter ledger", "snow upon", "no arc", "zzz", "l", "", "'’ -"} {
+		add(api("SuggestFromLibrary", http.MethodPost, "/previews/library", `{"name":"`+typed+`"}`))
+	}
+	add(
+		api("SuggestFromLibrary", http.MethodPost, "/previews/library", `{"name":"a\u0000b"}`),
+		api("SuggestFromLibrary", http.MethodPost, "/previews/library", `{"name":5}`),
+		api("SuggestFromLibrary", http.MethodPost, "/previews/library", `{"name":"`+strings.Repeat("a", 300)+`"}`),
+		api("AddSideStory", http.MethodPost, "/side-stories", `{"opId":"0192f3a8-5b1c-7c3e-9a4d-2f6e8b1d0c85","values":`+
+			strings.TrimSuffix(formValues("A made-up story from the library", "24"), "}")+`,"library":"`+nothing+`"}}`),
+	)
 	for _, id := range x.stories {
 		add(
 			api("GetStoryForm", http.MethodGet, "/views/story-form/"+id, ""),

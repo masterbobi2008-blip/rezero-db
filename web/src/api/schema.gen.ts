@@ -781,6 +781,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/previews/library": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Library stories whose title has the typed words
+         * @description Up to five stories of the library that may be shown (the arc is done) and aren't in the list yet. No count and no hint of any other: a hidden title answers exactly like one that doesn't exist. Writes nothing.
+         */
+        post: operations["suggestFromLibrary"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/side-stories": {
         parameters: {
             query?: never;
@@ -1289,6 +1309,22 @@ export interface components {
             /** @description Why the story can't be deleted; empty when it can. */
             blockers: components["schemas"]["PageBlocker"][];
             blockedWords?: string;
+            library?: components["schemas"]["PageLibrary"];
+        };
+        /** @description What the story library adds to a story of it (phase 39.2): the PDF of what is unlocked, and the translator's notes and credits of the unlocked chapters. Missing when it adds nothing. Whatever is still locked leaves no trace. */
+        PageLibrary: {
+            /** @description The PDF's address in the private Google Drive. */
+            open?: string;
+            /** @description "Machine translation" or "Edited machine translation"; missing for a person's. */
+            translation?: string;
+            notes: components["schemas"]["PageLibraryNotes"][];
+        };
+        /** @description One chapter's notes and credits; no name when the story has no chapters. */
+        PageLibraryNotes: {
+            name?: string;
+            title?: string;
+            notes: string[];
+            credits: string[];
         };
         PageFact: {
             label: string;
@@ -2263,6 +2299,29 @@ export interface components {
             noteUnscored?: string;
             /** @description The note about the rating. */
             noteRated?: string;
+            /** @description Add entry only: the library story the form was filled from (phase 39.2). Any other id is ignored. */
+            library?: string;
+        };
+        LibrarySearch: {
+            /** @description The name as typed so far. No zero byte. */
+            name: string;
+        };
+        LibrarySuggestions: {
+            suggestions: components["schemas"]["LibrarySuggestion"][];
+        };
+        LibrarySuggestion: {
+            id: string;
+            title: string;
+            /** @description The arc as the form's choice. */
+            arc: string;
+            /** @description "Arc 2 · 24 pages". */
+            line: string;
+            /** @description As the Pages box takes them; empty when unknown. */
+            pages: string;
+            /** @description The pages are an estimate. */
+            about: boolean;
+            /** @description "Machine translation" or "Edited machine translation"; missing for a person's. */
+            translation?: string;
         };
         StoryFormChoice: {
             id: string;
@@ -3722,6 +3781,34 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["StoryFormCheck"];
+                };
+            };
+            401: components["responses"]["SignedOut"];
+            403: components["responses"]["CrossSite"];
+            422: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    suggestFromLibrary: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["LibrarySearch"];
+            };
+        };
+        responses: {
+            /** @description The suggestions, the best first. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LibrarySuggestions"];
                 };
             };
             401: components["responses"]["SignedOut"];

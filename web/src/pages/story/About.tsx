@@ -9,7 +9,7 @@ import { Icon } from "../../components/icons";
 import { IconButton } from "../../components/IconButton";
 import { TextField } from "../../components/TextField";
 import { Sheet } from "../log/Sheet";
-import type { Cover, Person, Story, StoryFile } from "./model";
+import type { Cover, LibraryNotes, Person, Story, StoryFile } from "./model";
 import { Change } from "./parts";
 
 // The About tab (picks 5, 6, 15, 16): the cover beside the facts, people as chips, places
@@ -321,8 +321,8 @@ export function PeoplePart({ story }: { story: Story }) {
   );
 }
 
-/** A long note is cut, with a way to open it. */
-export function NotesPart({ notes }: { notes: readonly string[] }) {
+/** A long text is cut, with a way to open it. */
+function Long({ all, children }: { all: string; children: ReactNode }) {
   const [el, setEl] = useState<HTMLDivElement | null>(null);
   const [long, setLong] = useState(false);
   const [open, setOpen] = useState(false);
@@ -332,17 +332,11 @@ export function NotesPart({ notes }: { notes: readonly string[] }) {
       setLong(el.scrollHeight > 176);
     };
     look();
-  }, [el, notes]);
-  if (notes.length === 0) return null;
+  }, [el, children]);
   return (
-    <section className="st-part" aria-labelledby="st-notes">
-      <div className="st-head">
-        <h2 id="st-notes">Notes</h2>
-      </div>
+    <>
       <div ref={setEl} className={cx("st-notes", long && !open && "st-cut")}>
-        {notes.map((note, i) => (
-          <p key={i}>{note}</p>
-        ))}
+        {children}
       </div>
       {long && (
         <Button
@@ -352,9 +346,58 @@ export function NotesPart({ notes }: { notes: readonly string[] }) {
             setOpen((o) => !o);
           }}
         >
-          {open ? "Show less" : "Show the whole note"}
+          {open ? "Show less" : all}
         </Button>
       )}
+    </>
+  );
+}
+
+export function NotesPart({ notes }: { notes: readonly string[] }) {
+  if (notes.length === 0) return null;
+  return (
+    <section className="st-part" aria-labelledby="st-notes">
+      <div className="st-head">
+        <h2 id="st-notes">Notes</h2>
+      </div>
+      <Long all="Show the whole note">
+        {notes.map((note, i) => (
+          <p key={i}>{note}</p>
+        ))}
+      </Long>
+    </section>
+  );
+}
+
+/** What the translators wrote beside the story (phase 39.2), chapter by chapter. */
+export function TranslatorPart({ notes }: { notes: readonly LibraryNotes[] }) {
+  if (notes.length === 0) return null;
+  return (
+    <section className="st-part" aria-labelledby="st-translator">
+      <div className="st-head">
+        <h2 id="st-translator">Translator’s notes</h2>
+      </div>
+      <Long all="Show all the notes">
+        {notes.map((part, i) => (
+          <div key={i} className="st-translator">
+            {part.name !== undefined && (
+              <h3 className="st-label">
+                {part.title === undefined ? part.name : `${part.name}: ${part.title}`}
+              </h3>
+            )}
+            {part.notes.map((note, n) => (
+              <p key={n} className="st-note">
+                {note}
+              </p>
+            ))}
+            {part.credits.map((credit, n) => (
+              <p key={n} className="st-note st-muted">
+                {credit}
+              </p>
+            ))}
+          </div>
+        ))}
+      </Long>
     </section>
   );
 }

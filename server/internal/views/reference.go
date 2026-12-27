@@ -30,6 +30,9 @@ type NameSets struct {
 	// it: his own words, which leakcheck excuses there and nowhere else in
 	// that line. Never printed or written out.
 	OwnNotes []string
+	// Texts are the library's hidden notes, credits and Drive IDs, for the
+	// leak check only: they are no names, so the guard's file leaves them out.
+	Texts []GuardName
 }
 
 // GuardMap is a chapter map as the loader reads it: parked maps too, which
@@ -101,6 +104,7 @@ func (w *World) GuardNames(maps []GuardMap, parts []GuardPart) NameSets {
 		put(shown, p.Title, "title")
 		put(shown, p.Label, "title")
 	}
+	s.Texts = w.libraryNames(put)
 	return s
 }
 
@@ -136,6 +140,11 @@ func (w *World) EveryView() ([]ViewAnswer, error) {
 	}
 	if err := add("GET /views/story-form", w.FormChoices()); err != nil {
 		return nil, err
+	}
+	for _, a := range w.libraryAnswers() {
+		if err := add("POST /previews/library", a); err != nil {
+			return nil, err
+		}
 	}
 	works := make([]string, 0, len(w.d.Volumes)+len(side.Stories))
 	for _, v := range w.d.Volumes {

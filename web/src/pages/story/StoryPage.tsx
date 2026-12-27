@@ -15,7 +15,7 @@ import { useMediaQuery } from "../../shell/useMediaQuery";
 import { Band } from "../log/Band";
 import "../log/log.css";
 import { useScrolledPast } from "../side-content/useScrolledPast";
-import { AboutPart, FilesPart, NotesPart, PeoplePart, type Media } from "./About";
+import { AboutPart, FilesPart, NotesPart, PeoplePart, TranslatorPart, type Media } from "./About";
 import type { Blocker, Story } from "./model";
 import { Change } from "./parts";
 import { OthersPart, RatingPart } from "./Rating";
@@ -65,6 +65,29 @@ function Score({ story }: { story: Story }) {
     <span className="st-text2">Unscored</span>
   ) : (
     <ScoreChip score={story.score} />
+  );
+}
+
+/** Opens the story's PDF in Google Drive, in a tab of its own. */
+function OpenPdf({ href, offline }: { href: string; offline: boolean }) {
+  if (offline) {
+    return (
+      <Change offline reason="You can open the PDF when you’re back online" icon="reading">
+        Open
+      </Change>
+    );
+  }
+  return (
+    <a
+      href={href}
+      target="_blank"
+      rel="noopener noreferrer"
+      className="st-open"
+      aria-label="Open the PDF in a new tab"
+    >
+      <Icon name="reading" />
+      Open
+    </a>
   );
 }
 
@@ -253,7 +276,13 @@ export function StoryPage(props: StoryPageProps) {
     const media: Media = { ...props.media, offline };
     const about = <AboutPart story={story} phone={phone} attachHere={nothing} media={media} />;
     const people = <PeoplePart story={story} />;
-    const notes = <NotesPart notes={story.notes} />;
+    const notes = (
+      <>
+        <NotesPart notes={story.notes} />
+
+        <TranslatorPart notes={story.library?.notes ?? []} />
+      </>
+    );
     const files = (!nothing || story.files.length > 0) && (
       <FilesPart files={story.files} phone={phone} media={media} />
     );
@@ -450,6 +479,9 @@ export function StoryPage(props: StoryPageProps) {
               </span>
               <Score story={story} />
               {toConfirm && confirm !== "done" && <span className="st-tag">to confirm</span>}
+              {story.library?.translation !== undefined && (
+                <span className="st-tag st-tag-plain">{story.library.translation}</span>
+              )}
             </p>
             {story.uncapped !== undefined && <p className="st-uncapped">{story.uncapped}</p>}
             {asOf !== undefined && (
@@ -459,6 +491,9 @@ export function StoryPage(props: StoryPageProps) {
               </p>
             )}
             <div ref={setActions} className="st-title-actions">
+              {story.library?.open !== undefined && (
+                <OpenPdf href={story.library.open} offline={offline} />
+              )}
               <Change
                 offline={offline}
                 reason="You can log reading when you’re back online"

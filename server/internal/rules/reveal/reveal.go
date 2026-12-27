@@ -95,6 +95,7 @@ type Book struct {
 // Volume is a main volume.
 type Volume struct {
 	Number int
+	Arc    int
 	Work   string // the volume's work ID
 }
 
@@ -527,6 +528,37 @@ func (g *Gate) Parts(work string, parts []TitledPart) []TitledPart {
 // edition, dates) may be shown: only once it is reached. A volume past
 // that shows only its number, a placeholder and its pages (03).
 func (g *Gate) VolumeDetails(n int) bool { return g.Reached(n) }
+
+// --- The story library ----------------------------------------------------
+
+// openArcs are the arcs whose library stories always show (D18 L2, changed
+// 27 Dec 2026).
+const openArcs = 3
+
+// ArcDone is the library's hiding rule (D18 L2): a library story, or a
+// chapter by its own unlock arc, shows when its arc is done. Arcs 1 to 3
+// always are. A later arc is once its last volume is finished, and that
+// volume is known only when a later arc has one too: a new volume could still
+// join the arc. No arc (0) never is. volumes are every main volume.
+func ArcDone(volumes []Volume, position, arc int) bool {
+	if arc < 1 {
+		return false
+	}
+	if arc <= openArcs {
+		return true
+	}
+	last, later := 0, false
+	for _, v := range volumes {
+		if v.Arc == arc {
+			last = max(last, v.Number)
+		}
+		later = later || v.Arc > arc
+	}
+	return later && last > 0 && last <= position
+}
+
+// ArcDone is the same rule in this World.
+func (g *Gate) ArcDone(arc int) bool { return ArcDone(g.w.Volumes, g.w.Position, arc) }
 
 // --- Arc and story-period names ------------------------------------------
 

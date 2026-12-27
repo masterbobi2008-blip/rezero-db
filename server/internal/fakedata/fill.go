@@ -9,6 +9,7 @@ import (
 
 	"github.com/shopspring/decimal"
 
+	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgtype"
 	"github.com/masterbobi2008-blip/rezero-db/server/internal/rules/calendar"
 	"github.com/masterbobi2008-blip/rezero-db/server/internal/store"
@@ -23,12 +24,12 @@ var ErrAlreadyFilled = errors.New("the made-up data is already in this database 
 
 // Summary counts what Fill wrote.
 type Summary struct {
-	Stories, People, Books, Sessions, Queue, Maps, Ratings, Canaries int
+	Stories, People, Books, Sessions, Queue, Maps, Ratings, Library, Canaries int
 }
 
 func (s Summary) String() string {
-	return fmt.Sprintf("%d stories, %d people and places, %d books, %d sessions, %d queue items, %d chapter maps, %d ratings; %d hidden values carry %s markers",
-		s.Stories, s.People, s.Books, s.Sessions, s.Queue, s.Maps, s.Ratings, s.Canaries, Canary)
+	return fmt.Sprintf("%d stories, %d people and places, %d books, %d sessions, %d queue items, %d chapter maps, %d ratings, %d library stories; %d hidden values carry %s markers",
+		s.Stories, s.People, s.Books, s.Sessions, s.Queue, s.Maps, s.Ratings, s.Library, s.Canaries, Canary)
 }
 
 // guard refuses a database with real data in it.
@@ -278,8 +279,97 @@ func Fill(ctx context.Context, db store.DBTX, d Data) (Summary, error) {
 		}
 	}
 	sum.Maps = len(d.Maps)
+
+	err = asSessionUser(ctx, db, func() error {
+		for _, l := range d.Library {
+			if err := fillLibrary(ctx, q, l); err != nil {
+				return err
+			}
+		}
+		return nil
+	})
+	if err != nil {
+		return sum, fmt.Errorf("add a library story: %w", err)
+	}
+	sum.Library = len(d.Library)
 	sum.Canaries = len(d.Canaries())
 	return sum, nil
+}
+
+// asSessionUser runs fn as the login that connected. The tests take the API's
+// role inside their transaction, and that login can't write the library
+// (migration 00018); the role is taken again afterwards.
+func asSessionUser(ctx context.Context, db store.DBTX, fn func() error) error {
+	var role, session string
+	if err := db.QueryRow(ctx, `SELECT current_user::text, session_user::text`).Scan(&role, &session); err != nil {
+		return err
+	}
+	if role == session {
+		return fn()
+	}
+	if _, err := db.Exec(ctx, `RESET ROLE`); err != nil {
+		return err
+	}
+	if err := fn(); err != nil {
+		return err
+	}
+	_, err := db.Exec(ctx, `SET LOCAL ROLE `+pgx.Identifier{role}.Sanitize())
+	return err
+}
+
+// fillLibrary writes one story of the made-up library.
+func fillLibrary(ctx context.Context, q *store.Queries, l LibraryStory) error {
+	n := int32(l.Number)
+	kind := "short"
+	if len(l.Chapters) > 0 {
+		kind = "chapters"
+	}
+	var app *string
+	if l.AppTitle != "" {
+		app = &l.AppTitle
+	}
+	if err := q.InsertLibraryStory(ctx, store.InsertLibraryStoryParams{
+		Number: n, Title: l.Title, Arc: optional(int16(l.Arc)), Kind: kind, Translation: l.Translation, AppTitle: app,
+	}); err != nil {
+		return err
+	}
+	for i, c := range l.Chapters {
+		if err := q.InsertLibraryChapter(ctx, store.InsertLibraryChapterParams{
+			Story: n, Position: int32(i + 1), Title: c.Title, UnlockArc: optional(int16(c.Arc)),
+		}); err != nil {
+			return err
+		}
+	}
+	for _, p := range l.PDFs {
+		starts := []int32{}
+		for _, s := range p.Starts {
+			starts = append(starts, int32(s))
+		}
+		if err := q.InsertLibraryPDF(ctx, store.InsertLibraryPDFParams{
+			Story: n, StepArc: optional(int16(p.Arc)), Chapters: int32(p.Chapters), Pages: int32(p.Pages),
+			Estimate: p.Estimate, Starts: starts, DriveID: optionalText(p.Drive),
+		}); err != nil {
+			return err
+		}
+	}
+	at := map[string]int32{}
+	for _, t := range l.Texts {
+		key := fmt.Sprintf("%s %d", t.Kind, t.Chapter)
+		at[key]++
+		if err := q.InsertLibraryText(ctx, store.InsertLibraryTextParams{
+			Story: n, Kind: t.Kind, Chapter: int32(t.Chapter), Position: at[key], Text: t.Text,
+		}); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+func optionalText(s string) *string {
+	if s == "" {
+		return nil
+	}
+	return &s
 }
 
 // Reset takes the made-up data out again, leaving the seeds as they were.
@@ -294,6 +384,18 @@ func Reset(ctx context.Context, db store.DBTX) error {
 		func(ctx context.Context) error { return q.DeleteMadeUpSessions(ctx, Marker) },
 		func(ctx context.Context) error { return q.DeleteMadeUpChapterMaps(ctx, Marker) },
 		func(ctx context.Context) error { return q.DeleteMadeUpWorks(ctx, Marker) },
+		func(ctx context.Context) error {
+			return asSessionUser(ctx, db, func() error {
+				for _, step := range []func(context.Context) error{
+					q.DeleteMadeUpLibraryTexts, q.DeleteMadeUpLibraryPDFs, q.DeleteMadeUpLibraryChapters, q.DeleteMadeUpLibraryStories,
+				} {
+					if err := step(ctx); err != nil {
+						return err
+					}
+				}
+				return nil
+			})
+		},
 		q.DeleteUnlinkedEntities,
 		func(ctx context.Context) error { return q.DeleteMadeUpCamps(ctx, ArcSuffix) },
 		func(ctx context.Context) error { return q.DeleteMadeUpPublications(ctx, Marker) },

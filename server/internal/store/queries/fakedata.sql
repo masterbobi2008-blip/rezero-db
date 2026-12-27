@@ -69,7 +69,8 @@ UPDATE core.story_period SET name = sqlc.arg(name) WHERE id = sqlc.arg(id);
 -- name: CountRealRows :one
 -- Rows the generator didn't make: works, sessions, books, queue entries and
 -- chapter maps without its marker, and characters or places linked to no
--- marked work. Seeds don't count. The generator writes and resets only when
+-- marked work, and library stories numbered below the generator's (its own
+-- start at 9001). Seeds don't count. The generator writes and resets only when
 -- this is 0, so it can never touch Bobi's real data.
 SELECT (
     (SELECT count(*) FROM core.work w
@@ -84,6 +85,7 @@ SELECT (
       WHERE e.kind <> 'camp'
         AND NOT EXISTS (SELECT FROM core.work_entity we JOIN core.work w ON w.id = we.work_id
                          WHERE we.entity_id = e.id AND w.notes = sqlc.arg(marker)::text))
+  + (SELECT count(*) FROM core.library_story l WHERE l.number <= 9000)
 )::bigint AS real_rows;
 
 -- name: CountMadeUpRows :one
@@ -180,3 +182,50 @@ UPDATE core.arc SET name = 'AAA ' || md5(name) || ' ' || name || ' rewritten'
 -- name: RewriteHiddenPeriodNames :exec
 UPDATE core.story_period SET name = 'AAA ' || md5(name) || ' ' || name || ' rewritten'
  WHERE name LIKE '%' || sqlc.arg(canary)::text || '%';
+
+-- The story library (phase 39.2): the generator's stories are numbered from
+-- 9001, so a reset can tell them from real ones.
+
+-- name: DeleteMadeUpLibraryTexts :exec
+DELETE FROM core.library_text WHERE story > 9000;
+
+-- name: DeleteMadeUpLibraryPDFs :exec
+DELETE FROM core.library_pdf WHERE story > 9000;
+
+-- name: DeleteMadeUpLibraryChapters :exec
+DELETE FROM core.library_chapter WHERE story > 9000;
+
+-- name: DeleteMadeUpLibraryStories :exec
+DELETE FROM core.library_story WHERE number > 9000;
+
+-- The hidden library rows: every one carries a canary of its own (a PDF in
+-- its Drive ID), a hidden story's chapters, PDFs and notes too.
+
+-- name: DeleteHiddenLibraryTexts :exec
+DELETE FROM core.library_text WHERE text LIKE '%' || sqlc.arg(canary)::text || '%';
+
+-- name: DeleteHiddenLibraryPDFs :exec
+DELETE FROM core.library_pdf WHERE drive_id LIKE '%' || sqlc.arg(canary)::text || '%';
+
+-- name: DeleteHiddenLibraryChapters :exec
+DELETE FROM core.library_chapter WHERE title LIKE '%' || sqlc.arg(canary)::text || '%';
+
+-- name: DeleteHiddenLibraryStories :exec
+DELETE FROM core.library_story WHERE title LIKE '%' || sqlc.arg(canary)::text || '%';
+
+-- name: RewriteHiddenLibraryTexts :exec
+UPDATE core.library_text SET text = 'AAA ' || md5(text) || ' ' || text || ' rewritten at length'
+ WHERE text LIKE '%' || sqlc.arg(canary)::text || '%';
+
+-- name: RewriteHiddenLibraryPDFs :exec
+-- The page counts too: a hidden step's size must show nowhere.
+UPDATE core.library_pdf SET drive_id = 'AAA' || md5(drive_id) || drive_id, pages = pages + 77
+ WHERE drive_id LIKE '%' || sqlc.arg(canary)::text || '%';
+
+-- name: RewriteHiddenLibraryChapters :exec
+UPDATE core.library_chapter SET title = 'AAA ' || md5(title) || ' ' || title || ' rewritten at length'
+ WHERE title LIKE '%' || sqlc.arg(canary)::text || '%';
+
+-- name: RewriteHiddenLibraryStories :exec
+UPDATE core.library_story SET title = 'AAA ' || md5(title) || ' ' || title || ' rewritten at length'
+ WHERE title LIKE '%' || sqlc.arg(canary)::text || '%';

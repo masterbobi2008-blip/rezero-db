@@ -24,6 +24,8 @@ export type Rating = Schemas["StoryFormRating"];
 export type RatingValues = Schemas["StoryFormRatingValues"];
 export type ScorePreview = Schemas["ScorePreview"];
 export type Piece = Schemas["StoryFormPiece"];
+/** A story of the library, offered under the name. */
+export type Suggestion = Schemas["LibrarySuggestion"];
 
 export type Side = "yours" | "theirs";
 

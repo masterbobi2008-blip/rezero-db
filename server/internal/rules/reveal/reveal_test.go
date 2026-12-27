@@ -393,3 +393,38 @@ func TestNoCanaryGetsThrough(t *testing.T) {
 		}
 	}
 }
+
+// TestArcDone is the story library's hiding rule (D18 L2, 27 Dec 2026).
+func TestArcDone(t *testing.T) {
+	var volumes []Volume
+	for n, arc := range map[int]int{1: 1, 2: 2, 3: 2, 4: 3, 9: 3, 10: 4, 15: 4, 16: 5, 20: 5} {
+		volumes = append(volumes, Volume{Number: n, Arc: arc})
+	}
+	for _, c := range []struct {
+		name          string
+		arc, position int
+		want          bool
+	}{
+		{"arcs 1 to 3 always show, before anything is read", 1, 0, true},
+		{"arc 3 shows before its volumes are read", 3, 0, true},
+		{"no arc never shows", 0, 20, false},
+		{"a later arc waits for its last volume", 4, 14, false},
+		{"and shows once that is finished", 4, 15, true},
+		{"the next one is still hidden", 5, 15, false},
+		{"the last arc there is may still get a volume", 5, 20, false},
+		{"an arc with no volume is hidden", 6, 20, false},
+		{"a number no arc has is hidden", -1, 20, false},
+	} {
+		if got := ArcDone(volumes, c.position, c.arc); got != c.want {
+			t.Errorf("%s: ArcDone(%d) at Volume %d = %v", c.name, c.arc, c.position, got)
+		}
+		g := New(World{Position: c.position, Volumes: volumes})
+		if g.ArcDone(c.arc) != c.want {
+			t.Errorf("%s: the gate disagrees", c.name)
+		}
+		all := New(World{Position: c.position, Volumes: volumes, ShowAllCovers: true})
+		if all.ArcDone(c.arc) != c.want {
+			t.Errorf("%s: \"Show all covers\" changed it", c.name)
+		}
+	}
+}

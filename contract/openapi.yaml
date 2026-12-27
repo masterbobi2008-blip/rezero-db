@@ -29,7 +29,7 @@
 openapi: 3.1.0
 info:
   title: Re:Zero DB API
-  version: "0.39.1"
+  version: "0.39.2"
   description: >-
     Bobi's reading journey and side-story ratings. Every answer is filtered
     to his reading position.
@@ -1189,6 +1189,31 @@ paths:
         "403": { $ref: "#/components/responses/CrossSite" }
         default: { $ref: "#/components/responses/Problem" }
 
+  # Phase 39.2: the story library, while a name is typed on Add entry.
+  /previews/library:
+    post:
+      operationId: suggestFromLibrary
+      summary: Library stories whose title has the typed words
+      description: >-
+        Up to five stories of the library that may be shown (the arc is done)
+        and aren't in the list yet. No count and no hint of any other: a hidden
+        title answers exactly like one that doesn't exist. Writes nothing.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/LibrarySearch" }
+      responses:
+        "200":
+          description: The suggestions, the best first.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/LibrarySuggestions" }
+        "422": { $ref: "#/components/responses/Problem" }
+        "401": { $ref: "#/components/responses/SignedOut" }
+        "403": { $ref: "#/components/responses/CrossSite" }
+        default: { $ref: "#/components/responses/Problem" }
+
   /side-stories:
     post:
       operationId: addSideStory
@@ -2148,6 +2173,40 @@ components:
           type: array
           items: { $ref: "#/components/schemas/PageBlocker" }
         blockedWords: { type: string }
+        library: { $ref: "#/components/schemas/PageLibrary" }
+
+    PageLibrary:
+      description: >-
+        What the story library adds to a story of it (phase 39.2): the PDF of
+        what is unlocked, and the translator's notes and credits of the
+        unlocked chapters. Missing when it adds nothing. Whatever is still
+        locked leaves no trace.
+      type: object
+      required: [notes]
+      properties:
+        open:
+          description: The PDF's address in the private Google Drive.
+          type: string
+        translation:
+          description: '"Machine translation" or "Edited machine translation"; missing for a person''s.'
+          type: string
+        notes:
+          type: array
+          items: { $ref: "#/components/schemas/PageLibraryNotes" }
+
+    PageLibraryNotes:
+      description: One chapter's notes and credits; no name when the story has no chapters.
+      type: object
+      required: [notes, credits]
+      properties:
+        name: { type: string }
+        title: { type: string }
+        notes:
+          type: array
+          items: { type: string }
+        credits:
+          type: array
+          items: { type: string }
 
     PageFact:
       type: object
@@ -3848,6 +3907,52 @@ components:
           description: The note about the rating.
           type: string
           maxLength: 2000
+        library:
+          description: >-
+            Add entry only: the library story the form was filled from (phase
+            39.2). Any other id is ignored.
+          type: string
+          maxLength: 64
+
+    LibrarySearch:
+      type: object
+      required: [name]
+      properties:
+        name:
+          description: The name as typed so far. No zero byte.
+          type: string
+          maxLength: 200
+
+    LibrarySuggestions:
+      type: object
+      required: [suggestions]
+      properties:
+        suggestions:
+          type: array
+          maxItems: 5
+          items: { $ref: "#/components/schemas/LibrarySuggestion" }
+
+    LibrarySuggestion:
+      type: object
+      required: [id, title, arc, line, pages, about]
+      properties:
+        id: { type: string }
+        title: { type: string }
+        arc:
+          description: The arc as the form's choice.
+          type: string
+        line:
+          description: '"Arc 2 · 24 pages".'
+          type: string
+        pages:
+          description: As the Pages box takes them; empty when unknown.
+          type: string
+        about:
+          description: The pages are an estimate.
+          type: boolean
+        translation:
+          description: '"Machine translation" or "Edited machine translation"; missing for a person''s.'
+          type: string
 
     StoryFormChoice:
       type: object

@@ -75,6 +75,112 @@ const button = (name: string | RegExp) => screen.getByRole("button", { name });
 const saves = (sent: ReturnType<typeof fakeServer>) =>
   sent.filter((s) => s.method === "PUT" || s.path === "/api/v1/side-stories");
 
+describe("the story library on Add entry", () => {
+  const library = "POST /api/v1/previews/library";
+  const offers: Replies = {
+    [library]: { status: 200, body: { suggestions: made.librarySuggestions } },
+    "POST /api/v1/side-stories": { status: 200, body: { id } },
+  };
+  const asked = (sent: ReturnType<typeof fakeServer>) =>
+    sent.filter((s) => s.path === "/api/v1/previews/library");
+  const value = (name: string) => screen.getByRole<HTMLInputElement>("textbox", { name }).value;
+
+  it("offers stories under the name, and fills in the one picked", async () => {
+    const { user, sent } = add(offers);
+    await user.type(await nameBox(), "lam");
+    const list = await screen.findByRole("listbox", { name: "In your library" });
+    expect(within(list).getAllByRole("option")).toHaveLength(2);
+    expect(within(list).getByText("Machine translation")).toBeTruthy();
+    await user.click(within(list).getByRole("option", { name: /Quay/ }));
+    expect(screen.queryByRole("listbox", { name: "In your library" })).toBeNull();
+    expect(value("Name")).toBe("Lamps on the Quay");
+    expect(value("Pages")).toBe("24");
+    expect(screen.queryByText("An estimate")).toBeNull();
+    expect(screen.getByText("Filled in from your library")).toBeTruthy();
+    expect(screen.getAllByText("library")).toHaveLength(3);
+    // A field changed by hand is his own again.
+    await user.clear(screen.getByRole("textbox", { name: "Pages" }));
+    expect(screen.getAllByText("library")).toHaveLength(2);
+    await user.click(button("Add entry"));
+    await waitFor(() => {
+      expect(saves(sent)).toHaveLength(1);
+    });
+    expect(saves(sent)[0]?.body).toMatchObject({
+      values: { name: "Lamps on the Quay", arc: "a2", pages: "", placement: null },
+    });
+    expect((saves(sent)[0]?.body as { values: Values }).values.library).toBe(
+      made.librarySuggestions[0]?.id,
+    );
+  });
+
+  it("takes one with the arrow keys and Enter, never with Enter alone", async () => {
+    const { user } = add(offers);
+    const name = await nameBox();
+    await user.type(name, "lam");
+    await screen.findByRole("listbox", { name: "In your library" });
+    await user.keyboard("{Enter}");
+    expect(value("Name")).toBe("lam");
+    await user.keyboard("{ArrowDown}{ArrowDown}");
+    expect(name.getAttribute("aria-activedescendant")).toContain(made.librarySuggestions[1]?.id);
+    await user.keyboard("{Enter}");
+    expect(value("Name")).toBe("Lamps on the Weir");
+    expect(screen.getByText("An estimate")).toBeTruthy();
+    expect(screen.getByText("Filled in from your library: Lamps on the Weir")).toBeTruthy();
+  });
+
+  it("closes with Escape, and gives back what was there with Undo", async () => {
+    const { user, sent } = add(offers);
+    const name = await nameBox();
+    await user.type(screen.getByRole("textbox", { name: "Pages" }), "7");
+    await user.type(name, "lam");
+    await screen.findByRole("listbox", { name: "In your library" });
+    await user.keyboard("{Escape}");
+    expect(screen.queryByRole("listbox", { name: "In your library" })).toBeNull();
+    await user.type(name, "p");
+    await screen.findByRole("listbox", { name: "In your library" });
+    await user.keyboard("{ArrowDown}{Enter}");
+    await user.type(name, " again");
+    expect(screen.getByText("Still linked to “Lamps on the Quay” in your library")).toBeTruthy();
+    await user.click(button("Undo"));
+    // The name was changed since, so it stays; the rest goes back.
+    expect(value("Name")).toBe("Lamps on the Quay again");
+    expect(value("Pages")).toBe("7");
+    expect(screen.queryByText("library")).toBeNull();
+    await user.click(button(/Arc$/));
+    await user.click(await screen.findByRole("option", { name: "Arc 1" }));
+    await user.click(button("Add entry"));
+    await waitFor(() => {
+      expect(saves(sent)).toHaveLength(1);
+    });
+    expect((saves(sent)[0]?.body as { values: Values }).values.library).toBeUndefined();
+  });
+
+  it("shows nothing when nothing matches or the library doesn't answer", async () => {
+    const { user, sent, replies } = add({
+      [library]: { status: 200, body: { suggestions: [] } },
+    });
+    await user.type(await nameBox(), "zz");
+    await waitFor(() => {
+      expect(asked(sent)).toHaveLength(1);
+    });
+    replies[library] = { status: 500, body: {} };
+    await user.type(await nameBox(), "z");
+    await waitFor(() => {
+      expect(asked(sent)).toHaveLength(2);
+    });
+    expect(screen.queryByText("In your library")).toBeNull();
+  });
+
+  it("is never asked on Edit", async () => {
+    const { user, sent } = edit(offers);
+    await user.type(await nameBox(), "lam");
+    await waitFor(() => {
+      expect(sent.some((s) => s.path === "/api/v1/previews/story")).toBe(true);
+    });
+    expect(asked(sent)).toHaveLength(0);
+  });
+});
+
 describe("adding a story", () => {
   it("sends what was typed once, and goes to the list", async () => {
     const { user, sent, router } = add({

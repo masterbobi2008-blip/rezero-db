@@ -162,5 +162,23 @@ func MadeUp() *Data {
 		}
 		d.Maps[workOf(m.Volume, m.Story)] = mp
 	}
+	for _, l := range g.Library {
+		s := LibraryStory{
+			Number: l.Number, ID: fmt.Sprintf("library-%d", l.Number), Title: l.Title, Arc: l.Arc,
+			Translation: l.Translation, AppTitle: l.AppTitle,
+		}
+		for _, c := range l.Chapters {
+			s.Chapters = append(s.Chapters, LibraryChapter{Title: c.Title, Arc: c.Arc})
+		}
+		for _, p := range l.PDFs {
+			s.PDFs = append(s.PDFs, LibraryPDF{
+				Arc: p.Arc, Chapters: p.Chapters, Pages: p.Pages, Estimate: p.Estimate, Starts: p.Starts, DriveID: p.Drive,
+			})
+		}
+		for _, t := range l.Texts {
+			s.Texts = append(s.Texts, LibraryText{Credit: t.Kind == "credit", Chapter: t.Chapter, Text: t.Text})
+		}
+		d.Library = append(d.Library, s)
+	}
 	return d
 }
