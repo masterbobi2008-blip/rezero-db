@@ -107,6 +107,10 @@ func (r LeakReport) Lines() []string {
 	return out
 }
 
+// shortestText is the fewest letters a hidden note or Drive ID is searched
+// with.
+const shortestText = 12
+
 // Search looks for every hidden phrase in the text of every answer's values
 // (keys are left out, so a field called "status" can't match a name). A
 // phrase also shown, or shorter than 3 letters, is left out, as the guard
@@ -144,6 +148,20 @@ func Search(sets views.NameSets, answers []views.ViewAnswer, position int) (Leak
 			continue
 		}
 		seen[p+"|"+g.Class] = true
+		phrases = append(phrases, hidden{p, g.Class})
+	}
+	// The library's hidden notes, credits and Drive IDs (phase 39.2): whole
+	// texts, so a short one ("T/N: a coin") is no evidence of anything.
+	for _, g := range sets.Texts {
+		p := Phrase(g.Text)
+		if shown[p] || seen[p+"|"+g.Class] {
+			continue
+		}
+		seen[p+"|"+g.Class] = true
+		if letters(p) < shortestText {
+			rep.Dropped++
+			continue
+		}
 		phrases = append(phrases, hidden{p, g.Class})
 	}
 	rep.Phrases = len(phrases)

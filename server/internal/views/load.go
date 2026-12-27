@@ -47,6 +47,7 @@ type Data struct {
 	Maps        map[string]Map    // work ID → its chapter map (parked maps left out)
 	Rubrics     []Rubric
 	Ratings     map[string][]Rating // work ID → its ratings
+	Library     []LibraryStory      // the story library, by number (phase 39.2)
 }
 
 // Settings is the settings row's part the views use.
@@ -113,6 +114,8 @@ type Story struct {
 	FocusNote, RatingNote  string
 	Confirmed, HasOwnCover bool
 	CoverFile              string // its own cover's ID; empty when none
+	Library                int    // the library story it was picked from; 0 for none
+	LibraryPages           bool   // its pages are the library's, not his own number
 }
 
 // Entity is a character, place or camp, with its aliases.
@@ -169,8 +172,9 @@ type QueueEntry struct {
 
 // Map is a work's chapter map.
 type Map struct {
-	Track bool
-	Parts []Part
+	Track       bool
+	FromLibrary bool // made from the library's chapters, not stored (phase 39.2)
+	Parts       []Part
 }
 
 // Part is a stored chapter part.
@@ -237,6 +241,7 @@ func LoadFrom(ctx context.Context, q *store.Queries) (*Data, error) {
 		{"views.reading", func() error { return d.loadReading(ctx, q) }},
 		{"views.rubrics", func() (err error) { d.Rubrics, err = RubricsFrom(ctx, q); return err }},
 		{"views.ratings", func() error { return d.loadRatings(ctx, q) }},
+		{"views.library", func() (err error) { d.Library, err = LibraryFrom(ctx, q); return err }},
 	}
 	for _, s := range steps {
 		if err := s.run(); err != nil {
@@ -347,6 +352,7 @@ func (d *Data) loadWorks(ctx context.Context, q *store.Queries) error {
 			SourceType: text(s.SourceTypeID), Camp: text(s.CampID),
 			FocusNote: text(s.FocusNote), RatingNote: text(s.RatingNote),
 			Confirmed: s.ConfirmedAt.Valid, HasOwnCover: s.HasOwnCover, CoverFile: text(s.CoverFileID),
+			Library: num32(s.LibraryStory), LibraryPages: s.LibraryPages,
 		})
 	}
 	return nil

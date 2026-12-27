@@ -185,6 +185,29 @@ const storyForm: readonly PageState[] = [
       }).toPass();
     },
   },
+  {
+    name: "Add entry, the library's suggestions",
+    path: "/side-content/new",
+    drawn: formIsDrawn,
+    open: async (page) => {
+      await page.getByRole("textbox", { name: "Name" }).pressSequentially("lamps");
+      await expect(page.getByRole("listbox", { name: "In your library" })).toBeVisible();
+      await page.keyboard.press("ArrowDown");
+    },
+  },
+  {
+    name: "Add entry, filled from the library",
+    path: "/side-content/new",
+    drawn: formIsDrawn,
+    open: async (page) => {
+      await page.getByRole("textbox", { name: "Name" }).pressSequentially("lamps");
+      await page
+        .getByRole("option", { name: /Lamps on the Weir/ })
+        .first()
+        .click();
+      await expect(page.getByText("Filled in from your library", { exact: true })).toBeVisible();
+    },
+  },
   editState("to confirm"),
   {
     ...editState("more details"),
@@ -249,6 +272,8 @@ const story: readonly PageState[] = [
   { ...storyState("installed app", "lantern"), installed: true, only: "phone" },
   { ...storyState("rating tab", "lantern", "rating"), only: "phone" },
   { ...storyState("about tab", "lantern", "about"), only: "phone" },
+  storyState("from the library", "fromLibrary"),
+  { ...storyState("from the library, about tab", "fromLibrary", "about"), only: "phone" },
   storyState("completed", "errand"),
   storyState("never read", "ending"),
   storyState("rated, not read", "lighthouse"),

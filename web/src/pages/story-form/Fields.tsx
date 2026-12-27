@@ -1,4 +1,4 @@
-import { useLayoutEffect, useRef, useState, type ReactNode } from "react";
+import { useLayoutEffect, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
 import { Button } from "react-aria-components/Button";
 import { Label } from "react-aria-components/Label";
 import { ListBox, ListBoxItem } from "react-aria-components/ListBox";
@@ -8,6 +8,7 @@ import { cx } from "../../components/cx";
 import { Icon, type IconName } from "../../components/icons";
 import { useMediaQuery } from "../../shell/useMediaQuery";
 import { Sheet } from "../log/Sheet";
+import { LibraryMark } from "./Library";
 
 // The form's fields (phase 36): a label above, the control, then "was …" with Undo on a changed
 // field and the problem under it.
@@ -34,12 +35,16 @@ export interface FieldProps {
   changedOnly?: boolean;
   onUndo?: () => void;
   note?: string;
+  /** It still holds what the library filled in. */
+  library?: boolean;
   children: ReactNode;
 }
 
-export function Field({ field, error, was, changedOnly, onUndo, note, children }: FieldProps) {
+export function Field(props: FieldProps) {
+  const { field, error, was, changedOnly, onUndo, note, library, children } = props;
   return (
     <div className={cx("sf-field", error !== undefined && "sf-bad")}>
+      {library === true && <LibraryMark />}
       {children}
       {onUndo !== undefined && (
         <p className="sf-was">
@@ -209,12 +214,17 @@ export function GrowingText({
   "aria-invalid"?: boolean;
   "aria-labelledby"?: string;
   "aria-describedby"?: string;
+  "aria-autocomplete"?: "list";
+  "aria-controls"?: string;
+  "aria-activedescendant"?: string;
+  /** Keys the caller answers first. */
+  onKeyDown?: (event: KeyboardEvent) => void;
   /** Enter adds nothing and saves nothing (the name). */
   oneLine?: boolean;
   placeholder?: string;
 }) {
   const box = useRef<HTMLTextAreaElement>(null);
-  const { oneLine = false, rows = 1, ...attributes } = rest;
+  const { oneLine = false, rows = 1, onKeyDown, ...attributes } = rest;
   useLayoutEffect(() => {
     const el = box.current;
     if (el === null) return;
@@ -240,6 +250,7 @@ export function GrowingText({
         onChange(oneLine ? event.target.value.replace(/\n/g, " ") : event.target.value);
       }}
       onKeyDown={(event) => {
+        onKeyDown?.(event);
         if (oneLine && event.key === "Enter") event.preventDefault();
       }}
     />

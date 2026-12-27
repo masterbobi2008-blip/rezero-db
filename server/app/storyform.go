@@ -94,6 +94,9 @@ func (c *checker) formValues(v api.StoryFormValues, start *api.StoryFormValues) 
 	check("notes", maxStoryNotes, v.Notes)
 	check("noteUnscored", noteLength, orEmpty(v.NoteUnscored))
 	check("noteRated", noteLength, orEmpty(v.NoteRated))
+	if utf8.RuneCountInString(orEmpty(v.Library)) > maxWorkRef {
+		c.add("library", "too_long", "Keep it to "+itoa(maxWorkRef)+" characters.")
+	}
 	c.ratingLimits(v)
 	if start != nil {
 		c.ratingLimits(*start)
@@ -170,6 +173,27 @@ func (server) PreviewStory(ctx context.Context, req api.PreviewStoryRequestObjec
 		}
 	}
 	return api.PreviewStory200JSONResponse(w.FormCheck(id, req.Body.Values)), nil
+}
+
+// SuggestFromLibrary answers a name being typed on Add entry (phase 39.2).
+func (server) SuggestFromLibrary(ctx context.Context, req api.SuggestFromLibraryRequestObject) (api.SuggestFromLibraryResponseObject, error) {
+	var c checker
+	switch name := req.Body.Name; {
+	case strings.ContainsRune(name, 0):
+		c.add("name", "not_text", "This text holds a character that can't be stored (a zero byte): remove it.")
+	case utf8.RuneCountInString(name) > maxTitleText:
+		c.add("name", "too_long", "Keep it to "+itoa(maxTitleText)+" characters.")
+	}
+	if len(c.errs) > 0 {
+		return api.SuggestFromLibrary422ApplicationProblemPlusJSONResponse{
+			ProblemApplicationProblemPlusJSONResponse: api.ProblemApplicationProblemPlusJSONResponse(fieldProblems(ctx, c.errs)),
+		}, nil
+	}
+	w, err := world(ctx)
+	if err != nil {
+		return nil, err
+	}
+	return api.SuggestFromLibrary200JSONResponse(w.LibrarySuggestions(req.Body.Name)), nil
 }
 
 // formInvalid stops a save whose form has problems.

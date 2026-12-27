@@ -124,6 +124,24 @@ const lanternReading: Reading = {
   firstShown: 3,
 };
 
+const translator = {
+  open: "https://drive.google.com/file/d/made-up-file/view",
+  translation: "Machine translation",
+  notes: [
+    {
+      name: "Prologue",
+      title: "A Light on the Water",
+      notes: ["A made-up note about the word for lamp oil."],
+      credits: [],
+    },
+    {
+      name: "Chapter 1",
+      notes: ["Another made-up note."],
+      credits: ["Translated by a made-up person"],
+    },
+  ],
+};
+
 export const lantern: Story = {
   id: "sample-lantern",
   version: 1,
@@ -567,3 +585,6 @@ export function viewOf(story: Story): Schemas["StoryView"] {
     files: [],
   } as unknown as Schemas["StoryView"];
 }
+
+/** One of the library's stories: Open, the machine mark and the translator's notes. */
+export const fromLibrary: Story = { ...lantern, library: translator };

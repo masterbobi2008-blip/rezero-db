@@ -430,6 +430,15 @@ export async function previewStory(
   throw problemFrom(response.status, error);
 }
 
+/** The library's stories for a name typed on Add entry (phase 39.2). */
+export async function suggestFromLibrary(
+  name: string,
+): Promise<readonly Schemas["LibrarySuggestion"][]> {
+  const { data, error, response } = await api.POST("/previews/library", { body: { name } });
+  if (data !== undefined) return data.suggestions;
+  throw problemFrom(response.status, error);
+}
+
 /**
  * What became of the form's save. `invalid` names every problem, `differs` says field by field
  * what was changed elsewhere, `refused` carries a sentence to show.

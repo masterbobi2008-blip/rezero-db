@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"errors"
 	"slices"
+	"strconv"
 	"strings"
 	"testing"
 
@@ -69,6 +70,18 @@ func everyAnswer(t *testing.T, d *Data, stories, askAlso []string) map[string]st
 		put("story check "+id, w.FormCheck(id, values), nil)
 		put("story conflicts "+id, w.FormConflicts(api.StoryFormValues{}, api.StoryFormValues{Name: "Made-up"}, values), nil)
 	}
+	// The library (phase 39.2): every word of every title in the whole made-up
+	// library, so a hidden story's own words are asked for in every world.
+	for _, l := range fakedata.Generate().Library {
+		for _, typed := range append(strings.Fields(l.Title), l.Title) {
+			put("library "+typed, w.LibrarySuggestions(typed), nil)
+		}
+		id := "library-" + strconv.Itoa(l.Number)
+		number, pages := w.pickedFromLibrary(&id, 24)
+		if hidden(l.Title) && (number != 0 || pages) {
+			t.Errorf("library story %d is hidden and could be picked", l.Number)
+		}
+	}
 	works := []string{}
 	for _, v := range d.Volumes {
 		works = append(works, v.Work)
@@ -127,6 +140,13 @@ func removeHidden(d *Data) {
 			d.Periods[id] = p
 		}
 	}
+	d.Library = slices.DeleteFunc(d.Library, func(l LibraryStory) bool { return hidden(l.Title) })
+	for i := range d.Library {
+		l := &d.Library[i]
+		l.Chapters = slices.DeleteFunc(l.Chapters, func(c LibraryChapter) bool { return hidden(c.Title) })
+		l.PDFs = slices.DeleteFunc(l.PDFs, func(p LibraryPDF) bool { return hidden(p.DriveID) })
+		l.Texts = slices.DeleteFunc(l.Texts, func(x LibraryText) bool { return hidden(x.Text) })
+	}
 }
 
 // rewriteHidden gives every hidden value another text: longer, sorting
@@ -155,6 +175,23 @@ func rewriteHidden(d *Data) {
 	for id, p := range d.Periods {
 		p.Name = re(p.Name)
 		d.Periods[id] = p
+	}
+	for _, l := range d.Library {
+		for i, p := range l.PDFs {
+			if hidden(p.DriveID) {
+				l.PDFs[i].Pages += 77
+			}
+			l.PDFs[i].DriveID = re(p.DriveID)
+		}
+		for i, c := range l.Chapters {
+			l.Chapters[i].Title = re(c.Title)
+		}
+		for i, x := range l.Texts {
+			l.Texts[i].Text = re(x.Text)
+		}
+	}
+	for i, l := range d.Library {
+		d.Library[i].Title = re(l.Title)
 	}
 }
 

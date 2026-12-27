@@ -18,6 +18,7 @@ export type Reading = Schemas["PageReading"];
 export type Person = Schemas["PagePerson"];
 export type Cover = Schemas["PageCover"];
 export type StoryFile = Schemas["PageFile"];
+export type LibraryNotes = Schemas["PageLibraryNotes"];
 export type Blocker = Schemas["PageBlocker"];
 
 export type Story = Schemas["StoryPage"] &

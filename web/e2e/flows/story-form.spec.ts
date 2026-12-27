@@ -185,3 +185,34 @@ test("the names in the focus note are added by a press", async ({ page }) => {
   await page.getByRole("button", { name: "Add all 1" }).click();
   await expect(page.getByText("Everything in the note is added")).toBeVisible();
 });
+
+test("a story picked from the library brings its pages, its PDF and its notes", async ({
+  page,
+}) => {
+  // One of the made-up library's stories (internal/fakedata). It goes to the Trash at the end,
+  // so the next project finds it offered again.
+  const name = "The Lamplighter's Cat";
+  await page.goto("/side-content/new");
+  await nameBox(page).pressSequentially("lamplighter's c");
+  const list = page.getByRole("listbox", { name: "In your library" });
+  await expect(list.getByRole("option", { name: new RegExp(name) })).toBeVisible();
+  await page.keyboard.press("ArrowDown");
+  await page.keyboard.press("Enter");
+  await expect(nameBox(page)).toHaveValue(name);
+  await expect(page.getByRole("textbox", { name: "Pages" })).toHaveValue("24");
+  await page.getByRole("button", { name: "Add entry" }).click();
+  await expect(page.getByText("Entry added")).toBeVisible();
+
+  await openStory(page, name);
+  await expect(page.getByRole("link", { name: "Open the PDF in a new tab" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Translator’s notes" })).toBeVisible();
+
+  // It is his now, so it isn't offered a second time.
+  await page.goto("/side-content/new");
+  const answer = page.waitForResponse((r) => r.url().includes("/previews/library"));
+  await nameBox(page).pressSequentially("lamplighter's c");
+  await answer;
+  await expect(page.getByRole("option", { name: new RegExp(name) })).toHaveCount(0);
+  await nameBox(page).fill("");
+  await deleteStory(page, name);
+});

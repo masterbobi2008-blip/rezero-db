@@ -119,6 +119,45 @@ type CoreEntityAlias struct {
 	ChangeSeq int64
 }
 
+type CoreLibraryChapter struct {
+	Story     int32
+	Position  int32
+	Title     string
+	UnlockArc *int16
+}
+
+type CoreLibraryPdf struct {
+	ID       int64
+	Story    int32
+	StepArc  *int16
+	Chapters int32
+	Pages    int32
+	Estimate bool
+	Starts   []int32
+	Sha256   *string
+	DriveID  *string
+	AddedAt  pgtype.Timestamptz
+}
+
+type CoreLibraryStory struct {
+	Number      int32
+	ID          string
+	Title       string
+	Arc         *int16
+	Kind        string
+	Translation string
+	AppTitle    *string
+	CreatedAt   pgtype.Timestamptz
+}
+
+type CoreLibraryText struct {
+	Story    int32
+	Kind     string
+	Chapter  int32
+	Position int32
+	Text     string
+}
+
 type CoreMainVolume struct {
 	WorkID    string
 	WorkKind  string
@@ -283,6 +322,8 @@ type CoreSideStory struct {
 	Version           int32
 	DeletedAt         pgtype.Timestamptz
 	ChangeSeq         int64
+	LibraryStory      *int32
+	LibraryPages      bool
 }
 
 type CoreSourceType struct {

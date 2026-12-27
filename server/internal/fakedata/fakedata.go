@@ -54,6 +54,7 @@ type Data struct {
 	Sessions    []Session
 	Queue       []Item
 	Maps        []ChapterMap
+	Library     []LibraryStory
 }
 
 // Book is a made-up book (a publication).
@@ -120,6 +121,40 @@ type ChapterMap struct {
 	Key    string
 	Track  bool
 	Parts  []Part
+}
+
+// LibraryStory is a story of the made-up library (phase 39.2). Its number is
+// past 9000, which no real one reaches.
+type LibraryStory struct {
+	Number      int
+	Title       string
+	Arc         int    // 0 for none
+	Translation string // "human", "edited" or "machine"
+	AppTitle    string // the story above it is, when it is one of them
+	Chapters    []LibraryChapter
+	PDFs        []LibraryPDF
+	Texts       []LibraryText
+}
+
+// LibraryChapter is a chapter of a library story and the arc that unlocks it.
+type LibraryChapter struct {
+	Title string
+	Arc   int
+}
+
+// LibraryPDF is the PDF of one step: every chapter up to it.
+type LibraryPDF struct {
+	Arc, Chapters, Pages int
+	Estimate             bool
+	Starts               []int
+	Drive                string
+}
+
+// LibraryText is a translator's "note" or "credit" and its chapter (from 1).
+type LibraryText struct {
+	Kind    string
+	Chapter int
+	Text    string
 }
 
 // Part is one chapter part. Start is its first page.
@@ -316,7 +351,78 @@ func Generate() Data {
 		ChapterMap{Story: 14, Key: "entry-made-up-14", Track: true, Parts: parts(hidden, d.Stories[14].Pages)},
 		ChapterMap{Story: 1, Key: "entry-made-up-1", Track: true, Parts: parts([]string{"Before Dawn", "The Errand", "Home"}, d.Stories[1].Pages)},
 	)
+	d.Library = library(&c, d.Stories)
 	return d
+}
+
+// library is the made-up story library: what the hiding rule must show and
+// hide at Volume 6 (Arcs 1 to 3 always show, a later arc once its last volume
+// is finished), and two stories that were in the app before it. Story 7 is
+// read, so its chapters' titles show; story 12 is upcoming.
+func library(c *canaries, stories []Story) []LibraryStory {
+	drive := func(n int) string { return fmt.Sprintf("made-up-drive-file-%04d", n) }
+	hiddenDrive := func() string { return c.next("drive file") }
+	return []LibraryStory{
+		{
+			Number: 9001, Title: "The Lamplighter's Cat", Arc: 2, Translation: "human",
+			PDFs: []LibraryPDF{{Arc: 2, Pages: 24, Drive: drive(9001)}},
+			Texts: []LibraryText{
+				{Kind: "note", Chapter: 1, Text: "A made-up note about the cat's bell."},
+				{Kind: "note", Chapter: 1, Text: "A second made-up note."},
+				{Kind: "credit", Chapter: 1, Text: "Translated by a made-up translator"},
+			},
+		},
+		{
+			Number: 9002, Title: "Lamps on the Weir", Arc: 3, Translation: "machine",
+			PDFs: []LibraryPDF{{Arc: 3, Pages: 31, Estimate: true}},
+		},
+		{
+			Number: 9003, Title: "Songs of the Old Mill", Arc: 1, Translation: "edited",
+			Chapters: []LibraryChapter{{"Prologue", 1}, {"Chapter 1: The Miller's Lamp", 1}, {"Chapter 2: Flour and Rain", 1}},
+			PDFs:     []LibraryPDF{{Arc: 1, Chapters: 3, Pages: 60, Starts: []int{1, 9, 34}, Drive: drive(9003)}},
+		},
+		{ // unlocks in steps: two chapters now, the third after Arc 4, the fourth after Arc 5
+			Number: 9004, Title: "The Winter Ledger", Arc: 2, Translation: "human",
+			Chapters: []LibraryChapter{
+				{"Chapter 1: The First Snow", 2}, {"Chapter 2: The Open Gate", 3},
+				{c.next("Chapter 3: library chapter"), 4}, {c.next("Chapter 4: library chapter"), 5},
+			},
+			PDFs: []LibraryPDF{
+				{Arc: 3, Chapters: 2, Pages: 40, Starts: []int{1, 22}, Drive: drive(9004)},
+				{Arc: 4, Chapters: 3, Pages: 66, Starts: []int{1, 22, 41}, Drive: hiddenDrive()},
+				{Arc: 5, Chapters: 4, Pages: 91, Starts: []int{1, 22, 41, 67}, Drive: hiddenDrive()},
+			},
+			Texts: []LibraryText{
+				{Kind: "note", Chapter: 2, Text: "A made-up note about the gate."},
+				{Kind: "note", Chapter: 3, Text: c.next("library note")},
+				{Kind: "credit", Chapter: 4, Text: c.next("library credit")},
+			},
+		},
+		{ // a later arc, with a word a search finds in the shown ones
+			Number: 9005, Title: c.next("Lamps after the Flood"), Arc: 5, Translation: "human",
+			PDFs:  []LibraryPDF{{Arc: 5, Pages: 18, Drive: hiddenDrive()}},
+			Texts: []LibraryText{{Kind: "note", Chapter: 1, Text: c.next("library note")}},
+		},
+		{ // no arc: hidden
+			Number: 9006, Title: c.next("Lamps with no Arc"), Translation: "machine",
+			PDFs: []LibraryPDF{{Pages: 12, Drive: hiddenDrive()}},
+		},
+		{ // in the app already, with chapters and no map of its own
+			Number: 9007, Title: "Snow upon the Weir", Arc: 3, Translation: "human", AppTitle: stories[7].Title,
+			Chapters: []LibraryChapter{
+				{"Chapter 1: Thin Ice", 3}, {"Chapter 2: The Thaw", 3}, {c.next("Chapter 3: library chapter"), 6},
+			},
+			PDFs: []LibraryPDF{
+				{Arc: 3, Chapters: 2, Pages: stories[7].Pages, Starts: []int{1, 24}, Drive: drive(9007)},
+				{Arc: 6, Chapters: 3, Pages: stories[7].Pages + 20, Starts: []int{1, 24, stories[7].Pages + 1}, Drive: hiddenDrive()},
+			},
+			Texts: []LibraryText{{Kind: "note", Chapter: 1, Text: "A made-up note about the ice."}},
+		},
+		{ // in the app already, a short one
+			Number: 9008, Title: stories[12].Title, Arc: 3, Translation: "machine", AppTitle: stories[12].Title,
+			PDFs: []LibraryPDF{{Arc: 3, Pages: stories[12].Pages, Drive: drive(9008)}},
+		},
+	}
 }
 
 // parts makes a prologue and numbered chapters with the given titles, their
@@ -405,6 +511,18 @@ func (d Data) Canaries() []string {
 	for _, m := range d.Maps {
 		for _, p := range m.Parts {
 			add(p.Title)
+		}
+	}
+	for _, l := range d.Library {
+		add(l.Title)
+		for _, c := range l.Chapters {
+			add(c.Title)
+		}
+		for _, p := range l.PDFs {
+			add(p.Drive)
+		}
+		for _, t := range l.Texts {
+			add(t.Text)
 		}
 	}
 	return out

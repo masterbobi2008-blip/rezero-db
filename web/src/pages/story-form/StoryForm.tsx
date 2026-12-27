@@ -20,6 +20,16 @@ import { ConflictDialog, LeaveDialog } from "./Dialogs";
 import { ErrorLine, Field, fieldId, GrowingText, ListField, messageId } from "./Fields";
 import { FocusButtons } from "./FocusNote";
 import {
+  filledFrom,
+  FilledLine,
+  isFilled,
+  LibraryList,
+  LibraryMark,
+  useLibrary,
+  type Picked,
+  type Suggest,
+} from "./Library";
+import {
   changedFields,
   changedNames,
   changedWords,
@@ -70,6 +80,8 @@ export interface StoryFormProps {
   check: Check;
   /** The check's answer is about older values: a save then asks the server itself. */
   stale?: boolean;
+  /** Asks the story library about a name; absent on Edit and offline. */
+  suggest?: Suggest;
   /** The live line's last answer for each rubric version. */
   scores?: Readonly<Record<string, Scored>>;
   offline: boolean;
@@ -112,6 +124,8 @@ export function StoryForm(props: StoryFormProps) {
   // The rating as it was before Clear rating, until the next change.
   const [cleared, setCleared] = useState<Rating>();
   const [said, setSaid] = useState("");
+  // The library story the form was filled from, until Undo.
+  const [picked, setPicked] = useState<Picked>();
   const [head, setHead] = useState<HTMLElement | null>(null);
   const past = useScrolledPast(head);
   const wanted = useRef<string>(undefined);
@@ -146,6 +160,17 @@ export function StoryForm(props: StoryFormProps) {
     setValues(next);
     onValues(next);
   };
+
+  const library = useLibrary(props.suggest, (from) => {
+    const { name, arc, pages, library: before } = picked?.before ?? values;
+    setPicked({ from, before: { name, arc, pages, library: before } });
+    set(filledFrom(from, values));
+    setSaid(`Filled in from your library: ${from.title}`);
+    // A row that was tapped may have taken the focus: the name has it again.
+    document.getElementById(fieldId("name"))?.focus({ preventScroll: true });
+  });
+  const filled = (field: FieldKey) => isFilled(picked, values, field);
+  const estimate = filled("pages") && picked?.from.about === true;
 
   const blocker = useBlocker({
     shouldBlockFn: ({ current, next }) =>
@@ -227,6 +252,7 @@ export function StoryForm(props: StoryFormProps) {
   const fieldProps = (field: FieldKey) => ({
     field,
     error: errorOf(field),
+    library: filled(field),
     was: wasOf(field),
     onUndo:
       !adding && changes.includes(field)
@@ -292,7 +318,7 @@ export function StoryForm(props: StoryFormProps) {
   }
   const campId = campOptions.find((c) => c.label === values.camp?.name)?.id ?? null;
 
-  const filled = [
+  const inside = [
     labelOf(choices.sources, values.source),
     values.book?.name,
     values.period === null
@@ -348,21 +374,37 @@ export function StoryForm(props: StoryFormProps) {
           <label className="sf-label" htmlFor={fieldId("pages")}>
             Pages
           </label>
-          <input
-            id={fieldId("pages")}
-            className="sf-box sf-text"
-            inputMode="numeric"
-            autoComplete="off"
-            value={values.pages}
-            aria-invalid={invalid("pages") || undefined}
-            aria-describedby={cx(
-              invalid("pages") && messageId("pages"),
-              check.pagesWarning !== undefined && `${fieldId("pages")}-note`,
+          <span className="sf-pages">
+            {estimate && (
+              <span className="sf-about" aria-hidden="true">
+                about
+              </span>
             )}
-            onChange={(event) => {
-              set({ pages: event.target.value });
-            }}
-          />
+            <input
+              id={fieldId("pages")}
+              className={cx("sf-box sf-text", estimate && "sf-text-about")}
+              inputMode="numeric"
+              autoComplete="off"
+              value={values.pages}
+              aria-invalid={invalid("pages") || undefined}
+              aria-describedby={cx(
+                invalid("pages") && messageId("pages"),
+                check.pagesWarning !== undefined && `${fieldId("pages")}-note`,
+                estimate && "sf-estimate",
+              )}
+              onFocus={(event) => {
+                if (filled("pages")) event.target.select();
+              }}
+              onChange={(event) => {
+                set({ pages: event.target.value });
+              }}
+            />
+          </span>
+          {estimate && (
+            <p id="sf-estimate" className="sf-muted sf-small">
+              An estimate
+            </p>
+          )}
         </Field>
       </div>
 
@@ -378,9 +420,9 @@ export function StoryForm(props: StoryFormProps) {
           <span className="sf-muted">
             {details
               ? " · source, book, camp, when it happens"
-              : filled.length === 0
+              : inside.length === 0
                 ? " · nothing yet"
-                : ` · ${filled.join(" · ")}`}
+                : ` · ${inside.join(" · ")}`}
           </span>
         </span>
         <Icon name={details ? "chevron-up" : "chevron-down"} />
@@ -827,6 +869,29 @@ export function StoryForm(props: StoryFormProps) {
           {left} {left === 1 ? "character" : "characters"} left
         </p>
       )}
+      {picked !== undefined && (
+        <FilledLine
+          picked={picked}
+          named={filled("name")}
+          onUndo={() => {
+            const { name, arc, pages, library: linked } = picked.before;
+            // Only what still is the library's goes back: a value typed since stays.
+            set({
+              library: linked,
+              ...(filled("name") && { name }),
+              ...(filled("arc") && { arc }),
+              ...(filled("pages") && { pages }),
+            });
+            setPicked(undefined);
+            library.close();
+            setSaid("The library’s values are taken out");
+            document.getElementById(fieldId("name"))?.focus({ preventScroll: true });
+          }}
+        />
+      )}
+      {adding && (
+        <LibraryList found={library.found} active={library.active} onPick={library.pick} />
+      )}
       {!adding && changes.includes("name") && (
         <p className="sf-was sf-was-name">
           <span>was {start.name}</span>
@@ -851,8 +916,15 @@ export function StoryForm(props: StoryFormProps) {
       value={values.name}
       aria-invalid={nameError !== undefined || undefined}
       aria-describedby={nameError !== undefined ? messageId("name") : undefined}
+      {...library.box}
+      onKeyDown={library.onKeyDown}
       onChange={(name) => {
-        set({ name });
+        library.typed(name);
+        if (name.trim() === "" && picked !== undefined) {
+          // An emptied name is a new start: the entry is no longer that library story.
+          setPicked(undefined);
+          set({ name, library: picked.before.library });
+        } else set({ name });
       }}
     />
   );
@@ -927,6 +999,7 @@ export function StoryForm(props: StoryFormProps) {
                 <label className="sf-label" htmlFor={fieldId("name")}>
                   Name
                 </label>
+                {filled("name") && <LibraryMark />}
                 {nameBox}
                 {underName}
               </div>

@@ -615,6 +615,12 @@ type FormPlan struct {
 	// The side story's note while it has no score, and the ratings to write.
 	NoteUnscored string
 	Ratings      []PlanRating
+	// Library is the library story it is (its number; 0 for none), and
+	// LibraryPages whether its pages are the library's (phase 39.2). On an
+	// edit, Library is the one it was linked to by name, so a new name keeps
+	// the link.
+	Library      int
+	LibraryPages bool
 }
 
 // resolve finds what a typed name stands for: any entity of the kind with that
@@ -673,6 +679,11 @@ func (w *World) FormPlan(id string, v api.StoryFormValues, changed map[api.Story
 		Placement: placement, Pages: pages, Source: deref(v.Source), Period: deref(v.Period),
 		FocusNote: v.FocusNote, Notes: v.Notes, NoteUnscored: deref(v.NoteUnscored),
 		Ratings: w.planRatings(id, v, changed, id == ""),
+	}
+	if id == "" {
+		p.Library, p.LibraryPages = w.pickedFromLibrary(v.Library, pages)
+	} else {
+		p.Library = w.libraryOf[id]
 	}
 	if v.Book != nil {
 		if b, ok := w.bookByName(v.Book.Name); ok {

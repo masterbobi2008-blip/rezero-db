@@ -116,8 +116,8 @@ func TestTheCanariesAreExactlyTheHiddenValues(t *testing.T) {
 		}
 		seen[c] = true
 	}
-	if got, want := len(seen), 7+1+10+2+5+3; got != want {
-		t.Errorf("%d canaries, want %d (7 arc names, a period name, 10 names, 2 aliases, 8 chapter titles)", got, want)
+	if got, want := len(seen), 7+1+10+2+5+3+13; got != want {
+		t.Errorf("%d canaries, want %d (7 arc names, a period name, 10 names, 2 aliases, 8 chapter titles, 13 in the library)", got, want)
 	}
 	kinds := map[string]bool{}
 	for _, p := range d.People {
@@ -174,6 +174,21 @@ func TestTheCanariesAreExactlyTheHiddenValues(t *testing.T) {
 		marked := strings.Contains(m.Parts[0].Title, Canary)
 		if g.Titles(work) == marked {
 			t.Errorf("map %s: titles shown %v, canaries %v", m.Key, g.Titles(work), marked)
+		}
+	}
+	for _, l := range d.Library {
+		if strings.Contains(l.Title, Canary) == g.ArcDone(l.Arc) {
+			t.Errorf("library story %d: shown %v", l.Number, g.ArcDone(l.Arc))
+		}
+		for i, c := range l.Chapters {
+			if strings.Contains(c.Title, Canary) == g.ArcDone(c.Arc) {
+				t.Errorf("library story %d, chapter %d: shown %v", l.Number, i+1, g.ArcDone(c.Arc))
+			}
+		}
+		for _, p := range l.PDFs {
+			if p.Drive != "" && strings.Contains(p.Drive, Canary) == g.ArcDone(p.Arc) {
+				t.Errorf("library story %d, the PDF of arc %d: shown %v", l.Number, p.Arc, g.ArcDone(p.Arc))
+			}
 		}
 	}
 	for _, s := range d.Stories {

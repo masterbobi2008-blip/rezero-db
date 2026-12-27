@@ -1308,6 +1308,37 @@ type HomeView struct {
 // HomeViewGreeting By Sofia time (03, "Greeting").
 type HomeViewGreeting string
 
+// LibrarySearch defines model for LibrarySearch.
+type LibrarySearch struct {
+	// Name The name as typed so far. No zero byte.
+	Name string `json:"name"`
+}
+
+// LibrarySuggestion defines model for LibrarySuggestion.
+type LibrarySuggestion struct {
+	// About The pages are an estimate.
+	About bool `json:"about"`
+
+	// Arc The arc as the form's choice.
+	Arc string `json:"arc"`
+	Id  string `json:"id"`
+
+	// Line "Arc 2 · 24 pages".
+	Line string `json:"line"`
+
+	// Pages As the Pages box takes them; empty when unknown.
+	Pages string `json:"pages"`
+	Title string `json:"title"`
+
+	// Translation "Machine translation" or "Edited machine translation"; missing for a person's.
+	Translation *string `json:"translation,omitempty"`
+}
+
+// LibrarySuggestions defines model for LibrarySuggestions.
+type LibrarySuggestions struct {
+	Suggestions []LibrarySuggestion `json:"suggestions"`
+}
+
 // ListDensity defines model for ListDensity.
 type ListDensity string
 
@@ -1834,6 +1865,25 @@ type PageLead struct {
 	Name  string  `json:"name"`
 	Place string  `json:"place"`
 	Title *string `json:"title,omitempty"`
+}
+
+// PageLibrary What the story library adds to a story of it (phase 39.2): the PDF of what is unlocked, and the translator's notes and credits of the unlocked chapters. Missing when it adds nothing. Whatever is still locked leaves no trace.
+type PageLibrary struct {
+	Notes []PageLibraryNotes `json:"notes"`
+
+	// Open The PDF's address in the private Google Drive.
+	Open *string `json:"open,omitempty"`
+
+	// Translation "Machine translation" or "Edited machine translation"; missing for a person's.
+	Translation *string `json:"translation,omitempty"`
+}
+
+// PageLibraryNotes One chapter's notes and credits; no name when the story has no chapters.
+type PageLibraryNotes struct {
+	Credits []string `json:"credits"`
+	Name    *string  `json:"name,omitempty"`
+	Notes   []string `json:"notes"`
+	Title   *string  `json:"title,omitempty"`
 }
 
 // PageOtherVersion defines model for PageOtherVersion.
@@ -2902,7 +2952,10 @@ type StoryFormValues struct {
 	// Drafts The rating on each Draft version.
 	Drafts    *[]StoryFormDraft `json:"drafts,omitempty"`
 	FocusNote string            `json:"focusNote"`
-	Name      string            `json:"name"`
+
+	// Library Add entry only: the library story the form was filled from (phase 39.2). Any other id is ignored.
+	Library *string `json:"library,omitempty"`
+	Name    string  `json:"name"`
 
 	// NoteRated The note about the rating.
 	NoteRated *string `json:"noteRated,omitempty"`
@@ -2978,11 +3031,14 @@ type StoryPage struct {
 	Cover    PageCover     `json:"cover"`
 
 	// Detail "Side story · Arc 3 · after Volume 6 · Harbour camp".
-	Detail    string       `json:"detail"`
-	Facts     []PageFact   `json:"facts"`
-	Files     []PageFile   `json:"files"`
-	FocusNote *string      `json:"focusNote,omitempty"`
-	Main      []PagePerson `json:"main"`
+	Detail    string     `json:"detail"`
+	Facts     []PageFact `json:"facts"`
+	Files     []PageFile `json:"files"`
+	FocusNote *string    `json:"focusNote,omitempty"`
+
+	// Library What the story library adds to a story of it (phase 39.2): the PDF of what is unlocked, and the translator's notes and credits of the unlocked chapters. Missing when it adds nothing. Whatever is still locked leaves no trace.
+	Library *PageLibrary `json:"library,omitempty"`
+	Main    []PagePerson `json:"main"`
 
 	// NoteUnscored The note shown where the score would be, while the story has none.
 	NoteUnscored *string `json:"noteUnscored,omitempty"`
@@ -3302,6 +3358,9 @@ type ReportCrashJSONRequestBody = CrashReport
 // CheckFormJSONRequestBody defines body for CheckForm for application/json ContentType.
 type CheckFormJSONRequestBody = FormCheck
 
+// SuggestFromLibraryJSONRequestBody defines body for SuggestFromLibrary for application/json ContentType.
+type SuggestFromLibraryJSONRequestBody = LibrarySearch
+
 // PreviewLogJSONRequestBody defines body for PreviewLog for application/json ContentType.
 type PreviewLogJSONRequestBody = LogPreviewRequest
 
@@ -3370,6 +3429,9 @@ type ServerInterface interface {
 	// CheckMediaAccess May this file be shown? (asked by the media service)
 	// (GET /media-access/{id})
 	CheckMediaAccess(w http.ResponseWriter, r *http.Request, id string, params CheckMediaAccessParams)
+	// SuggestFromLibrary Library stories whose title has the typed words
+	// (POST /previews/library)
+	SuggestFromLibrary(w http.ResponseWriter, r *http.Request)
 	// PreviewLog Log reading's answer to the form as it stands
 	// (POST /previews/log)
 	PreviewLog(w http.ResponseWriter, r *http.Request)
@@ -3578,6 +3640,20 @@ func (siw *ServerInterfaceWrapper) CheckMediaAccess(w http.ResponseWriter, r *ht
 
 	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		siw.Handler.CheckMediaAccess(w, r, id, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// SuggestFromLibrary operation middleware
+func (siw *ServerInterfaceWrapper) SuggestFromLibrary(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.SuggestFromLibrary(w, r)
 	}))
 
 	for _, middleware := range siw.HandlerMiddlewares {
@@ -4639,6 +4715,7 @@ func HandlerWithOptions(si ServerInterface, options StdHTTPServerOptions) http.H
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/views/story-form", wrapper.GetNewStoryForm)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/views/story-form/{id}", wrapper.GetStoryForm)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/previews/story", wrapper.PreviewStory)
+	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/previews/library", wrapper.SuggestFromLibrary)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/side-stories", wrapper.AddSideStory)
 	m.HandleFunc(http.MethodPut+" "+options.BaseURL+"/side-stories/{id}/form", wrapper.SaveSideStory)
 
@@ -4925,6 +5002,93 @@ type CheckMediaAccessdefaultApplicationProblemPlusJSONResponse struct {
 }
 
 func (response CheckMediaAccessdefaultApplicationProblemPlusJSONResponse) VisitCheckMediaAccessResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(response.StatusCode)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type SuggestFromLibraryRequestObject struct {
+	Body *SuggestFromLibraryJSONRequestBody
+}
+
+type SuggestFromLibraryResponseObject interface {
+	VisitSuggestFromLibraryResponse(w http.ResponseWriter) error
+}
+
+type SuggestFromLibrary200JSONResponse LibrarySuggestions
+
+func (response SuggestFromLibrary200JSONResponse) VisitSuggestFromLibraryResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type SuggestFromLibrary401ApplicationProblemPlusJSONResponse struct {
+	SignedOutApplicationProblemPlusJSONResponse
+}
+
+func (response SuggestFromLibrary401ApplicationProblemPlusJSONResponse) VisitSuggestFromLibraryResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.SignedOutApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type SuggestFromLibrary403ApplicationProblemPlusJSONResponse struct {
+	CrossSiteApplicationProblemPlusJSONResponse
+}
+
+func (response SuggestFromLibrary403ApplicationProblemPlusJSONResponse) VisitSuggestFromLibraryResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.CrossSiteApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type SuggestFromLibrary422ApplicationProblemPlusJSONResponse struct {
+	ProblemApplicationProblemPlusJSONResponse
+}
+
+func (response SuggestFromLibrary422ApplicationProblemPlusJSONResponse) VisitSuggestFromLibraryResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.ProblemApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(422)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type SuggestFromLibrarydefaultApplicationProblemPlusJSONResponse struct {
+	Body       Problem
+	StatusCode int
+}
+
+func (response SuggestFromLibrarydefaultApplicationProblemPlusJSONResponse) VisitSuggestFromLibraryResponse(w http.ResponseWriter) error {
 
 	var buf bytes.Buffer
 	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
@@ -7934,6 +8098,9 @@ type StrictServerInterface interface {
 	// CheckMediaAccess May this file be shown? (asked by the media service)
 	// (GET /media-access/{id})
 	CheckMediaAccess(ctx context.Context, request CheckMediaAccessRequestObject) (CheckMediaAccessResponseObject, error)
+	// SuggestFromLibrary Library stories whose title has the typed words
+	// (POST /previews/library)
+	SuggestFromLibrary(ctx context.Context, request SuggestFromLibraryRequestObject) (SuggestFromLibraryResponseObject, error)
 	// PreviewLog Log reading's answer to the form as it stands
 	// (POST /previews/log)
 	PreviewLog(ctx context.Context, request PreviewLogRequestObject) (PreviewLogResponseObject, error)
@@ -8198,6 +8365,37 @@ func (sh *strictHandler) CheckMediaAccess(w http.ResponseWriter, r *http.Request
 		sh.options.ResponseErrorHandlerFunc(w, r, err)
 	} else if validResponse, ok := response.(CheckMediaAccessResponseObject); ok {
 		if err := validResponse.VisitCheckMediaAccessResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// SuggestFromLibrary operation middleware
+func (sh *strictHandler) SuggestFromLibrary(w http.ResponseWriter, r *http.Request) {
+	var request SuggestFromLibraryRequestObject
+
+	var body SuggestFromLibraryJSONRequestBody
+	if err := runtime.BindJSONBody(r, &body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.SuggestFromLibrary(ctx, request.(SuggestFromLibraryRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "SuggestFromLibrary")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(SuggestFromLibraryResponseObject); ok {
+		if err := validResponse.VisitSuggestFromLibraryResponse(w); err != nil {
 			sh.options.ResponseErrorHandlerFunc(w, r, err)
 		}
 	} else if response != nil {

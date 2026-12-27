@@ -5,6 +5,7 @@ import {
   type Choices,
   type ConflictRow,
   type Rubric,
+  type Suggestion,
   type Values,
 } from "./model";
 
@@ -149,6 +150,27 @@ export const typedByHand: Values = {
   name: "The Cartographer's Apprentice",
   arc: "a2",
 };
+
+/** Stories of a made-up library, as the server offers them. */
+export const librarySuggestions: Suggestion[] = [
+  {
+    id: "00000000-0000-4000-8000-0000000000a1",
+    title: "Lamps on the Quay",
+    arc: "a2",
+    line: "Arc 2 · 24 pages",
+    pages: "24",
+    about: false,
+  },
+  {
+    id: "00000000-0000-4000-8000-0000000000a2",
+    title: "Lamps on the Weir",
+    arc: "a3",
+    line: "Arc 3 · about 31 pages",
+    pages: "31",
+    about: true,
+    translation: "Machine translation",
+  },
+];
 
 export const conflictRows: ConflictRow[] = [
   { field: "status", label: "Status", yours: "Completed", theirs: "Reading", changed: false },

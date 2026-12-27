@@ -106,6 +106,26 @@ describe("the story page on a wide screen", () => {
     expect(screen.getByText("Shift ▲ 0.33")).toBeTruthy();
   });
 
+  it("shows what the library adds: Open, the mark and the translator's notes", async () => {
+    open(made.fromLibrary);
+    await lantern();
+    const link = screen.getByRole("link", { name: "Open the PDF in a new tab" });
+    expect(link.getAttribute("href")).toBe("https://drive.google.com/file/d/made-up-file/view");
+    expect(link.getAttribute("rel")).toBe("noopener noreferrer");
+    expect(screen.getByText("Machine translation")).toBeTruthy();
+    expect(h2s()).toContain("Translator’s notes");
+    expect(
+      screen.getByRole("heading", { level: 3, name: "Prologue: A Light on the Water" }),
+    ).toBeTruthy();
+    expect(screen.getByText("Translated by a made-up person")).toBeTruthy();
+    // A story of his own has none of it.
+    cleanup();
+    open();
+    await lantern();
+    expect(screen.queryByRole("link", { name: /the PDF/ })).toBeNull();
+    expect(h2s()).not.toContain("Translator’s notes");
+  });
+
   it("opens Log reading on this story", async () => {
     const { user, router } = open();
     await lantern();

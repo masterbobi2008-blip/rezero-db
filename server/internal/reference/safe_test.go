@@ -53,6 +53,24 @@ func TestLeakSearchFindsAHiddenNameInAValueNotInAKey(t *testing.T) {
 	}
 }
 
+// The library's hidden notes, credits and Drive IDs (phase 39.2) are searched
+// for too; a text under 12 letters could be an ordinary word, so it is left out.
+func TestLeakSearchFindsAHiddenLibraryText(t *testing.T) {
+	sets := views.NameSets{Texts: []views.GuardName{
+		hiddenName(cn("A made-up later note"), "library-text"),
+		hiddenName("Short", "library-text"),
+	}}
+	rep, err := Search(sets, []views.ViewAnswer{
+		{Route: "GET /views/stories/{id}", JSON: []byte(`{"notes":["` + cn("A made-up later note") + `","Short"]}`)},
+	}, 6)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(rep.Hits) != 1 || rep.Hits[0].Class != "library-text" || rep.Failures() != 1 {
+		t.Errorf("report = %+v", rep)
+	}
+}
+
 func TestALeakInsideAShownNameIsCoveredAndDoesNotFail(t *testing.T) {
 	sets := views.NameSets{
 		Shown:  []views.GuardName{hiddenName("Mira Vale Harbour", "entity")},

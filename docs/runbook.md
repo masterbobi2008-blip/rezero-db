@@ -689,6 +689,54 @@ It prints a code and, where it can, a number (`entry` is the line's place in the
 - **`backup.…`:** no backup zip in `data\sealed\gen1\`, or it isn't built as expected.
 - **`error.unexpected`:** a fault in the tool. Paste the line to Claude.
 
+## The story library (phase 39.2)
+The importer brings the library tool's results into the app: titles, chapters, page counts, translator's notes and credits, and the Drive links (`server/cmd/library/`, Go). **You run it in your own window.** It prints counts, story numbers and codes, never a title.
+
+### What it does to a database, and what keeps it off production
+- **It only adds,** to four tables of its own. Your stories, lists, stats and golden checks stay as they are, and it proves that before it commits. `--check` does everything and rolls back.
+- **It signs in as `rezero_library`** (migration `00018`): read `core`, insert library rows and one `ops.job_run` record, nothing else.
+- **Production is guarded** like the reference loader: refused unless you add `--production` and type the words. That is for phase 78.1.
+
+### Set up (once, on `dev`)
+Load `.env` into the window ("Load `.env` into PowerShell"). This brings `dev` to migration 18 and gives `rezero_library` a password. It writes into `.env` and prints nothing secret:
+```powershell
+cd C:\dev\rezero-db
+go run ./server/cmd/migrate -env MIGRATE_DATABASE_URL up
+npx --yes neonctl@9.15.3 roles reset-password rezero_library --branch dev --project-id cold-truth-38825327 -o json > $null
+$lib = npx --yes neonctl@9.15.3 connection-string dev --role-name rezero_library --project-id cold-truth-38825327
+$lines = @(Get-Content .env | Where-Object { $_ -notmatch '^LIBRARY_DATABASE_URL=' })
+[IO.File]::WriteAllLines("$PWD\.env", [string[]]($lines + "LIBRARY_DATABASE_URL=$lib"), (New-Object Text.UTF8Encoding $false)); Remove-Variable lib, lines
+```
+Then load `.env` again in the same window.
+
+### Every time (a first import, a newer list, new PDFs, or a new `drive-links.csv`)
+1. After a newer list: `library match`, then `library pdf` ("The library tool" above). After a new upload: a new `drive-links.csv`. Without that file the import works too; there is just no Open.
+2. **Rehearse, then import:**
+   ```powershell
+   go run ./server/cmd/library import --check
+   go run ./server/cmd/library import
+   ```
+   With the list of 27 Dec 2026 the second line should say `271 stories, 150 chapters, 276 PDFs (0 estimates), 76 notes, 29 credits`, and the last `PASS`. The report is also saved in `data\library\`.
+3. **Search every page for hidden names,** titles and notes included:
+   ```powershell
+   go run ./server/cmd/reference leakcheck
+   ```
+4. **Rebuild the spoiler guard's list,** because the hidden titles belong in it: "Rebuild the hidden-name list" at the top of this file, steps 1 to 4.
+
+### What a newer list changes
+- **Added by itself:** new stories, new chapters at the end of a story, new page counts, new Drive links, and notes for new places.
+- **Only counted, never changed:** another title, translation kind or note of something that is there. The login can't change a row. To change one, ask Claude for a migration.
+- **Left alone as a whole:** a story whose arc or old chapters are different in the newer list. The report counts it under "arc or old chapters changed".
+- **Never removed:** a story or chapter that is gone from the list.
+
+### If it refuses or fails
+- **`list.…`, `index.…`:** `list.json` or the PDFs' index isn't as expected. **`index.another_list`** and **`index.story_missing`:** the list is newer than the PDFs; run `library pdf` again.
+- **`links.bad_id`, `links.not_as_expected`:** `drive-links.csv` isn't the file the script saved. Save it again; don't open and save it in Excel.
+- **`lock.…`:** the connection points at production, or `MOVE_PRODUCTION_HOST` is missing from `.env`.
+- **`verify.…`:** something didn't add up. Nothing was written; paste the line to Claude.
+- **`db.42P01`:** migration 18 isn't on this database: `go run ./server/cmd/migrate -env MIGRATE_DATABASE_URL up`.
+- **`db.28P01`:** the password is wrong; do the set-up again.
+
 ## The browser tests (phase 30)
 
 ### What runs, and where

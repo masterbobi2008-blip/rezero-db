@@ -40,7 +40,7 @@ func (w *World) storyPage(s Story, v api.StoryView) api.StoryPage {
 		Detail: w.storyDetail(s),
 		Others: []api.PageOtherVersion{}, Facts: w.storyFacts(s), Main: []api.PagePerson{}, Supporting: []api.PagePerson{},
 		Places: append([]api.EntityRef{}, v.Locations...), Notes: paragraphs(work.Notes), Files: []api.PageFile{},
-		FocusNote: some(s.FocusNote), Cover: w.pageCover(s),
+		FocusNote: some(s.FocusNote), Cover: w.pageCover(s), Library: w.pageLibrary(s.Work),
 	}
 	// The note while there is no score shows in the score's place; the note
 	// about the rating under a scored one (phase 37).
@@ -83,7 +83,7 @@ func (w *World) storyPage(s Story, v api.StoryView) api.StoryPage {
 	}
 	page.Reading = w.pageReading(s, book, p, m, hasMap, queued)
 	if hasMap {
-		page.Chapters = w.pageChapters(m, titles, p.NextPage)
+		page.Chapters = w.pageChapters(m, titles, p.NextPage, w.d.Maps[s.Work].FromLibrary)
 	}
 	page.Rating, page.Others = w.pageRating(s.Work)
 	sessions := 0
@@ -176,7 +176,11 @@ func (w *World) storyFacts(s Story) []api.PageFact {
 		add("Book", b.Name)
 	}
 	if work.Pages > 0 {
-		add("Pages", whole(work.Pages))
+		pages := whole(work.Pages)
+		if l := w.library[s.Work]; s.LibraryPages && l.hasStep && l.step.Estimate {
+			pages = "about " + pages
+		}
+		add("Pages", pages)
 	}
 	if camp := w.entity(s.Camp); camp != nil {
 		add("Camp", camp.Name)
@@ -357,7 +361,9 @@ func ratio(num, den int) wire.Decimal {
 	return wire.NewDecimal(rounding.Round(rounding.Div(decimal.NewFromInt(int64(num)), decimal.NewFromInt(int64(den))), 4))
 }
 
-func (w *World) pageChapters(m chapters.Map, titles []string, next int) *api.PageChapters {
+// pageChapters is the chapters part. A library map without its pages asks for
+// none: nobody types them in.
+func (w *World) pageChapters(m chapters.Map, titles []string, next int, fromLibrary bool) *api.PageChapters {
 	states := map[chapters.State]api.PageChaptersState{
 		chapters.Empty: api.PageChaptersStateEmpty, chapters.PagesToFill: api.PageChaptersStatePagesToFill,
 		chapters.Problems: api.PageChaptersStateProblems, chapters.Complete: api.PageChaptersStateComplete,
@@ -375,7 +381,7 @@ func (w *World) pageChapters(m chapters.Map, titles []string, next int) *api.Pag
 		}
 	}
 	for i, p := range m.Parts {
-		part := api.PagePart{Name: p.Name, Title: some(titles[i]), State: api.PagePartStateOpen, NeedsStart: p.Start == 0}
+		part := api.PagePart{Name: p.Name, Title: some(titles[i]), State: api.PagePartStateOpen, NeedsStart: p.Start == 0 && !fromLibrary}
 		switch {
 		case p.Known():
 			part.Pages = some(span(p.Start, p.End))

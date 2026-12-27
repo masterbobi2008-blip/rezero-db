@@ -70,6 +70,11 @@ func pagesText(n *int32) *string {
 	return &v
 }
 
+func yesNo(b bool) *string {
+	v := strconv.FormatBool(b)
+	return &v
+}
+
 // entity returns the planned name's ID: a new entity is made, one that wasn't
 // listed is marked met and takes the typed spelling.
 func (s *Save) entity(ctx context.Context, kind string, p views.PlanName) (string, error) {
@@ -221,7 +226,7 @@ func AddStory(ctx context.Context, s *Save, p views.FormPlan, listed func(string
 		WorkID: work, Status: p.Status, BannerArc: int16(p.Arc), BannerSortKey: end,
 		StoryPeriodID: strOrNil(p.Period), PlacementVolume: smallOrNil(p.Placement),
 		SourceTypeID: strOrNil(p.Source), CampID: camp, FocusNote: strOrNil(p.FocusNote),
-		RatingNote: strOrNil(p.NoteUnscored),
+		RatingNote: strOrNil(p.NoteUnscored), LibraryStory: pagesOrNil(p.Library), LibraryPages: p.LibraryPages,
 	}); err != nil {
 		return "", oplog.Coded("story.insert", err)
 	}
@@ -315,6 +320,15 @@ func SaveStory(ctx context.Context, s *Save, work string, p views.FormPlan, list
 	if c["noteUnscored"] {
 		unscored = strOrNil(p.NoteUnscored)
 	}
+	// The library (phase 39.2): a story that is one by its name alone keeps the
+	// link under a new name, and a number typed here is his own from now on.
+	library, libraryPages := row.LibraryStory, row.LibraryPages
+	if c["name"] && library == nil {
+		library = pagesOrNil(p.Library)
+	}
+	if c["pages"] {
+		libraryPages = false
+	}
 	storyFields := Changed(
 		Field{Name: "status", Old: &row.Status, New: &status},
 		Field{Name: "banner_arc", Old: smallText(&row.BannerArc), New: smallText(&arc)},
@@ -325,12 +339,14 @@ func SaveStory(ctx context.Context, s *Save, work string, p views.FormPlan, list
 		Field{Name: "camp_id", Old: row.CampID, New: camp},
 		Field{Name: "focus_note", Old: row.FocusNote, New: focus},
 		Field{Name: "rating_note", Old: row.RatingNote, New: unscored},
+		Field{Name: "library_story", Old: pagesText(row.LibraryStory), New: pagesText(library)},
+		Field{Name: "library_pages", Old: yesNo(row.LibraryPages), New: yesNo(libraryPages)},
 	)
 	if len(storyFields) > 0 {
 		if err := s.q.UpdateStoryForm(ctx, store.UpdateStoryFormParams{
 			Status: status, BannerArc: arc, BannerSortKey: sortKey, StoryPeriodID: period,
 			PlacementVolume: placement, SourceTypeID: source, CampID: camp, FocusNote: focus,
-			RatingNote: unscored, WorkID: work,
+			RatingNote: unscored, LibraryStory: library, LibraryPages: libraryPages, WorkID: work,
 		}); err != nil {
 			return oplog.Coded("story.update", err)
 		}
