@@ -140,10 +140,12 @@ func (server) GetSettings(ctx context.Context, _ api.GetSettingsRequestObject) (
 	if err != nil {
 		return nil, oplog.Coded("settings.pace", err)
 	}
-	return api.GetSettings200JSONResponse(settingsView(int(s.Version), decimal.NullDecimal{Decimal: pace, Valid: ok}, s.ListDensity)), nil
+	return api.GetSettings200JSONResponse(settingsView(int(s.Version), decimal.NullDecimal{Decimal: pace, Valid: ok}, s.ListDensity, s.ShowAllCovers)), nil
 }
 
-// ChangeSettings saves the planning pace and the list density (phase 9).
+// ChangeSettings saves the planning pace, the list density (phase 9) and
+// whether every cover shows (phase 39). That last one turns the cover rule
+// off for covers and spines only; reveal keeps every title and name hidden.
 func (server) ChangeSettings(ctx context.Context, req api.ChangeSettingsRequestObject) (api.ChangeSettingsResponseObject, error) {
 	b := req.Body
 	var c checker
@@ -167,6 +169,7 @@ func (server) ChangeSettings(ctx context.Context, req api.ChangeSettingsRequestO
 		}
 		change.Density = ptr(string(*b.ListDensity))
 	}
+	change.Covers = b.ShowAllCovers
 	if len(c.errs) > 0 {
 		return api.ChangeSettings422ApplicationProblemPlusJSONResponse{
 			ProblemApplicationProblemPlusJSONResponse: api.ProblemApplicationProblemPlusJSONResponse(fieldProblems(ctx, c.errs)),
@@ -184,7 +187,7 @@ func (server) ChangeSettings(ctx context.Context, req api.ChangeSettingsRequestO
 		saved, err = saves.ChangeSettings(ctx, s, change)
 		return err
 	})
-	current := settingsView(saved.Version, saved.Pace, saved.Density)
+	current := settingsView(saved.Version, saved.Pace, saved.Density, saved.Covers)
 	var conflict *saves.ChangedElsewhere
 	if errors.As(err, &conflict) {
 		ce := changedElsewhere(ctx, conflict.Version)
@@ -199,8 +202,8 @@ func (server) ChangeSettings(ctx context.Context, req api.ChangeSettingsRequestO
 	return api.ChangeSettings200JSONResponse(current), nil
 }
 
-func settingsView(version int, pace decimal.NullDecimal, density string) api.Settings {
-	out := api.Settings{Version: version, ListDensity: api.ListDensity(density)}
+func settingsView(version int, pace decimal.NullDecimal, density string, covers bool) api.Settings {
+	out := api.Settings{Version: version, ListDensity: api.ListDensity(density), ShowAllCovers: covers}
 	if pace.Valid {
 		x := wire.NewDecimal(pace.Decimal)
 		out.PlanningPace = &x

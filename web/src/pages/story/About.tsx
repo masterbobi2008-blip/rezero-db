@@ -7,6 +7,7 @@ import { Button } from "../../components/Button";
 import { cx } from "../../components/cx";
 import { Icon } from "../../components/icons";
 import { IconButton } from "../../components/IconButton";
+import { TextField } from "../../components/TextField";
 import { Sheet } from "../log/Sheet";
 import type { Cover, Person, Story, StoryFile } from "./model";
 import { Change } from "./parts";
@@ -27,6 +28,8 @@ export interface Media {
   /** The files the store no longer holds. */
   missing: ReadonlySet<string>;
   onSetCover: (file: File) => void;
+  /** Resolves to what is wrong with the link, or to nothing when the cover is set. */
+  onCoverLink: (url: string) => Promise<string | undefined>;
   onRemoveCover: () => void;
   onAttach: (file: File) => void;
   onRemoveFile: (id: string) => void;
@@ -72,6 +75,105 @@ function Pick({
   );
 }
 
+/** The one field behind "From a link". The server says what is wrong with a link. */
+function LinkForm({ media, onDone }: { media: Media; onDone: () => void }) {
+  const [url, setUrl] = useState("");
+  const [error, setError] = useState<string>();
+  const [asking, setAsking] = useState(false);
+  const send = async () => {
+    if (asking) return;
+    if (url.trim() === "") {
+      setError("Paste a link to a picture.");
+      return;
+    }
+    setAsking(true);
+    setError(undefined);
+    const wrong = await media.onCoverLink(url.trim());
+    setAsking(false);
+    if (wrong === undefined) onDone();
+    else setError(wrong);
+  };
+  return (
+    <form
+      className="st-link-form"
+      onSubmit={(event) => {
+        event.preventDefault();
+        void send();
+      }}
+    >
+      <TextField
+        label="Link to a picture"
+        hint="A JPEG, PNG or WebP, up to 10 MB."
+        type="url"
+        inputMode="url"
+        autoComplete="off"
+        autoCapitalize="none"
+        spellCheck={false}
+        value={url}
+        onChange={(next) => {
+          setUrl(next);
+          setError(undefined);
+        }}
+        error={error}
+      />
+      <Button type="submit" variant="primary" isPending={asking}>
+        Set cover
+      </Button>
+    </form>
+  );
+}
+
+function FromLink({ phone, media }: { phone: boolean; media: Media }) {
+  const [open, setOpen] = useState(false);
+  const unavailable = media.offline || media.busy !== undefined;
+  const button = (
+    <Change
+      offline={unavailable && !open}
+      variant="quiet"
+      icon="link"
+      onPress={() => {
+        setOpen(true);
+      }}
+    >
+      From a link
+    </Change>
+  );
+  const form = (
+    <LinkForm
+      media={media}
+      onDone={() => {
+        setOpen(false);
+      }}
+    />
+  );
+  if (phone) {
+    return (
+      <>
+        {button}
+        <Sheet
+          isOpen={open}
+          onOpenChange={setOpen}
+          title="Cover from a link"
+          short
+          className="st-sheet"
+        >
+          {form}
+        </Sheet>
+      </>
+    );
+  }
+  return (
+    <DialogTrigger isOpen={open} onOpenChange={setOpen}>
+      {button}
+      <Popover placement="bottom start" className="st-popover">
+        <Dialog aria-label="Cover from a link" className="st-menu">
+          {form}
+        </Dialog>
+      </Popover>
+    </DialogTrigger>
+  );
+}
+
 function CoverBox({ cover }: { cover: Cover }) {
   // The picture that failed to load: a new one gets its own try.
   const [broken, setBroken] = useState<string>();
@@ -101,9 +203,11 @@ function CoverBox({ cover }: { cover: Cover }) {
 export function AboutPart({
   story,
   attachHere,
+  phone,
   media,
 }: {
   story: Story;
+  phone: boolean;
   /** A story with nothing in it yet has no Files part: Attach file sits by Set cover. */
   attachHere: boolean;
   media: Media;
@@ -139,6 +243,7 @@ export function AboutPart({
         >
           Set cover
         </Pick>
+        <FromLink phone={phone} media={media} />
         {/* On a hidden cover it is always there, so it says nothing about what is behind it. */}
         {cover.kind !== "none" && (
           <Change

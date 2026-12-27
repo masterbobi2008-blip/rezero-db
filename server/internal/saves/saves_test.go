@@ -154,6 +154,20 @@ func TestSettingsSaves(t *testing.T) {
 		if got["planning_pace"] != "20 → (empty)" || got["list_density"] != "comfortable → compact" {
 			t.Errorf("the two fields: %v", got)
 		}
+
+		// Show all covers (phase 39): off until it is turned on, and logged.
+		if both.Covers {
+			t.Error("covers of volumes not reached show without being asked")
+		}
+		on := true
+		covers, err := save(SettingsChange{Base: both.Version, Covers: &on})
+		if err != nil || !covers.Covers || covers.Version != both.Version+1 || covers.Density != "compact" {
+			t.Fatalf("show all covers: %+v, %v", covers, err)
+		}
+		log = changeLog(t, ctx, tx)[before+3:]
+		if len(log) != 1 || log[0].field != "show_all_covers" || text(log[0].old) != "false" || text(log[0].new) != "true" {
+			t.Fatalf("its change log: %+v", log)
+		}
 	})
 }
 

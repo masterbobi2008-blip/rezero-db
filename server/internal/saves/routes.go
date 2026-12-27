@@ -3,6 +3,7 @@ package saves
 import (
 	"context"
 	"errors"
+	"strconv"
 
 	"github.com/jackc/pgx/v5"
 	"github.com/shopspring/decimal"
@@ -14,7 +15,7 @@ import (
 // ErrNotFound means the row to save isn't there (or is in the Trash).
 var ErrNotFound = errors.New("saves: not found")
 
-// --- The settings (phase 9: planning pace and list density) -----------------
+// --- The settings (phase 9: planning pace and list density; 39: covers) -----------------
 
 // SettingsChange is a checked change to the settings. Only what was sent
 // changes.
@@ -23,6 +24,7 @@ type SettingsChange struct {
 	PaceSent bool                // planning pace sent (null included)
 	Pace     decimal.NullDecimal // empty: the measured pace
 	Density  *string             // nil: not sent
+	Covers   *bool               // show all covers (phase 39); nil: not sent
 }
 
 // SettingsNow is the settings row as it is (after the save, or as found
@@ -31,6 +33,7 @@ type SettingsNow struct {
 	Version int
 	Pace    decimal.NullDecimal
 	Density string
+	Covers  bool
 }
 
 // ChangeSettings saves a change to the settings. On ChangedElsewhere, the
@@ -44,7 +47,7 @@ func ChangeSettings(ctx context.Context, s *Save, c SettingsChange) (SettingsNow
 	if err != nil {
 		return SettingsNow{}, oplog.Coded("settings.pace", err)
 	}
-	now := SettingsNow{Version: int(row.Version), Pace: decimal.NullDecimal{Decimal: p, Valid: ok}, Density: row.ListDensity}
+	now := SettingsNow{Version: int(row.Version), Pace: decimal.NullDecimal{Decimal: p, Valid: ok}, Density: row.ListDensity, Covers: row.ShowAllCovers}
 	if err := Check(now.Version, c.Base); err != nil {
 		return now, err
 	}
@@ -55,14 +58,18 @@ func ChangeSettings(ctx context.Context, s *Save, c SettingsChange) (SettingsNow
 	if c.Density != nil {
 		next.Density = *c.Density
 	}
+	if c.Covers != nil {
+		next.Covers = *c.Covers
+	}
 	changed := Changed(
 		Field{Name: "planning_pace", Old: decimalText(now.Pace), New: decimalText(next.Pace)},
 		Field{Name: "list_density", Old: &now.Density, New: &next.Density},
+		Field{Name: "show_all_covers", Old: ptr(strconv.FormatBool(now.Covers)), New: ptr(strconv.FormatBool(next.Covers))},
 	)
 	if len(changed) == 0 {
 		return now, nil
 	}
-	params := store.UpdateSettingsParams{ListDensity: next.Density, ID: row.ID}
+	params := store.UpdateSettingsParams{ListDensity: next.Density, ShowAllCovers: next.Covers, ID: row.ID}
 	if next.Pace.Valid {
 		params.PlanningPace = store.Numeric(next.Pace.Decimal)
 	}

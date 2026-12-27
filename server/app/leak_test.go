@@ -298,6 +298,7 @@ func everyCall(x ids) []call {
 		api("ChangeSettings", http.MethodPatch, "/settings", `{"baseVersion":`+v+`,"planningPace":"20"}`),
 		api("ChangeSettings", http.MethodPatch, "/settings", `{"baseVersion":`+v+`,"planningPace":null,"listDensity":"compact"}`),
 		api("ChangeSettings", http.MethodPatch, "/settings", `{"baseVersion":-1,"planningPace":"20"}`),
+		api("ChangeSettings", http.MethodPatch, "/settings", `{"baseVersion":-1,"showAllCovers":true}`),
 		api("ChangeSettings", http.MethodPatch, "/settings", `{"planningPace":"20.25","listDensity":"roomy"}`),
 	)
 	sv := strconv.Itoa(x.storyVersion)

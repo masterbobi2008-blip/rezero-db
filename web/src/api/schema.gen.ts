@@ -384,7 +384,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** The settings phase 9 can change, with their version */
+        /** The settings that can be changed, with their version */
         get: operations["getSettings"];
         put?: never;
         post?: never;
@@ -392,7 +392,7 @@ export interface paths {
         options?: never;
         head?: never;
         /**
-         * Change the planning pace or the list density
+         * Change the planning pace, the list density or whether all covers show
          * @description Send only the fields that changed, and the version the page started from. Every changed field goes into the change log. A save that changes nothing keeps the version.
          */
         patch: operations["changeSettings"];
@@ -606,6 +606,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/media/links": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Fetch a cover from a link
+         * @description Phase 39. The service fetches the picture itself: https only, public addresses only, three redirects at most (each checked again), 10 MB at most, no cookies. The bytes get the same checks as an upload. A link that can't be used answers 422 in the service's own words, never the other site's.
+         */
+        post: operations["importFromLink"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/media/files/{id}": {
         parameters: {
             query?: never;
@@ -764,6 +784,9 @@ export interface components {
         StoryFileRef: {
             /** @description The checked file's ID. */
             file: string;
+        };
+        LinkRequest: {
+            url: string;
         };
         UploadRequest: {
             /** @enum {string} */
@@ -1541,6 +1564,8 @@ export interface components {
             /** @description Pages a day the queue plans with; missing means the measured pace. */
             planningPace?: components["schemas"]["Decimal"];
             listDensity: components["schemas"]["ListDensity"];
+            /** @description Covers of volumes not reached yet show too (phase 39). It changes covers and spines only, never a title or a name. */
+            showAllCovers: boolean;
         };
         SettingsChange: {
             baseVersion: components["schemas"]["BaseVersion"];
@@ -1551,6 +1576,8 @@ export interface components {
              * @enum {string|null}
              */
             listDensity?: "comfortable" | "compact" | null;
+            /** @description Left out or null leaves it as it is. */
+            showAllCovers?: boolean | null;
         };
         /** @description The version the page started from (FRM-5). Versions start at 1; any whole number Go reads (64 bits) is taken, and one that isn't the row's version answers 409. */
         BaseVersion: number;
@@ -3374,6 +3401,34 @@ export interface operations {
             cookie?: never;
         };
         requestBody?: never;
+        responses: {
+            /** @description The checked file. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StoryFileRef"];
+                };
+            };
+            401: components["responses"]["SignedOut"];
+            403: components["responses"]["CrossSite"];
+            422: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    importFromLink: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["LinkRequest"];
+            };
+        };
         responses: {
             /** @description The checked file. */
             200: {

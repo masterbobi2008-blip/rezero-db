@@ -251,7 +251,7 @@ export function StoryPage(props: StoryPageProps) {
       />
     );
     const media: Media = { ...props.media, offline };
-    const about = <AboutPart story={story} attachHere={nothing} media={media} />;
+    const about = <AboutPart story={story} phone={phone} attachHere={nothing} media={media} />;
     const people = <PeoplePart story={story} />;
     const notes = <NotesPart notes={story.notes} />;
     const files = (!nothing || story.files.length > 0) && (

@@ -558,17 +558,18 @@ func (q *Queries) LockOperation(ctx context.Context, opID string) error {
 }
 
 const lockSettings = `-- name: LockSettings :one
-SELECT id, version, planning_pace, list_density
+SELECT id, version, planning_pace, list_density, show_all_covers
   FROM core.settings
  WHERE deleted_at IS NULL
    FOR UPDATE
 `
 
 type LockSettingsRow struct {
-	ID           string
-	Version      int32
-	PlanningPace pgtype.Numeric
-	ListDensity  string
+	ID            string
+	Version       int32
+	PlanningPace  pgtype.Numeric
+	ListDensity   string
+	ShowAllCovers bool
 }
 
 func (q *Queries) LockSettings(ctx context.Context) (LockSettingsRow, error) {
@@ -579,6 +580,7 @@ func (q *Queries) LockSettings(ctx context.Context) (LockSettingsRow, error) {
 		&i.Version,
 		&i.PlanningPace,
 		&i.ListDensity,
+		&i.ShowAllCovers,
 	)
 	return i, err
 }
@@ -951,21 +953,28 @@ func (q *Queries) UpdateFormRatingValue(ctx context.Context, arg UpdateFormRatin
 
 const updateSettings = `-- name: UpdateSettings :one
 UPDATE core.settings
-   SET planning_pace = $1, list_density = $2
- WHERE id = $3::uuid
+   SET planning_pace = $1, list_density = $2,
+       show_all_covers = $3
+ WHERE id = $4::uuid
 RETURNING version
 `
 
 type UpdateSettingsParams struct {
-	PlanningPace pgtype.Numeric
-	ListDensity  string
-	ID           string
+	PlanningPace  pgtype.Numeric
+	ListDensity   string
+	ShowAllCovers bool
+	ID            string
 }
 
 // The track_change trigger raises the version only when a value really
 // changes.
 func (q *Queries) UpdateSettings(ctx context.Context, arg UpdateSettingsParams) (int32, error) {
-	row := q.db.QueryRow(ctx, updateSettings, arg.PlanningPace, arg.ListDensity, arg.ID)
+	row := q.db.QueryRow(ctx, updateSettings,
+		arg.PlanningPace,
+		arg.ListDensity,
+		arg.ShowAllCovers,
+		arg.ID,
+	)
 	var version int32
 	err := row.Scan(&version)
 	return version, err

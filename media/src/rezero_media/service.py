@@ -17,10 +17,10 @@ import time
 import urllib.parse
 import uuid
 from collections.abc import Callable, Iterable
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from typing import Protocol
 
-from rezero_media import checks, images
+from rezero_media import checks, fetch, images
 from rezero_media.db import New, Row
 
 ALLOWANCE_BYTES = 900 * checks.MB
@@ -121,12 +121,14 @@ class Service:
         gate: Gate,
         secret: str,
         now: Callable[[], float] = time.time,
+        get: Callable[[str, int], bytes] = fetch.fetch,
     ) -> None:
         self._store = store
         self._records = records
         self._gate = gate
         self._secret = ("ticket:" + secret).encode()
         self._now = now
+        self._get = get
 
     def handle(self, request: Request) -> Response:
         parts = [p for p in request.path.split("/") if p]
@@ -135,6 +137,8 @@ class Service:
                 return self._write(request, self._start)
             case "POST", ["uploads", ticket, "finish"]:
                 return self._write(request, lambda _: self._finish(ticket))
+            case "POST", ["links"]:
+                return self._write(request, self._from_link)
             case "GET", ["files", file_id]:
                 return self._file(request, file_id, self._whole)
             case "GET", ["files", file_id, "thumb"]:
@@ -225,24 +229,62 @@ class Service:
             return refused(_NOT_ARRIVED)
         if len(data) != size:
             return self._discard(key, _NOT_ARRIVED)
+        new = self._checked(key, purpose, name, data)
+        if new is None:
+            return self._discard(key, checks.WRONG_TYPE[purpose])
+        twin = self._twin(new)
+        if twin is not None:
+            self._store.delete(key)
+            return _json(200, {"file": twin.id})
+        return _json(200, {"file": self._records.add(new)})
+
+    def _checked(self, key: str, purpose: str, name: str, data: bytes) -> New | None:
+        """What a file is, by its bytes; None when its purpose doesn't allow it."""
         content_type = checks.sniff(data, purpose)
         if content_type is None:
-            return self._discard(key, checks.WRONG_TYPE[purpose])
+            return None
         width = height = None
         if content_type.startswith("image/"):
             pixels = images.pixel_size(data)
             if pixels is None:
-                return self._discard(key, checks.WRONG_TYPE[purpose])
+                return None
             width, height = pixels
-        sha256 = hashlib.sha256(data).hexdigest()
         # A cover's own file name is not kept (it can say what the picture shows).
         kept = f"cover.{checks.EXTENSIONS[content_type]}" if purpose == "cover" else name
-        twin = self._records.same(sha256, purpose, kept)
-        if twin is not None and self._store.exists(twin.storage_key):
-            self._store.delete(key)
+        sha256 = hashlib.sha256(data).hexdigest()
+        return New(key, purpose, kept, content_type, len(data), sha256, width, height)
+
+    def _twin(self, new: New) -> Row | None:
+        """The same file, kept already and still in the store."""
+        twin = self._records.same(new.sha256, new.purpose, new.name)
+        return twin if twin is not None and self._store.exists(twin.storage_key) else None
+
+    def _from_link(self, request: Request) -> Response:
+        """A cover from a link (phase 39): fetched here, then checked as an upload is."""
+        try:
+            link = json.loads(request.body)["url"]
+            if not isinstance(link, str):
+                return refused(fetch.NOT_FETCHED)
+        except ValueError, TypeError, KeyError:
+            return refused(fetch.NOT_FETCHED)
+        limit = checks.LIMITS["cover"]
+        try:
+            data = self._get(link, limit)
+        except fetch.RefusedError as exc:
+            return refused(exc.words)
+        except fetch.TooBigError:
+            return refused(checks.TOO_BIG["cover"])
+        new = self._checked("", "cover", "", data)
+        if new is None:
+            return refused(checks.WRONG_LINK)
+        twin = self._twin(new)
+        if twin is not None:
             return _json(200, {"file": twin.id})
-        new = New(key, purpose, kept, content_type, size, sha256, width, height)
-        return _json(200, {"file": self._records.add(new)})
+        if self._store.total_bytes() + new.size > ALLOWANCE_BYTES:
+            return refused("The file store is full. Nothing was added.")
+        key = f"up/{secrets.token_hex(16)}.{checks.EXTENSIONS[new.content_type]}"
+        self._store.put(key, data, new.content_type)
+        return _json(200, {"file": self._records.add(replace(new, storage_key=key))})
 
     # --- serving --------------------------------------------------------------------
 

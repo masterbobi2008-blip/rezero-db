@@ -44,7 +44,17 @@ async function upload(purpose: Purpose, file: File): Promise<string> {
 }
 
 export async function setCover(story: string, file: File): Promise<void> {
-  const id = await upload("cover", file);
+  await linkCover(story, await upload("cover", file));
+}
+
+/** Has the server fetch a cover from a link; it checks the bytes as it does an upload's. */
+export async function setCoverFromLink(story: string, url: string): Promise<void> {
+  const { data, error, response } = await api.POST("/media/links", { body: { url } });
+  if (data === undefined) throw failed(response, error);
+  await linkCover(story, data.file);
+}
+
+async function linkCover(story: string, id: string): Promise<void> {
   const { response, error } = await api.PUT("/side-stories/{id}/cover", {
     params: { path: { id: story } },
     body: { file: id },

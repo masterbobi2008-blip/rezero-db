@@ -42,6 +42,7 @@ WRONG_TYPE = {
     "cover": "That file isn't a JPEG, PNG or WebP picture.",
     "attachment": "That file isn't a PDF, EPUB, Word document or picture.",
 }
+WRONG_LINK = "That link doesn't open a JPEG, PNG or WebP picture."
 TOO_BIG = {"cover": "That picture is over 10 MB.", "attachment": "That file is over 50 MB."}
 
 
