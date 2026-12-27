@@ -2479,6 +2479,9 @@ type Shelf struct {
 
 // ShelfSpine A spine Home draws (phase 29).
 type ShelfSpine struct {
+	// Image The real spine's picture (phase 39.1); not sent when there is none or it may not be shown, and the invented spine stands there.
+	Image *string `json:"image,omitempty"`
+
 	// Label For a screen reader: "Volume 3, finished in 12 days", or "Volume 7, reading now".
 	Label  string `json:"label"`
 	Number int    `json:"number"`
@@ -2543,6 +2546,19 @@ type SignedInDevice struct {
 type Source struct {
 	Book *string `json:"book,omitempty"`
 	Type string  `json:"type"`
+}
+
+// SpineSlot A volume's place for a spine picture (phase 39.1).
+type SpineSlot struct {
+	// Image The picture's address, only for a volume already reached.
+	Image  *string `json:"image,omitempty"`
+	Number int     `json:"number"`
+	Stored bool    `json:"stored"`
+}
+
+// SpinesView defines model for SpinesView.
+type SpinesView struct {
+	Volumes []SpineSlot `json:"volumes"`
 }
 
 // StatusCount defines model for StatusCount.
@@ -3234,6 +3250,9 @@ type ReadingSessionId = string
 // StoryId defines model for StoryId.
 type StoryId = string
 
+// VolumeInPath defines model for VolumeInPath.
+type VolumeInPath = string
+
 // CrossSite One error format for every route: RFC 9457 problem details, plus gen 1's error ID and, for forms, the fields to fix (D8). Not-found and wrong-method answers carry no error ID and write no log line (phase 8, pick 3a), so a hidden item's answer is byte-identical to a missing one's (phase 10).
 type CrossSite = Problem
 
@@ -3333,6 +3352,9 @@ type RestoreSideStoryJSONRequestBody = StoryRestore
 
 // ChangeSideStoryStatusJSONRequestBody defines body for ChangeSideStoryStatus for application/json ContentType.
 type ChangeSideStoryStatusJSONRequestBody = StoryStatusChange
+
+// SetVolumeSpineJSONRequestBody defines body for SetVolumeSpine for application/json ContentType.
+type SetVolumeSpineJSONRequestBody = StoryFileRef
 
 // ServerInterface represents all server handlers.
 type ServerInterface interface {
@@ -3441,6 +3463,9 @@ type ServerInterface interface {
 	// GetSideContentView The side content list
 	// (GET /views/side-content)
 	GetSideContentView(w http.ResponseWriter, r *http.Request)
+	// GetSpinesView Which volumes have a spine picture
+	// (GET /views/spines)
+	GetSpinesView(w http.ResponseWriter, r *http.Request)
 	// GetStoryView One side story's page
 	// (GET /views/stories/{id})
 	GetStoryView(w http.ResponseWriter, r *http.Request, id StoryId)
@@ -3450,6 +3475,12 @@ type ServerInterface interface {
 	// GetStoryForm Edit story, opened
 	// (GET /views/story-form/{id})
 	GetStoryForm(w http.ResponseWriter, r *http.Request, id StoryId)
+	// RemoveVolumeSpine Remove a volume's spine picture
+	// (DELETE /volumes/{number}/spine)
+	RemoveVolumeSpine(w http.ResponseWriter, r *http.Request, number VolumeInPath)
+	// SetVolumeSpine Set a volume's spine picture
+	// (PUT /volumes/{number}/spine)
+	SetVolumeSpine(w http.ResponseWriter, r *http.Request, number VolumeInPath)
 	// GetWhatsNew What's new
 	// (GET /whats-new)
 	GetWhatsNew(w http.ResponseWriter, r *http.Request)
@@ -4302,6 +4333,20 @@ func (siw *ServerInterfaceWrapper) GetSideContentView(w http.ResponseWriter, r *
 	handler.ServeHTTP(w, r)
 }
 
+// GetSpinesView operation middleware
+func (siw *ServerInterfaceWrapper) GetSpinesView(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.GetSpinesView(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
 // GetStoryView operation middleware
 func (siw *ServerInterfaceWrapper) GetStoryView(w http.ResponseWriter, r *http.Request) {
 
@@ -4359,6 +4404,58 @@ func (siw *ServerInterfaceWrapper) GetStoryForm(w http.ResponseWriter, r *http.R
 
 	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		siw.Handler.GetStoryForm(w, r, id)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// RemoveVolumeSpine operation middleware
+func (siw *ServerInterfaceWrapper) RemoveVolumeSpine(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "number" -------------
+	var number VolumeInPath
+
+	err = runtime.BindStyledParameterWithOptions("simple", "number", r.PathValue("number"), &number, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "number", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.RemoveVolumeSpine(w, r, number)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// SetVolumeSpine operation middleware
+func (siw *ServerInterfaceWrapper) SetVolumeSpine(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "number" -------------
+	var number VolumeInPath
+
+	err = runtime.BindStyledParameterWithOptions("simple", "number", r.PathValue("number"), &number, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "number", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.SetVolumeSpine(w, r, number)
 	}))
 
 	for _, middleware := range siw.HandlerMiddlewares {
@@ -4535,6 +4632,9 @@ func HandlerWithOptions(si ServerInterface, options StdHTTPServerOptions) http.H
 	m.HandleFunc(http.MethodPut+" "+options.BaseURL+"/side-stories/{id}/cover", wrapper.SetStoryCover)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/side-stories/{id}/files", wrapper.AttachStoryFile)
 	m.HandleFunc(http.MethodDelete+" "+options.BaseURL+"/side-stories/{id}/files/{fileId}", wrapper.RemoveStoryFile)
+	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/views/spines", wrapper.GetSpinesView)
+	m.HandleFunc(http.MethodDelete+" "+options.BaseURL+"/volumes/{number}/spine", wrapper.RemoveVolumeSpine)
+	m.HandleFunc(http.MethodPut+" "+options.BaseURL+"/volumes/{number}/spine", wrapper.SetVolumeSpine)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/media-access/{id}", wrapper.CheckMediaAccess)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/views/story-form", wrapper.GetNewStoryForm)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/views/story-form/{id}", wrapper.GetStoryForm)
@@ -7369,6 +7469,60 @@ func (response GetSideContentViewdefaultApplicationProblemPlusJSONResponse) Visi
 	return err
 }
 
+type GetSpinesViewRequestObject struct {
+}
+
+type GetSpinesViewResponseObject interface {
+	VisitGetSpinesViewResponse(w http.ResponseWriter) error
+}
+
+type GetSpinesView200JSONResponse SpinesView
+
+func (response GetSpinesView200JSONResponse) VisitGetSpinesViewResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetSpinesView401ApplicationProblemPlusJSONResponse struct {
+	SignedOutApplicationProblemPlusJSONResponse
+}
+
+func (response GetSpinesView401ApplicationProblemPlusJSONResponse) VisitGetSpinesViewResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.SignedOutApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetSpinesViewdefaultApplicationProblemPlusJSONResponse struct {
+	Body       Problem
+	StatusCode int
+}
+
+func (response GetSpinesViewdefaultApplicationProblemPlusJSONResponse) VisitGetSpinesViewResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(response.StatusCode)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type GetStoryViewRequestObject struct {
 	Id StoryId `json:"id"`
 }
@@ -7565,6 +7719,153 @@ func (response GetStoryFormdefaultApplicationProblemPlusJSONResponse) VisitGetSt
 	return err
 }
 
+type RemoveVolumeSpineRequestObject struct {
+	Number VolumeInPath `json:"number"`
+}
+
+type RemoveVolumeSpineResponseObject interface {
+	VisitRemoveVolumeSpineResponse(w http.ResponseWriter) error
+}
+
+type RemoveVolumeSpine204Response struct {
+}
+
+func (response RemoveVolumeSpine204Response) VisitRemoveVolumeSpineResponse(w http.ResponseWriter) error {
+	w.WriteHeader(204)
+	return nil
+}
+
+type RemoveVolumeSpine401ApplicationProblemPlusJSONResponse struct {
+	SignedOutApplicationProblemPlusJSONResponse
+}
+
+func (response RemoveVolumeSpine401ApplicationProblemPlusJSONResponse) VisitRemoveVolumeSpineResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.SignedOutApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type RemoveVolumeSpine403ApplicationProblemPlusJSONResponse struct {
+	CrossSiteApplicationProblemPlusJSONResponse
+}
+
+func (response RemoveVolumeSpine403ApplicationProblemPlusJSONResponse) VisitRemoveVolumeSpineResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.CrossSiteApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type RemoveVolumeSpinedefaultApplicationProblemPlusJSONResponse struct {
+	Body       Problem
+	StatusCode int
+}
+
+func (response RemoveVolumeSpinedefaultApplicationProblemPlusJSONResponse) VisitRemoveVolumeSpineResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(response.StatusCode)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type SetVolumeSpineRequestObject struct {
+	Number VolumeInPath `json:"number"`
+	Body   *SetVolumeSpineJSONRequestBody
+}
+
+type SetVolumeSpineResponseObject interface {
+	VisitSetVolumeSpineResponse(w http.ResponseWriter) error
+}
+
+type SetVolumeSpine204Response struct {
+}
+
+func (response SetVolumeSpine204Response) VisitSetVolumeSpineResponse(w http.ResponseWriter) error {
+	w.WriteHeader(204)
+	return nil
+}
+
+type SetVolumeSpine401ApplicationProblemPlusJSONResponse struct {
+	SignedOutApplicationProblemPlusJSONResponse
+}
+
+func (response SetVolumeSpine401ApplicationProblemPlusJSONResponse) VisitSetVolumeSpineResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.SignedOutApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type SetVolumeSpine403ApplicationProblemPlusJSONResponse struct {
+	CrossSiteApplicationProblemPlusJSONResponse
+}
+
+func (response SetVolumeSpine403ApplicationProblemPlusJSONResponse) VisitSetVolumeSpineResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.CrossSiteApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type SetVolumeSpine422ApplicationProblemPlusJSONResponse struct {
+	ProblemApplicationProblemPlusJSONResponse
+}
+
+func (response SetVolumeSpine422ApplicationProblemPlusJSONResponse) VisitSetVolumeSpineResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.ProblemApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(422)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type SetVolumeSpinedefaultApplicationProblemPlusJSONResponse struct {
+	Body       Problem
+	StatusCode int
+}
+
+func (response SetVolumeSpinedefaultApplicationProblemPlusJSONResponse) VisitSetVolumeSpineResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(response.StatusCode)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type GetWhatsNewRequestObject struct {
 }
 
@@ -7726,6 +8027,9 @@ type StrictServerInterface interface {
 	// GetSideContentView The side content list
 	// (GET /views/side-content)
 	GetSideContentView(ctx context.Context, request GetSideContentViewRequestObject) (GetSideContentViewResponseObject, error)
+	// GetSpinesView Which volumes have a spine picture
+	// (GET /views/spines)
+	GetSpinesView(ctx context.Context, request GetSpinesViewRequestObject) (GetSpinesViewResponseObject, error)
 	// GetStoryView One side story's page
 	// (GET /views/stories/{id})
 	GetStoryView(ctx context.Context, request GetStoryViewRequestObject) (GetStoryViewResponseObject, error)
@@ -7735,6 +8039,12 @@ type StrictServerInterface interface {
 	// GetStoryForm Edit story, opened
 	// (GET /views/story-form/{id})
 	GetStoryForm(ctx context.Context, request GetStoryFormRequestObject) (GetStoryFormResponseObject, error)
+	// RemoveVolumeSpine Remove a volume's spine picture
+	// (DELETE /volumes/{number}/spine)
+	RemoveVolumeSpine(ctx context.Context, request RemoveVolumeSpineRequestObject) (RemoveVolumeSpineResponseObject, error)
+	// SetVolumeSpine Set a volume's spine picture
+	// (PUT /volumes/{number}/spine)
+	SetVolumeSpine(ctx context.Context, request SetVolumeSpineRequestObject) (SetVolumeSpineResponseObject, error)
 	// GetWhatsNew What's new
 	// (GET /whats-new)
 	GetWhatsNew(ctx context.Context, request GetWhatsNewRequestObject) (GetWhatsNewResponseObject, error)
@@ -8793,6 +9103,30 @@ func (sh *strictHandler) GetSideContentView(w http.ResponseWriter, r *http.Reque
 	}
 }
 
+// GetSpinesView operation middleware
+func (sh *strictHandler) GetSpinesView(w http.ResponseWriter, r *http.Request) {
+	var request GetSpinesViewRequestObject
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.GetSpinesView(ctx, request.(GetSpinesViewRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "GetSpinesView")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(GetSpinesViewResponseObject); ok {
+		if err := validResponse.VisitGetSpinesViewResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
 // GetStoryView operation middleware
 func (sh *strictHandler) GetStoryView(w http.ResponseWriter, r *http.Request, id StoryId) {
 	var request GetStoryViewRequestObject
@@ -8862,6 +9196,65 @@ func (sh *strictHandler) GetStoryForm(w http.ResponseWriter, r *http.Request, id
 		sh.options.ResponseErrorHandlerFunc(w, r, err)
 	} else if validResponse, ok := response.(GetStoryFormResponseObject); ok {
 		if err := validResponse.VisitGetStoryFormResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// RemoveVolumeSpine operation middleware
+func (sh *strictHandler) RemoveVolumeSpine(w http.ResponseWriter, r *http.Request, number VolumeInPath) {
+	var request RemoveVolumeSpineRequestObject
+
+	request.Number = number
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.RemoveVolumeSpine(ctx, request.(RemoveVolumeSpineRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "RemoveVolumeSpine")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(RemoveVolumeSpineResponseObject); ok {
+		if err := validResponse.VisitRemoveVolumeSpineResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// SetVolumeSpine operation middleware
+func (sh *strictHandler) SetVolumeSpine(w http.ResponseWriter, r *http.Request, number VolumeInPath) {
+	var request SetVolumeSpineRequestObject
+
+	request.Number = number
+
+	var body SetVolumeSpineJSONRequestBody
+	if err := runtime.BindJSONBody(r, &body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.SetVolumeSpine(ctx, request.(SetVolumeSpineRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "SetVolumeSpine")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(SetVolumeSpineResponseObject); ok {
+		if err := validResponse.VisitSetVolumeSpineResponse(w); err != nil {
 			sh.options.ResponseErrorHandlerFunc(w, r, err)
 		}
 	} else if response != nil {

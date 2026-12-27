@@ -41,7 +41,7 @@ func (w *World) Home() api.HomeView {
 		v.Current = &item
 		if item.Kind == api.WorkKindVolume && item.Volume != nil {
 			// The volume being read stands on the shelf, outlined.
-			v.Shelf.Reading = &api.ShelfSpine{Number: *item.Volume, Label: item.Title + ", reading now"}
+			v.Shelf.Reading = &api.ShelfSpine{Number: *item.Volume, Label: item.Title + ", reading now", Image: w.spineImage(*item.Volume)}
 		}
 	}
 	if next := w.upNext(reading); next != "" {
@@ -161,6 +161,7 @@ func (w *World) shelf() api.Shelf {
 		sh.Recent = append(sh.Recent, api.ShelfSpine{
 			Number: v.Number,
 			Label:  "Volume " + strconv.Itoa(v.Number) + ", finished in " + count(v.Days, "day"),
+			Image:  w.spineImage(v.Number),
 		})
 	}
 	for _, s := range w.d.Stories {

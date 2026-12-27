@@ -230,8 +230,12 @@ def foreign_rows(conn: Conn) -> dict[str, int]:
                 count = _scalar(cur)
                 if count:
                     found[f"core.{table}"] = count
-        # A file the move didn't write (a cover or attachment added in gen 2).
-        cur.execute("SELECT count(*) FROM media.file WHERE NOT starts_with(storage_key, 'gen1/')")
+        # A file the move didn't write (a cover or attachment added in gen 2). Spines
+        # (phase 39.1) aren't counted: gen 1 has none, and a reload leaves them alone.
+        cur.execute(
+            "SELECT count(*) FROM media.file "
+            "WHERE NOT starts_with(storage_key, 'gen1/') AND purpose <> 'spine'"
+        )
         count = _scalar(cur)
         if count:
             found["media.file"] = count

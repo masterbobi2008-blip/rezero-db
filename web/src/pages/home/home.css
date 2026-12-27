@@ -914,6 +914,24 @@
   }
 }
 
+/* A real spine (phase 39.1): all of one height, whole, as wide as its own shape makes it. */
+.hm-spine-real {
+  display: block;
+  width: auto;
+  max-width: 2.5rem;
+  height: 7rem;
+  border-radius: 0.125rem;
+  object-fit: contain;
+  object-position: bottom;
+  box-shadow: 0 0 12px color-mix(in srgb, white 10%, transparent);
+}
+
+@media (min-width: 701px) {
+  .hm-spine-real {
+    height: 8.5rem;
+  }
+}
+
 /* The two bands, near the top and the foot. */
 .hm-spine::before,
 .hm-spine::after {

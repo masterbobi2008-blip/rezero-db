@@ -511,3 +511,20 @@ def test_the_move_login_may_write_files_and_still_not_sign_in_data(
             owner.execute("SELECT count(*) FROM auth.account")
     finally:
         owner.execute("RESET ROLE")
+
+
+def test_a_spine_is_no_change_and_stays(owner: psycopg.Connection[tuple[Any, ...]]) -> None:
+    """A real spine (phase 39.1) doesn't stop a reload, and the reload leaves it."""
+    with owner.transaction(force_rollback=True):
+        before = load.foreign_rows(owner)
+        owner.execute(
+            "WITH f AS (INSERT INTO media.file (storage_key, purpose, original_name, content_type, "
+            "size_bytes, sha256) VALUES ('up/made-up.png', 'spine', 'spine.png', 'image/png', "
+            "10, repeat('c', 64)) RETURNING id) "
+            "INSERT INTO core.volume_spine (volume_number, file_id) SELECT 1, id FROM f"
+        )
+        assert load.foreign_rows(owner) == before
+        given = load.read_seeds(owner)
+        with owner.cursor() as cur:
+            load._empty(cur, given)
+        assert one(owner, "SELECT count(*) FROM core.volume_spine") == 1

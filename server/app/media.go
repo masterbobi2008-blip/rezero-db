@@ -6,6 +6,7 @@ import (
 	"crypto/subtle"
 	"encoding/hex"
 	"errors"
+	"strconv"
 
 	"github.com/jackc/pgx/v5"
 
@@ -179,4 +180,54 @@ func (server) RemoveStoryFile(ctx context.Context, req api.RemoveStoryFileReques
 		return nil, err
 	}
 	return api.RemoveStoryFile204Response{}, nil
+}
+
+// GetSpinesView is Settings' list of spines (phase 39.1).
+func (server) GetSpinesView(ctx context.Context, _ api.GetSpinesViewRequestObject) (api.GetSpinesViewResponseObject, error) {
+	w, err := worldNow(ctx)
+	if err != nil {
+		return nil, err
+	}
+	return api.GetSpinesView200JSONResponse(w.Spines()), nil
+}
+
+// volumeNumber reads a volume's number from an address.
+func volumeNumber(text string) (int16, bool) {
+	n, err := strconv.ParseInt(text, 10, 16)
+	return int16(n), err == nil && n > 0
+}
+
+// SetVolumeSpine links a checked picture as a volume's spine.
+func (server) SetVolumeSpine(ctx context.Context, req api.SetVolumeSpineRequestObject) (api.SetVolumeSpineResponseObject, error) {
+	n, ok := volumeNumber(req.Number)
+	if !ok {
+		return nil, views.ErrNotFound
+	}
+	if p := missingFile(ctx, req.Body.File); p != nil {
+		return api.SetVolumeSpine422ApplicationProblemPlusJSONResponse{
+			ProblemApplicationProblemPlusJSONResponse: api.ProblemApplicationProblemPlusJSONResponse(*p),
+		}, nil
+	}
+	err := mediaSave(ctx, func(ctx context.Context, s *saves.Save) error {
+		return saves.SetSpine(ctx, s, n, req.Body.File)
+	})
+	if err != nil {
+		return nil, err
+	}
+	return api.SetVolumeSpine204Response{}, nil
+}
+
+// RemoveVolumeSpine takes a volume's spine off; the invented one is back.
+func (server) RemoveVolumeSpine(ctx context.Context, req api.RemoveVolumeSpineRequestObject) (api.RemoveVolumeSpineResponseObject, error) {
+	n, ok := volumeNumber(req.Number)
+	if !ok {
+		return nil, views.ErrNotFound
+	}
+	err := mediaSave(ctx, func(ctx context.Context, s *saves.Save) error {
+		return saves.RemoveSpine(ctx, s, n)
+	})
+	if err != nil {
+		return nil, err
+	}
+	return api.RemoveVolumeSpine204Response{}, nil
 }

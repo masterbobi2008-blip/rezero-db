@@ -3,6 +3,7 @@ package saves
 import (
 	"context"
 	"errors"
+	"strings"
 
 	"github.com/jackc/pgx/v5"
 
@@ -19,6 +20,7 @@ import (
 const (
 	purposeCover      = "cover"
 	purposeAttachment = "attachment"
+	purposeSpine      = "spine"
 )
 
 // lockForMedia locks the story and returns its book ("" when it has none).
@@ -132,4 +134,64 @@ func DetachFile(ctx context.Context, s *Save, work, file string) error {
 		return oplog.Coded("media.detach", err)
 	}
 	return s.LogAction(ctx, "core.work_attachment", row, "delete")
+}
+
+// spineOf locks the volume and reads its spine row; found is false when it
+// never had one. A volume that isn't there is ErrNotFound.
+func spineOf(ctx context.Context, s *Save, volume int16) (row store.GetSpineRow, found bool, err error) {
+	if _, err := s.q.LockVolume(ctx, volume); errors.Is(err, pgx.ErrNoRows) {
+		return row, false, ErrNotFound
+	} else if err != nil {
+		return row, false, oplog.Coded("media.volume", err)
+	}
+	row, err = s.q.GetSpine(ctx, volume)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return row, false, nil
+	}
+	if err != nil {
+		return row, false, oplog.Coded("media.spine", err)
+	}
+	return row, true, nil
+}
+
+// SetSpine gives a volume its spine picture (phase 39.1), new or replaced.
+func SetSpine(ctx context.Context, s *Save, volume int16, file string) error {
+	row, found, err := spineOf(ctx, s, volume)
+	if err != nil {
+		return err
+	}
+	if err := checkFile(ctx, s, file, purposeSpine); err != nil {
+		return err
+	}
+	if !found {
+		id, err := s.q.AddSpine(ctx, store.AddSpineParams{VolumeNumber: volume, FileID: file})
+		if err != nil {
+			return oplog.Coded("media.spine_add", err)
+		}
+		return s.LogInsert(ctx, "core.volume_spine", id)
+	}
+	change := Field{Name: "file_id", New: &file}
+	if !row.Removed {
+		if strings.EqualFold(row.FileID, file) {
+			return nil
+		}
+		change.Old = &row.FileID
+	}
+	if err := s.q.SetSpineFile(ctx, store.SetSpineFileParams{ID: row.ID, FileID: file}); err != nil {
+		return oplog.Coded("media.spine_set", err)
+	}
+	return s.Log(ctx, "core.volume_spine", row.ID, []Field{change})
+}
+
+// RemoveSpine takes a volume's spine off (the stored bytes are kept); none
+// there changes nothing.
+func RemoveSpine(ctx context.Context, s *Save, volume int16) error {
+	row, found, err := spineOf(ctx, s, volume)
+	if err != nil || !found || row.Removed {
+		return err
+	}
+	if err := s.q.RemoveSpine(ctx, row.ID); err != nil {
+		return oplog.Coded("media.spine_remove", err)
+	}
+	return s.LogAction(ctx, "core.volume_spine", row.ID, "delete")
 }

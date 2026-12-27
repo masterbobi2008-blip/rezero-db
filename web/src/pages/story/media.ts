@@ -10,7 +10,7 @@ export type Purpose = Schemas["UploadRequest"]["purpose"];
 export class MediaRefused extends Error {}
 
 /** What every call here does with a "no". */
-function failed(response: Response, problem: unknown): Error {
+export function failed(response: Response, problem: unknown): Error {
   if (
     response.status === 422 &&
     typeof problem === "object" &&
@@ -24,7 +24,7 @@ function failed(response: Response, problem: unknown): Error {
 }
 
 /** Sends one file to the store and has it checked; the ID is the checked file's. */
-async function upload(purpose: Purpose, file: File): Promise<string> {
+export async function upload(purpose: Purpose, file: File): Promise<string> {
   const asked = await api.POST("/media/uploads", {
     body: { purpose, name: file.name.slice(0, 255), size: file.size },
   });

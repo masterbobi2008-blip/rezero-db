@@ -127,6 +127,9 @@ func (w *World) EveryView() ([]ViewAnswer, error) {
 	if err := add("GET /views/home", w.Home()); err != nil {
 		return nil, err
 	}
+	if err := add("GET /views/spines", w.Spines()); err != nil {
+		return nil, err
+	}
 	side := w.SideContent()
 	if err := add("GET /views/side-content", side); err != nil {
 		return nil, err

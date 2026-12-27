@@ -308,6 +308,17 @@ type CoreStoryPeriod struct {
 	ChangeSeq int64
 }
 
+type CoreVolumeSpine struct {
+	ID           string
+	VolumeNumber int16
+	FileID       string
+	CreatedAt    pgtype.Timestamptz
+	UpdatedAt    pgtype.Timestamptz
+	Version      int32
+	DeletedAt    pgtype.Timestamptz
+	ChangeSeq    int64
+}
+
 type CoreWork struct {
 	ID            string
 	Kind          string

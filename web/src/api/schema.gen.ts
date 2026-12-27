@@ -546,6 +546,50 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/views/spines": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Which volumes have a spine picture
+         * @description Phase 39.1, for Settings. Every volume by its number. A volume not reached yet says only that a spine is stored, never its picture.
+         */
+        get: operations["getSpinesView"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/volumes/{number}/spine": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Set a volume's spine picture
+         * @description Phase 39.1. The file has been uploaded and checked by the media service. It replaces the one that was there; the same file again changes nothing.
+         */
+        put: operations["setVolumeSpine"];
+        post?: never;
+        /**
+         * Remove a volume's spine picture
+         * @description Phase 39.1. The stored file is kept; the invented spine is back.
+         */
+        delete: operations["removeVolumeSpine"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/media-access/{id}": {
         parameters: {
             query?: never;
@@ -790,9 +834,19 @@ export interface components {
         };
         UploadRequest: {
             /** @enum {string} */
-            purpose: "cover" | "attachment";
+            purpose: "cover" | "attachment" | "spine";
             name: string;
             size: number;
+        };
+        SpinesView: {
+            volumes: components["schemas"]["SpineSlot"][];
+        };
+        /** @description A volume's place for a spine picture (phase 39.1). */
+        SpineSlot: {
+            number: number;
+            stored: boolean;
+            /** @description The picture's address, only for a volume already reached. */
+            image?: string;
         };
         UploadTicket: {
             /** @description Sent back to the finish route. */
@@ -1423,6 +1477,8 @@ export interface components {
             number: number;
             /** @description For a screen reader: "Volume 3, finished in 12 days", or "Volume 7, reading now". */
             label: string;
+            /** @description The real spine's picture (phase 39.1); not sent when there is none or it may not be shown, and the invented spine stands there. */
+            image?: string;
         };
         WeekDay: {
             date: components["schemas"]["Date"];
@@ -2342,6 +2398,8 @@ export interface components {
     parameters: {
         /** @description The story's ID. Plain text on purpose: a malformed ID gets the same "not found" as a missing story. */
         StoryId: string;
+        /** @description The volume's number. A malformed one gets the same "not found". */
+        VolumeInPath: string;
         /** @description A logged session's ID. Plain text on purpose: a malformed ID gets the same "not found" as a missing session. */
         ReadingSessionId: string;
     };
@@ -3321,6 +3379,81 @@ export interface operations {
                 id: components["parameters"]["StoryId"];
                 /** @description The file's ID. A malformed ID gets the same "not found". */
                 fileId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Done (or nothing to change). */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            401: components["responses"]["SignedOut"];
+            403: components["responses"]["CrossSite"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    getSpinesView: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The volumes. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SpinesView"];
+                };
+            };
+            401: components["responses"]["SignedOut"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    setVolumeSpine: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The volume's number. A malformed one gets the same "not found". */
+                number: components["parameters"]["VolumeInPath"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StoryFileRef"];
+            };
+        };
+        responses: {
+            /** @description Done (or nothing to change). */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            401: components["responses"]["SignedOut"];
+            403: components["responses"]["CrossSite"];
+            422: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    removeVolumeSpine: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The volume's number. A malformed one gets the same "not found". */
+                number: components["parameters"]["VolumeInPath"];
             };
             cookie?: never;
         };

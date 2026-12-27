@@ -422,6 +422,16 @@ export const pageStates: readonly PageState[] = [
   { name: "Waiting to send", path: "/waiting" },
   { name: "Account", path: "/account" },
   { name: "Settings", path: "/settings", drawn: settingsIsDrawn },
+  {
+    name: "Settings, a volume's spine",
+    path: "/settings",
+    drawn: settingsIsDrawn,
+    open: async (page) => {
+      await page.getByRole("button", { name: "Choose… Volume" }).click();
+      await page.getByRole("option", { name: "Volume 9", exact: true }).click();
+      await expect(page.getByText("No spine yet.")).toBeVisible();
+    },
+  },
   { name: "What’s new", path: "/whats-new" },
   { name: "Reading (stand-in)", path: "/reading" },
   ...sideContent,

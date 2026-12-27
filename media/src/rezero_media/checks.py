@@ -9,8 +9,10 @@ from __future__ import annotations
 import io
 import zipfile
 
+from rezero_media import images
+
 MB = 1024 * 1024
-LIMITS = {"cover": 10 * MB, "attachment": 50 * MB}
+LIMITS = {"cover": 10 * MB, "attachment": 50 * MB, "spine": 10 * MB}
 """The largest file of each purpose (covers as gen 1; attachments: Bobi's pick 1B)."""
 
 _PICTURES = {
@@ -27,7 +29,7 @@ _DOCUMENTS = {
     "doc": "application/msword",
     "docx": _DOCX,
 }
-NAMED = {"cover": _PICTURES, "attachment": {**_PICTURES, **_DOCUMENTS}}
+NAMED = {"cover": _PICTURES, "attachment": {**_PICTURES, **_DOCUMENTS}, "spine": _PICTURES}
 EXTENSIONS = {
     "image/jpeg": "jpg",
     "image/png": "png",
@@ -41,9 +43,23 @@ EXTENSIONS = {
 WRONG_TYPE = {
     "cover": "That file isn't a JPEG, PNG or WebP picture.",
     "attachment": "That file isn't a PDF, EPUB, Word document or picture.",
+    "spine": "That file isn't a JPEG, PNG or WebP picture.",
 }
 WRONG_LINK = "That link doesn't open a JPEG, PNG or WebP picture."
-TOO_BIG = {"cover": "That picture is over 10 MB.", "attachment": "That file is over 50 MB."}
+NOT_TALL = "A spine has to be taller than it is wide."
+TOO_BIG = {
+    "cover": "That picture is over 10 MB.",
+    "attachment": "That file is over 50 MB.",
+    "spine": "That picture is over 10 MB.",
+}
+
+
+class FileRefusedError(Exception):
+    """A file its purpose doesn't allow. ``words`` are for the person."""
+
+    def __init__(self, words: str) -> None:
+        super().__init__("refused")
+        self.words = words
 
 
 def claimed_type(purpose: str, name: str) -> str | None:
@@ -89,3 +105,18 @@ def _zipped(data: bytes) -> str | None:
     except Exception:  # noqa: BLE001 - a zip's own messages can quote content
         return None
     return None
+
+
+def check(purpose: str, data: bytes) -> tuple[str, int | None, int | None]:
+    """(content type, width, height) of a file by its bytes; FileRefusedError when it won't do."""
+    content_type = sniff(data, purpose)
+    if content_type is None:
+        raise FileRefusedError(WRONG_TYPE[purpose])
+    if not content_type.startswith("image/"):
+        return content_type, None, None
+    pixels = images.pixel_size(data)
+    if pixels is None:
+        raise FileRefusedError(WRONG_TYPE[purpose])
+    if purpose == "spine" and not images.stands(data):
+        raise FileRefusedError(NOT_TALL)
+    return content_type, *pixels
