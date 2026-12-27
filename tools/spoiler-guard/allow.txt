@@ -28,3 +28,9 @@ f5bb714e docs/spec/CATALOGUE.md
 # The same plain word, inside the third-party libraries of the built web app
 # (focus, popover and menu code): CI scans web/dist, library code included.
 f5bb714e web/dist/assets/*
+# Phase 38.1: the same plain word, as the word a side story's title starts with
+# in the omnibus's cutting rules, and in the tool that follows them.
+f5bb714e docs/design/library-pdf/library-sources.md
+f5bb714e tools/library/src/rezero_library/rules.py
+f5bb714e tools/library/src/rezero_library/fake.py
+f5bb714e tools/library/tests/test_rules.py

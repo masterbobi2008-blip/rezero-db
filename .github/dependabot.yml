@@ -37,6 +37,13 @@ updates:
     cooldown:
       default-days: 7
   - package-ecosystem: uv
+    # The library tool (phase 38.1): dev tools only.
+    directory: /tools/library
+    schedule:
+      interval: weekly
+    cooldown:
+      default-days: 7
+  - package-ecosystem: uv
     # The media service (phase 38); api/requirements.txt is made from its lock
     # (media/CLAUDE.md), and a test keeps the two the same.
     directory: /media

@@ -312,6 +312,7 @@ Left over for phase 1.1: Vercel's function region (Frankfurt, next to Neon).
 - Builds: a script you run in your own window. It reads the omnibus (one EPUB of about 300 MB) by its own table of contents, cuts it into pieces and sorts them into three piles: the main web novel (set aside, never imported), side stories, and unclear. The pieces and their index stay in `data/sealed/library/`, under neutral names. It never changes the omnibus, is safe to run again, and prints counts only.
 - Settled with you first: what to do if the table of contents is poor.
 - You check: the count in each pile, never a title.
+- *Note (27 Dec 2026, `GEN2-DECISIONS.md` D18 L7):* done as above: the contents list is good, so it cuts by the rules in `docs/design/library-pdf/library-sources.md`. The tool is `tools/library/`. Version 0.38.1.
 
 **Phase 38.2 · Match the side stories** (laptop) · Major · 8/10
 - Builds: the full list of side stories (title, arc, the volume it comes after, source), read by a script from witchcult.cc's side story list (366 entries) into `data/sealed/library/`, after checking the site's terms; its side-content EPUB is a cross-check and fills gaps (`docs/design/library-pdf/library-sources.md`). Then a match of every piece to that list, to your side story folder and to the stories already in the app. An unclear piece shows you a title only when every likely match is a story you may already see (D18 L2); the others are only a number, and wait until you have read further. The list and the matches stay in `data/sealed/library/`.
