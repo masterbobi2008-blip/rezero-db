@@ -13,7 +13,7 @@ dev = ["mypy==2.4.1", "pytest==9.2.0", "ruff==0.17.6"]
 library = "rezero_library.cli:main"
 
 [build-system]
-requires = ["uv_build>=0.13.13,<0.14"]
+requires = ["uv_build>=0.13.13,<0.15"]
 build-backend = "uv_build"
 
 [tool.uv]
