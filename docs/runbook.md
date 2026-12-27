@@ -585,7 +585,65 @@ uv run --locked --project tools/library library match
 ```
 A list that fits prints its counts. One that doesn't prints a code and the story and piece numbers it is about; paste that to the planning chat. **When you get a newer list or a new book for `extra\`**, put the files in place and run `match` again: `List: ANOTHER ONE` is normal then, and so are DIFFERENT lines.
 
-To try the tool on a made-up book instead:
+### Make the PDFs (phase 38.3)
+Needs Edge, the font Liberation Serif in `data\assets\fonts\liberation-serif\` and your sample PDF in `data\assets\library-pdf-sample\`; all three are on this laptop.
+```powershell
+uv run --locked --project tools/library library pdf
+```
+It makes your sample again first and stops if a line of it moved. Then it makes one PDF per story, about eight minutes for all of them, and prints counts. **You can stop it at any time and run it again:** it carries on where it was, and a run with nothing new takes seconds. Every line should say OK.
+- `data\sealed\library\pdf\` holds only the PDFs, in one folder per arc. **Don't look at the later arcs' folders in large-icon view: a small picture shows a PDF's first page.**
+- `data\sealed\library\pdf-info\` holds the page counts, notes and credits the app imports in phase 39.2. Don't open it.
+
+After a newer `list.json` or a new book in `extra\`: `library match`, then `library pdf` again. Only new and changed stories are made. Then upload the new PDFs, make `drive-links.csv` again, and import again.
+
+If a story fails a check, `library why 94` (its number) says what kind of sign differs. Paste that to Claude.
+
+### Compare the page counts (for phase 78.1)
+```powershell
+uv run --locked --project tools/library library pages
+```
+It reads the names and page counts of your side stories from the newest backup zip in `data\sealed\gen1\`, and writes `data\sealed\library\page-counts.csv`: the old count, the new one and the difference for each story already in the app. It changes nothing. Those stories are ones you know, so you may open this file.
+
+### Put the PDFs in Google Drive
+You do this in your browser; nothing here signs in to Google. **Keep the folder private: don't share it, and don't make a link "anyone with the link".**
+1. Open Drive and make a folder, for example `Library`. Open it and choose **list view** (the button at the top right), because the grid shows each PDF's first page, title included.
+2. Drag in the arc folders **you have finished**: `arc-01`, `arc-02` and `arc-03` now, and each later one when you finish that arc. In PowerShell this opens the folder that holds them:
+   ```powershell
+   explorer data\sealed\library\pdf
+   ```
+3. If Drive says a file is already there, choose **Replace existing file**. Its link stays the same.
+
+### Save the links (once after each upload)
+A tiny script of your own lists the files. It can only see your Drive, and it sends nothing anywhere.
+1. Open the Drive folder. Its address ends in `/folders/` and a long code. Copy that code.
+2. Go to <https://script.google.com>, press **New project**, delete what is there and paste this. Put your code between the quotes in the first line:
+   ```js
+   const FOLDER = "PASTE THE CODE HERE";
+
+   function saveLinks() {
+     const rows = ["file,id"];
+     const look = (folder) => {
+       const files = folder.getFilesByType(MimeType.PDF);
+       while (files.hasNext()) {
+         const file = files.next();
+         rows.push(file.getName() + "," + file.getId());
+       }
+       const folders = folder.getFolders();
+       while (folders.hasNext()) look(folders.next());
+     };
+     look(DriveApp.getFolderById(FOLDER));
+     DriveApp.createFile("drive-links.csv", rows.join("\n") + "\n", MimeType.CSV);
+     console.log(rows.length - 1 + " files");
+   }
+   ```
+3. Press **Save**, then **Run**. The first time Google asks for permission: choose your account, then **Advanced**, then **Go to … (unsafe)**. It says "unsafe" because the script is yours and Google hasn't checked it.
+4. The log at the bottom says how many files it found. In Drive, download the new `drive-links.csv` and put it here:
+   ```powershell
+   Move-Item -Force $env:USERPROFILE\Downloads\drive-links.csv data\sealed\library\drive-links.csv
+   ```
+   Then delete `drive-links.csv` from Drive, so the next one isn't called "(1)".
+
+### Try it on a made-up book
 ```powershell
 uv run --locked --project tools/library library fake $env:TEMP\library-try
 uv run --locked --project tools/library library split --input $env:TEMP\library-try\made-up.epub --out $env:TEMP\library-try
@@ -599,6 +657,10 @@ It prints a code and, where it can, a number (`entry` is the line's place in the
 - **`contents.…` or `epub.…`:** the book isn't built as expected. Nothing was written; paste the line to Claude.
 - **`index.…`:** the index of `omnibus\` or `extra\` isn't as expected. For `omnibus\`, run `split` again.
 - **`list.…`:** `list.json` is missing, or it isn't in the format the tool knows.
+- **`pdf.…`:** a PDF failed that check. It isn't kept, the others go on, and the story gets an estimate. Paste the line to Claude.
+- **`sample.…`:** the sample is missing, or came out differently (a new Edge can do that). Nothing was converted. Paste the lines to Claude.
+- **`browser.…`, `font.missing`:** Edge or the font isn't where it was.
+- **`backup.…`:** no backup zip in `data\sealed\gen1\`, or it isn't built as expected.
 - **`error.unexpected`:** a fault in the tool. Paste the line to Claude.
 
 ## The browser tests (phase 30)

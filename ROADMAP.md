@@ -325,6 +325,7 @@ Left over for phase 1.1: Vercel's function region (Frankfurt, next to Neon).
 - Read before planning: `docs/design/library-pdf/library-pdf-look.md`, where the page size, font, margins and picture rules are settled.
 - Settled with you first: what is under "Still open" there.
 - You check: known stories next to their counted pages; one PDF downloaded from Drive and opened on the phone; the count of PDFs against the count of matched stories.
+- *Note (27 Dec 2026):* 276 PDFs for 271 stories, 7,672 pages, no estimate and no failed check. The PDFs are sorted into one folder per arc. The old page counts are only compared (`library pages`, a file for phase 78.1). Version 0.38.3.
 
 **Phase 39 · Cover import** · Notable · 5/10
 - Builds: importing covers from links with gen 1's byte checks; the "Show all covers" setting.

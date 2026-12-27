@@ -131,6 +131,37 @@ LIST_CODES = {
     "list.not_as_expected",
 }
 
+# The codes of the PDFs and the page counts, each with a case in test_pdf.py.
+PDF_CODES = {
+    "backup.missing",
+    "backup.name_twice",
+    "backup.no_database",
+    "backup.not_as_expected",
+    "backup.unreadable",
+    "browser.failed",
+    "browser.missing",
+    "font.missing",
+    "pages.another_list",
+    "pages.no_index",
+    "pages.no_pdf_yet",
+    "pdf.chapters_out_of_order",
+    "pdf.empty_page",
+    "pdf.mark_lost",
+    "pdf.no_text",
+    "pdf.page_size",
+    "pdf.pages_dont_add_up",
+    "pdf.picture_on_a_text_page",
+    "pdf.picture_unreadable",
+    "pdf.pictures_dont_add_up",
+    "pdf.text_differs",
+    "pdf.two_pictures_on_a_page",
+    "pdf.unreadable",
+    "sample.differs",
+    "sample.missing",
+    "sample.unreadable",
+    "story.unknown",
+}
+
 
 def test_every_error_code_has_a_case() -> None:
     sources = Path(__file__).parent.parent / "src" / "rezero_library"
@@ -138,7 +169,7 @@ def test_every_error_code_has_a_case() -> None:
     for source in sources.glob("*.py"):
         text = source.read_text(encoding="utf-8")
         raised.update(re.findall(r'LibraryError\(\s*"([a-z_.0-9]+)"', text))
-    assert raised == OTHER_CODES | LIST_CODES | {code for code, _ in BAD_BOOKS}
+    assert raised == OTHER_CODES | LIST_CODES | PDF_CODES | {code for code, _ in BAD_BOOKS}
 
 
 @pytest.mark.parametrize("command", ["inspect", "split"])
