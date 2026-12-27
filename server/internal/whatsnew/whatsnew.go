@@ -283,6 +283,9 @@ func Generate(dir string) ([]byte, error) {
 		if e.IsDir() || !strings.HasSuffix(e.Name(), ".md") {
 			continue
 		}
+		if strings.HasPrefix(e.Name(), "run-") {
+			continue // the log of a run of several phases; each has its own notes
+		}
 		b, err := os.ReadFile(filepath.Join(dir, e.Name()))
 		if err != nil {
 			return nil, err
