@@ -23,6 +23,7 @@ func TestTheStoryFormsBodiesAreReadWhole(t *testing.T) {
 		"no values":           `{"id":""}`,
 		"a null id":           `{"id":null,"values":` + values + `}`,
 		"a missing field":     `{"values":` + strings.Replace(values, `"arc":null,`, "", 1) + `}`,
+		"a null library":      `{"values":` + strings.Replace(values, `"notes":""`, `"notes":"","library":null`, 1) + `}`,
 		"a null list":         `{"values":` + strings.Replace(values, `"places":[]`, `"places":null`, 1) + `}`,
 		"an unknown status":   `{"values":` + strings.Replace(values, "upcoming", "later", 1) + `}`,
 		"a person, no role":   `{"values":` + strings.Replace(values, `,"role":"main"`, "", 1) + `}`,
@@ -33,5 +34,18 @@ func TestTheStoryFormsBodiesAreReadWhole(t *testing.T) {
 		if json.Unmarshal([]byte(body), &got) == nil {
 			t.Errorf("%s: read, but the contract does not allow it", name)
 		}
+	}
+}
+
+func TestTheLibrarySearchNeedsAName(t *testing.T) {
+	for _, body := range []string{`{}`, `{"name":null}`, `{"name":5}`} {
+		var got LibrarySearch
+		if json.Unmarshal([]byte(body), &got) == nil {
+			t.Errorf("%s: read, but the contract does not allow it", body)
+		}
+	}
+	var got LibrarySearch
+	if err := json.Unmarshal([]byte(`{"name":"lamps","extra":null}`), &got); err != nil || got.Name != "lamps" {
+		t.Errorf("a whole body: %v", err)
 	}
 }

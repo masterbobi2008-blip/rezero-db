@@ -240,8 +240,9 @@ jobs:
         # journey; server/app/leak_test.go says what each check does. Phase
         # 12: the same run signed in, a real sign-in, a wrong passphrase
         # refused, a revoked session refused, no route reachable without a
-        # session (server/app/auth_db_test.go).
-        run: go test -race -v -p 1 -run 'Leak|Planted|Hidden|Route|Cached|SignIn|Session|Locked' ./server/app/...
+        # session (server/app/auth_db_test.go). Every test, no list of names:
+        # until phase 39.2 a list left out the saves and the covers tests.
+        run: go test -race -v -p 1 ./server/app/...
 
   contract:
     name: Contract (Schemathesis, breaking changes)

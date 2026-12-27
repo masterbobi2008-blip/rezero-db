@@ -39,7 +39,7 @@ func (v *StoryFormValues) UnmarshalJSON(data []byte) error {
 	err := whole(data, []string{
 		"name", "arc", "status", "placement", "pages", "source", "period",
 		"book", "camp", "focusNote", "people", "places", "notes",
-	}, []string{"rating", "drafts", "noteUnscored", "noteRated"},
+	}, []string{"rating", "drafts", "noteUnscored", "noteRated", "library"},
 		"arc", "placement", "source", "period", "book", "camp")
 	if err != nil {
 		return err
@@ -119,6 +119,15 @@ func (b *StoryFormPreview) UnmarshalJSON(data []byte) error {
 		return err
 	}
 	type plain StoryFormPreview
+	return json.Unmarshal(data, (*plain)(b))
+}
+
+// UnmarshalJSON reads the name the library is asked about (phase 39.2).
+func (b *LibrarySearch) UnmarshalJSON(data []byte) error {
+	if err := whole(data, []string{"name"}, nil); err != nil {
+		return err
+	}
+	type plain LibrarySearch
 	return json.Unmarshal(data, (*plain)(b))
 }
 
