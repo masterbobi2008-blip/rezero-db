@@ -6,12 +6,15 @@ titles the rules compare word for word. All names are invented.
 
 from __future__ import annotations
 
+import io
 import itertools
 import re
 import zipfile
 from dataclasses import dataclass, field
 from pathlib import Path
 from urllib.parse import quote
+
+from PIL import Image
 
 from rezero_library.safe import CANARY, LibraryError
 
@@ -55,7 +58,22 @@ def _labelled(key: str, title: str, label: str, *bodies: str) -> Item:
     return Item(key, f"{_marked(title)} ({label})", list(bodies) or [_text(title)], [])
 
 
-PICTURES = ("cover", "plate", "alder", "bridge", "shared")
+PICTURES = {
+    "cover": (90, 128),
+    "plate": (90, 128),
+    "alder": (90, 128),
+    "bridge": (180, 128),
+    "shared": (128, 128),
+}
+"""Every picture's size: one page, two pages side by side, or neither."""
+
+
+def picture(key: str) -> bytes:
+    """A drawn picture, the same bytes every time."""
+    out = io.BytesIO()
+    shade = 60 + 30 * list(PICTURES).index(key)
+    Image.new("RGB", PICTURES[key], (shade, 90, 120)).save(out, "PNG")
+    return out.getvalue()
 
 
 def contents() -> list[Item]:
@@ -307,7 +325,7 @@ def members() -> dict[str, bytes]:
                 data, extra = _page(_marked("page"), _PLACEHOLDER.sub(link, body)), ""
             spine.append(add(path, data.encode("utf-8"), "application/xhtml+xml", extra))
     for key, path in pictures.items():
-        add(path, b"\x89PNG\r\n\x1a\n" + key.encode("ascii"), "image/png")
+        add(path, picture(key), "image/png")
     font = f"Fonts/{_marked('font')}.ttf"
     add(font, b"made-up font", "font/ttf")
     css = f'/* {CANARY} */\n@font-face {{ src: url("../{quote(font)}"); }}\n'

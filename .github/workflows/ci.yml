@@ -449,14 +449,27 @@ jobs:
       - name: Tests against the database (the move, its locks, its walls)
         run: uv run pytest -q -m db
       - name: The library tool (phase 38.1) — lock file, lint, format, types, tests
-        # The standard library only, so there is nothing for pip-audit to read.
+        # Its PDFs (phase 38.3) are printed with the runner's own Chrome and the
+        # same font the laptop has, so no PDF test may be skipped here.
         working-directory: tools/library
+        env:
+          LIBRARY_NEEDS_BROWSER: "1"
+          LIBRARY_FONTS: /usr/share/fonts/truetype/liberation
         run: |
+          test -f "$LIBRARY_FONTS/LiberationSerif-Regular.ttf" ||
+            sudo apt-get install -y -q fonts-liberation
           uv sync --locked
           uv run ruff check .
           uv run ruff format --check .
           uv run mypy
           uv run pytest -q
+      - name: The library tool's known vulnerabilities
+        working-directory: tools/library
+        # CVE-2026-137940 (Pillow's ImageMath divide): the tool only reads the
+        # books' own pictures' sizes; see the media service's note below.
+        run: |
+          uv export --locked --no-dev --no-emit-project -o "$RUNNER_TEMP/library.txt" >/dev/null
+          uvx pip-audit@2.10.1 -r "$RUNNER_TEMP/library.txt" --disable-pip --ignore-vuln CVE-2026-137940
       - name: The media service (phase 38) — lock file, lint, format, types, tests
         working-directory: media
         run: |

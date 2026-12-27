@@ -1,6 +1,6 @@
 # tools/library/: Python code rules
 
-The library tool (phase 38.1): prepares the story library on the laptop. It cuts the omnibus into pieces and checks the full list and its matches against them (phase 38.2); phase 38.3 adds the PDFs. The root `CLAUDE.md` and `docs/GEN2-DECISIONS.md` (D18) still apply, above all the spoiler rules. Where the sources come from and the cutting rules: `docs/design/library-pdf/library-sources.md`. How Bobi runs it: `docs/runbook.md`, "The library tool".
+The library tool (phase 38.1): prepares the story library on the laptop. It cuts the omnibus into pieces, checks the full list and its matches against them (phase 38.2) and makes every story's PDFs (phase 38.3; the look: `docs/design/library-pdf/library-pdf-look.md`). The root `CLAUDE.md` and `docs/GEN2-DECISIONS.md` (D18) still apply, above all the spoiler rules. Where the sources come from and the cutting rules: `docs/design/library-pdf/library-sources.md`. How Bobi runs it: `docs/runbook.md`, "The library tool".
 
 ## The tool sees everything: it must print nothing from it
 The omnibus holds the whole series, and the file names inside it are titles too. **Claude never opens, lists, prints or searches `data/sealed/`** (not `data/sealed/library/`, and not what the tool writes there), never runs the tool on the real file (except in the run of phases 38.2 to 39.2, as the root `CLAUDE.md` says), and builds and tests only against the made-up book (`library fake`, `rezero_library/fake.py`).
@@ -12,7 +12,7 @@ The omnibus holds the whole series, and the file names inside it are titles too.
 - No name, event or place from a volume Bobi hasn't read, anywhere (code, comments, tests, docs). The spoiler guard checks every commit; never skip it.
 
 ## Layout (`src/rezero_library/`)
-- `cli.py`: the commands `inspect`, `split`, `match`, `fake`. Exit codes: 0 fine, 2 a refusal or a bad file, 3 unexpected, 130 interrupted.
+- `cli.py`: the commands `inspect`, `split`, `match`, `survey`, `sample`, `pdf`, `why`, `pages`, `fake`. Exit codes: 0 fine, 1 some PDFs failed a check, 2 a refusal or a bad file, 3 unexpected, 130 interrupted.
 - `safe.py`: `LibraryError`, the printer, the crash line.
 - `markup.py`: XHTML and XML read with `html.parser`, keeping each element's place, so copies change only the links. `epub.py`: the zip (opened read-only), the reading order and the contents list, and `resolve` (a link never leaves the book).
 - `rules.py`: **pure code**: the piles, the one-work headings, the labels and the pieces. A rule changes here and in `library-sources.md` together.
@@ -20,6 +20,8 @@ The omnibus holds the whole series, and the file names inside it are titles too.
 - `cut.py`: the one code path of `inspect` and `split` (only the writer differs). `report.py`: the printed counts beside the expected ones.
 - `output.py`: the temporary folder, the swap, and the check that a folder to be replaced is the tool's own.
 - `shelf.py` (38.2): reads the cut pieces back, `omnibus/` and `extra/` as one set. `listing.py`: reads `list.json` and finds everything in it that doesn't fit (**it never compares titles**; the matching was done in the planning chat). `matching.py`: the counts beside the expected ones.
+- `survey.py` (38.3): counts how the texts are built (element names and CSS values from fixed lists), so the PDF rules needn't be written blind. Run it on a new book first.
+- `layout.py`: **pure code**, from cut markup to the page that is printed. `pdfs.py`: prints it with headless Edge (`browser.py`), puts the pictures' pages in and runs every check. `sample.py`: the settled sample, made again at the start of every `pdf` run. `convert.py`: the whole run, the folders, the index, carrying on after a stop. `words.py`: notes and credits. `oldpages.py`: gen 1's page counts beside the new ones.
 - `fake.py`: the made-up book. `fake_library.py`: a whole made-up library folder (`library fake OUTDIR --library`).
 
 ## Decisions the code keeps
@@ -29,9 +31,14 @@ The omnibus holds the whole series, and the file names inside it are titles too.
 - **A link that can't be kept is taken out** (its text stays) and counted; a broken one is counted and reported with its piece number.
 - **The index records facts and decides nothing** about duplicates, placement or matching (38.2).
 - **`extra/` and `list.json` are the planning chat's:** the tool only reads them, and `split` never touches them.
+- **A PDF is kept only if every check passed.** A failed one leaves an estimate and its code; `why STORY` says which kinds of sign differ, never a word. Never loosen a check to get a PDF through.
+- **`LAYOUT` in `convert.py`** goes up when a change should make every PDF again. Bobi has uploaded them, so only for a real reason: the same file name must be replaced in Drive.
+- **`pdf/` holds nothing but PDFs named by number,** because it goes to Google Drive as it is. Everything with words in it goes to `pdf-info/`.
+- **A credit is written only when it is certain** (`words.py`): one line, one story, nobody else's title in it.
+- **From gen 1's backup `pages` reads two columns of one table,** the side stories' names and page counts.
 - **The list grows.** Every command must work with a newer one; a story's number never changes.
 
 ## Tooling
 - **Python 3.15** and **uv** (its own uv project, like `tools/move/`). Run from `tools/library/`, or from the root with `uv run --project tools/library library …`.
-- **The standard library only.** **A new module needs Bobi's OK first**, with its licence and why. Dev tools are the move tool's, at the same exact versions, with the committed `uv.lock` and the 7-day wait.
-- **ruff** (`uv run ruff check .`, `uv run ruff format --check .`), **mypy** strict (`uv run mypy`), **pytest** (`uv run pytest -q`). CI runs all four in the Python job.
+- **Two modules: pypdf** (BSD-3) **and Pillow** (MIT-CMU), approved on 27 Dec 2026. **A new module needs Bobi's OK first**, with its licence and why. Dev tools are the move tool's, at the same exact versions, with the committed `uv.lock` and the 7-day wait.
+- **ruff** (`uv run ruff check .`, `uv run ruff format --check .`), **mypy** strict (`uv run mypy`), **pytest** (`uv run pytest -q`). CI runs all four in the Python job, with the runner's own Chrome and Liberation Serif (`LIBRARY_NEEDS_BROWSER`, `LIBRARY_FONTS`), so no PDF test is skipped there.

@@ -83,5 +83,10 @@ Suggested program: headless Edge, which the repository already uses for the app'
 ## For phases 38.1 and 38.2
 The omnibus is **not** the Scribd PDF the old PDFs were cut from (Bobi, 26 Dec 2026), so don't count on its titles linking back to the contents. What is known about both, and where the full list of side stories comes from: `library-sources.md`, in this folder.
 
-## Still open, ask Bobi
-- **Notes inside the text** (a small number or a star that points to a translator's note): keep the mark or remove it. Look first at how many stories have them.
+## Settled for phase 38.3 (Bobi, 27 Dec 2026)
+- **Notes inside the text:** the mark goes, and the note is kept as text beside the PDF (13 stories have notes).
+- **Chapters:** each starts on a new page under its heading, in the title's look; the first one stands under the title on page 1.
+- **Steps:** a story that unlocks in steps has one PDF per step, each with every chapter up to it.
+- **Titles** are printed without their translation label.
+- **Other shapes of pictures** are shown whole, upright and centred on their own page.
+- **The test is part of every run:** `library pdf` makes the sample again first and stops if a line moved. The sample's own story, taken from the omnibus, gives the same 9 pages and the same lines.
