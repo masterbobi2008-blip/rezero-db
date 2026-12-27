@@ -560,6 +560,39 @@ The loader adds the master lists' and research files' missing names and chapter 
 ### Production (not in this phase)
 After the real data is on production (the move's "Production"), set `REF_DATABASE_URL` to production's `rezero_ref` (reset its password on the `production` branch, the same command with `--branch production` and `connection-string production`), run `load --check --production`, then `load --production`, type the words, and reset the password again so the wall closes.
 
+## The library tool (phase 38.1)
+
+It cuts the omnibus into pieces for the story library (`tools/library/`, Python; code rules in `tools/library/CLAUDE.md`). **You run it in your own window; Claude never opens `data/sealed/`.** It prints counts, piece numbers and short codes, never a title. **Don't open the folders it writes, or `index.json`: they are full of later stories' titles.**
+
+### Set up (once)
+Put the omnibus at `data\sealed\library\omnibus.epub`. Nothing else: `uv` fetches what the tool needs on its first run.
+
+### Every time
+From the repository's root folder:
+```powershell
+cd C:\dev\rezero-db
+uv run --locked --project tools/library library inspect
+```
+It reads the book and prints the counts, and writes nothing. Each count has the expected one beside it: **DIFFERENT is not an error**, it says the file or a rule isn't as expected. Then:
+```powershell
+uv run --locked --project tools/library library split
+```
+It prints the same counts and writes `data\sealed\library\omnibus\`: `pieces\0001\` and so on, `book\` (credits, notes, stylesheet) and `index.json`. Running it again replaces that folder with the same bytes. Delete it and nothing is lost but the time to run it again.
+
+To try the tool on a made-up book instead:
+```powershell
+uv run --locked --project tools/library library fake $env:TEMP\library-try
+uv run --locked --project tools/library library split --input $env:TEMP\library-try\made-up.epub --out $env:TEMP\library-try
+```
+
+### If it refuses or fails
+It prints a code and, where it can, a number (`entry` is the line's place in the contents list, `document` the file's place in reading order).
+- **`input.missing`:** the omnibus isn't at that path, or you aren't in `C:\dev\rezero-db`.
+- **`out.folder_busy`:** something holds the output folder open (an Explorer window, an antivirus scan). Close it and run again.
+- **`out.not_made_by_this_tool`:** there is an `omnibus\` folder the tool didn't write. Move it away yourself.
+- **`contents.…` or `epub.…`:** the book isn't built as expected. Nothing was written; paste the line to Claude.
+- **`error.unexpected`:** a fault in the tool. Paste the line to Claude.
+
 ## The browser tests (phase 30)
 
 ### What runs, and where
