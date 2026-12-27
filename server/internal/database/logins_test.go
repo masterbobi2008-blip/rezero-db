@@ -247,9 +247,12 @@ func TestTheLibraryLoginOnlyAdds(t *testing.T) {
 		allowed(t, tx, `SELECT original_name FROM media.file WHERE id = '`+file+`'`)
 
 		allowed(t, tx, `INSERT INTO core.library_story (number, title, arc, kind, translation) VALUES (9500, 'A made-up title', 1, 'chapters', 'human')`)
-		allowed(t, tx, `INSERT INTO core.library_chapter (story, position, title, unlock_arc) VALUES (9500, 1, 'Made up', 1)`)
-		allowed(t, tx, `INSERT INTO core.library_pdf (story, step_arc, chapters, pages, estimate) VALUES (9500, 1, 1, 10, false)`)
-		allowed(t, tx, `INSERT INTO core.library_text (story, kind, chapter, position, text) VALUES (9500, 'note', 1, 1, 'Made up')`)
+		// Each check is undone at once, so a row brings its story along.
+		const story = `WITH s AS (INSERT INTO core.library_story (number, title, arc, kind, translation)
+			VALUES (9500, 'A made-up title', 1, 'chapters', 'human') RETURNING number) `
+		allowed(t, tx, story+`INSERT INTO core.library_chapter (story, position, title, unlock_arc) SELECT number, 1, 'Made up', 1 FROM s`)
+		allowed(t, tx, story+`INSERT INTO core.library_pdf (story, step_arc, chapters, pages, estimate) SELECT number, 1, 1, 10, false FROM s`)
+		allowed(t, tx, story+`INSERT INTO core.library_text (story, kind, chapter, position, text) SELECT number, 'note', 1, 1, 'Made up' FROM s`)
 		allowed(t, tx, `INSERT INTO ops.job_run (job, status, started_at, finished_at, rows_written, report)
 			VALUES ('library', 'succeeded', now(), now(), 0, 'made-up counts')`)
 

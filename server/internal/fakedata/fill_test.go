@@ -125,7 +125,11 @@ func TestFillReadAndReset(t *testing.T) {
 		  + (SELECT count(*) FROM core.entity_alias WHERE alias LIKE 'CANARY#%')
 		  + (SELECT count(*) FROM core.chapter_part WHERE title LIKE 'CANARY#%')
 		  + (SELECT count(*) FROM core.arc WHERE name LIKE 'CANARY#%')
-		  + (SELECT count(*) FROM core.story_period WHERE name LIKE 'CANARY#%')`).Scan(&stored)
+		  + (SELECT count(*) FROM core.story_period WHERE name LIKE 'CANARY#%')
+		  + (SELECT count(*) FROM core.library_story WHERE title LIKE 'CANARY#%')
+		  + (SELECT count(*) FROM core.library_chapter WHERE title LIKE '%CANARY#%')
+		  + (SELECT count(*) FROM core.library_pdf WHERE drive_id LIKE '%CANARY#%')
+		  + (SELECT count(*) FROM core.library_text WHERE text LIKE '%CANARY#%')`).Scan(&stored)
 		if err != nil || stored != sum.Canaries {
 			t.Errorf("%d canaries stored (%v), want %d", stored, err, sum.Canaries)
 		}
