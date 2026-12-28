@@ -14,7 +14,7 @@ export const sections = [
     label: "Reading",
     to: "/reading",
     icon: "reading",
-    also: ["/daily-log", "/journey", "/volumes", "/queue"],
+    also: ["/daily-log", "/journey", "/stats", "/volumes", "/queue"],
   },
   { key: "log", label: "Log", to: "/log", icon: "log" },
   {

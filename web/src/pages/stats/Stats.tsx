@@ -1,0 +1,200 @@
+import { useNavigate } from "@tanstack/react-router";
+import { useEffect, useState } from "react";
+import type { StatsView } from "../../api/client";
+import { Button } from "../../components/Button";
+import { cx } from "../../components/cx";
+import { ErrorState } from "../../components/ErrorState";
+import { Icon } from "../../components/icons";
+import { Loading, Skeleton } from "../../components/Skeleton";
+import { formatAsOf } from "../../format/format";
+import type { SceneKey } from "../../scenes/scenes";
+import { useInstalledApp } from "../../shell/installed";
+import { OfflineBanner } from "../../shell/OfflineBanner";
+import { useEffectiveMotion } from "../../shell/prefs";
+import { useMediaQuery } from "../../shell/useMediaQuery";
+import { Band } from "../log/Band";
+import "../log/log.css";
+import "../side-content/side-content.css";
+import type { Change, StatsSearch } from "./address";
+import { hasOpened, markOpened } from "./device";
+import { MoreStats } from "./More";
+import { Stage } from "./Stage";
+import "./stats.css";
+
+// Stats (phase 52, Bobi's picks in docs/design/stats-picks.md): the total at the top, one stage
+// with three charts, four figures under it and the smaller facts behind a line. Every number,
+// word and height comes ready from the server; the page only decides what fits.
+
+/** How long the full opening lasts; after it (or at the first press) nothing is held back. */
+const openingTime = 1500;
+
+export interface StatsProps {
+  scene: SceneKey;
+  status: "ready" | "loading" | "failed";
+  view: StatsView | undefined;
+  offline: boolean;
+  asOf?: string;
+  errorId?: string;
+  search: StatsSearch;
+  onChange: Change;
+  onRetry: () => void;
+}
+
+export function StatsPage(props: StatsProps) {
+  const { scene, status, view, offline, asOf, errorId, search, onChange, onRetry } = props;
+  const phone = useMediaQuery("(max-width: 700px)");
+  const narrow = useMediaQuery("(max-width: 1000px)");
+  const installed = useInstalledApp() && phone;
+  const motion = useEffectiveMotion();
+  const [opening, setOpening] = useState<"full" | "quick" | "done">(() =>
+    hasOpened() ? "quick" : "full",
+  );
+  const ready = status === "ready" && view !== undefined;
+
+  useEffect(() => {
+    if (!ready || opening === "done") return;
+    markOpened();
+    const end = () => {
+      setOpening("done");
+    };
+    const timer = window.setTimeout(end, openingTime);
+    const ends = ["wheel", "touchmove", "pointerdown", "keydown"] as const;
+    for (const e of ends) window.addEventListener(e, end, { passive: true });
+    return () => {
+      window.clearTimeout(timer);
+      for (const e of ends) window.removeEventListener(e, end);
+    };
+  }, [ready, opening]);
+
+  return (
+    <div
+      className={cx(
+        "lg-page sl-page st-page",
+        installed && "sl-installed",
+        opening !== "done" && motion !== "off" && `st-opening-${opening}`,
+      )}
+    >
+      <Band scene={scene} />
+      <div className="lg-wrap sl-wrap st-wrap">
+        {offline && (
+          <OfflineBanner force className="st-offline">
+            You’re offline. This is the copy saved on this device.
+          </OfflineBanner>
+        )}
+        {status === "loading" && <Waiting />}
+        {status === "failed" && (
+          <>
+            <h1 className="sr-only">Stats</h1>
+            <div className="sl-state">
+              <ErrorState
+                title="Couldn't load your stats"
+                action={{ label: "Try again", onPress: onRetry, icon: "refresh" }}
+              >
+                Check your connection and try again.
+                {errorId !== undefined && <span className="sl-errorid">Error ID: {errorId}</span>}
+              </ErrorState>
+            </div>
+          </>
+        )}
+        {ready && (
+          <>
+            <Top view={view} asOf={asOf} />
+            <Stage
+              view={view}
+              search={search}
+              size={phone ? "phone" : narrow ? "tablet" : "laptop"}
+              smooth={motion === "full"}
+              arriving={opening === "full"}
+              onChange={onChange}
+            />
+            <dl className="st-figures">
+              {view.figures.map((figure) => (
+                <div key={figure.label}>
+                  <dt>{figure.label}</dt>
+                  <dd>{figure.value}</dd>
+                </div>
+              ))}
+            </dl>
+            {view.more !== undefined && (
+              <MoreStats
+                more={view.more}
+                open={search.more === "open"}
+                smooth={motion === "full"}
+                onOpen={(open) => {
+                  onChange({ more: open ? "open" : undefined });
+                }}
+              />
+            )}
+          </>
+        )}
+      </div>
+    </div>
+  );
+}
+
+/** The pages read, big, with their two lines and the pace. */
+function Top({ view, asOf }: { view: StatsView; asOf: string | undefined }) {
+  const navigate = useNavigate();
+  return (
+    <header className="st-top">
+      <div className="sl-head-text st-big">
+        <h1>
+          <span className="sr-only">{view.title}</span>
+          <span aria-hidden="true" className="st-number">
+            {view.pages}
+          </span>
+          <span aria-hidden="true" className="st-number-words">
+            {view.words.map((line) => (
+              <span key={line}>{line}</span>
+            ))}
+          </span>
+        </h1>
+        <p>{view.line}</p>
+      </div>
+      {asOf !== undefined && (
+        <p className="sl-asof st-asof">
+          <Icon name="history" size={16} />
+          {formatAsOf(asOf)}
+        </p>
+      )}
+      {!view.started && (
+        <div className="st-start">
+          <Button variant="primary" onPress={() => void navigate({ to: "/log" })}>
+            <Icon name="plus" />
+            Log reading
+          </Button>
+        </div>
+      )}
+    </header>
+  );
+}
+
+/** What is coming, in its own shape. */
+function Waiting() {
+  return (
+    <>
+      <h1 className="sr-only">Stats</h1>
+      <Loading>
+        <div className="st-waiting">
+          <div className="st-waiting-top">
+            <Skeleton className="st-waiting-number" />
+            <Skeleton className="st-waiting-words" />
+          </div>
+          <Skeleton className="st-waiting-line" />
+          <div className="st-tabs">
+            {[0, 1, 2].map((i) => (
+              <Skeleton key={i} className="st-waiting-tab" />
+            ))}
+          </div>
+          <Skeleton className="st-waiting-title" />
+          <Skeleton className="st-waiting-chart" />
+          <div className="st-figures">
+            {[0, 1, 2, 3].map((i) => (
+              <Skeleton key={i} className="st-waiting-figure" />
+            ))}
+          </div>
+        </div>
+      </Loading>
+    </>
+  );
+}

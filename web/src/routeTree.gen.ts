@@ -21,6 +21,7 @@ import { Route as ReadingRouteImport } from './routes/reading'
 import { Route as SettingsRouteImport } from './routes/settings'
 import { Route as SideContentRouteImport } from './routes/side-content'
 import { Route as SignInRouteImport } from './routes/sign-in'
+import { Route as StatsRouteImport } from './routes/stats'
 import { Route as VolumesRouteImport } from './routes/volumes'
 import { Route as WaitingRouteImport } from './routes/waiting'
 import { Route as WhatsNewRouteImport } from './routes/whats-new'
@@ -94,6 +95,11 @@ const SideContentRoute = SideContentRouteImport.update({
 const SignInRoute = SignInRouteImport.update({
   id: '/sign-in',
   path: '/sign-in',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const StatsRoute = StatsRouteImport.update({
+  id: '/stats',
+  path: '/stats',
   getParentRoute: () => rootRouteImport,
 } as any)
 const VolumesRoute = VolumesRouteImport.update({
@@ -180,6 +186,7 @@ export interface FileRoutesByFullPath {
   '/settings': typeof SettingsRoute
   '/side-content': typeof SideContentRoute
   '/sign-in': typeof SignInRoute
+  '/stats': typeof StatsRoute
   '/volumes': typeof VolumesRoute
   '/waiting': typeof WaitingRoute
   '/whats-new': typeof WhatsNewRoute
@@ -208,6 +215,7 @@ export interface FileRoutesByTo {
   '/settings': typeof SettingsRoute
   '/side-content': typeof SideContentRoute
   '/sign-in': typeof SignInRoute
+  '/stats': typeof StatsRoute
   '/volumes': typeof VolumesRoute
   '/waiting': typeof WaitingRoute
   '/whats-new': typeof WhatsNewRoute
@@ -237,6 +245,7 @@ export interface FileRoutesById {
   '/settings': typeof SettingsRoute
   '/side-content': typeof SideContentRoute
   '/sign-in': typeof SignInRoute
+  '/stats': typeof StatsRoute
   '/volumes': typeof VolumesRoute
   '/waiting': typeof WaitingRoute
   '/whats-new': typeof WhatsNewRoute
@@ -267,6 +276,7 @@ export interface FileRouteTypes {
     | '/settings'
     | '/side-content'
     | '/sign-in'
+    | '/stats'
     | '/volumes'
     | '/waiting'
     | '/whats-new'
@@ -295,6 +305,7 @@ export interface FileRouteTypes {
     | '/settings'
     | '/side-content'
     | '/sign-in'
+    | '/stats'
     | '/volumes'
     | '/waiting'
     | '/whats-new'
@@ -323,6 +334,7 @@ export interface FileRouteTypes {
     | '/settings'
     | '/side-content'
     | '/sign-in'
+    | '/stats'
     | '/volumes'
     | '/waiting'
     | '/whats-new'
@@ -352,6 +364,7 @@ export interface RootRouteChildren {
   SettingsRoute: typeof SettingsRoute
   SideContentRoute: typeof SideContentRoute
   SignInRoute: typeof SignInRoute
+  StatsRoute: typeof StatsRoute
   VolumesRoute: typeof VolumesRoute
   WaitingRoute: typeof WaitingRoute
   WhatsNewRoute: typeof WhatsNewRoute
@@ -452,6 +465,13 @@ declare module '@tanstack/react-router' {
       path: '/sign-in'
       fullPath: '/sign-in'
       preLoaderRoute: typeof SignInRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/stats': {
+      id: '/stats'
+      path: '/stats'
+      fullPath: '/stats'
+      preLoaderRoute: typeof StatsRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/volumes': {
@@ -568,6 +588,7 @@ const rootRouteChildren: RootRouteChildren = {
   SettingsRoute: SettingsRoute,
   SideContentRoute: SideContentRoute,
   SignInRoute: SignInRoute,
+  StatsRoute: StatsRoute,
   VolumesRoute: VolumesRoute,
   WaitingRoute: WaitingRoute,
   WhatsNewRoute: WhatsNewRoute,

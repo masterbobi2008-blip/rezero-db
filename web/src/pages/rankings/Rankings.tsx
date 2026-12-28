@@ -94,6 +94,7 @@ export function RankingsPage({
     opened ? "quick" : "full",
   );
   const past = useScrolledPast(tools);
+  const askedGroup = useRef(search.group);
   const moreButton = useRef<HTMLSpanElement>(null);
 
   const ready = status === "ready" && view !== undefined;
@@ -126,9 +127,17 @@ export function RankingsPage({
   useEffect(() => {
     if (!listed) return;
     const was = comeBack("rankings");
-    if (was === null) return;
+    if (was === null && askedGroup.current === undefined) return;
     const timer = window.setTimeout(() => {
       setOpening("done");
+      if (was === null) {
+        // From Stats (phase 52): the page opens at that score group. One that stands whole on
+        // the podium has no heading of its own, and the podium is where the page starts.
+        const heading = document.getElementById(`rk-group-${askedGroup.current ?? ""}`);
+        heading?.closest("section")?.scrollIntoView();
+        heading?.focus({ preventScroll: true });
+        return;
+      }
       setGlow(was.id);
       const row = document.querySelector<HTMLElement>(`[data-story="${was.id}"]`);
       if (row === null) return;
@@ -151,7 +160,7 @@ export function RankingsPage({
   }, [glow]);
 
   const setFilters = (next: RankFilters) => {
-    onSearch({ ...search, ...rankSearch(next) });
+    onSearch({ ...search, group: undefined, ...rankSearch(next) });
   };
   const clearAll = () => {
     setFilters(noRankFilters);

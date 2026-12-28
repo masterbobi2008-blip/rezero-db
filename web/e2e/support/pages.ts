@@ -17,6 +17,7 @@ import { longRankings, noScores } from "./rankings.ts";
 import { answerStory, made, storyPath, storyView } from "./story.ts";
 import { answerForm, editPath, formView } from "./story-form.ts";
 import { journeyView, made as journeyMade } from "./journey.ts";
+import { made as statsMade, statsView } from "./stats.ts";
 import { answerVolume, made as volumesMade, volumesView } from "./volumes.ts";
 
 export interface PageState {
@@ -501,6 +502,132 @@ const journey: readonly PageState[] = [
     name: "Journey, offline",
     path: "/journey",
     drawn: journeyIsDrawn,
+    offline: true,
+    open: async (page) => {
+      await page.context().setOffline(true);
+      await expect(page.getByText(/You’re offline/).first()).toBeVisible();
+    },
+  },
+];
+
+/** Stats (phase 52), on the made-up data; the states it can't show are stood in for. */
+async function statsAreDrawn(page: Page): Promise<void> {
+  await expect(page.getByRole("heading", { level: 1 })).toContainText(/pages? (read|so far)/);
+}
+const statsShow =
+  (view: typeof statsMade.sampleStats) =>
+  async (page: Page): Promise<void> => {
+    await page.route(statsView, (route) => route.fulfill({ json: view }));
+  };
+
+const stats: readonly PageState[] = [
+  { name: "Stats", path: "/stats", drawn: statsAreDrawn },
+  {
+    name: "Stats, installed app",
+    path: "/stats",
+    drawn: statsAreDrawn,
+    installed: true,
+    only: "phone",
+  },
+  {
+    name: "Stats, a week open",
+    path: "/stats",
+    drawn: statsAreDrawn,
+    open: async (page) => {
+      await page.getByRole("group", { name: "Weeks" }).getByRole("button").nth(5).click();
+      await expect(page.getByRole("heading", { level: 3 })).toBeVisible();
+      await toTheTop(page);
+    },
+  },
+  {
+    name: "Stats, only side stories",
+    path: "/stats?show=side-stories",
+    drawn: statsAreDrawn,
+  },
+  {
+    name: "Stats, the total with a book pressed",
+    path: "/stats?chart=total&volume=4",
+    drawn: async (page) => {
+      await expect(page.getByRole("link", { name: "Open Volume 4" })).toBeVisible();
+    },
+  },
+  {
+    name: "Stats, a score group open",
+    path: "/stats?chart=scores",
+    before: statsShow(statsMade.sampleStats),
+    drawn: statsAreDrawn,
+    open: async (page) => {
+      await page.getByRole("button", { name: "6 to 7.99: 9 stories" }).click();
+      await expect(page.getByRole("heading", { level: 3, name: "6 to 7.99" })).toBeVisible();
+      await toTheTop(page);
+    },
+  },
+  {
+    name: "Stats, a chart as a table",
+    path: "/stats",
+    drawn: statsAreDrawn,
+    open: async (page) => {
+      await page.getByRole("button", { name: "Table" }).click();
+      await expect(page.getByRole("table")).toBeVisible();
+    },
+  },
+  {
+    name: "Stats, More stats",
+    path: "/stats?more=open",
+    // The made-up stories still to read have no score yet.
+    before: statsShow(statsMade.sampleStats),
+    drawn: async (page) => {
+      await expect(page.getByRole("heading", { name: "Best stories still to read" })).toBeVisible();
+    },
+  },
+  {
+    name: "Stats, forty weeks",
+    path: "/stats",
+    before: statsShow(statsMade.longStats),
+    drawn: async (page) => {
+      await expect(page.getByRole("slider", { name: "Weeks shown" })).toBeVisible();
+    },
+  },
+  {
+    name: "Stats, forty weeks, the total",
+    path: "/stats?chart=total",
+    before: statsShow(statsMade.longStats),
+    drawn: async (page) => {
+      await expect(page.getByRole("group", { name: "Finished volumes" })).toBeVisible();
+    },
+  },
+  {
+    name: "Stats, no scores yet",
+    path: "/stats?chart=scores",
+    before: statsShow(statsMade.unscoredStats),
+    drawn: async (page) => {
+      await expect(page.getByRole("heading", { name: "No scores yet" })).toBeVisible();
+    },
+  },
+  {
+    name: "Stats, day 1",
+    path: "/stats",
+    before: statsShow(statsMade.firstStats),
+    drawn: statsAreDrawn,
+  },
+  {
+    name: "Stats, loading",
+    path: "/stats",
+    before: (page) => page.route(statsView, () => new Promise<void>(() => undefined)),
+  },
+  {
+    name: "Stats, failed",
+    path: "/stats",
+    before: (page) => page.route(statsView, (route) => route.fulfill({ status: 404 })),
+    expects: /status of 404/,
+    drawn: async (page) => {
+      await expect(page.getByText("Couldn't load your stats")).toBeVisible({ timeout: 30_000 });
+    },
+  },
+  {
+    name: "Stats, offline",
+    path: "/stats",
+    drawn: statsAreDrawn,
     offline: true,
     open: async (page) => {
       await page.context().setOffline(true);
@@ -1117,6 +1244,7 @@ export const pageStates: readonly PageState[] = [
   ...rankings,
   ...volumes,
   ...journey,
+  ...stats,
   ...chapters,
   ...queue,
   ...story,

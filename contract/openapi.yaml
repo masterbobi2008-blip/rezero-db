@@ -29,7 +29,7 @@
 openapi: 3.1.0
 info:
   title: Re:Zero DB API
-  version: "0.50"
+  version: "0.52"
   description: >-
     Bobi's reading journey and side-story ratings. Every answer is filtered
     to his reading position.
@@ -292,6 +292,26 @@ paths:
           content:
             application/json:
               schema: { $ref: "#/components/schemas/JourneyView" }
+        "401": { $ref: "#/components/responses/SignedOut" }
+        default: { $ref: "#/components/responses/Problem" }
+
+  /views/stats:
+    get:
+      operationId: getStatsView
+      summary: The Stats page
+      description: >-
+        Phase 52. How much and how well, in one answer: the headline, the pages
+        of every week (with its seven days), the running total with the months
+        and the finished volumes, the scores in their seven groups, the four
+        figures and "More stats". Every number is worked out, rounded and worded
+        here; a place or a height is a percent of its chart. A re-read counts
+        with its own kind; "Something else" counts only under everything.
+      responses:
+        "200":
+          description: The Stats page.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/StatsView" }
         "401": { $ref: "#/components/responses/SignedOut" }
         default: { $ref: "#/components/responses/Problem" }
 
@@ -3619,6 +3639,403 @@ components:
           description: The picture as a table, each arc followed by its own total.
           type: array
           items: { $ref: "#/components/schemas/JourneyRow" }
+
+    StatsFigure:
+      type: object
+      required: [value, label]
+      properties:
+        value:
+          description: '"170"; "–" when there is none.'
+          type: string
+        label:
+          description: '"reading days, 55 rest days".'
+          type: string
+
+    StatsLine:
+      description: A line of a chart's scale.
+      type: object
+      required: [label, at]
+      properties:
+        label: { type: string }
+        at:
+          description: Its height, in percent of the chart's.
+          allOf: [{ $ref: "#/components/schemas/Decimal" }]
+
+    StatsBar:
+      description: Pages, and how high they stand (in percent of the chart's height).
+      type: object
+      required: [pages, height]
+      properties:
+        pages:
+          description: '"145"; "0" for none.'
+          type: string
+        height: { $ref: "#/components/schemas/Decimal" }
+
+    StatsWeekDay:
+      type: object
+      required: [name, counted, all, volumes, side]
+      properties:
+        name:
+          description: '"Mon".'
+          type: string
+        counted:
+          description: False before the first counted day and after today.
+          type: boolean
+        all: { $ref: "#/components/schemas/StatsBar" }
+        volumes: { $ref: "#/components/schemas/StatsBar" }
+        side: { $ref: "#/components/schemas/StatsBar" }
+
+    StatsWeekPages:
+      description: A week's pages of everything, of volumes or of side stories.
+      type: object
+      required: [pages, height, best, label, tip, line, daysLabel]
+      properties:
+        pages: { type: string }
+        height:
+          description: In percent of the weeks' chart; the scale is the same for all three.
+          allOf: [{ $ref: "#/components/schemas/Decimal" }]
+        best:
+          description: The week with the most pages, the earliest of a tie.
+          type: boolean
+        label:
+          description: 'The name of its button: "3 Aug – 9 Aug 2026: 145 pages".'
+          type: string
+        tip:
+          description: '"145 pages", or "No pages".'
+          type: string
+        line:
+          description: '"145 pages, 6 reading days"; the week he is in says "so far".'
+          type: string
+        daysLabel:
+          description: 'The seven days in words: "Mon 33 pages, Tue rest day".'
+          type: string
+
+    StatsSource:
+      type: object
+      required: [kind, name, pages]
+      properties:
+        kind:
+          type: string
+          enum: [volume, side, other]
+        name:
+          description: '"Volume 4", "Side stories", "Something else".'
+          type: string
+        pages:
+          description: '"59 pages".'
+          type: string
+
+    StatsWeek:
+      type: object
+      required: [monday, dates, shortDates, tipDates, part, all, volumes, side, days, sources, logDay]
+      properties:
+        monday:
+          description: The week's Monday, which is its name in the address.
+          allOf: [{ $ref: "#/components/schemas/Date" }]
+        dates:
+          description: 'Its counted days: "3 Aug – 9 Aug 2026".'
+          type: string
+        shortDates:
+          description: The same without the year.
+          type: string
+        tipDates:
+          description: 'The dates, with ", so far" for the week he is in.'
+          type: string
+        month:
+          description: 'Written under the first week whose Monday is in a month: "Aug".'
+          type: string
+        year:
+          description: 'The year of that month: "2026".'
+          type: string
+        january:
+          description: That month is a January, so the year is written too.
+          type: boolean
+        part:
+          description: Fewer than seven counted days (the first week, the one he is in).
+          type: boolean
+        window:
+          description: 'The dates of the 26 weeks that begin with this one, when there are that many.'
+          type: string
+        all: { $ref: "#/components/schemas/StatsWeekPages" }
+        volumes: { $ref: "#/components/schemas/StatsWeekPages" }
+        side: { $ref: "#/components/schemas/StatsWeekPages" }
+        days:
+          description: Monday to Sunday.
+          type: array
+          minItems: 7
+          maxItems: 7
+          items: { $ref: "#/components/schemas/StatsWeekDay" }
+        sources:
+          description: What was read, volumes first.
+          type: array
+          items: { $ref: "#/components/schemas/StatsSource" }
+        logDay:
+          description: Where the Daily Log opens for this week - its last reading day, else its last counted day.
+          allOf: [{ $ref: "#/components/schemas/Date" }]
+
+    StatsWeeks:
+      type: object
+      required: [scale, weeks]
+      properties:
+        scale:
+          type: array
+          items: { $ref: "#/components/schemas/StatsLine" }
+        weeks:
+          description: Every week from the first counted day's to today's, without gaps.
+          type: array
+          items: { $ref: "#/components/schemas/StatsWeek" }
+
+    StatsMonthPages:
+      type: object
+      required: [pages, total, height, words, label]
+      properties:
+        pages:
+          description: The month's own pages, "477".
+          type: string
+        total:
+          description: Everything up to its end, "946".
+          type: string
+        height: { $ref: "#/components/schemas/Decimal" }
+        words:
+          description: '"477 pages, 946 in all".'
+          type: string
+        label:
+          description: 'The name of its button: "August: 477 pages, 946 in all".'
+          type: string
+
+    StatsMonth:
+      type: object
+      required: [id, name, title, tableTitle, shortTitle, year, january, at, all, volumes, side]
+      properties:
+        id:
+          description: Its name in the address, "2026-08".
+          type: string
+        name:
+          description: '"Aug".'
+          type: string
+        title:
+          description: '"August"; "December so far" while it isn''t over. With the year after 26 weeks.'
+          type: string
+        tableTitle:
+          description: '"August 2026"; "December 2026, so far".'
+          type: string
+        shortTitle:
+          description: The same for a narrow screen, "Aug 2026".
+          type: string
+        year: { type: string }
+        january: { type: boolean }
+        at:
+          description: Its last day's place (today, for the last one), in percent of the width.
+          allOf: [{ $ref: "#/components/schemas/Decimal" }]
+        all: { $ref: "#/components/schemas/StatsMonthPages" }
+        volumes: { $ref: "#/components/schemas/StatsMonthPages" }
+        side: { $ref: "#/components/schemas/StatsMonthPages" }
+
+    StatsBook:
+      description: A finished volume, standing on the day it was finished.
+      type: object
+      required: [number, name, at, all, volumes, words, label, link]
+      properties:
+        number: { type: integer }
+        name: { type: string }
+        at: { $ref: "#/components/schemas/Decimal" }
+        all:
+          description: How high the line of everything stands there.
+          allOf: [{ $ref: "#/components/schemas/Decimal" }]
+        volumes:
+          description: How high the volumes' line stands there.
+          allOf: [{ $ref: "#/components/schemas/Decimal" }]
+        words:
+          description: '"finished 1 Sep 2026, at 976 pages" (always of everything).'
+          type: string
+        label:
+          description: 'The name of its button.'
+          type: string
+        link:
+          description: '"Open Volume 4".'
+          type: string
+        image:
+          description: The real spine's address, when there is one.
+          type: string
+
+    StatsTotal:
+      type: object
+      required: [scale, all, volumes, side, months, books]
+      properties:
+        scale:
+          type: array
+          items: { $ref: "#/components/schemas/StatsLine" }
+        all:
+          description: >-
+            The line's points, "x,y x,y …", as an SVG polyline takes them: percents
+            of the width, and of the height from the top.
+          type: string
+        volumes: { type: string }
+        side: { type: string }
+        months:
+          type: array
+          items: { $ref: "#/components/schemas/StatsMonth" }
+        books:
+          type: array
+          items: { $ref: "#/components/schemas/StatsBook" }
+
+    StatsStory:
+      type: object
+      required: [id, title, score]
+      properties:
+        id: { type: string }
+        title: { type: string }
+        score: { $ref: "#/components/schemas/Score" }
+
+    StatsGroup:
+      description: The side stories of one score band.
+      type: object
+      required: [key, range, heading, band, count, share, label, words, stories, link]
+      properties:
+        key:
+          description: Its name in the address, "6-7.99".
+          type: string
+        range:
+          description: '"6–7.99".'
+          type: string
+        heading:
+          description: '"6 to 7.99".'
+          type: string
+        band:
+          type: integer
+          minimum: 1
+          maximum: 7
+        count:
+          description: How many stories; 0 can't be opened.
+          type: integer
+        share:
+          description: The bar, in percent of the longest one.
+          allOf: [{ $ref: "#/components/schemas/Decimal" }]
+        label:
+          description: '"6 to 7.99: 6 stories".'
+          type: string
+        words:
+          description: '"6 stories".'
+          type: string
+        stories:
+          description: The first eight, best first.
+          type: array
+          maxItems: 8
+          items: { $ref: "#/components/schemas/StatsStory" }
+        link:
+          description: '"Open in Rankings", or "All 19 in Rankings" when there are more than eight.'
+          type: string
+
+    StatsScores:
+      type: object
+      required: [groups]
+      properties:
+        scored:
+          description: '"26 scored"; missing when no story has a score.'
+          type: string
+        average:
+          description: '"5.85".'
+          type: string
+        unscored:
+          description: '"1 story without a score"; missing when every story has one.'
+          type: string
+        unscoredCount:
+          description: The same as a number, for the table.
+          type: string
+        groups:
+          description: The seven score groups, the best first.
+          type: array
+          items: { $ref: "#/components/schemas/StatsGroup" }
+
+    StatsFact:
+      type: object
+      required: [value, label, to]
+      properties:
+        value: { type: string }
+        label:
+          description: '"side-story pages read, 58%".'
+          type: string
+        to:
+          description: The list behind the number.
+          type: string
+          enum: [toRead, stories, volumes, completedRanked, toReadRanked]
+
+    StatsStatus:
+      type: object
+      required: [status, count]
+      properties:
+        status: { $ref: "#/components/schemas/StoryStatus" }
+        count: { type: string }
+
+    StatsBest:
+      type: object
+      required: [id, title, status, score, cover, coverKind]
+      properties:
+        id: { type: string }
+        title: { type: string }
+        status: { $ref: "#/components/schemas/StoryStatus" }
+        score: { $ref: "#/components/schemas/Score" }
+        cover: { $ref: "#/components/schemas/Cover" }
+        coverKind:
+          type: string
+          enum: [coming, hidden]
+
+    StatsMore:
+      type: object
+      required: [facts, statuses, best]
+      properties:
+        facts:
+          type: array
+          items: { $ref: "#/components/schemas/StatsFact" }
+        statuses:
+          type: array
+          items: { $ref: "#/components/schemas/StatsStatus" }
+        best:
+          description: The best stories still to read, at most three.
+          type: array
+          maxItems: 3
+          items: { $ref: "#/components/schemas/StatsBest" }
+        bestLink:
+          description: '"All 11 in Rankings"; missing when there is no best story.'
+          type: string
+
+    StatsView:
+      type: object
+      required: [started, title, pages, words, line, figures, weeks, total, scores]
+      properties:
+        started:
+          description: Something was logged; without it the charts are empty.
+          type: boolean
+        title:
+          description: '"2,214 pages read in 170 days".'
+          type: string
+        pages:
+          description: The big number, "2,214".
+          type: string
+        words:
+          description: 'The two lines beside it: "pages read", "in 170 days".'
+          type: array
+          minItems: 2
+          maxItems: 2
+          items: { type: string }
+        line:
+          description: '"13.0 pages a day, 19.3 per reading day"; on day 1 when the journey starts.'
+          type: string
+        best:
+          description: '"145 best week".'
+          type: string
+        soFar:
+          description: '"2,214 so far".'
+          type: string
+        figures:
+          description: The four figures under the chart; they always count everything.
+          type: array
+          items: { $ref: "#/components/schemas/StatsFigure" }
+        weeks: { $ref: "#/components/schemas/StatsWeeks" }
+        total: { $ref: "#/components/schemas/StatsTotal" }
+        scores: { $ref: "#/components/schemas/StatsScores" }
+        more:
+          description: More stats; missing before anything is logged.
+          allOf: [{ $ref: "#/components/schemas/StatsMore" }]
 
     VolumesView:
       type: object

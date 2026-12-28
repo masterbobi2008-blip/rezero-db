@@ -203,13 +203,15 @@ describe("the parts", () => {
     await user.click(press("More for Chapter 2"));
     await user.click(press("Move up"));
     expect(fields().map((f) => f.value)).toEqual(["1", "65", "13", "119", "177", "239"]);
+    // The server's check numbers the parts anew, so the moved one is Chapter 1 now; its removal
+    // says that name.
     await waitFor(() => {
-      expect(document.activeElement).toBe(press("More for Chapter 2"));
+      expect(document.activeElement).toBe(press("More for Chapter 1"));
     });
-    await user.click(press("More for Chapter 2"));
+    await user.click(press("More for Chapter 1"));
     await user.click(press("Remove part"));
     expect(fields()).toHaveLength(5);
-    expect(await screen.findByText("Chapter 2 removed")).toBeTruthy();
+    expect(await screen.findByText("Chapter 1 removed")).toBeTruthy();
     await user.click(press("Undo"));
     expect(fields().map((f) => f.value)).toEqual(["1", "65", "13", "119", "177", "239"]);
     // The first part can't go higher, nor the last lower.

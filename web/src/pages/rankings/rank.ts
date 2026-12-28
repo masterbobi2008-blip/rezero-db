@@ -19,6 +19,8 @@ export interface RankSearch {
   arc?: number;
   status?: string;
   camp?: string;
+  /** "6-7.99": the page opens at this score group (from Stats, phase 52). */
+  group?: string;
   scene?: Exclude<SceneKey, "summer-evening">;
 }
 
@@ -88,6 +90,9 @@ export interface ScoreGroup {
   count: string;
   entries: Entry[];
 }
+
+/** A group as the address names it: "6 to 7.99" is "6-7.99". */
+export const groupKey = (heading: string) => heading.replace(" to ", "-");
 
 const stories = (n: number) => formatCount(n, "story", "stories");
 const bandOf = (p: Placed) => p.story.score.score.band.number;

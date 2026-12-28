@@ -1,0 +1,1638 @@
+/* Stats (phase 52, Bobi's picks in docs/design/stats-picks.md). The page borrows its band, its
+   column and its title shade from the pages before it. A height or place in a chart is a percent
+   the server sends; only what fits beside what is worked out here and in the page. */
+
+.st-page {
+  --st-bar: var(--heat-2);
+  --st-side: var(--heat-side-3);
+  --st-total-line: var(--spirit-5);
+  /* The charts: the values at the left, the drawing, its height. */
+  --st-tall: 240px;
+  --st-values: 34px;
+  --st-gap: 1rem;
+}
+
+:root[data-theme="light"] .st-page {
+  --st-bar: var(--heat-3);
+  --st-total-line: var(--action-ink);
+}
+
+@media (prefers-color-scheme: light) {
+  :root:not([data-theme]) .st-page {
+    --st-bar: var(--heat-3);
+    --st-total-line: var(--action-ink);
+  }
+}
+
+/* Only side stories: the lilac. */
+.st-of-side {
+  --st-bar: var(--st-side);
+  --st-total-line: var(--st-side);
+}
+
+.st-page.sl-page .lg-band {
+  height: calc(324px + var(--shell-top));
+}
+
+.st-wrap {
+  padding-bottom: 6.875rem;
+}
+
+.st-offline {
+  position: relative;
+  margin-top: 0.875rem;
+}
+
+/* It stands on the scene, so its words get a ground of their own. */
+.st-wrap .sl-state {
+  position: relative;
+  border-radius: 1rem;
+  background: var(--sl-back);
+}
+
+/* --- The top ----------------------------------------------------------------------------- */
+
+.st-top {
+  padding-top: 1.75rem;
+}
+
+.st-big {
+  width: fit-content;
+}
+
+.st-big h1 {
+  display: flex;
+  align-items: flex-end;
+  gap: 1.25rem;
+  font-family: var(--font-serif);
+  font-size: 1.75rem;
+  font-weight: 500;
+  line-height: 1.15;
+}
+
+.st-number {
+  font-family: var(--font-display);
+  font-size: 7.5rem;
+  font-variant-numeric: lining-nums;
+  line-height: 0.86;
+}
+
+.st-number-words {
+  padding-bottom: 4px;
+}
+
+.st-number-words > span {
+  display: block;
+}
+
+.st-big p {
+  margin-top: 1rem;
+  color: var(--text-2);
+  font-size: 1.125rem;
+  font-weight: 500;
+  font-variant-numeric: lining-nums;
+}
+
+.st-asof {
+  position: relative;
+  width: fit-content;
+  margin-top: 0.75rem;
+  margin-left: -0.625rem;
+  padding: 0.125rem 0.625rem;
+  border-radius: 0.5rem;
+  background: var(--sl-back);
+  font-size: 0.9375rem;
+}
+
+.st-start {
+  position: relative;
+  margin-top: 1.125rem;
+}
+
+/* --- The three buttons --------------------------------------------------------------------- */
+
+.st-tabs {
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--st-gap);
+  margin-top: 1.75rem;
+}
+
+.st-tabs [role="tab"] {
+  padding: 0.75rem 1rem 0.875rem;
+  border: 1px solid var(--line);
+  border-radius: 0.75rem;
+  background: var(--raised);
+  font-weight: 500;
+  text-align: left;
+}
+
+.st-tabs [role="tab"]:hover {
+  border-color: var(--edge);
+}
+
+.st-tabs [role="tab"][aria-selected="true"] {
+  border-color: var(--action-ink);
+  box-shadow: inset 0 0 0 1px var(--action-ink);
+}
+
+.st-tab-words {
+  display: flex;
+  justify-content: space-between;
+  gap: 0.625rem;
+}
+
+.st-tab-words small {
+  color: var(--muted);
+  font-size: 0.9375rem;
+  font-weight: 400;
+  font-variant-numeric: lining-nums tabular-nums;
+}
+
+.st-mini {
+  display: block;
+  height: 42px;
+  margin-top: 0.625rem;
+}
+
+.st-mini-none {
+  border-bottom: 2px solid var(--line);
+}
+
+.st-mini-weeks {
+  display: flex;
+  align-items: flex-end;
+}
+
+/* A young journey's weeks are as narrow here as in the chart. */
+.st-mini-weeks i {
+  flex: 0 0 calc(70% / max(var(--st-count), 12));
+  margin-right: calc(30% / max(var(--st-count), 12));
+  min-height: 1.5px;
+  background: var(--st-bar);
+}
+
+.st-mini-weeks .st-flat {
+  background: var(--edge);
+}
+
+.st-mini-scores {
+  display: grid;
+  grid-template-rows: repeat(7, minmax(0, 1fr));
+  gap: 1.6px;
+}
+
+.st-mini-scores i {
+  width: 60%;
+  background: var(--line);
+}
+
+/* --- The head of the stage ------------------------------------------------------------------ */
+
+.st-stage {
+  margin-top: 1.625rem;
+}
+
+.st-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem 1rem;
+  min-height: 46px;
+}
+
+.st-head h2 {
+  flex: 1;
+  font-size: 1.125rem;
+  font-weight: 500;
+  font-variant-numeric: lining-nums;
+  line-height: 1.25;
+}
+
+.st-scored {
+  color: var(--text-2);
+  font-variant-numeric: lining-nums;
+}
+
+.st-switch {
+  display: inline-flex;
+  border: 1px solid var(--edge);
+  border-radius: 0.75rem;
+}
+
+.st-switch button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 2.75rem;
+  padding-inline: 0.9375rem;
+  color: var(--text-2);
+  font-weight: 500;
+}
+
+.st-switch button:first-child {
+  border-radius: 0.6875rem 0 0 0.6875rem;
+}
+
+.st-switch button:last-child {
+  border-radius: 0 0.6875rem 0.6875rem 0;
+}
+
+.st-switch button:hover {
+  color: var(--text);
+}
+
+.st-switch button[aria-pressed="true"] {
+  background: var(--action-deep);
+  color: var(--on-action-deep);
+}
+
+.st-ways button {
+  width: 46px;
+  padding: 0;
+}
+
+/* --- The stage: a chart, and what is open beside it ------------------------------------------- */
+
+.st-body {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-items: start;
+  margin-top: 0.875rem;
+}
+
+.st-body-total {
+  margin-top: 1.875rem;
+}
+
+.st-beside {
+  grid-template-columns: minmax(0, 1fr) 372px;
+  gap: 2.5rem;
+}
+
+.st-chart {
+  position: relative;
+}
+
+.st-first-words {
+  margin-top: 0.625rem;
+  color: var(--text-2);
+}
+
+/* The grid is as tall as the drawing, with the values beside it. */
+.st-grid {
+  position: absolute;
+  inset: 0 0 auto var(--st-values);
+  height: var(--st-tall);
+  border-bottom: 1px solid var(--edge);
+  color: var(--muted);
+  font-size: 0.875rem;
+  font-variant-numeric: lining-nums tabular-nums;
+  line-height: 1;
+}
+
+.st-line {
+  position: absolute;
+  inset: auto 0 0;
+  border-top: 1px solid color-mix(in srgb, var(--line) 60%, transparent);
+}
+
+.st-line > span {
+  position: absolute;
+  top: -8px;
+  right: calc(100% + 8px);
+}
+
+.st-plot {
+  position: relative;
+  height: var(--st-tall);
+  margin-left: var(--st-values);
+}
+
+.st-year {
+  display: block;
+  color: var(--text-2);
+}
+
+/* --- Weeks ------------------------------------------------------------------------------------ */
+
+.st-weeks {
+  padding-bottom: 26px;
+}
+
+.st-weeks-long {
+  --st-tall: 210px;
+  padding-bottom: 42px;
+}
+
+.st-weeks .st-plot {
+  container-type: inline-size;
+}
+
+/* The whole column is the button, down to the month under it. */
+.st-week {
+  --st-foot: 24px;
+  position: absolute;
+  top: 0;
+  left: calc(var(--st-i) * 100cqw / var(--st-room));
+  width: calc(100cqw / var(--st-room));
+  height: calc(var(--st-tall) + var(--st-foot));
+  border-radius: 6px;
+}
+
+.st-bar,
+.st-first {
+  --st-wide: min(46px, 100cqw / var(--st-room) * 0.72);
+  --st-round: min(4px, 100cqw / var(--st-room) * 0.18);
+  position: absolute;
+  left: 50%;
+  width: var(--st-wide);
+  margin-left: calc(var(--st-wide) / -2);
+  border-radius: var(--st-round) var(--st-round) 0 0;
+}
+
+.st-bar {
+  bottom: var(--st-foot);
+  height: calc(var(--st-tall) * var(--st-h) / 100);
+  background: var(--st-bar);
+  transform-origin: 50% 100%;
+}
+
+.st-bar-part {
+  border: 1px solid color-mix(in srgb, var(--st-bar) 80%, transparent);
+  border-bottom: 0;
+  background: color-mix(in srgb, var(--st-bar) 45%, transparent);
+}
+
+.st-bar-none {
+  height: 2px;
+  margin-bottom: 1px;
+  border-radius: 0;
+  background: var(--edge);
+}
+
+/* While a week is open the others step back. */
+.st-has-open .st-week:not([aria-pressed="true"]) .st-bar:not(.st-bar-none) {
+  background: color-mix(in srgb, var(--st-bar) 42%, transparent);
+}
+
+.st-has-open .st-week:not([aria-pressed="true"]) .st-bar-part:not(.st-bar-none) {
+  border-color: color-mix(in srgb, var(--st-bar) 40%, transparent);
+  background: color-mix(in srgb, var(--st-bar) 25%, transparent);
+}
+
+.st-week[aria-pressed="true"] .st-bar {
+  border: 0;
+  background: var(--action-ink);
+}
+
+.st-week:hover .st-bar:not(.st-bar-none) {
+  filter: brightness(1.15);
+}
+
+.st-best {
+  position: absolute;
+  bottom: calc(var(--st-foot) + var(--st-tall) * var(--st-h) / 100 + 5px);
+  left: 50%;
+  font-size: 0.9375rem;
+  font-weight: 500;
+  font-variant-numeric: lining-nums;
+  line-height: 1.2;
+  translate: -50%;
+}
+
+/* On day 1: where the first bar will stand. */
+.st-first {
+  bottom: 0;
+  left: calc(50cqw / var(--st-room));
+  height: 70px;
+  border: 1px dashed var(--edge);
+}
+
+.st-tip {
+  position: absolute;
+  left: clamp(6rem, (var(--st-i) + 0.5) * 100cqw / var(--st-room), 100cqw - 6rem);
+  z-index: 5;
+  margin-bottom: 8px;
+  padding: 5px 11px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--raised);
+  box-shadow: 0 8px 20px rgb(5 5 18 / 0.45);
+  font-size: 0.9375rem;
+  font-variant-numeric: lining-nums;
+  white-space: nowrap;
+  pointer-events: none;
+  translate: -50%;
+}
+
+.st-tip-best {
+  margin-bottom: 28px;
+}
+
+.st-tip b {
+  margin-right: 4px;
+  font-weight: 500;
+}
+
+.st-months {
+  position: absolute;
+  inset: calc(var(--st-tall) + 6px) 0 auto var(--st-values);
+  color: var(--muted);
+  font-size: 0.875rem;
+  font-variant-numeric: lining-nums;
+  line-height: 17px;
+  pointer-events: none;
+}
+
+.st-months > span {
+  position: absolute;
+}
+
+/* --- The strip under a long journey ------------------------------------------------------------ */
+
+.st-strip {
+  margin-top: 0.875rem;
+}
+
+.st-strip p {
+  color: var(--muted);
+  font-size: 0.875rem;
+}
+
+.st-strip-box {
+  position: relative;
+  height: 52px;
+  margin-top: 6px;
+  cursor: pointer;
+  touch-action: pan-y;
+}
+
+.st-strip-bars {
+  position: absolute;
+  inset: 4px 0 3px;
+  display: flex;
+  align-items: flex-end;
+  border-bottom: 1px solid var(--line);
+}
+
+.st-strip-bars i {
+  flex: 0 0 calc(72% / var(--st-all));
+  margin-right: calc(28% / var(--st-all));
+  background: var(--st-bar);
+  opacity: 0.45;
+}
+
+.st-strip-bars .st-in {
+  opacity: 1;
+}
+
+.st-frame {
+  position: absolute;
+  inset-block: 0;
+  left: calc(var(--st-at) * 100% / var(--st-all));
+  width: calc(26 * 100% / var(--st-all));
+  border: 2px solid var(--action-ink);
+  border-radius: 8px;
+  cursor: grab;
+  touch-action: none;
+}
+
+/* --- An opened week or group ---------------------------------------------------------------------- */
+
+.st-panel {
+  padding: 0.875rem 1.125rem 0.5rem;
+  border: 1px solid var(--line);
+  border-radius: 1rem;
+  background: var(--raised);
+}
+
+.st-panel header {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.st-panel h3 {
+  flex: 1;
+  font-family: var(--font-serif);
+  font-size: 1.25rem;
+  font-weight: 500;
+  font-variant-numeric: lining-nums;
+  line-height: 1.2;
+}
+
+.st-panel-buttons {
+  display: flex;
+  margin-right: -10px;
+}
+
+.st-panel-button {
+  display: grid;
+  place-items: center;
+  width: 2.75rem;
+  height: 2.75rem;
+  color: var(--text-2);
+}
+
+.st-panel-button:hover {
+  color: var(--text);
+}
+
+.st-panel-button[aria-disabled="true"] {
+  opacity: 0.3;
+  cursor: default;
+}
+
+.st-panel-line {
+  margin-top: 2px;
+  color: var(--text-2);
+  font-variant-numeric: lining-nums;
+}
+
+.st-days {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  margin-top: 0.875rem;
+  font-variant-numeric: lining-nums;
+  text-align: center;
+}
+
+.st-days > span {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-end;
+  height: 132px;
+}
+
+.st-days b {
+  margin-bottom: 3px;
+  font-size: 0.9375rem;
+  font-weight: 500;
+  line-height: 1.35;
+}
+
+.st-days .st-rest {
+  color: var(--muted);
+  font-size: 0.8125rem;
+  font-weight: 400;
+}
+
+.st-days i {
+  width: 70%;
+  max-width: 56px;
+  height: calc(86px * var(--st-share) / 100);
+  border-radius: 4px;
+  background: var(--st-bar);
+  transform-origin: 50% 100%;
+}
+
+.st-days .st-flat {
+  height: 2px;
+  background: var(--edge);
+}
+
+.st-day {
+  padding-top: 5px;
+  color: var(--muted);
+  font-size: 0.875rem;
+}
+
+.st-sources {
+  margin: 0.625rem 0 0;
+  padding: 0.5rem 0 0;
+  border-top: 1px solid color-mix(in srgb, var(--line) 70%, transparent);
+  color: var(--text-2);
+  font-variant-numeric: lining-nums;
+  list-style: none;
+}
+
+.st-sources li {
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+  padding-block: 2px;
+}
+
+.st-stories {
+  margin: 0.5rem 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.st-stories a {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  min-height: 2.75rem;
+  padding-block: 4px;
+  border-top: 1px solid color-mix(in srgb, var(--line) 60%, transparent);
+}
+
+.st-stories a:hover span:last-child,
+.st-link:hover,
+.st-statuses a:hover {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.st-stories a > :first-child {
+  flex: none;
+}
+
+.st-link {
+  display: inline-flex;
+  align-items: center;
+  min-height: 2.75rem;
+  color: var(--action-ink);
+  font-weight: 500;
+}
+
+/* --- The total ------------------------------------------------------------------------------------- */
+
+.st-total {
+  --st-values: 52px;
+  --st-under: 30px;
+  --spine-h: 60px;
+  --spine-no: 0.875rem;
+  padding-right: 8px;
+  padding-bottom: 28px;
+}
+
+.st-total-long {
+  --st-under: 48px;
+  padding-bottom: 44px;
+}
+
+.st-has-books {
+  padding-bottom: calc(var(--st-under) + var(--spine-h) + 12px);
+}
+
+.st-has-books.st-thin {
+  padding-bottom: calc(var(--st-under) + var(--spine-h) + 30px);
+}
+
+.st-drawing {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+
+.st-mini .st-drawing {
+  position: static;
+}
+
+.st-drawing polyline {
+  fill: none;
+  stroke: var(--st-total-line);
+  stroke-width: 2.5;
+  stroke-linejoin: round;
+}
+
+.st-curtain {
+  transform-box: fill-box;
+  transform-origin: 0 50%;
+}
+
+.st-thread {
+  position: absolute;
+  bottom: 0;
+  width: 1px;
+  margin-left: -0.5px;
+  background: var(--edge);
+  opacity: 0.85;
+}
+
+.st-thin .st-thread {
+  opacity: 0.4;
+}
+
+.st-threads .st-on {
+  width: 2px;
+  margin-left: -1px;
+  background: var(--action-ink);
+  opacity: 1;
+}
+
+.st-month {
+  position: absolute;
+  top: 0;
+  height: calc(var(--st-tall) + 22px);
+  border-radius: 6px;
+}
+
+.st-point {
+  position: absolute;
+  pointer-events: none;
+}
+
+.st-point > i {
+  position: absolute;
+  width: 11px;
+  height: 11px;
+  margin: -5.5px;
+  border: 2px solid var(--text);
+  border-radius: 50%;
+  background: var(--ground);
+}
+
+.st-points-small .st-point > i {
+  width: 8.5px;
+  height: 8.5px;
+  margin: -4.25px;
+  border-width: 1.5px;
+}
+
+.st-points .st-on > i {
+  width: 16px;
+  height: 16px;
+  margin: -8px;
+  border-width: 2px;
+  background: var(--action-ink);
+}
+
+/* The total stands at the upper left of its point, clear of the line. */
+.st-point-total {
+  position: absolute;
+  right: 6px;
+  bottom: 9px;
+  font-size: 0.9375rem;
+  font-weight: 500;
+  font-variant-numeric: lining-nums tabular-nums;
+  line-height: 1.2;
+  text-shadow:
+    0 0 2px var(--ground),
+    0 0 2px var(--ground),
+    0 0 3px var(--ground),
+    0 0 3px var(--ground);
+}
+
+.st-point-total.st-at-end {
+  right: -8px;
+}
+
+.st-month-names {
+  position: absolute;
+  inset: calc(100% + 6px) 0 auto;
+  color: var(--muted);
+  font-size: 0.875rem;
+  font-variant-numeric: lining-nums;
+  line-height: 17px;
+  pointer-events: none;
+}
+
+.st-month-names > span {
+  position: absolute;
+  text-align: center;
+  white-space: nowrap;
+  translate: -50%;
+}
+
+.st-month-names > .st-at-end {
+  margin-left: 8px;
+  translate: -100%;
+}
+
+.st-shelf {
+  position: absolute;
+  inset: calc(100% + var(--st-under)) 0 auto;
+  height: var(--spine-h);
+}
+
+.st-plank {
+  position: absolute;
+  inset: 100% -8px auto 0;
+  height: 6px;
+  border-radius: 2px;
+  background: linear-gradient(var(--wood-top) 0 2px, var(--wood) 2px);
+}
+
+.st-book {
+  position: absolute;
+  top: -4px;
+  height: calc(var(--spine-h) + 10px);
+  border-radius: 6px;
+}
+
+/* The thread's last piece, under the month's name. */
+.st-book::before {
+  content: "";
+  position: absolute;
+  top: -3px;
+  left: calc(var(--st-x) - 0.5px);
+  width: 1px;
+  height: 7px;
+  background: var(--edge);
+}
+
+.st-spine {
+  position: absolute;
+  top: 4px;
+  left: calc(var(--st-x) - var(--spine-w) / 2);
+}
+
+.st-book[aria-pressed="true"]::before {
+  width: 2px;
+  background: var(--action-ink);
+}
+
+.st-book[aria-pressed="true"] .st-spine {
+  outline: 2px solid var(--action-ink);
+  outline-offset: 2px;
+}
+
+.st-thin .ss-no {
+  display: none;
+}
+
+.st-book-number {
+  position: absolute;
+  top: calc(100% + 5px);
+  left: var(--st-x);
+  color: var(--text-2);
+  font-size: 0.875rem;
+  font-variant-numeric: lining-nums;
+  line-height: 1;
+  translate: -50%;
+}
+
+/* What was pressed, said under the chart. */
+.st-info {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 1.125rem;
+  min-height: 48px;
+  margin-top: 0.5rem;
+  color: var(--muted);
+  font-variant-numeric: lining-nums tabular-nums;
+}
+
+.st-info b {
+  color: var(--text);
+  font-weight: 500;
+}
+
+.st-info span {
+  color: var(--text-2);
+}
+
+/* --- Scores ------------------------------------------------------------------------------------------- */
+
+.st-scores {
+  display: grid;
+}
+
+.st-score {
+  display: flex;
+  align-items: center;
+  min-height: 2.75rem;
+  border-radius: 8px;
+  font-variant-numeric: lining-nums tabular-nums;
+  text-align: left;
+}
+
+.st-range {
+  flex: 0 0 72px;
+  color: var(--text-2);
+}
+
+/* The longest fills the row, less the room of its count. */
+.st-score-bar {
+  width: calc((100% - 72px - 44px) * var(--st-share) / 100);
+  height: 28px;
+  margin-right: 11px;
+  border-radius: 6px;
+  box-shadow: 0 0 0 1px var(--band-outline);
+  transform-origin: 0 50%;
+}
+
+.st-score b {
+  font-weight: 500;
+}
+
+.st-score:disabled {
+  cursor: default;
+}
+
+.st-score:disabled b {
+  color: var(--muted);
+}
+
+.st-score:enabled:hover .st-range {
+  color: var(--text);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.st-has-open .st-score[aria-pressed="false"] .st-score-bar {
+  opacity: 0.38;
+}
+
+.st-score[aria-pressed="true"] .st-range {
+  color: var(--text);
+  font-weight: 500;
+}
+
+.st-score[aria-pressed="true"] .st-score-bar {
+  outline: 2px solid var(--text);
+  outline-offset: 2px;
+}
+
+.st-empty {
+  padding: 2.125rem 0 1.25rem;
+  text-align: center;
+}
+
+.st-empty h3 {
+  font-family: var(--font-serif);
+  font-size: 1.5rem;
+  font-weight: 500;
+}
+
+.st-empty p {
+  margin: 0.375rem 0 1rem;
+  color: var(--text-2);
+}
+
+/* --- As a table ------------------------------------------------------------------------------------------ */
+
+.st-table {
+  margin-top: -0.5rem;
+  font-variant-numeric: lining-nums tabular-nums;
+}
+
+.st-body-total .st-table {
+  margin-top: 0;
+}
+
+.st-table table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.st-table table:focus {
+  outline: none;
+}
+
+.st-table :is(th, td) {
+  padding: 0.625rem 0 0.625rem 0.75rem;
+  border-top: 1px solid color-mix(in srgb, var(--line) 60%, transparent);
+  font-weight: 400;
+  text-align: right;
+}
+
+.st-table th:first-child {
+  padding-left: 0;
+  text-align: left;
+}
+
+.st-table thead th {
+  border: 0;
+  color: var(--muted);
+  font-size: 0.875rem;
+}
+
+.st-table td {
+  color: var(--text-2);
+}
+
+.st-table td:last-child {
+  color: var(--text);
+  font-weight: 500;
+}
+
+/* --- The four figures --------------------------------------------------------------------------------------- */
+
+.st-figures {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 1.125rem 1.5rem;
+  margin-top: 1.625rem;
+  padding-top: 1.25rem;
+  border-top: 1px solid var(--line);
+}
+
+.st-figures > div {
+  display: flex;
+  flex-direction: column-reverse;
+  justify-content: flex-end;
+}
+
+.st-figures dt {
+  color: var(--muted);
+  font-size: 0.9375rem;
+  font-variant-numeric: lining-nums;
+}
+
+.st-figures dd {
+  font-family: var(--font-serif);
+  font-size: 2.125rem;
+  font-weight: 500;
+  font-variant-numeric: lining-nums;
+  line-height: 1.15;
+}
+
+/* --- More stats ----------------------------------------------------------------------------------------------- */
+
+.st-fold {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  width: 100%;
+  min-height: 56px;
+  margin-top: 1.75rem;
+  border-block: 1px solid var(--line);
+  font-weight: 500;
+  text-align: left;
+}
+
+.st-fold-open {
+  border-bottom: 0;
+}
+
+.st-fold > span {
+  flex: 1;
+}
+
+.st-fold svg {
+  color: var(--muted);
+}
+
+.st-more ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.st-more .st-facts {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 14px;
+  margin-top: 0.25rem;
+}
+
+.st-facts a {
+  position: relative;
+  display: block;
+  height: 100%;
+  padding: 0.75rem 2.125rem 0.875rem 1rem;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: var(--raised);
+  color: var(--text-2);
+  font-variant-numeric: lining-nums;
+  line-height: 1.25;
+}
+
+.st-facts a:hover,
+.st-best-three a:hover {
+  border-color: var(--edge);
+}
+
+.st-facts b {
+  display: block;
+  color: var(--text);
+  font-family: var(--font-serif);
+  font-size: 1.875rem;
+  font-weight: 500;
+  line-height: 1.15;
+}
+
+.st-facts svg {
+  position: absolute;
+  top: 14px;
+  right: 10px;
+  color: var(--muted);
+}
+
+.st-more .st-statuses {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 1.625rem;
+  margin-top: 0.625rem;
+}
+
+.st-statuses a {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4375rem;
+  min-height: 2.75rem;
+  color: var(--text-2);
+}
+
+.st-statuses svg {
+  width: 18px;
+  height: 18px;
+}
+
+.st-statuses b {
+  color: var(--text);
+  font-weight: 500;
+  font-variant-numeric: lining-nums;
+}
+
+.st-best-title {
+  margin-top: 1.375rem;
+  font-family: var(--font-serif);
+  font-size: 1.375rem;
+  font-weight: 500;
+  line-height: 1.2;
+}
+
+.st-more .st-best-three {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 1rem;
+  margin-top: 0.75rem;
+}
+
+.st-best-three a {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  height: 100%;
+  padding: 0.75rem;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: var(--raised);
+}
+
+.st-cover {
+  position: relative;
+  display: flex;
+  flex: none;
+  width: 76px;
+  aspect-ratio: 2 / 3;
+  overflow: hidden;
+  border: 1px solid color-mix(in srgb, var(--line) 80%, transparent);
+  border-radius: 0.5rem;
+}
+
+.st-best-words {
+  display: grid;
+  justify-items: start;
+  gap: 7px;
+  min-width: 0;
+}
+
+.st-best-words strong {
+  font-family: var(--font-serif);
+  font-size: 1.25rem;
+  font-weight: 500;
+  line-height: 1.2;
+}
+
+.st-best-status {
+  color: var(--muted);
+  font-size: 0.9375rem;
+}
+
+/* --- Focus ------------------------------------------------------------------------------------------------------- */
+
+.st-page
+  :is(.st-tabs, .st-fold, .st-panel, .st-more, .st-scores, .st-strip, .st-table, .st-info)
+  :focus-visible,
+.st-fold:focus-visible,
+.st-link:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 3px;
+}
+
+.st-link:focus-visible {
+  border-radius: 6px;
+}
+
+.st-switch button:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: -4px;
+}
+
+.st-page :is(.st-week, .st-month, .st-book):focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 0;
+}
+
+/* --- Loading ------------------------------------------------------------------------------------------------------- */
+
+.st-waiting {
+  position: relative;
+  padding-top: 1.75rem;
+}
+
+.st-waiting-top {
+  display: flex;
+  align-items: flex-end;
+  gap: 1.125rem;
+}
+
+.st-waiting-number {
+  width: 290px;
+  height: 98px;
+}
+
+.st-waiting-words {
+  width: 150px;
+  height: 44px;
+}
+
+.st-waiting-line {
+  width: 260px;
+  height: 20px;
+  margin-top: 1.125rem;
+}
+
+.st-waiting-tab {
+  height: 96px;
+}
+
+.st-waiting-title {
+  width: 200px;
+  height: 24px;
+  margin-top: 2.125rem;
+}
+
+.st-waiting-chart {
+  height: 250px;
+  margin-top: 1.125rem;
+  opacity: 0.6;
+}
+
+.st-figures > .st-waiting-figure {
+  display: block;
+  height: 52px;
+}
+
+/* --- A tablet: what opens stands under the chart ---------------------------------------------------------------------- */
+
+@media (max-width: 1000px) {
+  .st-page.sl-page .lg-band {
+    height: calc(314px + var(--shell-top));
+  }
+
+  .st-beside {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 1rem;
+  }
+
+  .st-more .st-best-three {
+    gap: 0.75rem;
+  }
+
+  .st-cover {
+    width: 58px;
+  }
+
+  .st-best-words strong {
+    font-size: 1.125rem;
+  }
+}
+
+/* --- The phone ---------------------------------------------------------------------------------------------------------- */
+
+@media (max-width: 700px) {
+  .st-page {
+    --st-tall: 200px;
+    --st-gap: 0.5rem;
+  }
+
+  .st-page.sl-page .lg-band {
+    height: 300px;
+  }
+
+  .st-wrap {
+    padding-bottom: calc(9.375rem + env(safe-area-inset-bottom, 0px));
+  }
+
+  .st-top {
+    padding-top: 1.625rem;
+  }
+
+  .sl-installed .st-top {
+    padding-top: 3.25rem;
+  }
+
+  .st-big h1 {
+    gap: 0.75rem;
+    font-size: 1.375rem;
+  }
+
+  .st-number {
+    font-size: 5rem;
+  }
+
+  .st-big p {
+    margin-top: 0.75rem;
+    font-size: 1rem;
+  }
+
+  .st-tabs {
+    margin-top: 1.375rem;
+  }
+
+  .st-tabs [role="tab"] {
+    padding: 9px 11px 11px;
+    font-size: 0.9375rem;
+  }
+
+  .st-mini {
+    height: 30px;
+    margin-top: 7px;
+  }
+
+  .st-stage {
+    margin-top: 1.25rem;
+  }
+
+  .st-head h2 {
+    font-size: 1.0625rem;
+  }
+
+  /* The switch under the title, over the full width. */
+  .st-kinds {
+    order: 9;
+    width: 100%;
+  }
+
+  .st-kinds button {
+    flex: 1;
+    padding-inline: 6px;
+    font-size: 0.9375rem;
+  }
+
+  .st-body-total {
+    margin-top: 1.625rem;
+  }
+
+  .st-weeks-long {
+    --st-tall: 200px;
+  }
+
+  .st-total {
+    --st-tall: 210px;
+    --st-values: 46px;
+    --spine-h: 54px;
+    --spine-no: 0.75rem;
+  }
+
+  .st-point-total {
+    font-size: 0.875rem;
+  }
+
+  .st-info {
+    align-content: center;
+    min-height: 72px;
+  }
+
+  .st-range {
+    flex-basis: 64px;
+  }
+
+  .st-score-bar {
+    width: calc((100% - 64px - 44px) * var(--st-share) / 100);
+  }
+
+  .st-panel {
+    padding: 0.75rem 0.875rem 0.375rem;
+  }
+
+  .st-panel h3 {
+    font-size: 1.125rem;
+  }
+
+  .st-figures {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.875rem 0.75rem;
+    margin-top: 1.25rem;
+    padding-top: 1rem;
+  }
+
+  .st-figures dt {
+    font-size: 0.875rem;
+  }
+
+  .st-figures dd {
+    font-size: 1.625rem;
+  }
+
+  .st-more .st-facts {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.625rem;
+  }
+
+  .st-facts a {
+    padding: 0.625rem 1.5rem 0.75rem 0.8125rem;
+    font-size: 0.9375rem;
+  }
+
+  .st-facts b {
+    font-size: 1.625rem;
+  }
+
+  .st-facts svg {
+    top: 12px;
+    right: 7px;
+  }
+
+  .st-more .st-statuses {
+    gap: 0 1.25rem;
+  }
+
+  .st-more .st-best-three {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0.625rem;
+  }
+
+  .st-best-title {
+    font-size: 1.25rem;
+  }
+
+  .st-table :is(th, td) {
+    padding-left: 6px;
+    font-size: 0.9375rem;
+  }
+
+  .st-table thead th {
+    font-size: 0.8125rem;
+  }
+
+  .st-waiting-number {
+    width: 170px;
+    height: 66px;
+  }
+
+  .st-waiting-words {
+    width: 110px;
+  }
+
+  .st-waiting-tab {
+    height: 74px;
+  }
+
+  .st-waiting-chart {
+    height: 210px;
+  }
+}
+
+@media (max-width: 360px) {
+  .st-page .st-wrap {
+    width: calc(100% - 2rem);
+  }
+
+  .st-big h1 {
+    gap: 0.5625rem;
+    font-size: 1.125rem;
+  }
+
+  .st-number {
+    font-size: 4rem;
+  }
+
+  .st-tabs [role="tab"] {
+    padding: 8px 9px 10px;
+  }
+
+  .st-table :is(th, td) {
+    padding-left: 4px;
+    font-size: 0.875rem;
+  }
+}
+
+/* --- Motion ---------------------------------------------------------------------------------------------------------------- */
+
+@keyframes st-fade {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes st-rise {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+}
+
+@keyframes st-grow {
+  from {
+    transform: scaleY(0);
+  }
+}
+
+@keyframes st-widen {
+  from {
+    transform: scaleX(0);
+  }
+}
+
+@keyframes st-drop {
+  from {
+    opacity: 0;
+    transform: translateY(-26px);
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  :root:not([data-motion="reduced"], [data-motion="off"]) {
+    & .st-opening-full {
+      & .st-big {
+        animation: st-rise 450ms var(--ease-glide) backwards;
+      }
+
+      & [role="tab"] {
+        animation: st-rise 420ms var(--ease-glide) backwards;
+        animation-delay: calc(60ms + var(--st-i) * 50ms);
+      }
+
+      & :is(.st-head, .st-figures, .st-fold) {
+        animation: st-fade 400ms 120ms ease backwards;
+      }
+    }
+
+    & .st-opening-quick .st-wrap {
+      animation: st-rise 450ms var(--ease-glide) backwards;
+    }
+
+    /* A chart plays in: one second in all, however many bars, months or books it has. */
+    & .st-plays {
+      & .st-week .st-bar {
+        animation: st-grow 420ms var(--ease-glide) backwards;
+        animation-delay: calc(var(--st-i) * 580ms / max(var(--st-count) - 1, 1));
+      }
+
+      & .st-best {
+        animation: st-fade 250ms 820ms ease backwards;
+      }
+
+      & .st-curtain {
+        animation: st-widen 900ms cubic-bezier(0.4, 0.1, 0.3, 1) backwards;
+      }
+
+      & .st-point {
+        animation: st-fade 250ms ease backwards;
+        animation-delay: calc(150ms + var(--st-i) * 750ms / var(--st-months));
+      }
+
+      & .st-thread {
+        animation: st-fade 300ms ease backwards;
+        animation-delay: calc(250ms + var(--st-i) * 750ms / var(--st-books));
+      }
+
+      & .st-spine {
+        animation: st-drop 380ms var(--ease-spring) backwards;
+        animation-delay: calc(150ms + var(--st-i) * 750ms / var(--st-books));
+      }
+
+      & .st-score-bar {
+        animation: st-widen 480ms var(--ease-glide) backwards;
+        animation-delay: calc(var(--st-i) * 55ms);
+      }
+
+      & .st-score b {
+        animation: st-fade 250ms ease backwards;
+        animation-delay: calc(300ms + var(--st-i) * 55ms);
+      }
+
+      & :is(.st-table, .st-empty) {
+        animation: st-fade 250ms ease backwards;
+      }
+    }
+
+    & .st-panel {
+      animation: st-rise 320ms var(--ease-glide) backwards;
+    }
+
+    & .st-days i {
+      animation: st-grow 320ms var(--ease-glide) backwards;
+      animation-delay: calc(40ms + var(--st-i) * 25ms);
+    }
+
+    & .st-info > * {
+      animation: st-fade 220ms ease backwards;
+    }
+
+    & .st-more :is(.st-facts, .st-best-three) li {
+      animation: st-rise 360ms var(--ease-glide) backwards;
+      animation-delay: calc(var(--st-i) * 30ms);
+    }
+
+    & .st-more :is(.st-statuses, .st-best-title) {
+      animation: st-fade 300ms 120ms ease backwards;
+    }
+  }
+
+  /* Reduced: fades only. */
+  :root[data-motion="reduced"] {
+    & :is(.st-opening-full, .st-opening-quick) .st-wrap,
+    &
+      .st-page:not(.st-opening-full, .st-opening-quick)
+      :is(.st-plays, .st-panel, .st-more, .st-info > *) {
+      animation: st-fade 300ms ease backwards;
+    }
+  }
+}

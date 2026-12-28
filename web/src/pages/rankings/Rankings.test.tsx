@@ -342,4 +342,24 @@ describe("the way there and back", () => {
     });
     expect(document.querySelector(".rk-block.sl-glow")).toBeTruthy();
   });
+
+  it("opens at the score group the address names, until something is filtered", async () => {
+    const user = userEvent.setup();
+    const seen: string[] = [];
+    Element.prototype.scrollIntoView = function (this: Element) {
+      seen.push(this.getAttribute("aria-label") ?? "");
+    };
+    const router = open("/rankings?group=5-5.99");
+    await listed();
+    await waitFor(() => {
+      expect(document.activeElement?.textContent).toBe("5 to 5.99");
+    });
+    expect(seen).toEqual(["5 to 5.99"]);
+    await user.click(
+      within(screen.getByRole("group", { name: "Arc" })).getByRole("button", { name: /^Arc 1/ }),
+    );
+    await waitFor(() => {
+      expect(router.state.location.search).toEqual({ arc: 1 });
+    });
+  });
 });

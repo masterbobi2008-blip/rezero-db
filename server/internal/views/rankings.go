@@ -26,32 +26,23 @@ func (w *World) Rankings() api.RankingsView {
 	}
 	arcs := map[int]bool{}
 	camps := map[string]api.EntityRef{}
-	stories := map[string]Story{}
-	entries := []scoring.Entry{}
+	ranked, stories, unscored := w.ranked()
 	for _, s := range w.d.Stories {
 		arcs[s.BannerArc] = true
-		var campID *string
 		if camp := w.entity(s.Camp); camp != nil {
 			camps[camp.Id] = *camp
-			campID = &camp.Id
 		}
-		r, ok := w.currentScore(s.Work)
-		if !ok {
-			v.Unscored = append(v.Unscored, api.UnrankedStory{
-				Id: s.Work, Title: w.d.Works[s.Work].Title, Status: api.StoryStatus(s.Status),
-				Arc: s.BannerArc, CampId: campID,
-			})
-			continue
-		}
-		stories[s.Work] = s
-		entries = append(entries, scoring.Entry{ID: s.Work, Score: r.Score, Uncapped: r.Uncapped})
 	}
-	// Rank keeps the order it is given within a tie: by name.
-	slices.SortFunc(entries, func(a, b scoring.Entry) int {
-		return byTitle(w.d.Works[a.ID].Title, a.ID, w.d.Works[b.ID].Title, b.ID)
-	})
-	slices.SortFunc(v.Unscored, func(a, b api.UnrankedStory) int { return byTitle(a.Title, a.Id, b.Title, b.Id) })
-	for _, r := range scoring.Rank(entries) {
+	for _, s := range unscored {
+		story := api.UnrankedStory{
+			Id: s.Work, Title: w.d.Works[s.Work].Title, Status: api.StoryStatus(s.Status), Arc: s.BannerArc,
+		}
+		if camp := w.entity(s.Camp); camp != nil {
+			story.CampId = &camp.Id
+		}
+		v.Unscored = append(v.Unscored, story)
+	}
+	for _, r := range ranked {
 		v.Stories = append(v.Stories, w.rankedStory(stories[r.ID], r))
 	}
 	if n := len(v.Stories); n > 0 {
@@ -65,6 +56,28 @@ func (w *World) Rankings() api.RankingsView {
 	}
 	v.Camps = byName(camps)
 	return v
+}
+
+// ranked is every side story with a Current score in rank order (03, "Uncapped
+// score and ties"; within a tie by name), the stories by their work, and the
+// ones without a score, by name.
+func (w *World) ranked() (list []scoring.Ranked, stories map[string]Story, unscored []Story) {
+	stories = map[string]Story{}
+	entries := []scoring.Entry{}
+	for _, s := range w.d.Stories {
+		r, ok := w.currentScore(s.Work)
+		if !ok {
+			unscored = append(unscored, s)
+			continue
+		}
+		stories[s.Work] = s
+		entries = append(entries, scoring.Entry{ID: s.Work, Score: r.Score, Uncapped: r.Uncapped})
+	}
+	title := func(work string) string { return w.d.Works[work].Title }
+	// Rank keeps the order it is given within a tie: by name.
+	slices.SortFunc(entries, func(a, b scoring.Entry) int { return byTitle(title(a.ID), a.ID, title(b.ID), b.ID) })
+	slices.SortFunc(unscored, func(a, b Story) int { return byTitle(title(a.Work), a.Work, title(b.Work), b.Work) })
+	return scoring.Rank(entries), stories, unscored
 }
 
 func (w *World) rankedStory(s Story, r scoring.Ranked) api.RankedStory {

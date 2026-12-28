@@ -277,6 +277,15 @@
   color: var(--muted);
 }
 
+/* Opened at a group (from Stats): its heading stands under the top bar, and holds the focus. */
+.rk-group {
+  scroll-margin-top: var(--shell-top);
+}
+
+.rk-heading h2:focus {
+  outline: none;
+}
+
 .rk-heading h2 {
   font-family: var(--font-serif);
   font-size: 1.375rem;
