@@ -2,6 +2,7 @@ import { queryOptions } from "@tanstack/react-query";
 import {
   ApiProblem,
   fetchChapters,
+  fetchCamps,
   fetchCharacters,
   fetchLocations,
   fetchDailyLog,
@@ -95,6 +96,13 @@ const locationsKey = ["views", "locations"] as const;
 export const locationsQuery = queryOptions({
   queryKey: locationsKey,
   queryFn: () => kept(locationsKey, fetchLocations),
+  networkMode: "always",
+});
+// Camps (phase 58): every camp as a shelf, each one opened too.
+const campsKey = ["views", "camps"] as const;
+export const campsQuery = queryOptions({
+  queryKey: campsKey,
+  queryFn: () => kept(campsKey, fetchCamps),
   networkMode: "always",
 });
 // The chapter map editor (phase 47): a volume's or a story's, with a copy to look at offline.

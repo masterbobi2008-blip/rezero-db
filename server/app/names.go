@@ -29,6 +29,15 @@ func (server) GetLocationsView(ctx context.Context, _ api.GetLocationsViewReques
 	return api.GetLocationsView200JSONResponse(w.Locations()), nil
 }
 
+// GetCampsView is the Camps page (phase 58).
+func (server) GetCampsView(ctx context.Context, _ api.GetCampsViewRequestObject) (api.GetCampsViewResponseObject, error) {
+	w, err := world(ctx)
+	if err != nil {
+		return nil, err
+	}
+	return api.GetCampsView200JSONResponse(w.Camps()), nil
+}
+
 // GetCharactersView is the Characters page.
 func (server) GetCharactersView(ctx context.Context, _ api.GetCharactersViewRequestObject) (api.GetCharactersViewResponseObject, error) {
 	w, err := world(ctx)

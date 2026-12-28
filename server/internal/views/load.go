@@ -131,6 +131,7 @@ type Entity struct {
 	FirstVolume    int
 	Visibility     string
 	FromMasterList bool
+	Seeded         bool // one of the five camps that were there from the start
 }
 
 // Link is a person or place in a work.
@@ -395,7 +396,7 @@ func (d *Data) loadNames(ctx context.Context, q *store.Queries) error {
 	for _, e := range entities {
 		d.Entities = append(d.Entities, Entity{
 			ID: e.ID, Kind: e.Kind, Name: e.Name, Aliases: byEntity[e.ID],
-			FirstVolume: num16(e.FirstVolume), Visibility: e.Visibility, FromMasterList: e.FromMasterList,
+			FirstVolume: num16(e.FirstVolume), Visibility: e.Visibility, FromMasterList: e.FromMasterList, Seeded: e.Seeded,
 		})
 	}
 	links, err := q.ListWorkEntities(ctx)

@@ -235,7 +235,8 @@ func Generate() Data {
 	// hidden characters, 20–23 visible locations, 24–25 hidden locations,
 	// 26 a character he met in Volume 3 and hid by hand ("Hidden by you" shows
 	// it, and nothing else may), 27 a camp met only in Volume 15, 28 a character
-	// marked hidden that he hasn't met, 29 a place he hid by hand (phase 54).
+	// marked hidden that he hasn't met, 29 a place he hid by hand (phase 54),
+	// 30 a camp he typed himself (phase 58).
 	visible := []string{
 		"Arlen Vantor", "Bexa Merrow", "Corwin Tallis", "Dalia Quenby", "Evrin Ashgrove", "Fenna Halloway",
 		"Garrow Dunmore", "Hesta Brisk", "Ilan Corvale", "Jessamy Pike", "Korrin Wade", "Lusa Fenwick",
@@ -268,6 +269,7 @@ func Generate() Data {
 		Person{Kind: "camp", Name: c.next("The Quiet Bell") + ArcSuffix, FirstVolume: 15, Visibility: "auto", Hidden: true},
 		Person{Kind: "character", Name: c.next("Yorick Pell"), FirstVolume: 14, Visibility: "hidden", Hidden: true},
 		Person{Kind: "location", Name: PlaceHiddenByHand, FirstVolume: 2, Visibility: "hidden"},
+		Person{Kind: "camp", Name: "The Mill Folk" + ArcSuffix, Visibility: "met"},
 	)
 	for i, p := range d.People {
 		d.People[i].FromMasterList = p.Visibility != "met"
@@ -321,7 +323,10 @@ func Generate() Data {
 		if i%3 == 0 {
 			s.Camp = i % 5
 		}
-		if i == 13 {
+		switch i {
+		case 7, 14:
+			s.OwnCamp = 30
+		case 13:
 			s.OwnCamp = 27
 		}
 		s.Cast = []Link{{Person: i % 12, Main: true}, {Person: (i + 5) % 12}}

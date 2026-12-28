@@ -17,6 +17,27 @@ import (
 	"github.com/oapi-codegen/runtime"
 )
 
+// Defines values for CampLeftState.
+const (
+	AllRead CampLeftState = "all_read"
+	Nothing CampLeftState = "nothing"
+	Some    CampLeftState = "some"
+)
+
+// Valid indicates whether the value is a known member of the CampLeftState enum.
+func (e CampLeftState) Valid() bool {
+	switch e {
+	case AllRead:
+		return true
+	case Nothing:
+		return true
+	case Some:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for ChapterKind.
 const (
 	ChapterKindChapter   ChapterKind = "chapter"
@@ -1209,6 +1230,83 @@ type ArcRef struct {
 
 // BaseVersion The version the page started from (FRM-5). Versions start at 1; any whole number Go reads (64 bits) is taken, and one that isn't the row's version answers 409.
 type BaseVersion = int
+
+// CampBook defines model for CampBook.
+type CampBook struct {
+	// Height In pixels, by its pages; a left-out one is always low.
+	Height int `json:"height"`
+
+	// Story Its place in the view's stories.
+	Story int `json:"story"`
+}
+
+// CampLeft What stands at the end of the shelf.
+type CampLeft struct {
+	// State Some are still to read, all are read, or the rest is left out.
+	State CampLeftState `json:"state"`
+
+	// Words "34 to read", "All read" or "Nothing left".
+	Words string `json:"words"`
+}
+
+// CampLeftState Some are still to read, all are read, or the rest is left out.
+type CampLeftState string
+
+// CampShelf One camp, on its shelf and opened.
+type CampShelf struct {
+	// Average A score as the API sends every score (D7 R2) - exact, shown and band.
+	Average *Score `json:"average,omitempty"`
+
+	// Books Read, still to read, left out; inside each in story order.
+	Books []CampBook `json:"books"`
+
+	// Id The camp's ID, or "none" for the stories without a camp.
+	Id string `json:"id"`
+
+	// Label The whole shelf as a button, "Harbour, 64 stories, 34 to read"; an empty shelf has none.
+	Label *string `json:"label,omitempty"`
+
+	// Left What stands at the end of the shelf.
+	Left *CampLeft `json:"left,omitempty"`
+	Name string    `json:"name"`
+
+	// Opened What the panel says about one that is in at least one side story.
+	Opened *NameOpened `json:"opened,omitempty"`
+
+	// Share The ribbon, the read stories in percent of all.
+	//
+	// Examples: 5.075
+	Share *Decimal `json:"share,omitempty"`
+
+	// Words "64 stories", or "no story".
+	Words string `json:"words"`
+}
+
+// CampsTogether "Everything else", the shelf the small ones share.
+type CampsTogether struct {
+	Shelves []CampShelf `json:"shelves"`
+
+	// Words "4 camps of your own".
+	Words string `json:"words"`
+}
+
+// CampsView The Camps page.
+type CampsView struct {
+	// Line "106 stories, 99 of them in a camp"; "" without a story.
+	Line string `json:"line"`
+
+	// Note Only while no story has a camp, how to set one.
+	Note *string `json:"note,omitempty"`
+
+	// Shelves The shelves of their own, in order; none without a story.
+	Shelves []CampShelf `json:"shelves"`
+
+	// Stories Every side story once, best score first.
+	Stories []NameStory `json:"stories"`
+
+	// Together "Everything else", the shelf the small ones share.
+	Together *CampsTogether `json:"together,omitempty"`
+}
 
 // ChangedElsewhere The row changed elsewhere since baseVersion (FRM-5): nothing was saved. The page offers to reload, or to overwrite by sending the same change again with baseVersion set to currentVersion.
 type ChangedElsewhere struct {
@@ -6167,6 +6265,9 @@ type ServerInterface interface {
 	// ChangeSideStoryStatus Change a story's status
 	// (PATCH /side-stories/{id}/status)
 	ChangeSideStoryStatus(w http.ResponseWriter, r *http.Request, id StoryId)
+	// GetCampsView The Camps page
+	// (GET /views/camps)
+	GetCampsView(w http.ResponseWriter, r *http.Request)
 	// GetCharactersView The Characters page
 	// (GET /views/characters)
 	GetCharactersView(w http.ResponseWriter, r *http.Request)
@@ -7367,6 +7468,20 @@ func (siw *ServerInterfaceWrapper) ChangeSideStoryStatus(w http.ResponseWriter, 
 	handler.ServeHTTP(w, r)
 }
 
+// GetCampsView operation middleware
+func (siw *ServerInterfaceWrapper) GetCampsView(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.GetCampsView(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
 // GetCharactersView operation middleware
 func (siw *ServerInterfaceWrapper) GetCharactersView(w http.ResponseWriter, r *http.Request) {
 
@@ -8146,6 +8261,7 @@ func HandlerWithOptions(si ServerInterface, options StdHTTPServerOptions) http.H
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/views/stats", wrapper.GetStatsView)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/views/characters", wrapper.GetCharactersView)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/views/locations", wrapper.GetLocationsView)
+	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/views/camps", wrapper.GetCampsView)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/views/volumes", wrapper.GetVolumesView)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/views/volumes/{number}", wrapper.GetVolumeView)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/views/volumes/{number}/chapters", wrapper.GetVolumeChapters)
@@ -12642,6 +12758,60 @@ func (response ChangeSideStoryStatusdefaultApplicationProblemPlusJSONResponse) V
 	return err
 }
 
+type GetCampsViewRequestObject struct {
+}
+
+type GetCampsViewResponseObject interface {
+	VisitGetCampsViewResponse(w http.ResponseWriter) error
+}
+
+type GetCampsView200JSONResponse CampsView
+
+func (response GetCampsView200JSONResponse) VisitGetCampsViewResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetCampsView401ApplicationProblemPlusJSONResponse struct {
+	SignedOutApplicationProblemPlusJSONResponse
+}
+
+func (response GetCampsView401ApplicationProblemPlusJSONResponse) VisitGetCampsViewResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.SignedOutApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetCampsViewdefaultApplicationProblemPlusJSONResponse struct {
+	Body       Problem
+	StatusCode int
+}
+
+func (response GetCampsViewdefaultApplicationProblemPlusJSONResponse) VisitGetCampsViewResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(response.StatusCode)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type GetCharactersViewRequestObject struct {
 }
 
@@ -14631,6 +14801,9 @@ type StrictServerInterface interface {
 	// ChangeSideStoryStatus Change a story's status
 	// (PATCH /side-stories/{id}/status)
 	ChangeSideStoryStatus(ctx context.Context, request ChangeSideStoryStatusRequestObject) (ChangeSideStoryStatusResponseObject, error)
+	// GetCampsView The Camps page
+	// (GET /views/camps)
+	GetCampsView(ctx context.Context, request GetCampsViewRequestObject) (GetCampsViewResponseObject, error)
 	// GetCharactersView The Characters page
 	// (GET /views/characters)
 	GetCharactersView(ctx context.Context, request GetCharactersViewRequestObject) (GetCharactersViewResponseObject, error)
@@ -16244,6 +16417,30 @@ func (sh *strictHandler) ChangeSideStoryStatus(w http.ResponseWriter, r *http.Re
 		sh.options.ResponseErrorHandlerFunc(w, r, err)
 	} else if validResponse, ok := response.(ChangeSideStoryStatusResponseObject); ok {
 		if err := validResponse.VisitChangeSideStoryStatusResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// GetCampsView operation middleware
+func (sh *strictHandler) GetCampsView(w http.ResponseWriter, r *http.Request) {
+	var request GetCampsViewRequestObject
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.GetCampsView(ctx, request.(GetCampsViewRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "GetCampsView")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(GetCampsViewResponseObject); ok {
+		if err := validResponse.VisitGetCampsViewResponse(w); err != nil {
 			sh.options.ResponseErrorHandlerFunc(w, r, err)
 		}
 	} else if response != nil {

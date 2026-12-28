@@ -320,6 +320,7 @@ describe("page titles (NAV-8)", () => {
       "/concept/$": "Home",
       "/characters": "Characters",
       "/locations": "Locations",
+      "/camps": "Camps",
       "/explore": "Characters",
       "/journey": "Journey",
       "/log": "Log reading",
