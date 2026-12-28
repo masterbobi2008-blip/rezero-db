@@ -114,7 +114,7 @@ func TestTheChapterSaves(t *testing.T) {
 		mine.Parts[0].Start = page.FirstTextPage
 		ask[api.ChaptersSaved](t, http.MethodPut, "/side-stories/"+story+"/chapters", mine, 200)
 		if n := column(ctx, t, tx, `SELECT count(*)::text FROM core.chapter_part p JOIN core.chapter_map m ON m.id = p.chapter_map_id
-			WHERE m.work_id = $1::uuid AND p.title LIKE 'CANARY#%'`, story)[0]; n != "4" {
+			WHERE m.work_id = $1::uuid AND p.title = ANY($2)`, story, fakedata.PreparedTitles())[0]; n != "4" {
 			t.Errorf("%s titles came along, want 4", n)
 		}
 		// Off again: the parts and their pages stay.
