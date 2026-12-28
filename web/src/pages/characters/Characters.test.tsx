@@ -172,6 +172,7 @@ describe("the opened one", () => {
     back();
     await waitFor(() => {
       expect(address()).toBe("/characters");
+      expect(document.querySelector(".nm-panel")).toBeNull();
     });
   });
 
@@ -370,6 +371,8 @@ describe("tidying up", () => {
       intoStamp: "i",
     });
     expect(address()).toBe("/characters?open=alder");
+    // The picture of a merge that is done is never asked for again: one of the two is gone.
+    expect(sent.filter((s) => s.path.endsWith("/name-merge"))).toHaveLength(1);
   });
 
   it("asks who they really are, and knows only the names on the page", async () => {

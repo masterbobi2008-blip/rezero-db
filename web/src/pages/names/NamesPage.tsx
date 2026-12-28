@@ -157,7 +157,8 @@ function Ready({
   const past = useScrolledPast(tools);
   const searchBox = useRef<HTMLDivElement>(null);
 
-  // On the laptop the one looked at last is open on arrival, until it is closed.
+  // On the laptop the one looked at last is open on arrival, until another is opened or it is closed:
+  // then the address alone says who is open, so Back closes.
   const [last, setLast] = useState(() => lastOpened(words.kind));
   const openId = search.open ?? (laptop ? last : undefined);
   const open = view.names.find((c) => c.id === openId);
@@ -183,7 +184,7 @@ function Ready({
 
   const show = (id: string, step: boolean) => {
     rememberOpened(words.kind, id);
-    setLast(id);
+    setLast(undefined);
     onChange({ open: id, stories: undefined }, step);
   };
   const close = () => {

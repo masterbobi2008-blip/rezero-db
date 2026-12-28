@@ -402,7 +402,8 @@ function Merge({
   const saving = useSaving();
   const [done, setDone] = useState(false);
   const query = useQuery({
-    queryKey: ["views", "name-merge", from, into],
+    // Not one of the views: a save asks for those again, and one of these two is gone by then.
+    queryKey: ["name-merge", from, into],
     queryFn: () => previewMerge(from, into),
     staleTime: Infinity,
     gcTime: 0,
