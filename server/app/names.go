@@ -20,6 +20,15 @@ const (
 	maxStampText      = 64
 )
 
+// GetLocationsView is the Locations page (phase 56).
+func (server) GetLocationsView(ctx context.Context, _ api.GetLocationsViewRequestObject) (api.GetLocationsViewResponseObject, error) {
+	w, err := world(ctx)
+	if err != nil {
+		return nil, err
+	}
+	return api.GetLocationsView200JSONResponse(w.Locations()), nil
+}
+
 // GetCharactersView is the Characters page.
 func (server) GetCharactersView(ctx context.Context, _ api.GetCharactersViewRequestObject) (api.GetCharactersViewResponseObject, error) {
 	w, err := world(ctx)
@@ -244,7 +253,7 @@ func (server) MergeName(ctx context.Context, req api.MergeNameRequestObject) (ap
 	s.c.queueText("stamp", b.Stamp, maxStampText)
 	s.c.queueText("intoStamp", b.IntoStamp, maxStampText)
 	if req.Id == b.Into {
-		s.c.add("into", "same", "Choose somebody else.")
+		s.c.add("into", "same", "Choose another one.")
 	}
 	s.plan = func(w *views.World) (views.NamePlan, error) {
 		return w.PlanMergeName(req.Id, b.Stamp, b.Into, b.IntoStamp)

@@ -8,7 +8,8 @@ import { StatusIcon } from "../../components/StatusIcon";
 import type { Part } from "./address";
 import type { Card } from "./find";
 import { Dots, type DotsItem } from "./Menus";
-import { Ribbon } from "./Plates";
+import { Pin, Ribbon } from "./Plates";
+import type { InSideContent } from "./words";
 
 // An opened name (phase 54, picks 6B, 7C and 8B): the panel beside the plates on the laptop, the
 // inside of a sheet elsewhere. Its head, facts, switch and foot stay; the list scrolls.
@@ -31,6 +32,12 @@ const emptyWords: Record<Part, string> = {
 export interface OpenedProps {
   card: Card;
   stories: readonly Schemas["NameStory"][];
+  /** A pin before the name, for a place. */
+  pin?: boolean;
+  /** Say of each story where it belongs. */
+  after?: boolean;
+  /** Side content, filtered by this one. */
+  filter: (id: string) => InSideContent;
   /** The part of the switch from the address; unset for the one the server opens on. */
   part: Part | undefined;
   onPart: (part: Part) => void;
@@ -43,6 +50,9 @@ export interface OpenedProps {
 export function Opened({
   card,
   stories,
+  pin = false,
+  after = false,
+  filter,
   part,
   onPart,
   onClose,
@@ -56,7 +66,10 @@ export function Opened({
     <>
       <div className="nm-open-head">
         <div>
-          <h2 id={headingId}>{card.name}</h2>
+          <h2 id={headingId}>
+            {pin && <Pin />}
+            {card.name}
+          </h2>
           {card.also.length > 0 && <p>also {card.also.join(", ")}</p>}
         </div>
         <Dots label={`Tidy up ${card.name}`} items={menu} onAction={onMenu} quiet />
@@ -87,7 +100,7 @@ export function Opened({
             )}
           </div>
           <div role="group" aria-label="Which stories" className="nm-switch">
-            {parts.map(([key, words, count]) => (
+            {parts.map(([key, label, count]) => (
               <button
                 key={key}
                 type="button"
@@ -96,13 +109,15 @@ export function Opened({
                   onPart(key);
                 }}
               >
-                {words} {opened.counts[count]}
+                {label} {opened.counts[count]}
               </button>
             ))}
           </div>
           <List
             key={`${card.id} ${now}`}
             card={card}
+            after={after}
+            filter={filter}
             part={now}
             entries={opened.stories}
             stories={stories}
@@ -116,12 +131,16 @@ export function Opened({
 
 function List({
   card,
+  after,
+  filter,
   part,
   entries,
   stories,
   total,
 }: {
   card: Card;
+  after: boolean;
+  filter: OpenedProps["filter"];
   part: Part;
   entries: readonly Schemas["NameEntry"][];
   stories: readonly Schemas["NameStory"][];
@@ -155,6 +174,14 @@ function List({
                   <span className="nm-story-title">{story.title}</span>
                   <span className="nm-story-line">
                     {entry.role !== undefined && <Role role={entry.role} />}
+                    {after && story.after !== undefined && (
+                      <span className="nm-story-status">
+                        <svg viewBox="0 0 24 24" aria-hidden="true" className="nm-bookmark">
+                          <path d="M6.5 3.5h11v17L12 16.5l-5.5 4z" />
+                        </svg>
+                        {story.after}
+                      </span>
+                    )}
                     {story.status === "reading" ? (
                       <span>
                         <i className="nm-ember" />
@@ -186,7 +213,7 @@ function List({
             Show all {total}
           </button>
         )}
-        <Link to="/side-content" search={{ character: card.id }}>
+        <Link to="/side-content" search={filter(card.id)}>
           See them on Side content
         </Link>
       </div>

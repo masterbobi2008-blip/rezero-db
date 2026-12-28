@@ -154,6 +154,34 @@ func TestTheNameSaves(t *testing.T) {
 			}
 		})
 
+		// Places (phase 56): the merge has no roles, and the page stays right.
+		inSavepoint("MergePlaces", func(t *testing.T, tx pgx.Tx) {
+			the := func() api.NamesView {
+				v, a := ask[api.NamesView](t, http.MethodGet, "/views/locations", nil, 200)
+				if strings.Contains(a.body, fakedata.Canary) {
+					t.Fatal("the page shows a hidden value")
+				}
+				return v
+			}
+			before := the()
+			from, into := before.Names[1], before.Names[0]
+			picture, _ := ask[api.NameMerge](t, http.MethodPost, "/previews/name-merge", api.NameMergeAsk{From: from.Id, Into: into.Id}, 200)
+			saved, _ := ask[api.NameSaved](t, http.MethodPost, "/names/"+from.Id+"/merge", api.NameMergeInto{OpId: opID(11), Stamp: from.Stamp, Into: into.Id, IntoStamp: into.Stamp}, 200)
+			after := the()
+			c := cardNamed(t, after, into.Name)
+			if len(after.Names) != len(before.Names)-1 || c.Words != picture.Words || c.Stamp != saved.Stamp || !slices.Contains(c.Also, from.Name) {
+				t.Error("the merge isn't the one in the picture")
+			}
+			if got := column(ctx, t, tx, `SELECT count(*)::text FROM core.work_entity WHERE entity_id = $1 AND role IS NOT NULL`, into.Id); got[0] != "0" {
+				t.Error("a place has a role after the merge")
+			}
+			made, _ := ask[api.NameSaved](t, http.MethodPost, "/names", api.NameAdd{OpId: opID(12), Kind: api.Location, Name: "A Made-up Corner", First: ""}, 200)
+			if c := cardNamed(t, the(), "A Made-up Corner"); c.Id != made.Id || c.Met != nil || c.Words != "no side story" {
+				t.Error("the new place isn't as typed")
+			}
+			ask[api.NameRefused](t, http.MethodPost, "/names", api.NameAdd{OpId: opID(13), Kind: api.Location, Name: from.Name, First: ""}, 409)
+		})
+
 		inSavepoint("Merge", func(t *testing.T, tx pgx.Tx) {
 			// Two who share a story: supporting there for the one that stays, main
 			// for the one that goes. Another shared one is in the Trash.

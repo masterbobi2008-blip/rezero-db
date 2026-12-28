@@ -4,6 +4,7 @@ export const characterWords: NamesWords = {
   kind: "character",
   page: "Characters",
   path: "/characters",
+  places: false,
   one: "character",
   many: "characters",
   search: "Search characters",
@@ -20,5 +21,6 @@ export const characterWords: NamesWords = {
   mergeTitle: (name) => `Merge ${name} with someone`,
   who: "Who are they really?",
   noneHidden: "Nobody is hidden. You can hide someone from the three dots in their panel.",
-  opening: { gap: 240, last: 1800 },
+  filter: (id) => ({ character: id }),
+  opening: { gap: 240, last: 1800, end: 2700 },
 };

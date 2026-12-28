@@ -25,15 +25,26 @@ import (
 // no trace: no count, no gap. "Hidden by you" is the one place a hidden name
 // shows, and only one he met and hid himself (reveal.HiddenByHim).
 
+//
+// The Locations page (phase 56, docs/design/locations-picks.md) is the same
+// with one wide plate, the others in a story all medium, and words of its own.
+
 // nameKind is what differs between the pages that show names on plates.
 type nameKind struct {
-	kind  string // as the database has it
-	gate  reveal.EntityKind
-	noun  string // "character"; its plural takes an s
-	leads int    // how many stand on the larger plates
+	kind     string // as the database has it
+	gate     reveal.EntityKind
+	noun     string // "character"; its plural takes an s
+	verb     string // "met": "First met in Volume 1", "met so far"
+	saw      string // "in the order you met them"
+	everyone string // the one group of another order, "Everyone else"
+	leads    int    // how many stand on the larger plates
+	places   bool   // one wide plate, medium ones, "The" skipped by name
 }
 
-var characters = nameKind{kind: "character", gate: reveal.Character, noun: "character", leads: 7}
+var (
+	characters = nameKind{kind: "character", gate: reveal.Character, noun: "character", verb: "met", saw: "met", everyone: "Everyone", leads: 7}
+	locations  = nameKind{kind: "location", gate: reveal.Location, noun: "place", verb: "seen", saw: "saw", everyone: "Everywhere", leads: 1, places: true}
+)
 
 // leadStories is how many stories a name needs to lead.
 const leadStories = 2
@@ -43,6 +54,9 @@ const nameScoreDecimals = 1
 
 // Characters is the Characters page.
 func (w *World) Characters() api.NamesView { return w.namesView(characters) }
+
+// Locations is the Locations page.
+func (w *World) Locations() api.NamesView { return w.namesView(locations) }
 
 // nameFacts is one listed name with everything its plate and its panel say.
 type nameFacts struct {
@@ -59,15 +73,16 @@ func (w *World) namesView(k nameKind) api.NamesView {
 	in := w.linksByName()
 	list := []nameFacts{}
 	for _, e := range w.gate.ListedEntities(k.gate) {
-		list = append(list, w.nameFacts(e, in[e.ID], stories, order))
+		list = append(list, w.nameFacts(k, e, in[e.ID], stories, order))
 	}
 	steps := nameSteps(list)
 	slices.SortFunc(list, mostStories)
 
 	n := len(list)
+	tail := k.verb + " so far"
 	v := api.NamesView{
-		Count: whole(n), Noun: plural(n, k.noun), Tail: "met so far",
-		Title: count(n, k.noun) + " met so far", Short: count(n, k.noun),
+		Count: whole(n), Noun: plural(n, k.noun), Tail: tail,
+		Title: count(n, k.noun) + " " + tail, Short: count(n, k.noun),
 		Leads: []string{}, Names: []api.NameCard{}, Stories: stories, Steps: steps,
 		Hidden: w.hiddenNames(k, in), Firsts: w.firstChoices(),
 	}
@@ -76,8 +91,12 @@ func (w *World) namesView(k nameKind) api.NamesView {
 	}
 	var rest []nameFacts
 	for i, f := range list {
+		leads := i < k.leads && f.stories >= leadStories
+		if leads && k.places {
+			f.card.NextBest = bestLeft(f.card.Opened.Stories, stories)
+		}
 		v.Names = append(v.Names, f.card)
-		if i < k.leads && f.stories >= leadStories {
+		if leads {
 			v.Leads = append(v.Leads, f.card.Id)
 		} else {
 			rest = append(rest, f)
@@ -85,6 +104,16 @@ func (w *World) namesView(k nameKind) api.NamesView {
 	}
 	v.Sorts = nameSorts(k, rest, len(v.Leads) > 0)
 	return v
+}
+
+// bestLeft is the first story still to read; they come best score first.
+func bestLeft(in []api.NameEntry, stories []api.NameStory) *int {
+	for _, e := range in {
+		if stories[e.Story].Part == api.NameStoryPartToRead {
+			return &e.Story
+		}
+	}
+	return nil
 }
 
 // nameStories is every side story once, best score first (Rankings' order) and
@@ -151,7 +180,7 @@ func (w *World) linksByName() map[string][]inStory {
 	return out
 }
 
-func (w *World) nameFacts(e reveal.Entity, in []inStory, stories []api.NameStory, order map[string]int) nameFacts {
+func (w *World) nameFacts(k nameKind, e reveal.Entity, in []inStory, stories []api.NameStory, order map[string]int) nameFacts {
 	f := nameFacts{stories: len(in), first: w.gate.FirstSeenVolume(e.ID), average: decimal.Zero}
 	also := append([]string{}, w.gate.Aliases(e.ID)...)
 	f.card = api.NameCard{
@@ -160,10 +189,10 @@ func (w *World) nameFacts(e reveal.Entity, in []inStory, stories []api.NameStory
 	switch {
 	case f.first > 0:
 		n := strconv.Itoa(f.first)
-		f.card.Met = &api.NameMet{Words: "First met in Volume " + n, Short: "Vol. " + n}
+		f.card.Met = &api.NameMet{Words: "First " + k.verb + " in Volume " + n, Short: "Vol. " + n}
 	case w.gate.FirstSeen(e.ID) == "Side stories":
 		f.side = true
-		f.card.Met = &api.NameMet{Words: "First met in the side stories", Short: "Side"}
+		f.card.Met = &api.NameMet{Words: "First " + k.verb + " in the side stories", Short: "Side"}
 	}
 	if len(in) == 0 {
 		return f
@@ -235,6 +264,14 @@ func (w *World) nameFacts(e reveal.Entity, in []inStory, stories []api.NameStory
 	}
 	share := wire.NewDecimal(journey.Share(decimal.NewFromInt(int64(done)), decimal.NewFromInt(int64(len(in)))))
 	f.card.Words, f.card.Count, f.card.Share, f.card.Opened = storiesText(len(in)), some(whole(len(in))), &share, &opened
+	if k.places {
+		f.card.WordsMet = some(f.card.Words)
+		if f.first > 0 {
+			f.card.WordsMet = some(f.card.Words + ", Volume " + strconv.Itoa(f.first))
+		} else if f.side {
+			f.card.WordsMet = some(f.card.Words + ", Side stories")
+		}
+	}
 	return f
 }
 
@@ -289,6 +326,18 @@ const unknownFirst = 1 << 20
 
 func byName2(a, b nameFacts) int { return byTitle(a.card.Name, a.card.Id, b.card.Name, b.card.Id) }
 
+// byPlaceName skips "The": The Archive stands under A.
+func byPlaceName(a, b nameFacts) int {
+	return byTitle(withoutThe(a.card.Name), a.card.Id, withoutThe(b.card.Name), b.card.Id)
+}
+
+func withoutThe(name string) string {
+	if rest, ok := strings.CutPrefix(strings.ToLower(name), "the "); ok {
+		return rest
+	}
+	return name
+}
+
 // mostStories is the page's own order: most stories first, then the one met
 // first, then by name.
 func mostStories(a, b nameFacts) int {
@@ -321,53 +370,83 @@ func nameIDs(list []nameFacts) []string {
 
 // nameSorts is everyone but the leads in the four orders. By number of stories
 // they stand in groups; another way they are one group, and the leads stay.
+// Places in a story are medium plates without a heading, and the ones in none
+// come after them in every order.
 func nameSorts(k nameKind, rest []nameFacts, leads bool) []api.NameSort {
 	groups := []api.NameGroup{}
-	group := func(heading string, in func(nameFacts) bool) {
-		var list []nameFacts
-		for _, f := range rest {
-			if in(f) {
-				list = append(list, f)
-			}
+	add := func(to *[]api.NameGroup, plates api.NameGroupPlates, heading, words string, list []nameFacts) {
+		if len(list) == 0 {
+			return
 		}
-		if len(list) > 0 {
-			groups = append(groups, api.NameGroup{Heading: some(heading), Words: some(count(len(list), k.noun)), Names: nameIDs(list)})
+		g := api.NameGroup{Plates: plates, Names: nameIDs(list)}
+		if heading != "" {
+			g.Heading, g.Words = &heading, &words
 		}
+		*to = append(*to, g)
 	}
-	group("In several stories", func(f nameFacts) bool { return f.stories > 1 })
-	group("In one story", func(f nameFacts) bool { return f.stories == 1 })
-	group("In no side story", func(f nameFacts) bool { return f.stories == 0 })
+	const inNone = "In no side story"
+	byStories := func(heading string, in func(nameFacts) bool) {
+		list := only(rest, in)
+		add(&groups, api.Small, heading, count(len(list), k.noun), list)
+	}
+	inStories := func(f nameFacts) bool { return f.stories > 0 }
+	none := func(f nameFacts) bool { return f.stories == 0 }
+	if k.places {
+		add(&groups, api.Medium, "", "", only(rest, inStories))
+	} else {
+		byStories("In several stories", func(f nameFacts) bool { return f.stories > 1 })
+		byStories("In one story", func(f nameFacts) bool { return f.stories == 1 })
+	}
+	byStories(inNone, none)
 
-	heading := "Everyone else"
-	if !leads {
-		heading = "Everyone"
+	heading := k.everyone
+	if leads {
+		heading += " else"
+	}
+	byName := byName2
+	if k.places {
+		byName = byPlaceName
 	}
 	one := func(key api.NameSortKey, label, words string, order func(a, b nameFacts) int) api.NameSort {
 		s := api.NameSort{Key: key, Label: label, Groups: []api.NameGroup{}}
-		if len(rest) > 0 {
-			sorted := slices.SortedFunc(slices.Values(rest), order)
-			s.Groups = append(s.Groups, api.NameGroup{Heading: some(heading), Words: some(words), Names: nameIDs(sorted)})
+		sorted := slices.SortedFunc(slices.Values(rest), order)
+		if k.places {
+			add(&s.Groups, api.Medium, heading, words, only(sorted, inStories))
+			last := only(sorted, none)
+			add(&s.Groups, api.Small, inNone, count(len(last), k.noun), last)
+			return s
 		}
+		add(&s.Groups, api.Small, heading, words, sorted)
 		return s
 	}
 	return []api.NameSort{
 		{Key: api.NameSortKeyStories, Label: "Most stories", Groups: groups},
-		one(api.NameSortKeyName, "Name", "A to Z", byName2),
-		one(api.NameSortKeyMet, "First met", "in the order you met them", func(a, b nameFacts) int {
-			return cmp.Or(cmp.Compare(a.metOrder(), b.metOrder()), byName2(a, b))
+		one(api.NameSortKeyName, "Name", "A to Z", byName),
+		one(api.NameSortKeyMet, "First "+k.verb, "in the order you "+k.saw+" them", func(a, b nameFacts) int {
+			return cmp.Or(cmp.Compare(a.metOrder(), b.metOrder()), byName(a, b))
 		}),
 		one(api.NameSortKeyAverage, "Average", "best average first", func(a, b nameFacts) int {
 			switch {
 			case a.scored > 0 && b.scored > 0:
-				return cmp.Or(b.average.Cmp(a.average), byName2(a, b))
+				return cmp.Or(b.average.Cmp(a.average), byName(a, b))
 			case a.scored > 0:
 				return -1
 			case b.scored > 0:
 				return 1
 			}
-			return byName2(a, b)
+			return byName(a, b)
 		}),
 	}
+}
+
+func only(list []nameFacts, in func(nameFacts) bool) []nameFacts {
+	var out []nameFacts
+	for _, f := range list {
+		if in(f) {
+			out = append(out, f)
+		}
+	}
+	return out
 }
 
 // hiddenNames is "Hidden by you".

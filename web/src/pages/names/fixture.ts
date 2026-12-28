@@ -181,7 +181,9 @@ export function namesView(
   const rest = cards.filter((c) => !leads.includes(c));
   const say = (n: number) => plural(n, "character", "characters");
   const group = (heading: string, list: Card[], words = say(list.length)) =>
-    list.length === 0 ? [] : [{ heading, words, names: list.map((c) => c.id) }];
+    list.length === 0
+      ? []
+      : [{ plates: "small" as const, heading, words, names: list.map((c) => c.id) }];
   const heading = leads.length === 0 ? "Everyone" : "Everyone else";
   const byName = (a: Card, b: Card) => a.name.localeCompare(b.name, "en");
   const average = (c: Card) => Number(c.average?.exact ?? -1);
@@ -247,6 +249,124 @@ export function namesView(
     ...more,
   };
 }
+
+const spots =
+  "Harbour Town|41|1,Tidewater Mill|9|2,The Ferry Landing|6|1,The Northern Road|5|6,The Archive|4|4,The Old Lighthouse|3|3,Bellmaker’s Square|2|1,The Rope Bridge|2|2,Heron Pond|2|5,Fennel Hill|2|7,The Glass Orchard|1|7,Cooper’s Yard|1|2,The Long Stair|1|3,The Clock House|1|4,The Dry Fountain|1|7,The Boat Sheds|1|1,The Fish Steps|1|6,The Salt Flats|0|5,Millbrook Lane|0|3";
+
+/** The 19 places of the prototype of Locations (phase 56). */
+export const everywhere: readonly Who[] = spots.split(",").map((words): Who => {
+  const [name = "", count, met] = words.split("|");
+  const also = { "The Archive": ["the Old Archive"], "Harbour Town": ["Harbour"] }[name];
+  return { name, stories: Number(count), met: Number(met), also };
+});
+
+/** The answer of Locations: one wide plate, medium ones, no roles. */
+export function placesView(
+  places: readonly Who[] = everywhere,
+  more: Partial<NamesView> = {},
+): NamesView {
+  const view = namesView(places);
+  const say = (n: number) => plural(n, "place", "places");
+  const names = view.names.map((card): Card => {
+    const { met, opened } = card;
+    return {
+      ...card,
+      met: met && { ...met, words: met.words.replace("met", "seen") },
+      wordsMet:
+        opened &&
+        `${card.words}, ${met?.short === "Side" ? "Side stories" : (met?.short.replace("Vol.", "Volume") ?? "")}`,
+      opened: opened && {
+        ...opened,
+        facts: opened.facts.slice(0, 2),
+        stories: opened.stories.map(({ story }) => ({ story })),
+      },
+    };
+  });
+  const [first, ...others] = names;
+  const leads = first !== undefined && Number(first.count ?? 0) > 1 ? [first] : [];
+  if (leads[0] !== undefined) {
+    leads[0].nextBest = first?.opened?.stories.find(
+      ({ story }) => stories[story]?.part === "to_read",
+    )?.story;
+  }
+  const rest = leads.length > 0 ? others : names;
+  const heading = leads.length > 0 ? "Everywhere else" : "Everywhere";
+  const groups = (sorted: readonly Card[], words?: string) => {
+    const ids = (seen: boolean) =>
+      sorted.filter((c) => (c.opened !== undefined) === seen).map((c) => c.id);
+    const [some, none] = [ids(true), ids(false)];
+    return [
+      ...(some.length === 0
+        ? []
+        : [
+            {
+              plates: "medium" as const,
+              names: some,
+              ...(words === undefined ? {} : { heading, words }),
+            },
+          ]),
+      ...(none.length === 0
+        ? []
+        : [
+            {
+              plates: "small" as const,
+              names: none,
+              heading: "In no side story",
+              words: say(none.length),
+            },
+          ]),
+    ];
+  };
+  const met = (c: Card) => places.find((p) => p.name === c.name)?.met ?? 9;
+  const plainName = (c: Card) => c.name.replace(/^the /i, "");
+  const byName = (a: Card, b: Card) => plainName(a).localeCompare(plainName(b), "en");
+  const average = (c: Card) => Number(c.average?.exact ?? -1);
+  return {
+    ...view,
+    noun: names.length === 1 ? "place" : "places",
+    tail: "seen so far",
+    title: `${say(names.length)} seen so far`,
+    short: say(names.length),
+    names,
+    leads: leads.map((c) => c.id),
+    sorts: [
+      { key: "stories", label: "Most stories", groups: groups(rest) },
+      { key: "name", label: "Name", groups: groups(rest.toSorted(byName), "A to Z") },
+      {
+        key: "met",
+        label: "First seen",
+        groups: groups(
+          rest.toSorted((a, b) => met(a) - met(b) || byName(a, b)),
+          "in the order you saw them",
+        ),
+      },
+      {
+        key: "average",
+        label: "Average",
+        groups: groups(
+          rest.toSorted((a, b) => average(b) - average(a) || byName(a, b)),
+          "best average first",
+        ),
+      },
+    ],
+    hidden: [
+      { id: "reed-bank", stamp: "stamp-reed-bank", name: "The Reed Bank", words: "2 stories" },
+    ],
+    ...more,
+  };
+}
+
+/** Two places of the first day: no wide plate yet. */
+export const placesDayOne: readonly Who[] = [
+  { name: "Harbour Town", stories: 1, met: 1 },
+  { name: "The Ferry Landing", stories: 0, met: 1 },
+];
+
+/** A place typed wrong, to be merged into Harbour Town. */
+export const placesWithMistake: readonly Who[] = [
+  ...everywhere,
+  { name: "Harbor Town", stories: 1, met: 1 },
+];
 
 /** Three people of the first day: nobody has two stories yet. */
 export const dayOne: readonly Who[] = [

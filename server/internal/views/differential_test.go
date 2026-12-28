@@ -49,6 +49,16 @@ func everyAnswer(t *testing.T, d *Data, stories, askAlso []string) map[string]st
 	// The Characters page (phase 54), and what each save would refuse.
 	characters := w.Characters()
 	put("characters", characters, nil)
+	locations := w.Locations()
+	put("locations", locations, nil)
+	for _, e := range locations.Names {
+		merge, err := w.NameMerge(locations.Names[0].Id, e.Id)
+		var same *Refused
+		if errors.As(err, &same) {
+			err = nil
+		}
+		put("name merge of places "+e.Id, merge, err)
+	}
 	for _, e := range characters.Names {
 		merge, err := w.NameMerge(e.Id, characters.Names[0].Id)
 		var same *Refused

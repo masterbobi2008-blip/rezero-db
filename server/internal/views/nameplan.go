@@ -9,7 +9,7 @@ import (
 	"github.com/masterbobi2008-blip/rezero-db/server/internal/api"
 )
 
-// What the saves of the Characters page write (phase 54), and why one is
+// What the saves of the Characters and Locations pages write (phases 54 and 56), and why one is
 // refused. Everything here is worked out on a World read inside the save's own
 // transaction, after its locks.
 //
@@ -204,7 +204,7 @@ func (w *World) PlanAddName(kind, typed, typedAlso, first string) (NamePlan, err
 		return NamePlan{}, err
 	}
 	if !slices.ContainsFunc(w.firstChoices(), func(c api.NameFirst) bool { return c.Value == first }) {
-		return NamePlan{}, refuse("first", "unknown", "Choose where you first met them.")
+		return NamePlan{}, refuse("first", "unknown", "Choose one of the volumes, or Side stories.")
 	}
 	unmet, err := w.nameConflict(kind, name, "")
 	if err != nil {
@@ -308,7 +308,7 @@ func (w *World) PlanHideName(id, stamp string, hide bool) (NamePlan, error) {
 // compared (the preview).
 func (w *World) mergePair(from, into string) (a, b Entity, err error) {
 	if from == into {
-		return a, b, refuse("into", "same", "Choose somebody else.")
+		return a, b, refuse("into", "same", "Choose another one.")
 	}
 	a, b = w.entities[from], w.entities[into]
 	if !w.gate.Listed(from) || !w.gate.Listed(into) || a.Kind != b.Kind || a.Kind == "camp" {

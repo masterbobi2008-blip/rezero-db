@@ -29,7 +29,7 @@
 openapi: 3.1.0
 info:
   title: Re:Zero DB API
-  version: "0.54"
+  version: "0.56"
   description: >-
     Bobi's reading journey and side-story ratings. Every answer is filtered
     to his reading position.
@@ -328,6 +328,24 @@ paths:
       responses:
         "200":
           description: The Characters page.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/NamesView" }
+        "401": { $ref: "#/components/responses/SignedOut" }
+        default: { $ref: "#/components/responses/Problem" }
+
+  /views/locations:
+    get:
+      operationId: getLocationsView
+      summary: The Locations page
+      description: >-
+        Phase 56. Every place he has seen and not hidden, in one answer, as
+        Characters is: one wide plate with its best story still to read, all
+        the others as medium ones, and each place opened, with where its
+        stories belong. A place not seen yet leaves no trace.
+      responses:
+        "200":
+          description: The Locations page.
           content:
             application/json:
               schema: { $ref: "#/components/schemas/NamesView" }
@@ -4274,7 +4292,7 @@ components:
       required: [words, short]
       properties:
         words:
-          description: '"First met in Volume 1" or "First met in the side stories".'
+          description: '"First met in Volume 1" or "First met in the side stories"; "First seen" for a place.'
           type: string
         short:
           description: '"Vol. 1" or "Side".'
@@ -4325,6 +4343,9 @@ components:
         words:
           description: '"48 stories", or "no side story".'
           type: string
+        wordsMet:
+          description: 'Places only, in the order he saw them: "6 stories, Volume 1".'
+          type: string
         count:
           description: '"48"; left out where it is in no side story.'
           type: string
@@ -4340,15 +4361,25 @@ components:
           description: When it comes in the opening, from 0, in the order he met them.
           type: integer
           minimum: 0
+        nextBest:
+          description: >-
+            Only for the place on the wide plate: its best story still to read,
+            as its place in the view's stories.
+          type: integer
+          minimum: 0
         opened: { $ref: "#/components/schemas/NameOpened" }
 
     NameGroup:
       description: Plates that stand together.
       type: object
-      required: [names]
+      required: [plates, names]
       properties:
+        plates:
+          description: How large they are.
+          type: string
+          enum: [medium, small]
         heading:
-          description: '"In several stories", "Everyone else".'
+          description: '"In several stories", "Everyone else"; none over the places by number of stories.'
           type: string
         words:
           description: '"45 characters", or how they are sorted, "A to Z".'
@@ -4398,7 +4429,7 @@ components:
           type: string
 
     NamesView:
-      description: The Characters page.
+      description: The Characters page, or the Locations page.
       type: object
       required: [count, noun, tail, title, short, leads, sorts, names, stories, steps, hidden, firsts, first]
       properties:
@@ -4406,10 +4437,10 @@ components:
           description: How many he has met, "82".
           type: string
         noun:
-          description: '"characters", or "character" for one.'
+          description: '"characters", or "character" for one; "places".'
           type: string
         tail:
-          description: '"met so far".'
+          description: '"met so far", or "seen so far".'
           type: string
         title:
           description: '"82 characters met so far".'

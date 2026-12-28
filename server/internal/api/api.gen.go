@@ -386,6 +386,24 @@ func (e NameEntryRole) Valid() bool {
 	}
 }
 
+// Defines values for NameGroupPlates.
+const (
+	Medium NameGroupPlates = "medium"
+	Small  NameGroupPlates = "small"
+)
+
+// Valid indicates whether the value is a known member of the NameGroupPlates enum.
+func (e NameGroupPlates) Valid() bool {
+	switch e {
+	case Medium:
+		return true
+	case Small:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for NameKind.
 const (
 	Character NameKind = "character"
@@ -2688,6 +2706,9 @@ type NameCard struct {
 	Met  *NameMet `json:"met,omitempty"`
 	Name string   `json:"name"`
 
+	// NextBest Only for the place on the wide plate: its best story still to read, as its place in the view's stories.
+	NextBest *int `json:"nextBest,omitempty"`
+
 	// Opened What the panel says about one that is in at least one side story.
 	Opened *NameOpened `json:"opened,omitempty"`
 
@@ -2704,6 +2725,9 @@ type NameCard struct {
 
 	// Words "48 stories", or "no side story".
 	Words string `json:"words"`
+
+	// WordsMet Places only, in the order he saw them: "6 stories, Volume 1".
+	WordsMet *string `json:"wordsMet,omitempty"`
 }
 
 // NameCounts The numbers on the switch.
@@ -2736,15 +2760,21 @@ type NameFirst struct {
 
 // NameGroup Plates that stand together.
 type NameGroup struct {
-	// Heading "In several stories", "Everyone else".
+	// Heading "In several stories", "Everyone else"; none over the places by number of stories.
 	Heading *string `json:"heading,omitempty"`
 
 	// Names Their IDs, in order.
 	Names []string `json:"names"`
 
+	// Plates How large they are.
+	Plates NameGroupPlates `json:"plates"`
+
 	// Words "45 characters", or how they are sorted, "A to Z".
 	Words *string `json:"words,omitempty"`
 }
+
+// NameGroupPlates How large they are.
+type NameGroupPlates string
 
 // NameHidden A name he has met and hid himself.
 type NameHidden struct {
@@ -2817,7 +2847,7 @@ type NameMet struct {
 	// Short "Vol. 1" or "Side".
 	Short string `json:"short"`
 
-	// Words "First met in Volume 1" or "First met in the side stories".
+	// Words "First met in Volume 1" or "First met in the side stories"; "First seen" for a place.
 	Words string `json:"words"`
 }
 
@@ -2961,7 +2991,7 @@ type NameTaker struct {
 	Stamp string `json:"stamp"`
 }
 
-// NamesView The Characters page.
+// NamesView The Characters page, or the Locations page.
 type NamesView struct {
 	// Count How many he has met, "82".
 	Count string `json:"count"`
@@ -2977,7 +3007,7 @@ type NamesView struct {
 	// Names Everyone he has met and not hidden, most stories first.
 	Names []NameCard `json:"names"`
 
-	// Noun "characters", or "character" for one.
+	// Noun "characters", or "character" for one; "places".
 	Noun string `json:"noun"`
 
 	// Short "82 characters".
@@ -2988,7 +3018,7 @@ type NamesView struct {
 	Steps   int         `json:"steps"`
 	Stories []NameStory `json:"stories"`
 
-	// Tail "met so far".
+	// Tail "met so far", or "seen so far".
 	Tail string `json:"tail"`
 
 	// Title "82 characters met so far".
@@ -6152,6 +6182,9 @@ type ServerInterface interface {
 	// GetJourneyView The Journey page
 	// (GET /views/journey)
 	GetJourneyView(w http.ResponseWriter, r *http.Request)
+	// GetLocationsView The Locations page
+	// (GET /views/locations)
+	GetLocationsView(w http.ResponseWriter, r *http.Request)
 	// GetLogView Log reading, opened
 	// (GET /views/log)
 	GetLogView(w http.ResponseWriter, r *http.Request, params GetLogViewParams)
@@ -7449,6 +7482,20 @@ func (siw *ServerInterfaceWrapper) GetJourneyView(w http.ResponseWriter, r *http
 	handler.ServeHTTP(w, r)
 }
 
+// GetLocationsView operation middleware
+func (siw *ServerInterfaceWrapper) GetLocationsView(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.GetLocationsView(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
 // GetLogView operation middleware
 func (siw *ServerInterfaceWrapper) GetLogView(w http.ResponseWriter, r *http.Request) {
 
@@ -8098,6 +8145,7 @@ func HandlerWithOptions(si ServerInterface, options StdHTTPServerOptions) http.H
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/views/journey", wrapper.GetJourneyView)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/views/stats", wrapper.GetStatsView)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/views/characters", wrapper.GetCharactersView)
+	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/views/locations", wrapper.GetLocationsView)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/views/volumes", wrapper.GetVolumesView)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/views/volumes/{number}", wrapper.GetVolumeView)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/views/volumes/{number}/chapters", wrapper.GetVolumeChapters)
@@ -12865,6 +12913,60 @@ func (response GetJourneyViewdefaultApplicationProblemPlusJSONResponse) VisitGet
 	return err
 }
 
+type GetLocationsViewRequestObject struct {
+}
+
+type GetLocationsViewResponseObject interface {
+	VisitGetLocationsViewResponse(w http.ResponseWriter) error
+}
+
+type GetLocationsView200JSONResponse NamesView
+
+func (response GetLocationsView200JSONResponse) VisitGetLocationsViewResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetLocationsView401ApplicationProblemPlusJSONResponse struct {
+	SignedOutApplicationProblemPlusJSONResponse
+}
+
+func (response GetLocationsView401ApplicationProblemPlusJSONResponse) VisitGetLocationsViewResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.SignedOutApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetLocationsViewdefaultApplicationProblemPlusJSONResponse struct {
+	Body       Problem
+	StatusCode int
+}
+
+func (response GetLocationsViewdefaultApplicationProblemPlusJSONResponse) VisitGetLocationsViewResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(response.StatusCode)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type GetLogViewRequestObject struct {
 	Params GetLogViewParams
 }
@@ -14544,6 +14646,9 @@ type StrictServerInterface interface {
 	// GetJourneyView The Journey page
 	// (GET /views/journey)
 	GetJourneyView(ctx context.Context, request GetJourneyViewRequestObject) (GetJourneyViewResponseObject, error)
+	// GetLocationsView The Locations page
+	// (GET /views/locations)
+	GetLocationsView(ctx context.Context, request GetLocationsViewRequestObject) (GetLocationsViewResponseObject, error)
 	// GetLogView Log reading, opened
 	// (GET /views/log)
 	GetLogView(ctx context.Context, request GetLogViewRequestObject) (GetLogViewResponseObject, error)
@@ -16261,6 +16366,30 @@ func (sh *strictHandler) GetJourneyView(w http.ResponseWriter, r *http.Request) 
 		sh.options.ResponseErrorHandlerFunc(w, r, err)
 	} else if validResponse, ok := response.(GetJourneyViewResponseObject); ok {
 		if err := validResponse.VisitGetJourneyViewResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// GetLocationsView operation middleware
+func (sh *strictHandler) GetLocationsView(w http.ResponseWriter, r *http.Request) {
+	var request GetLocationsViewRequestObject
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.GetLocationsView(ctx, request.(GetLocationsViewRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "GetLocationsView")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(GetLocationsViewResponseObject); ok {
+		if err := validResponse.VisitGetLocationsViewResponse(w); err != nil {
 			sh.options.ResponseErrorHandlerFunc(w, r, err)
 		}
 	} else if response != nil {

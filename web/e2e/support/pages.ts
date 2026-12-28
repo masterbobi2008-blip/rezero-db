@@ -17,7 +17,7 @@ import { longRankings, noScores } from "./rankings.ts";
 import { answerStory, made, storyPath, storyView } from "./story.ts";
 import { answerForm, editPath, formView } from "./story-form.ts";
 import { journeyView, made as journeyMade } from "./journey.ts";
-import { aMerge, charactersView, made as namesMade, mergePreview } from "./names.ts";
+import { aMerge, charactersView, locationsView, made as namesMade, mergePreview } from "./names.ts";
 import { made as statsMade, statsView } from "./stats.ts";
 import { answerVolume, made as volumesMade, volumesView } from "./volumes.ts";
 
@@ -794,6 +794,90 @@ const characters: readonly PageState[] = [
   },
 ];
 
+/** Locations (phase 56): what differs from Characters. */
+async function locationsAreDrawn(page: Page): Promise<void> {
+  await expect(page.getByRole("heading", { level: 1 })).toContainText(/seen so far$/);
+}
+const everyPlace = async (page: Page): Promise<void> => {
+  await page.route(locationsView, (route) => route.fulfill({ json: namesMade.placesView() }));
+};
+
+const locations: readonly PageState[] = [
+  { name: "Locations", path: "/locations", drawn: locationsAreDrawn },
+  {
+    name: "Locations, all of them",
+    path: "/locations",
+    before: everyPlace,
+    drawn: locationsAreDrawn,
+  },
+  {
+    name: "Locations, installed app",
+    path: "/locations",
+    before: everyPlace,
+    drawn: locationsAreDrawn,
+    installed: true,
+    only: "phone",
+  },
+  {
+    name: "Locations, one open",
+    path: "/locations",
+    before: everyPlace,
+    drawn: locationsAreDrawn,
+    open: (page) => openCharacter(page, "Harbour Town"),
+  },
+  {
+    name: "Locations, by first seen",
+    path: "/locations?sort=met",
+    before: everyPlace,
+    drawn: locationsAreDrawn,
+  },
+  {
+    name: "Locations, found by another name",
+    path: "/locations?q=old",
+    before: everyPlace,
+    drawn: locationsAreDrawn,
+  },
+  {
+    name: "Locations, adding",
+    path: "/locations",
+    drawn: locationsAreDrawn,
+    open: (page) => tidy(page, "Tidy up", "Add place"),
+  },
+  {
+    name: "Locations, day 1",
+    path: "/locations",
+    before: (page) =>
+      page.route(locationsView, (route) =>
+        route.fulfill({ json: namesMade.placesView(namesMade.placesDayOne) }),
+      ),
+    drawn: locationsAreDrawn,
+  },
+  {
+    name: "Locations, loading",
+    path: "/locations",
+    before: (page) => page.route(locationsView, () => new Promise<void>(() => undefined)),
+  },
+  {
+    name: "Locations, failed",
+    path: "/locations",
+    before: (page) => page.route(locationsView, (route) => route.fulfill({ status: 404 })),
+    expects: /status of 404/,
+    drawn: async (page) => {
+      await expect(page.getByText("Couldn't load your places")).toBeVisible({ timeout: 30_000 });
+    },
+  },
+  {
+    name: "Locations, offline",
+    path: "/locations",
+    drawn: locationsAreDrawn,
+    offline: true,
+    open: async (page) => {
+      await goOffline(page);
+      await expect(page.getByText(/You’re offline/).first()).toBeVisible();
+    },
+  },
+];
+
 const volumes: readonly PageState[] = [
   { name: "Volumes", path: "/volumes", drawn: volumesAreDrawn },
   {
@@ -1407,6 +1491,7 @@ export const pageStates: readonly PageState[] = [
   ...story,
   ...storyForm,
   ...characters,
+  ...locations,
   { name: "Page not found", path: "/no-such-page" },
   { name: "The crash panel", path: "/dev/crash", crash: true },
   {
