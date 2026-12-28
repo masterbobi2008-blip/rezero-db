@@ -380,6 +380,7 @@ Left over for phase 1.1: Vercel's function region (Frankfurt, next to Neon).
 **Phase 47 · Build: Chapter map editor** · Notable · 6/10
 - Builds: rows per part with start pages and worked-out ends; "Start pages in order"; the problems box; "Track chapters"; attaching a parked map.
 - You check: type the start pages of a volume; a problem blocks saving with a plain sentence.
+- *Note (28 Dec 2026):* built from Bobi's picks (`docs/design/chapter-editor-picks.md`) in the run of phases 47, 49, 50 and 52. By his picks there is no problems box: each problem stands at its row. A story takes its parts from a prepared book ("Use parts from a book"). Version 0.47.
 
 **Phase 48 · Design: Journey** · Notable · 6/10
 - Builds: the design hand-off for both tabs, your picks in the desktop app, then one prototype of both tabs with made-up data; no app code (see "How a phase works").

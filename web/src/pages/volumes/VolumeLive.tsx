@@ -53,6 +53,7 @@ function Shown({
   const online = useOnline();
   const asOf = useAsOf(volumeQuery(number).queryKey);
   const fromVolumes = useLocation({ select: (l) => l.state.fromVolumes === true });
+  const editNow = useLocation({ select: (l) => l.state.editVolume === true });
   const view = query.data;
 
   let status: VolumePageProps["status"] = "loading";
@@ -87,6 +88,14 @@ function Shown({
       }
       onLog={() => void router.navigate({ to: "/log", search: { volume: String(shown) } })}
       onQueue={() => addVolumeToQueue(client, shown)}
+      editNow={editNow}
+      onChapters={() =>
+        void router.navigate({
+          to: "/volumes/$number/chapters",
+          params: { number: String(shown) },
+          state: { chapters: {} },
+        })
+      }
       onSave={(start, values) => saveVolume(client, shown, start, values)}
       onMove={async (story, from, to) =>
         (await moveStory(client, shown, story, from, to)).kind === "saved"

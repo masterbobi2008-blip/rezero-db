@@ -22,6 +22,7 @@ import {
   BookOpen,
   FunnelX,
   Image,
+  RectangleEllipsis,
   Rows2,
   Rows4,
   SlidersHorizontal,
@@ -140,6 +141,8 @@ const fromLucide = {
   link: Link2,
   file: File,
   more: EllipsisVertical,
+  // The chapter map editor (phase 47): every number in one field.
+  field: RectangleEllipsis,
 } as const satisfies Record<string, LucideIcon>;
 
 /** What the app draws itself: its statuses, the "to confirm" mark and the spinner. */

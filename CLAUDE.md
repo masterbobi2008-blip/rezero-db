@@ -65,6 +65,18 @@ Bobi approved this for that run only, on the branch `phase-41-45-43`; afterwards
 - No test, golden check, leak check or spoiler guard is weakened, skipped or deleted. A new package only if the phase can't be done without it, free, and written down.
 - "Fill in pages" stays a stand-in until phase 47; ranges and the pace slider stay for phase 83.
 
+## The run of 28 Dec 2026, evening (phases 47, 49, 50 and 52)
+Bobi approved this for that run only, on the branch `phase-47-49-50-52`; afterwards the ordinary rules hold again. Its log is `docs/phase-notes/run-47-49-50-52.md`: **after a break or a compacted context, read it first and carry on from there** (also when he only writes "continue").
+- **Four phases in one run, in this order:** 47 (Chapter map editor), 49 and 50 (Journey), 52 (Stats). One branch and one pull request, one main commit per phase plus small fix commits. An exception to "one phase per session" and to "Bobi checks the look on localhost before the server part".
+- **One phase at a time,** finished completely, pushed, and green in CI before the next one starts. No question to Bobi and no stop between phases.
+- Claude commits and pushes to that branch and opens its pull request without asking. **Never merge, never push to `main`, never force-push, never delete a branch, never touch production or the repository's, Vercel's or Neon's settings.**
+- **What wins:** Bobi's answers in the log, `docs/spec/` for every number and rule, the picks files for look and words, then the prototypes (their code is never copied).
+- **No migration and nothing written on `dev`;** only the test and preview branches with made-up data. No new package, no new account, nothing that costs money.
+- `data/sealed/` stays closed, the library tool included.
+- **Small choices** take the safest option that is easy to change and are written down in the log. After three different real tries a stuck part becomes a plain "Comes later". A refused permission is not worked around.
+- No test, golden check, leak check, accessibility check or spoiler guard is weakened, skipped or deleted. A browser check that fails at random may run once more, and that is written down.
+- Pages Bobi already approved change only where the picks or his prompt say so.
+
 ## Other rules
 - **No secrets in any file.** Keys, passwords and connection strings go in `.env` (never committed), Vercel's settings or GitHub secrets. Never print a secret's value.
 - **Free only.** Flag anything that could cost money before using it.

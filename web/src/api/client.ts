@@ -494,6 +494,64 @@ export async function putStoryBack(
   );
 }
 
+// --- The chapter map editor (phase 47) -----------------------------------------------------------
+
+export type ChapterEditor = Schemas["ChapterEditor"];
+
+/** Whose chapters: a volume's or a side story's. */
+export type ChapterTarget = { volume: number } | { story: string };
+
+const storyAt = (id: string) => ({ params: { path: { id } } });
+
+export async function fetchChapters(target: ChapterTarget): Promise<ChapterEditor> {
+  const { data, error, response } =
+    "volume" in target
+      ? await api.GET("/views/volumes/{number}/chapters", volumeAt(target.volume))
+      : await api.GET("/views/stories/{id}/chapters", storyAt(target.story));
+  if (data !== undefined) return data;
+  throw problemFrom(response.status, error);
+}
+
+/** What the server says about the parts as typed; with `line`, that line split into start pages. */
+export async function previewChapters(
+  target: ChapterTarget,
+  body: Schemas["ChapterPreview"],
+): Promise<Schemas["ChapterPreviewed"]> {
+  const { data, error, response } =
+    "volume" in target
+      ? await api.POST("/previews/volumes/{number}/chapters", { ...volumeAt(target.volume), body })
+      : await api.POST("/previews/stories/{id}/chapters", { ...storyAt(target.story), body });
+  if (data !== undefined) return data;
+  throw problemFrom(response.status, error);
+}
+
+/** What a save became: `differs` is another device's change, `invalid` the first problem's words. */
+export type ChaptersResult =
+  | { kind: "saved"; message: string }
+  | { kind: "differs"; rows: readonly Schemas["ChapterDifference"][]; version: string }
+  | { kind: "invalid"; problems: Record<string, string> };
+
+export async function saveChapters(
+  target: ChapterTarget,
+  { track, ...body }: Schemas["StoryChaptersSave"],
+): Promise<ChaptersResult> {
+  const answer =
+    "volume" in target
+      ? await api.PUT("/volumes/{number}/chapters", { ...volumeAt(target.volume), body })
+      : await api.PUT("/side-stories/{id}/chapters", {
+          ...storyAt(target.story),
+          body: { ...body, track },
+        });
+  if (answer.response.status === 409 && typeof answer.error === "object") {
+    const { rows, version } = answer.error as Schemas["ChaptersRefused"];
+    if (rows !== undefined && version !== undefined) return { kind: "differs", rows, version };
+  }
+  const result = savedOrWhy(answer);
+  if (result.kind === "saved") return { kind: "saved", message: result.data.message };
+  if (result.kind === "invalid") return result;
+  throw problemFrom(answer.response.status, answer.error);
+}
+
 // --- The Reading Queue (phase 43) --------------------------------------------------------------
 
 export type QueueView = Schemas["QueueView"];

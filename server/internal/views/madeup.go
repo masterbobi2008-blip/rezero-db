@@ -162,9 +162,15 @@ func MadeUp() *Data {
 		d.Queue = append(d.Queue, QueueEntry{ID: fmt.Sprintf("entry-%d", i), Key: decimal.NewFromInt(int64(10 * (i + 1))), Work: workOf(it.Volume, it.Story), Heading: it.Heading})
 	}
 	for _, m := range g.Maps {
-		mp := Map{Track: m.Track}
-		for _, p := range m.Parts {
-			mp.Parts = append(mp.Parts, Part{Kind: p.Kind, Number: p.Number, Title: p.Title, Start: p.Start})
+		mp := Map{ID: "map-" + m.Key, Track: m.Track}
+		for i, p := range m.Parts {
+			mp.Parts = append(mp.Parts, Part{
+				ID: fmt.Sprintf("part-%s-%d", m.Key, i), Version: 1, Position: i, Kind: p.Kind, Number: p.Number, Title: p.Title, Start: p.Start,
+			})
+		}
+		if m.Name != "" {
+			d.Parked = append(d.Parked, ParkedMap{ID: mp.ID, Name: m.Name, Parts: mp.Parts})
+			continue
 		}
 		d.Maps[workOf(m.Volume, m.Story)] = mp
 	}

@@ -68,7 +68,8 @@ UPDATE core.story_period SET name = sqlc.arg(name) WHERE id = sqlc.arg(id);
 
 -- name: CountRealRows :one
 -- Rows the generator didn't make: works, sessions, books, queue entries and
--- chapter maps without its marker, and characters or places linked to no
+-- chapter maps without its marker (a prepared book has the mark in its key,
+-- because its name is what the app compares), and characters or places linked to no
 -- marked work, and library stories numbered below the generator's (its own
 -- start at 9001). Seeds don't count. The generator writes and resets only when
 -- this is 0, so it can never touch Bobi's real data.
@@ -80,7 +81,9 @@ SELECT (
       WHERE p.edition IS DISTINCT FROM sqlc.arg(marker)::text
         AND NOT EXISTS (SELECT FROM core.work w WHERE w.publication_id = p.id AND w.kind = 'main_volume'))
   + (SELECT count(*) FROM core.queue_entry q WHERE q.note IS DISTINCT FROM sqlc.arg(marker)::text)
-  + (SELECT count(*) FROM core.chapter_map m WHERE m.research_name IS DISTINCT FROM sqlc.arg(marker)::text)
+  + (SELECT count(*) FROM core.chapter_map m 
+      WHERE m.research_name IS DISTINCT FROM sqlc.arg(marker)::text
+        AND NOT (m.work_id IS NULL AND starts_with(m.research_key, sqlc.arg(parked_key)::text)))
   + (SELECT count(*) FROM core.entity e
       WHERE e.kind <> 'camp'
         AND NOT EXISTS (SELECT FROM core.work_entity we JOIN core.work w ON w.id = we.work_id
@@ -103,7 +106,9 @@ DELETE FROM core.queue_entry WHERE note = sqlc.arg(marker)::text;
 DELETE FROM core.reading_session WHERE note = sqlc.arg(marker)::text;
 
 -- name: DeleteMadeUpChapterMaps :exec
-DELETE FROM core.chapter_map WHERE research_name = sqlc.arg(marker)::text;
+DELETE FROM core.chapter_map
+ WHERE research_name = sqlc.arg(marker)::text
+    OR (work_id IS NULL AND starts_with(research_key, sqlc.arg(parked_key)::text));
 
 -- name: DeleteMadeUpWorks :exec
 DELETE FROM core.work WHERE kind <> 'main_volume' AND notes = sqlc.arg(marker)::text;
@@ -152,6 +157,9 @@ DELETE FROM core.entity WHERE name LIKE '%' || sqlc.arg(canary)::text || '%';
 -- name: ClearHiddenTitles :exec
 UPDATE core.chapter_part SET title = NULL WHERE title LIKE '%' || sqlc.arg(canary)::text || '%';
 
+-- name: DeleteHiddenPreparedBooks :exec
+DELETE FROM core.chapter_map WHERE research_name LIKE '%' || sqlc.arg(canary)::text || '%';
+
 -- name: ClearHiddenArcNames :exec
 UPDATE core.arc SET name = NULL WHERE name LIKE '%' || sqlc.arg(canary)::text || '%';
 
@@ -174,6 +182,10 @@ UPDATE core.entity_alias SET alias = 'AAA ' || md5(alias) || ' ' || alias || ' r
 -- name: RewriteHiddenTitles :exec
 UPDATE core.chapter_part SET title = 'AAA ' || md5(title) || ' ' || title || ' rewritten at length'
  WHERE title LIKE '%' || sqlc.arg(canary)::text || '%';
+
+-- name: RewriteHiddenPreparedBooks :exec
+UPDATE core.chapter_map SET research_name = 'AAA ' || md5(research_name) || ' ' || research_name || ' rewritten at length'
+ WHERE research_name LIKE '%' || sqlc.arg(canary)::text || '%';
 
 -- name: RewriteHiddenArcNames :exec
 UPDATE core.arc SET name = 'AAA ' || md5(name) || ' ' || name || ' rewritten'

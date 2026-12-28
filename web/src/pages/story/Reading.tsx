@@ -4,7 +4,8 @@ import { Button } from "../../components/Button";
 import { cx } from "../../components/cx";
 import { Icon } from "../../components/icons";
 import type { Chapters, Part, Reading, RibbonPiece, SessionEntry } from "./model";
-import { Change, ComesLater, NotYet } from "./parts";
+import type { OpenedFor } from "../chapters/visit";
+import { Change } from "./parts";
 
 // The Reading tab: how far (the ribbon in pieces, one per chapter), the numbers, the chapters
 // with the current one leading, and the sessions as a thread of lights (picks 10 to 14).
@@ -91,8 +92,11 @@ export function ReadingPart({
   rated,
   offline,
   onQueue,
+  onChapters,
 }: {
   reading: Reading;
+  /** Opens the chapter map editor (phase 47). */
+  onChapters: (openedFor: OpenedFor) => void;
   /** Not read yet. */
   nothing: boolean;
   rated: boolean;
@@ -103,7 +107,9 @@ export function ReadingPart({
   return (
     <section className="st-part" aria-labelledby="st-reading">
       <div className="st-head">
-        <h2 id="st-reading">Reading</h2>
+        <h2 id="st-reading" tabIndex={-1}>
+          Reading
+        </h2>
         {reading.queue !== undefined && (
           <Link to="/queue" className="st-queue">
             <Icon name="queue" />
@@ -130,22 +136,30 @@ export function ReadingPart({
           </dl>
         </>
       )}
-      <ReadingButtons reading={reading} nothing={nothing} offline={offline} onQueue={onQueue} />
+      <ReadingButtons
+        reading={reading}
+        nothing={nothing}
+        offline={offline}
+        onQueue={onQueue}
+        onChapters={onChapters}
+      />
     </section>
   );
 }
 
-/** Add to queue (phase 43); Track chapters comes with phase 47. */
+/** Add to queue (phase 43) and Track chapters (phase 47). */
 function ReadingButtons({
   reading,
   nothing,
   offline,
   onQueue,
+  onChapters,
 }: {
   reading: Reading;
   nothing: boolean;
   offline: boolean;
   onQueue?: () => void;
+  onChapters: (openedFor: OpenedFor) => void;
 }) {
   const add = reading.queue === undefined && onQueue !== undefined;
   const track = !nothing && !reading.tracksChapters;
@@ -163,19 +177,20 @@ function ReadingButtons({
         </Change>
       )}
       {track && (
-        <ComesLater>
-          {(later) => (
-            <NotYet describedBy={later} variant="quiet">
-              Track chapters
-            </NotYet>
-          )}
-        </ComesLater>
+        <Button
+          variant="quiet"
+          onPress={() => {
+            onChapters({ track: true });
+          }}
+        >
+          Track chapters
+        </Button>
       )}
     </div>
   );
 }
 
-function PartRow({ part }: { part: Part }) {
+function PartRow({ part, onEdit }: { part: Part; onEdit: (() => void) | undefined }) {
   return (
     <li className="st-row">
       <div className="st-row-line">
@@ -188,15 +203,11 @@ function PartRow({ part }: { part: Part }) {
           {part.finished !== undefined && <span className="st-muted">{part.finished}</span>}
         </span>
         {part.pages !== undefined && <span className="st-muted st-row-end">{part.pages}</span>}
-        {part.needsStart && (
+        {part.needsStart && onEdit !== undefined && (
           <span className="st-row-end">
-            <ComesLater>
-              {(later) => (
-                <NotYet describedBy={later} variant="quiet">
-                  Add start page
-                </NotYet>
-              )}
-            </ComesLater>
+            <Button variant="quiet" aria-label={`Add start page of ${part.name}`} onPress={onEdit}>
+              Add start page
+            </Button>
           </span>
         )}
       </div>
@@ -206,28 +217,67 @@ function PartRow({ part }: { part: Part }) {
             <Icon name="alert" />
             {part.problem}
           </p>
-          <ComesLater>{(later) => <NotYet describedBy={later}>Fix the pages</NotYet>}</ComesLater>
+          {onEdit !== undefined && (
+            <Button variant="secondary" onPress={onEdit}>
+              Fix the pages
+            </Button>
+          )}
         </div>
       )}
     </li>
   );
 }
 
-export function ChaptersPart({ chapters }: { chapters: Chapters }) {
+export function ChaptersPart({
+  chapters,
+  onChapters,
+}: {
+  chapters: Chapters;
+  onChapters: (openedFor: OpenedFor) => void;
+}) {
   const { lead } = chapters;
+  // A library story's chapters are the library's: no button leads to an editor there.
+  const edit = (part: Part) =>
+    chapters.canEdit
+      ? () => {
+          onChapters({ part: chapters.parts.indexOf(part) });
+        }
+      : undefined;
   // The current chapter leads in its own card, so it isn't listed again under it.
   const rows =
     lead === undefined ? chapters.parts : chapters.parts.filter((p) => p.state !== "current");
   return (
     <section className="st-part" aria-labelledby="st-chapters">
       <div className="st-head">
-        <h2 id="st-chapters">Chapters</h2>
+        <h2 id="st-chapters" tabIndex={-1}>
+          Chapters
+        </h2>
+        {chapters.editPages && (
+          <Button
+            variant="quiet"
+            onPress={() => {
+              onChapters({});
+            }}
+          >
+            <Icon name="pencil" />
+            Edit pages
+          </Button>
+        )}
       </div>
       {chapters.state === "empty" ? (
         <div className="st-empty">
           <p className="st-strong">No chapters yet</p>
           <p className="st-text2">Add the parts and the pages they start on.</p>
-          <ComesLater>{(later) => <NotYet describedBy={later}>Fill in pages</NotYet>}</ComesLater>
+          {chapters.canEdit && (
+            <Button
+              variant="secondary"
+              onPress={() => {
+                onChapters({});
+              }}
+            >
+              Fill in pages
+            </Button>
+          )}
         </div>
       ) : (
         <>
@@ -256,7 +306,7 @@ export function ChaptersPart({ chapters }: { chapters: Chapters }) {
           )}
           <ul className="st-rows">
             {rows.map((part, i) => (
-              <PartRow key={i} part={part} />
+              <PartRow key={i} part={part} onEdit={edit(part)} />
             ))}
           </ul>
         </>

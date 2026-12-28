@@ -66,7 +66,7 @@ func run() error {
 		if err != nil {
 			return err
 		}
-		real, err := q.CountRealRows(ctx, fakedata.Marker)
+		real, err := q.CountRealRows(ctx, store.CountRealRowsParams{Marker: fakedata.Marker, ParkedKey: fakedata.ParkedKey})
 		if err != nil {
 			return err
 		}
@@ -74,7 +74,7 @@ func run() error {
 		return nil
 	case "fill-if-safe":
 		q := store.New(pool)
-		real, err := q.CountRealRows(ctx, fakedata.Marker)
+		real, err := q.CountRealRows(ctx, store.CountRealRowsParams{Marker: fakedata.Marker, ParkedKey: fakedata.ParkedKey})
 		if err != nil {
 			return err
 		}

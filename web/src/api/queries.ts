@@ -1,6 +1,7 @@
 import { queryOptions } from "@tanstack/react-query";
 import {
   ApiProblem,
+  fetchChapters,
   fetchDailyLog,
   fetchDiaryPage,
   fetchHome,
@@ -17,6 +18,7 @@ import {
   fetchVolume,
   fetchVolumes,
   fetchWhatsNew,
+  type ChapterTarget,
 } from "./client";
 import { dropAllViews, dropView, kept } from "./kept";
 
@@ -59,6 +61,21 @@ export function volumeQuery(number: number) {
     queryKey: key,
     queryFn: () => kept(key, () => fetchVolume(number)),
     networkMode: "always",
+    retry: (count, error) => !(error instanceof ApiProblem) && count < 2,
+  });
+}
+// The chapter map editor (phase 47): a volume's or a story's, with a copy to look at offline.
+export function chaptersQuery(target: ChapterTarget) {
+  const key =
+    "volume" in target
+      ? (["views", "chapters", "volume", target.volume] as const)
+      : (["views", "chapters", "story", target.story] as const);
+  return queryOptions({
+    queryKey: key,
+    queryFn: () => kept(key, () => fetchChapters(target)),
+    networkMode: "always",
+    // Opened again, it is asked for again: an old answer would look like another device's change.
+    gcTime: 0,
     retry: (count, error) => !(error instanceof ApiProblem) && count < 2,
   });
 }

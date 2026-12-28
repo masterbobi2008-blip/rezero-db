@@ -17,6 +17,33 @@ import (
 	"github.com/oapi-codegen/runtime"
 )
 
+// Defines values for ChapterKind.
+const (
+	ChapterKindChapter   ChapterKind = "chapter"
+	ChapterKindEpilogue  ChapterKind = "epilogue"
+	ChapterKindInterlude ChapterKind = "interlude"
+	ChapterKindOther     ChapterKind = "other"
+	ChapterKindPrologue  ChapterKind = "prologue"
+)
+
+// Valid indicates whether the value is a known member of the ChapterKind enum.
+func (e ChapterKind) Valid() bool {
+	switch e {
+	case ChapterKindChapter:
+		return true
+	case ChapterKindEpilogue:
+		return true
+	case ChapterKindInterlude:
+		return true
+	case ChapterKindOther:
+		return true
+	case ChapterKindPrologue:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for CrashReportErrorType.
 const (
 	JSAggregateError CrashReportErrorType = "AggregateError"
@@ -927,6 +954,103 @@ type ChangedElsewhere struct {
 	Type string `json:"type"`
 }
 
+// ChapterBook defines model for ChapterBook.
+type ChapterBook struct {
+	Id      string              `json:"id"`
+	Matches bool                `json:"matches"`
+	Name    string              `json:"name"`
+	Parts   []ChapterEditorPart `json:"parts"`
+
+	// Said What the snackbar says: "Parts from The Glass Orchard".
+	Said string `json:"said"`
+
+	// Used Whether the parts on the page are this book's.
+	Used bool `json:"used"`
+
+	// Words "Prologue and 3 chapters".
+	Words string `json:"words"`
+}
+
+// ChapterCheck defines model for ChapterCheck.
+type ChapterCheck struct {
+	CanSave bool `json:"canSave"`
+
+	// Count "4 of 6 start pages filled in", or "No parts yet".
+	Count string `json:"count"`
+
+	// Leaving What leaving loses: "You typed 4 start pages. They will be lost."
+	Leaving string `json:"leaving"`
+
+	// Next What "Add a part" adds, and before which part (an index).
+	Next ChapterNext  `json:"next"`
+	Rows []ChapterRow `json:"rows"`
+
+	// Short "4 of 6"; empty without parts.
+	Short string `json:"short"`
+
+	// ToFix "Fix 2 problems to save".
+	ToFix *string `json:"toFix,omitempty"`
+}
+
+// ChapterDifference A row of what differs between his parts and the ones saved elsewhere.
+type ChapterDifference struct {
+	Other string `json:"other"`
+	Part  string `json:"part"`
+	Yours string `json:"yours"`
+}
+
+// ChapterEditor The chapter editor as it opens (phase 47).
+type ChapterEditor struct {
+	// Back "Volume 6" or "Story".
+	Back string `json:"back"`
+
+	// BookLink "Change these on Volume 6" or "Change these on the story".
+	BookLink      string       `json:"bookLink"`
+	Check         ChapterCheck `json:"check"`
+	FirstTextPage string       `json:"firstTextPage"`
+
+	// LastPage "256", or "Not known".
+	LastPage string              `json:"lastPage"`
+	Parts    []ChapterEditorPart `json:"parts"`
+
+	// Story What only a side story's editor has.
+	Story *ChapterStory `json:"story,omitempty"`
+
+	// Title "Chapters of Volume 6".
+	Title string `json:"title"`
+
+	// Version What a save starts from; it says nothing about the parts.
+	Version string `json:"version"`
+}
+
+// ChapterEditorPart defines model for ChapterEditorPart.
+type ChapterEditorPart struct {
+	// Id Send it back with the part; missing when the part would be new.
+	Id   *string     `json:"id,omitempty"`
+	Kind ChapterKind `json:"kind"`
+
+	// Label What an Other part is called.
+	Label *string `json:"label,omitempty"`
+
+	// Number A chapter's number, as typed.
+	Number *string `json:"number,omitempty"`
+
+	// Start The page it starts on; empty when not known.
+	Start string `json:"start"`
+
+	// Title Its title, only when it may be shown.
+	Title *string `json:"title,omitempty"`
+}
+
+// ChapterKind defines model for ChapterKind.
+type ChapterKind string
+
+// ChapterNext What "Add a part" adds, and before which part (an index).
+type ChapterNext struct {
+	At   int               `json:"at"`
+	Part ChapterEditorPart `json:"part"`
+}
+
 // ChapterPart defines model for ChapterPart.
 type ChapterPart struct {
 	Current bool `json:"current"`
@@ -945,6 +1069,99 @@ type ChapterPart struct {
 
 	// Title Missing while the story's titles are hidden (03, "Chapter titles").
 	Title *string `json:"title,omitempty"`
+}
+
+// ChapterPreview defines model for ChapterPreview.
+type ChapterPreview struct {
+	// Line Every start page in one line, to be filled in.
+	Line  *string           `json:"line,omitempty"`
+	Parts ChapterTypedParts `json:"parts"`
+}
+
+// ChapterPreviewed defines model for ChapterPreviewed.
+type ChapterPreviewed struct {
+	Check ChapterCheck `json:"check"`
+
+	// LineProblem Why the line fills nothing in; the check is of the parts as sent.
+	LineProblem *string `json:"lineProblem,omitempty"`
+
+	// Starts The line's start pages, one per part; only when it fits.
+	Starts *[]string `json:"starts,omitempty"`
+}
+
+// ChapterRow defines model for ChapterRow.
+type ChapterRow struct {
+	// Bar Its length as a share of the longest part, 0 to 1.
+	//
+	// Examples: 5.075
+	Bar Decimal `json:"bar"`
+
+	// Name "Chapter 3", "Interlude 2".
+	Name string `json:"name"`
+
+	// Pages "52 pages", once its length is known.
+	Pages *string `json:"pages,omitempty"`
+
+	// Problem What is wrong with its start page, and what to type.
+	Problem *string `json:"problem,omitempty"`
+}
+
+// ChapterStory What only a side story's editor has.
+type ChapterStory struct {
+	// Books Prepared books he can take the parts from, the one that matches the story first. Empty when there is none he may know about.
+	Books []ChapterBook `json:"books"`
+
+	// Track Whether its chapters are shown and tracked.
+	Track bool `json:"track"`
+}
+
+// ChapterTyped A part as it is on the page.
+type ChapterTyped struct {
+	Id   *string     `json:"id,omitempty"`
+	Kind ChapterKind `json:"kind"`
+
+	// Label Left out, the stored one stays.
+	Label  *string `json:"label,omitempty"`
+	Number *string `json:"number,omitempty"`
+	Start  string  `json:"start"`
+
+	// Title Left out, the stored one stays, shown or not.
+	Title *string `json:"title,omitempty"`
+}
+
+// ChapterTypedParts defines model for ChapterTypedParts.
+type ChapterTypedParts = []ChapterTyped
+
+// ChaptersRefused A chapter save refused with 409.
+type ChaptersRefused struct {
+	Detail *string `json:"detail,omitempty"`
+
+	// ErrorId Gen 1's error ID (E- and six characters), the same as in the log.
+	//
+	// Examples: E-7K2QXM
+	ErrorId *string `json:"errorId,omitempty"`
+
+	// Errors The fields to fix, for forms.
+	Errors *[]FieldError        `json:"errors,omitempty"`
+	Rows   *[]ChapterDifference `json:"rows,omitempty"`
+
+	// Status The HTTP status code.
+	Status int `json:"status"`
+
+	// Title A short sentence for people.
+	Title string `json:"title"`
+
+	// Type What kind of problem, as a URN ("urn:rezero-db:problem:invalid-fields").
+	Type string `json:"type"`
+
+	// Version The version now; a save that starts from it keeps his.
+	Version *string `json:"version,omitempty"`
+}
+
+// ChaptersSaved defines model for ChaptersSaved.
+type ChaptersSaved struct {
+	// Message What the snackbar says.
+	Message string `json:"message"`
 }
 
 // Cover Whether a cover may be shown (the cover rule, 03). When the rule hides it, only the placeholder is sent ("Vol. 12", "Not reached yet"); nothing says whose cover it would be. Neither set means there is no cover file. The file itself comes from the media service (phase 38).
@@ -1909,6 +2126,12 @@ type PageBlockerKind string
 
 // PageChapters defines model for PageChapters.
 type PageChapters struct {
+	// CanEdit Whether it has a chapter editor (phase 47); not with the library's chapters.
+	CanEdit bool `json:"canEdit"`
+
+	// EditPages Whether "Edit pages" shows, once a start page is saved.
+	EditPages bool `json:"editPages"`
+
 	// Lead The current chapter's card.
 	Lead  *PageLead         `json:"lead,omitempty"`
 	Parts []PagePart        `json:"parts"`
@@ -3204,6 +3427,17 @@ type StoryChapters struct {
 // StoryChaptersState defines model for StoryChapters.State.
 type StoryChaptersState string
 
+// StoryChaptersSave defines model for StoryChaptersSave.
+type StoryChaptersSave struct {
+	// OpId An operation's ID, made on the device (UUIDv7, D6 and D15): a save sent twice counts once.
+	//
+	// Examples: 0192f3a8-5b1c-7c3e-9a4d-2f6e8b1d0c57
+	OpId    OpId              `json:"opId"`
+	Parts   ChapterTypedParts `json:"parts"`
+	Track   bool              `json:"track"`
+	Version string            `json:"version"`
+}
+
 // StoryCharacter defines model for StoryCharacter.
 type StoryCharacter struct {
 	// FirstSeen "Vol. N" only when Volume N is finished, else "Side stories" or "—".
@@ -3937,6 +4171,12 @@ type VolumeChange struct {
 
 // VolumeChapters defines model for VolumeChapters.
 type VolumeChapters struct {
+	// CanEdit Whether it has a chapter editor (phase 47); not before its first session.
+	CanEdit bool `json:"canEdit"`
+
+	// EditPages Whether "Edit pages" shows, once a start page is saved.
+	EditPages bool `json:"editPages"`
+
 	// Note "6 parts".
 	Note string `json:"note"`
 
@@ -3951,6 +4191,16 @@ type VolumeChapters struct {
 
 // VolumeChaptersState defines model for VolumeChapters.State.
 type VolumeChaptersState string
+
+// VolumeChaptersSave defines model for VolumeChaptersSave.
+type VolumeChaptersSave struct {
+	// OpId An operation's ID, made on the device (UUIDv7, D6 and D15): a save sent twice counts once.
+	//
+	// Examples: 0192f3a8-5b1c-7c3e-9a4d-2f6e8b1d0c57
+	OpId    OpId              `json:"opId"`
+	Parts   ChapterTypedParts `json:"parts"`
+	Version string            `json:"version"`
+}
 
 // VolumeDay defines model for VolumeDay.
 type VolumeDay struct {
@@ -4351,8 +4601,14 @@ type SearchForQueueJSONRequestBody = QueueSearch
 // PreviewScoreJSONRequestBody defines body for PreviewScore for application/json ContentType.
 type PreviewScoreJSONRequestBody = ScorePreviewRequest
 
+// PreviewStoryChaptersJSONRequestBody defines body for PreviewStoryChapters for application/json ContentType.
+type PreviewStoryChaptersJSONRequestBody = ChapterPreview
+
 // PreviewStoryJSONRequestBody defines body for PreviewStory for application/json ContentType.
 type PreviewStoryJSONRequestBody = StoryFormPreview
+
+// PreviewVolumeChaptersJSONRequestBody defines body for PreviewVolumeChapters for application/json ContentType.
+type PreviewVolumeChaptersJSONRequestBody = ChapterPreview
 
 // AddToQueueJSONRequestBody defines body for AddToQueue for application/json ContentType.
 type AddToQueueJSONRequestBody = QueueAdd
@@ -4393,6 +4649,9 @@ type AddSideStoryJSONRequestBody = StoryFormAdd
 // ChangeSideStoryJSONRequestBody defines body for ChangeSideStory for application/json ContentType.
 type ChangeSideStoryJSONRequestBody = StoryNotesChange
 
+// SaveStoryChaptersJSONRequestBody defines body for SaveStoryChapters for application/json ContentType.
+type SaveStoryChaptersJSONRequestBody = StoryChaptersSave
+
 // ConfirmSideStoryJSONRequestBody defines body for ConfirmSideStory for application/json ContentType.
 type ConfirmSideStoryJSONRequestBody = StoryConfirm
 
@@ -4413,6 +4672,9 @@ type ChangeSideStoryStatusJSONRequestBody = StoryStatusChange
 
 // ChangeVolumeJSONRequestBody defines body for ChangeVolume for application/json ContentType.
 type ChangeVolumeJSONRequestBody = VolumeChange
+
+// SaveVolumeChaptersJSONRequestBody defines body for SaveVolumeChapters for application/json ContentType.
+type SaveVolumeChaptersJSONRequestBody = VolumeChaptersSave
 
 // SetVolumeQueuedJSONRequestBody defines body for SetVolumeQueued for application/json ContentType.
 type SetVolumeQueuedJSONRequestBody = VolumeQueued
@@ -4458,9 +4720,15 @@ type ServerInterface interface {
 	// PreviewScore The live "Yield + Craft = Score · Worth it" line
 	// (POST /previews/score)
 	PreviewScore(w http.ResponseWriter, r *http.Request)
+	// PreviewStoryChapters Check the start pages of a side story as they are typed
+	// (POST /previews/stories/{id}/chapters)
+	PreviewStoryChapters(w http.ResponseWriter, r *http.Request, id StoryId)
 	// PreviewStory What the server says about the form as it is
 	// (POST /previews/story)
 	PreviewStory(w http.ResponseWriter, r *http.Request)
+	// PreviewVolumeChapters Check the start pages of a volume as they are typed
+	// (POST /previews/volumes/{number}/chapters)
+	PreviewVolumeChapters(w http.ResponseWriter, r *http.Request, number VolumeInPath)
 	// AddToQueue Add a volume, a story, a library story or something typed
 	// (POST /queue/items)
 	AddToQueue(w http.ResponseWriter, r *http.Request)
@@ -4524,6 +4792,9 @@ type ServerInterface interface {
 	// ChangeSideStory Change a story's focus note or rating note
 	// (PATCH /side-stories/{id})
 	ChangeSideStory(w http.ResponseWriter, r *http.Request, id StoryId)
+	// SaveStoryChapters Save a story's parts, start pages and switch
+	// (PUT /side-stories/{id}/chapters)
+	SaveStoryChapters(w http.ResponseWriter, r *http.Request, id StoryId)
 	// ConfirmSideStory Confirm an imported story
 	// (POST /side-stories/{id}/confirm)
 	ConfirmSideStory(w http.ResponseWriter, r *http.Request, id StoryId)
@@ -4578,6 +4849,9 @@ type ServerInterface interface {
 	// GetStoryView One side story's page
 	// (GET /views/stories/{id})
 	GetStoryView(w http.ResponseWriter, r *http.Request, id StoryId)
+	// GetStoryChapters The chapter editor of a side story
+	// (GET /views/stories/{id}/chapters)
+	GetStoryChapters(w http.ResponseWriter, r *http.Request, id StoryId)
 	// GetNewStoryForm What Add entry offers
 	// (GET /views/story-form)
 	GetNewStoryForm(w http.ResponseWriter, r *http.Request)
@@ -4590,9 +4864,15 @@ type ServerInterface interface {
 	// GetVolumeView One volume's page
 	// (GET /views/volumes/{number})
 	GetVolumeView(w http.ResponseWriter, r *http.Request, number VolumeInPath)
+	// GetVolumeChapters The chapter editor of a volume
+	// (GET /views/volumes/{number}/chapters)
+	GetVolumeChapters(w http.ResponseWriter, r *http.Request, number VolumeInPath)
 	// ChangeVolume Change a volume's pages, first text page, edition or notes
 	// (PATCH /volumes/{number})
 	ChangeVolume(w http.ResponseWriter, r *http.Request, number VolumeInPath)
+	// SaveVolumeChapters Save a volume's parts and start pages
+	// (PUT /volumes/{number}/chapters)
+	SaveVolumeChapters(w http.ResponseWriter, r *http.Request, number VolumeInPath)
 	// SetVolumeQueued Add a volume to the queue, or take it out again
 	// (PUT /volumes/{number}/queue)
 	SetVolumeQueued(w http.ResponseWriter, r *http.Request, number VolumeInPath)
@@ -4798,11 +5078,63 @@ func (siw *ServerInterfaceWrapper) PreviewScore(w http.ResponseWriter, r *http.R
 	handler.ServeHTTP(w, r)
 }
 
+// PreviewStoryChapters operation middleware
+func (siw *ServerInterfaceWrapper) PreviewStoryChapters(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "id" -------------
+	var id StoryId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "id", r.PathValue("id"), &id, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "id", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.PreviewStoryChapters(w, r, id)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
 // PreviewStory operation middleware
 func (siw *ServerInterfaceWrapper) PreviewStory(w http.ResponseWriter, r *http.Request) {
 
 	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		siw.Handler.PreviewStory(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// PreviewVolumeChapters operation middleware
+func (siw *ServerInterfaceWrapper) PreviewVolumeChapters(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "number" -------------
+	var number VolumeInPath
+
+	err = runtime.BindStyledParameterWithOptions("simple", "number", r.PathValue("number"), &number, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "number", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.PreviewVolumeChapters(w, r, number)
 	}))
 
 	for _, middleware := range siw.HandlerMiddlewares {
@@ -5300,6 +5632,32 @@ func (siw *ServerInterfaceWrapper) ChangeSideStory(w http.ResponseWriter, r *htt
 	handler.ServeHTTP(w, r)
 }
 
+// SaveStoryChapters operation middleware
+func (siw *ServerInterfaceWrapper) SaveStoryChapters(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "id" -------------
+	var id StoryId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "id", r.PathValue("id"), &id, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "id", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.SaveStoryChapters(w, r, id)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
 // ConfirmSideStory operation middleware
 func (siw *ServerInterfaceWrapper) ConfirmSideStory(w http.ResponseWriter, r *http.Request) {
 
@@ -5777,6 +6135,32 @@ func (siw *ServerInterfaceWrapper) GetStoryView(w http.ResponseWriter, r *http.R
 	handler.ServeHTTP(w, r)
 }
 
+// GetStoryChapters operation middleware
+func (siw *ServerInterfaceWrapper) GetStoryChapters(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "id" -------------
+	var id StoryId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "id", r.PathValue("id"), &id, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "id", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.GetStoryChapters(w, r, id)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
 // GetNewStoryForm operation middleware
 func (siw *ServerInterfaceWrapper) GetNewStoryForm(w http.ResponseWriter, r *http.Request) {
 
@@ -5857,6 +6241,32 @@ func (siw *ServerInterfaceWrapper) GetVolumeView(w http.ResponseWriter, r *http.
 	handler.ServeHTTP(w, r)
 }
 
+// GetVolumeChapters operation middleware
+func (siw *ServerInterfaceWrapper) GetVolumeChapters(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "number" -------------
+	var number VolumeInPath
+
+	err = runtime.BindStyledParameterWithOptions("simple", "number", r.PathValue("number"), &number, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "number", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.GetVolumeChapters(w, r, number)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
 // ChangeVolume operation middleware
 func (siw *ServerInterfaceWrapper) ChangeVolume(w http.ResponseWriter, r *http.Request) {
 
@@ -5874,6 +6284,32 @@ func (siw *ServerInterfaceWrapper) ChangeVolume(w http.ResponseWriter, r *http.R
 
 	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		siw.Handler.ChangeVolume(w, r, number)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// SaveVolumeChapters operation middleware
+func (siw *ServerInterfaceWrapper) SaveVolumeChapters(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "number" -------------
+	var number VolumeInPath
+
+	err = runtime.BindStyledParameterWithOptions("simple", "number", r.PathValue("number"), &number, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "number", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.SaveVolumeChapters(w, r, number)
 	}))
 
 	for _, middleware := range siw.HandlerMiddlewares {
@@ -6160,6 +6596,8 @@ func HandlerWithOptions(si ServerInterface, options StdHTTPServerOptions) http.H
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/views/rankings", wrapper.GetRankingsView)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/views/volumes", wrapper.GetVolumesView)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/views/volumes/{number}", wrapper.GetVolumeView)
+	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/views/volumes/{number}/chapters", wrapper.GetVolumeChapters)
+	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/views/stories/{id}/chapters", wrapper.GetStoryChapters)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/views/stories/{id}", wrapper.GetStoryView)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/views/log", wrapper.GetLogView)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/views/queue", wrapper.GetQueueView)
@@ -6189,6 +6627,8 @@ func HandlerWithOptions(si ServerInterface, options StdHTTPServerOptions) http.H
 	m.HandleFunc(http.MethodDelete+" "+options.BaseURL+"/volumes/{number}/spine", wrapper.RemoveVolumeSpine)
 	m.HandleFunc(http.MethodPut+" "+options.BaseURL+"/volumes/{number}/spine", wrapper.SetVolumeSpine)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/previews/queue-pace", wrapper.PreviewQueuePace)
+	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/previews/volumes/{number}/chapters", wrapper.PreviewVolumeChapters)
+	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/previews/stories/{id}/chapters", wrapper.PreviewStoryChapters)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/previews/queue-search", wrapper.SearchForQueue)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/queue/items", wrapper.AddToQueue)
 	m.HandleFunc(http.MethodDelete+" "+options.BaseURL+"/queue/items/{item}", wrapper.RemoveFromQueue)
@@ -6207,6 +6647,8 @@ func HandlerWithOptions(si ServerInterface, options StdHTTPServerOptions) http.H
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/previews/story", wrapper.PreviewStory)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/previews/library", wrapper.SuggestFromLibrary)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/side-stories", wrapper.AddSideStory)
+	m.HandleFunc(http.MethodPut+" "+options.BaseURL+"/volumes/{number}/chapters", wrapper.SaveVolumeChapters)
+	m.HandleFunc(http.MethodPut+" "+options.BaseURL+"/side-stories/{id}/chapters", wrapper.SaveStoryChapters)
 	m.HandleFunc(http.MethodPut+" "+options.BaseURL+"/side-stories/{id}/form", wrapper.SaveSideStory)
 
 	return m
@@ -6999,6 +7441,94 @@ func (response PreviewScoredefaultApplicationProblemPlusJSONResponse) VisitPrevi
 	return err
 }
 
+type PreviewStoryChaptersRequestObject struct {
+	Id   StoryId `json:"id"`
+	Body *PreviewStoryChaptersJSONRequestBody
+}
+
+type PreviewStoryChaptersResponseObject interface {
+	VisitPreviewStoryChaptersResponse(w http.ResponseWriter) error
+}
+
+type PreviewStoryChapters200JSONResponse ChapterPreviewed
+
+func (response PreviewStoryChapters200JSONResponse) VisitPreviewStoryChaptersResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type PreviewStoryChapters401ApplicationProblemPlusJSONResponse struct {
+	SignedOutApplicationProblemPlusJSONResponse
+}
+
+func (response PreviewStoryChapters401ApplicationProblemPlusJSONResponse) VisitPreviewStoryChaptersResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.SignedOutApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type PreviewStoryChapters403ApplicationProblemPlusJSONResponse struct {
+	CrossSiteApplicationProblemPlusJSONResponse
+}
+
+func (response PreviewStoryChapters403ApplicationProblemPlusJSONResponse) VisitPreviewStoryChaptersResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.CrossSiteApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type PreviewStoryChapters422ApplicationProblemPlusJSONResponse struct {
+	ProblemApplicationProblemPlusJSONResponse
+}
+
+func (response PreviewStoryChapters422ApplicationProblemPlusJSONResponse) VisitPreviewStoryChaptersResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.ProblemApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(422)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type PreviewStoryChaptersdefaultApplicationProblemPlusJSONResponse struct {
+	Body       Problem
+	StatusCode int
+}
+
+func (response PreviewStoryChaptersdefaultApplicationProblemPlusJSONResponse) VisitPreviewStoryChaptersResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(response.StatusCode)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type PreviewStoryRequestObject struct {
 	Body *PreviewStoryJSONRequestBody
 }
@@ -7075,6 +7605,94 @@ type PreviewStorydefaultApplicationProblemPlusJSONResponse struct {
 }
 
 func (response PreviewStorydefaultApplicationProblemPlusJSONResponse) VisitPreviewStoryResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(response.StatusCode)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type PreviewVolumeChaptersRequestObject struct {
+	Number VolumeInPath `json:"number"`
+	Body   *PreviewVolumeChaptersJSONRequestBody
+}
+
+type PreviewVolumeChaptersResponseObject interface {
+	VisitPreviewVolumeChaptersResponse(w http.ResponseWriter) error
+}
+
+type PreviewVolumeChapters200JSONResponse ChapterPreviewed
+
+func (response PreviewVolumeChapters200JSONResponse) VisitPreviewVolumeChaptersResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type PreviewVolumeChapters401ApplicationProblemPlusJSONResponse struct {
+	SignedOutApplicationProblemPlusJSONResponse
+}
+
+func (response PreviewVolumeChapters401ApplicationProblemPlusJSONResponse) VisitPreviewVolumeChaptersResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.SignedOutApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type PreviewVolumeChapters403ApplicationProblemPlusJSONResponse struct {
+	CrossSiteApplicationProblemPlusJSONResponse
+}
+
+func (response PreviewVolumeChapters403ApplicationProblemPlusJSONResponse) VisitPreviewVolumeChaptersResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.CrossSiteApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type PreviewVolumeChapters422ApplicationProblemPlusJSONResponse struct {
+	ProblemApplicationProblemPlusJSONResponse
+}
+
+func (response PreviewVolumeChapters422ApplicationProblemPlusJSONResponse) VisitPreviewVolumeChaptersResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.ProblemApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(422)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type PreviewVolumeChaptersdefaultApplicationProblemPlusJSONResponse struct {
+	Body       Problem
+	StatusCode int
+}
+
+func (response PreviewVolumeChaptersdefaultApplicationProblemPlusJSONResponse) VisitPreviewVolumeChaptersResponse(w http.ResponseWriter) error {
 
 	var buf bytes.Buffer
 	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
@@ -9053,6 +9671,108 @@ func (response ChangeSideStorydefaultApplicationProblemPlusJSONResponse) VisitCh
 	return err
 }
 
+type SaveStoryChaptersRequestObject struct {
+	Id   StoryId `json:"id"`
+	Body *SaveStoryChaptersJSONRequestBody
+}
+
+type SaveStoryChaptersResponseObject interface {
+	VisitSaveStoryChaptersResponse(w http.ResponseWriter) error
+}
+
+type SaveStoryChapters200JSONResponse ChaptersSaved
+
+func (response SaveStoryChapters200JSONResponse) VisitSaveStoryChaptersResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type SaveStoryChapters401ApplicationProblemPlusJSONResponse struct {
+	SignedOutApplicationProblemPlusJSONResponse
+}
+
+func (response SaveStoryChapters401ApplicationProblemPlusJSONResponse) VisitSaveStoryChaptersResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.SignedOutApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type SaveStoryChapters403ApplicationProblemPlusJSONResponse struct {
+	CrossSiteApplicationProblemPlusJSONResponse
+}
+
+func (response SaveStoryChapters403ApplicationProblemPlusJSONResponse) VisitSaveStoryChaptersResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.CrossSiteApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type SaveStoryChapters409ApplicationProblemPlusJSONResponse ChaptersRefused
+
+func (response SaveStoryChapters409ApplicationProblemPlusJSONResponse) VisitSaveStoryChaptersResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(409)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type SaveStoryChapters422ApplicationProblemPlusJSONResponse struct {
+	ProblemApplicationProblemPlusJSONResponse
+}
+
+func (response SaveStoryChapters422ApplicationProblemPlusJSONResponse) VisitSaveStoryChaptersResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.ProblemApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(422)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type SaveStoryChaptersdefaultApplicationProblemPlusJSONResponse struct {
+	Body       Problem
+	StatusCode int
+}
+
+func (response SaveStoryChaptersdefaultApplicationProblemPlusJSONResponse) VisitSaveStoryChaptersResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(response.StatusCode)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type ConfirmSideStoryRequestObject struct {
 	Id   StoryId `json:"id"`
 	Body *ConfirmSideStoryJSONRequestBody
@@ -10301,6 +11021,61 @@ func (response GetStoryViewdefaultApplicationProblemPlusJSONResponse) VisitGetSt
 	return err
 }
 
+type GetStoryChaptersRequestObject struct {
+	Id StoryId `json:"id"`
+}
+
+type GetStoryChaptersResponseObject interface {
+	VisitGetStoryChaptersResponse(w http.ResponseWriter) error
+}
+
+type GetStoryChapters200JSONResponse ChapterEditor
+
+func (response GetStoryChapters200JSONResponse) VisitGetStoryChaptersResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetStoryChapters401ApplicationProblemPlusJSONResponse struct {
+	SignedOutApplicationProblemPlusJSONResponse
+}
+
+func (response GetStoryChapters401ApplicationProblemPlusJSONResponse) VisitGetStoryChaptersResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.SignedOutApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetStoryChaptersdefaultApplicationProblemPlusJSONResponse struct {
+	Body       Problem
+	StatusCode int
+}
+
+func (response GetStoryChaptersdefaultApplicationProblemPlusJSONResponse) VisitGetStoryChaptersResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(response.StatusCode)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type GetNewStoryFormRequestObject struct {
 }
 
@@ -10551,6 +11326,61 @@ func (response GetVolumeViewdefaultApplicationProblemPlusJSONResponse) VisitGetV
 	return err
 }
 
+type GetVolumeChaptersRequestObject struct {
+	Number VolumeInPath `json:"number"`
+}
+
+type GetVolumeChaptersResponseObject interface {
+	VisitGetVolumeChaptersResponse(w http.ResponseWriter) error
+}
+
+type GetVolumeChapters200JSONResponse ChapterEditor
+
+func (response GetVolumeChapters200JSONResponse) VisitGetVolumeChaptersResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetVolumeChapters401ApplicationProblemPlusJSONResponse struct {
+	SignedOutApplicationProblemPlusJSONResponse
+}
+
+func (response GetVolumeChapters401ApplicationProblemPlusJSONResponse) VisitGetVolumeChaptersResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.SignedOutApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetVolumeChaptersdefaultApplicationProblemPlusJSONResponse struct {
+	Body       Problem
+	StatusCode int
+}
+
+func (response GetVolumeChaptersdefaultApplicationProblemPlusJSONResponse) VisitGetVolumeChaptersResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(response.StatusCode)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type ChangeVolumeRequestObject struct {
 	Number VolumeInPath `json:"number"`
 	Body   *ChangeVolumeJSONRequestBody
@@ -10644,6 +11474,108 @@ type ChangeVolumedefaultApplicationProblemPlusJSONResponse struct {
 }
 
 func (response ChangeVolumedefaultApplicationProblemPlusJSONResponse) VisitChangeVolumeResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(response.StatusCode)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type SaveVolumeChaptersRequestObject struct {
+	Number VolumeInPath `json:"number"`
+	Body   *SaveVolumeChaptersJSONRequestBody
+}
+
+type SaveVolumeChaptersResponseObject interface {
+	VisitSaveVolumeChaptersResponse(w http.ResponseWriter) error
+}
+
+type SaveVolumeChapters200JSONResponse ChaptersSaved
+
+func (response SaveVolumeChapters200JSONResponse) VisitSaveVolumeChaptersResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type SaveVolumeChapters401ApplicationProblemPlusJSONResponse struct {
+	SignedOutApplicationProblemPlusJSONResponse
+}
+
+func (response SaveVolumeChapters401ApplicationProblemPlusJSONResponse) VisitSaveVolumeChaptersResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.SignedOutApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type SaveVolumeChapters403ApplicationProblemPlusJSONResponse struct {
+	CrossSiteApplicationProblemPlusJSONResponse
+}
+
+func (response SaveVolumeChapters403ApplicationProblemPlusJSONResponse) VisitSaveVolumeChaptersResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.CrossSiteApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type SaveVolumeChapters409ApplicationProblemPlusJSONResponse ChaptersRefused
+
+func (response SaveVolumeChapters409ApplicationProblemPlusJSONResponse) VisitSaveVolumeChaptersResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(409)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type SaveVolumeChapters422ApplicationProblemPlusJSONResponse struct {
+	ProblemApplicationProblemPlusJSONResponse
+}
+
+func (response SaveVolumeChapters422ApplicationProblemPlusJSONResponse) VisitSaveVolumeChaptersResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.ProblemApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(422)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type SaveVolumeChaptersdefaultApplicationProblemPlusJSONResponse struct {
+	Body       Problem
+	StatusCode int
+}
+
+func (response SaveVolumeChaptersdefaultApplicationProblemPlusJSONResponse) VisitSaveVolumeChaptersResponse(w http.ResponseWriter) error {
 
 	var buf bytes.Buffer
 	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
@@ -11200,9 +12132,15 @@ type StrictServerInterface interface {
 	// PreviewScore The live "Yield + Craft = Score · Worth it" line
 	// (POST /previews/score)
 	PreviewScore(ctx context.Context, request PreviewScoreRequestObject) (PreviewScoreResponseObject, error)
+	// PreviewStoryChapters Check the start pages of a side story as they are typed
+	// (POST /previews/stories/{id}/chapters)
+	PreviewStoryChapters(ctx context.Context, request PreviewStoryChaptersRequestObject) (PreviewStoryChaptersResponseObject, error)
 	// PreviewStory What the server says about the form as it is
 	// (POST /previews/story)
 	PreviewStory(ctx context.Context, request PreviewStoryRequestObject) (PreviewStoryResponseObject, error)
+	// PreviewVolumeChapters Check the start pages of a volume as they are typed
+	// (POST /previews/volumes/{number}/chapters)
+	PreviewVolumeChapters(ctx context.Context, request PreviewVolumeChaptersRequestObject) (PreviewVolumeChaptersResponseObject, error)
 	// AddToQueue Add a volume, a story, a library story or something typed
 	// (POST /queue/items)
 	AddToQueue(ctx context.Context, request AddToQueueRequestObject) (AddToQueueResponseObject, error)
@@ -11266,6 +12204,9 @@ type StrictServerInterface interface {
 	// ChangeSideStory Change a story's focus note or rating note
 	// (PATCH /side-stories/{id})
 	ChangeSideStory(ctx context.Context, request ChangeSideStoryRequestObject) (ChangeSideStoryResponseObject, error)
+	// SaveStoryChapters Save a story's parts, start pages and switch
+	// (PUT /side-stories/{id}/chapters)
+	SaveStoryChapters(ctx context.Context, request SaveStoryChaptersRequestObject) (SaveStoryChaptersResponseObject, error)
 	// ConfirmSideStory Confirm an imported story
 	// (POST /side-stories/{id}/confirm)
 	ConfirmSideStory(ctx context.Context, request ConfirmSideStoryRequestObject) (ConfirmSideStoryResponseObject, error)
@@ -11320,6 +12261,9 @@ type StrictServerInterface interface {
 	// GetStoryView One side story's page
 	// (GET /views/stories/{id})
 	GetStoryView(ctx context.Context, request GetStoryViewRequestObject) (GetStoryViewResponseObject, error)
+	// GetStoryChapters The chapter editor of a side story
+	// (GET /views/stories/{id}/chapters)
+	GetStoryChapters(ctx context.Context, request GetStoryChaptersRequestObject) (GetStoryChaptersResponseObject, error)
 	// GetNewStoryForm What Add entry offers
 	// (GET /views/story-form)
 	GetNewStoryForm(ctx context.Context, request GetNewStoryFormRequestObject) (GetNewStoryFormResponseObject, error)
@@ -11332,9 +12276,15 @@ type StrictServerInterface interface {
 	// GetVolumeView One volume's page
 	// (GET /views/volumes/{number})
 	GetVolumeView(ctx context.Context, request GetVolumeViewRequestObject) (GetVolumeViewResponseObject, error)
+	// GetVolumeChapters The chapter editor of a volume
+	// (GET /views/volumes/{number}/chapters)
+	GetVolumeChapters(ctx context.Context, request GetVolumeChaptersRequestObject) (GetVolumeChaptersResponseObject, error)
 	// ChangeVolume Change a volume's pages, first text page, edition or notes
 	// (PATCH /volumes/{number})
 	ChangeVolume(ctx context.Context, request ChangeVolumeRequestObject) (ChangeVolumeResponseObject, error)
+	// SaveVolumeChapters Save a volume's parts and start pages
+	// (PUT /volumes/{number}/chapters)
+	SaveVolumeChapters(ctx context.Context, request SaveVolumeChaptersRequestObject) (SaveVolumeChaptersResponseObject, error)
 	// SetVolumeQueued Add a volume to the queue, or take it out again
 	// (PUT /volumes/{number}/queue)
 	SetVolumeQueued(ctx context.Context, request SetVolumeQueuedRequestObject) (SetVolumeQueuedResponseObject, error)
@@ -11696,6 +12646,39 @@ func (sh *strictHandler) PreviewScore(w http.ResponseWriter, r *http.Request) {
 	}
 }
 
+// PreviewStoryChapters operation middleware
+func (sh *strictHandler) PreviewStoryChapters(w http.ResponseWriter, r *http.Request, id StoryId) {
+	var request PreviewStoryChaptersRequestObject
+
+	request.Id = id
+
+	var body PreviewStoryChaptersJSONRequestBody
+	if err := runtime.BindJSONBody(r, &body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.PreviewStoryChapters(ctx, request.(PreviewStoryChaptersRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "PreviewStoryChapters")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(PreviewStoryChaptersResponseObject); ok {
+		if err := validResponse.VisitPreviewStoryChaptersResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
 // PreviewStory operation middleware
 func (sh *strictHandler) PreviewStory(w http.ResponseWriter, r *http.Request) {
 	var request PreviewStoryRequestObject
@@ -11720,6 +12703,39 @@ func (sh *strictHandler) PreviewStory(w http.ResponseWriter, r *http.Request) {
 		sh.options.ResponseErrorHandlerFunc(w, r, err)
 	} else if validResponse, ok := response.(PreviewStoryResponseObject); ok {
 		if err := validResponse.VisitPreviewStoryResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// PreviewVolumeChapters operation middleware
+func (sh *strictHandler) PreviewVolumeChapters(w http.ResponseWriter, r *http.Request, number VolumeInPath) {
+	var request PreviewVolumeChaptersRequestObject
+
+	request.Number = number
+
+	var body PreviewVolumeChaptersJSONRequestBody
+	if err := runtime.BindJSONBody(r, &body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.PreviewVolumeChapters(ctx, request.(PreviewVolumeChaptersRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "PreviewVolumeChapters")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(PreviewVolumeChaptersResponseObject); ok {
+		if err := validResponse.VisitPreviewVolumeChaptersResponse(w); err != nil {
 			sh.options.ResponseErrorHandlerFunc(w, r, err)
 		}
 	} else if response != nil {
@@ -12345,6 +13361,39 @@ func (sh *strictHandler) ChangeSideStory(w http.ResponseWriter, r *http.Request,
 	}
 }
 
+// SaveStoryChapters operation middleware
+func (sh *strictHandler) SaveStoryChapters(w http.ResponseWriter, r *http.Request, id StoryId) {
+	var request SaveStoryChaptersRequestObject
+
+	request.Id = id
+
+	var body SaveStoryChaptersJSONRequestBody
+	if err := runtime.BindJSONBody(r, &body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.SaveStoryChapters(ctx, request.(SaveStoryChaptersRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "SaveStoryChapters")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(SaveStoryChaptersResponseObject); ok {
+		if err := validResponse.VisitSaveStoryChaptersResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
 // ConfirmSideStory operation middleware
 func (sh *strictHandler) ConfirmSideStory(w http.ResponseWriter, r *http.Request, id StoryId) {
 	var request ConfirmSideStoryRequestObject
@@ -12846,6 +13895,32 @@ func (sh *strictHandler) GetStoryView(w http.ResponseWriter, r *http.Request, id
 	}
 }
 
+// GetStoryChapters operation middleware
+func (sh *strictHandler) GetStoryChapters(w http.ResponseWriter, r *http.Request, id StoryId) {
+	var request GetStoryChaptersRequestObject
+
+	request.Id = id
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.GetStoryChapters(ctx, request.(GetStoryChaptersRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "GetStoryChapters")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(GetStoryChaptersResponseObject); ok {
+		if err := validResponse.VisitGetStoryChaptersResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
 // GetNewStoryForm operation middleware
 func (sh *strictHandler) GetNewStoryForm(w http.ResponseWriter, r *http.Request) {
 	var request GetNewStoryFormRequestObject
@@ -12946,6 +14021,32 @@ func (sh *strictHandler) GetVolumeView(w http.ResponseWriter, r *http.Request, n
 	}
 }
 
+// GetVolumeChapters operation middleware
+func (sh *strictHandler) GetVolumeChapters(w http.ResponseWriter, r *http.Request, number VolumeInPath) {
+	var request GetVolumeChaptersRequestObject
+
+	request.Number = number
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.GetVolumeChapters(ctx, request.(GetVolumeChaptersRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "GetVolumeChapters")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(GetVolumeChaptersResponseObject); ok {
+		if err := validResponse.VisitGetVolumeChaptersResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
 // ChangeVolume operation middleware
 func (sh *strictHandler) ChangeVolume(w http.ResponseWriter, r *http.Request, number VolumeInPath) {
 	var request ChangeVolumeRequestObject
@@ -12972,6 +14073,39 @@ func (sh *strictHandler) ChangeVolume(w http.ResponseWriter, r *http.Request, nu
 		sh.options.ResponseErrorHandlerFunc(w, r, err)
 	} else if validResponse, ok := response.(ChangeVolumeResponseObject); ok {
 		if err := validResponse.VisitChangeVolumeResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// SaveVolumeChapters operation middleware
+func (sh *strictHandler) SaveVolumeChapters(w http.ResponseWriter, r *http.Request, number VolumeInPath) {
+	var request SaveVolumeChaptersRequestObject
+
+	request.Number = number
+
+	var body SaveVolumeChaptersJSONRequestBody
+	if err := runtime.BindJSONBody(r, &body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.SaveVolumeChapters(ctx, request.(SaveVolumeChaptersRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "SaveVolumeChapters")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(SaveVolumeChaptersResponseObject); ok {
+		if err := validResponse.VisitSaveVolumeChaptersResponse(w); err != nil {
 			sh.options.ResponseErrorHandlerFunc(w, r, err)
 		}
 	} else if response != nil {

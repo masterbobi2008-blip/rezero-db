@@ -1,0 +1,977 @@
+/* The chapter map editor (phase 47, docs/design/chapter-editor-picks.md): the scene band and the
+   page frame are the Side content list's (sl-), the pop-ups and sheets Log reading's (lg-). */
+
+.ch-page {
+  --ch-field: color-mix(in srgb, black 22%, var(--ground));
+  --ch-bar: 4.625rem;
+}
+
+:root[data-theme="light"] .ch-page {
+  --ch-field: color-mix(in srgb, white 55%, var(--ground));
+}
+
+@media (prefers-color-scheme: light) {
+  :root:not([data-theme]) .ch-page {
+    --ch-field: color-mix(in srgb, white 55%, var(--ground));
+  }
+}
+
+/* A focused control is never under the top bar, the slim bar or the bar at the bottom. */
+html:has(.ch-page) {
+  scroll-padding-top: calc(var(--shell-top) + 4.75rem);
+  scroll-padding-bottom: calc(6rem + var(--ch-keyboard, 0px));
+}
+
+.ch-page .lg-band {
+  height: 310px;
+}
+
+.ch-page .lg-band::after {
+  height: 62%;
+}
+
+.ch-wrap {
+  padding-top: 1.75rem;
+  padding-bottom: 8.125rem;
+}
+
+.ch-banner {
+  margin-bottom: 1rem;
+}
+
+.ch-page h2 {
+  font-family: var(--font-serif);
+  font-size: 1.5rem;
+  font-weight: 500;
+  line-height: 1.25;
+}
+
+.ch-strong {
+  font-weight: 500;
+}
+
+.ch-muted {
+  color: var(--muted);
+  font-size: 0.875rem;
+}
+
+.ch-text2 {
+  color: var(--text-2);
+}
+
+.ch-faint {
+  opacity: 0.45;
+}
+
+.ch-off {
+  cursor: not-allowed;
+}
+
+/* --- The title ----------------------------------------------------------------------------- */
+
+.ch-head {
+  position: relative;
+  isolation: isolate;
+  width: fit-content;
+  max-width: 100%;
+  margin-top: 1.25rem;
+  scroll-margin-top: var(--sl-top);
+}
+
+/* A soft shade behind the title block, so it reads over any scene. */
+.ch-head::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: -0.25rem -0.75rem;
+  border-radius: 1rem;
+  background: var(--band-shade);
+  box-shadow: 0 0 3rem 1.5rem var(--band-shade);
+  pointer-events: none;
+}
+
+.ch-head h1 {
+  font-family: var(--font-serif);
+  font-size: 2.125rem;
+  font-weight: 500;
+  line-height: 1.1;
+  overflow-wrap: anywhere;
+}
+
+.ch-count {
+  margin-top: 0.375rem;
+  color: var(--text-2);
+  font-size: 1.125rem;
+  font-weight: 500;
+}
+
+.ch-asof {
+  display: flex;
+  align-items: center;
+  gap: 0.375rem;
+  margin-top: 0.25rem;
+  color: var(--text-2);
+  font-size: 0.9375rem;
+  font-weight: 500;
+}
+
+.ch-failed {
+  margin-top: 1.5rem;
+}
+
+/* Over the scene, so on solid ground. */
+.ch-failed > section {
+  background: var(--ground);
+}
+
+.ch-way button {
+  background: var(--sl-back);
+}
+
+/* --- The two columns ------------------------------------------------------------------------ */
+
+.ch-columns {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 14.375rem;
+  align-items: start;
+  gap: 0 4.5rem;
+  margin-top: 1.625rem;
+}
+
+.ch-side dl {
+  margin: 0.75rem 0 0.375rem;
+}
+
+.ch-side dt {
+  color: var(--muted);
+  font-size: 0.875rem;
+}
+
+.ch-side dd {
+  margin: 0.125rem 0 0.625rem;
+  font-weight: 500;
+}
+
+.ch-side h2 {
+  min-height: 3rem;
+  display: flex;
+  align-items: center;
+}
+
+.ch-link {
+  display: inline-flex;
+  min-height: 2.75rem;
+  align-items: center;
+  color: var(--action-ink);
+  font-weight: 500;
+}
+
+.ch-link:hover {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.ch-bookline {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 0.875rem;
+  margin-top: 0.875rem;
+  color: var(--muted);
+  font-size: 0.9375rem;
+}
+
+/* --- A story: the switch and the books -------------------------------------------------------- */
+
+.ch-track {
+  display: flex;
+  width: 100%;
+  min-height: 2.75rem;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1.25rem;
+  padding: 0.25rem 0;
+  text-align: left;
+}
+
+.ch-track > span:first-child > span {
+  display: block;
+}
+
+.ch-track.ch-off > * {
+  opacity: 0.5;
+}
+
+.ch-switch {
+  display: flex;
+  flex: none;
+  width: 3.25rem;
+  height: 1.875rem;
+  border: 1.5px solid var(--edge);
+  border-radius: 1rem;
+  background: var(--ch-field);
+  padding: 0.1875rem;
+}
+
+.ch-switch::after {
+  content: "";
+  width: 1.3125rem;
+  height: 1.3125rem;
+  border-radius: 50%;
+  background: var(--text-2);
+}
+
+.ch-track[aria-checked="true"] .ch-switch {
+  border-color: var(--action-edge);
+  background: var(--action-deep);
+}
+
+.ch-track[aria-checked="true"] .ch-switch::after {
+  background: var(--action-edge);
+  transform: translateX(1.375rem);
+}
+
+:root[data-theme="light"] .ch-track[aria-checked="true"] .ch-switch::after {
+  background: var(--on-action-deep);
+}
+
+@media (prefers-color-scheme: light) {
+  :root:not([data-theme]) .ch-track[aria-checked="true"] .ch-switch::after {
+    background: var(--on-action-deep);
+  }
+}
+
+.ch-usebook {
+  display: inline-block;
+  margin: 0.75rem 0 0.625rem;
+}
+
+/* --- The list --------------------------------------------------------------------------------- */
+
+.ch-listhead {
+  display: flex;
+  min-height: 3rem;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  border-bottom: 1px solid var(--line);
+}
+
+.ch-listhead button,
+.ch-add button,
+.ch-line-buttons button:last-child {
+  color: var(--text-2);
+}
+
+.ch-flip {
+  position: relative;
+}
+
+.ch-rows {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.ch-row {
+  position: relative;
+  border-bottom: 1px solid color-mix(in srgb, var(--line) 60%, transparent);
+  background: var(--ground);
+}
+
+.ch-row-in {
+  display: grid;
+  grid-template-columns: minmax(0, 1.15fr) 5.25rem minmax(0, 1fr) 2.75rem;
+  align-items: center;
+  gap: 0 1.125rem;
+  min-height: 3.75rem;
+  padding: 0.5rem 0;
+}
+
+.ch-name {
+  min-width: 0;
+  line-height: 1.3;
+  overflow-wrap: anywhere;
+}
+
+.ch-title {
+  margin-left: 0.5rem;
+  color: var(--text-2);
+}
+
+.ch-field {
+  width: 100%;
+  height: 2.75rem;
+  min-width: 0;
+  border: 1px solid var(--edge);
+  border-radius: 0.625rem;
+  background: var(--ch-field, var(--ground));
+  padding: 0 0.75rem;
+  color: var(--text);
+  font-size: 1.0625rem;
+  font-weight: 500;
+}
+
+.ch-page-field {
+  font-size: 1.125rem;
+  font-variant-numeric: lining-nums tabular-nums;
+}
+
+.ch-field[aria-invalid="true"] {
+  border: 2px solid var(--danger);
+}
+
+.ch-field:disabled {
+  cursor: not-allowed;
+  opacity: 0.5;
+}
+
+.ch-faint .ch-field:disabled {
+  opacity: 1;
+}
+
+.ch-size {
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.ch-bar-track {
+  display: block;
+  min-width: 0;
+  flex: 1;
+}
+
+.ch-length {
+  display: block;
+  width: calc(var(--share) * 100%);
+  min-width: 4px;
+  height: 0.5rem;
+  border-radius: 0.25rem;
+  background: var(--spirit-5);
+  box-shadow: 0 0 0 1px var(--band-outline);
+  transform-origin: 0 50%;
+}
+
+.ch-pages {
+  width: 4rem;
+  flex: none;
+  color: var(--muted);
+  font-size: 0.9375rem;
+  text-align: right;
+  white-space: nowrap;
+}
+
+.ch-more {
+  display: grid;
+  width: 2.75rem;
+  height: 2.75rem;
+  place-items: center;
+  border-radius: 0.625rem;
+  color: var(--text-2);
+}
+
+.ch-more:hover:not(.ch-off) {
+  background: color-mix(in srgb, var(--text) 8%, transparent);
+}
+
+.ch-more[aria-disabled="true"] > svg {
+  opacity: 0.5;
+}
+
+.ch-problem {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.5rem;
+  padding-bottom: 0.75rem;
+  color: var(--danger-ink);
+  line-height: 1.3;
+}
+
+.ch-problem svg,
+.ch-bar-words svg {
+  flex: none;
+  margin-top: 0.125rem;
+}
+
+.ch-add {
+  margin: 0.5rem 0 0 -0.5rem;
+}
+
+.ch-none {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.25rem;
+  padding: 1.625rem 0 1.375rem;
+}
+
+.ch-none .ch-text2 {
+  margin-bottom: 0.625rem;
+}
+
+/* --- All in one line --------------------------------------------------------------------------- */
+
+.ch-line {
+  border-bottom: 1px solid var(--line);
+  padding: 0.875rem 0 1rem;
+}
+
+.ch-line label,
+.ch-form label,
+.ch-form-kind > * > :first-child {
+  display: block;
+  margin-bottom: 0.25rem;
+  color: var(--muted);
+  font-size: 0.875rem;
+  font-weight: 400;
+}
+
+.ch-line-field {
+  height: 3.125rem;
+  font-size: 1.1875rem;
+  font-variant-numeric: lining-nums;
+  word-spacing: 0.3125rem;
+}
+
+.ch-hint {
+  margin: 0.4375rem 0 0.75rem;
+  color: var(--muted);
+  font-size: 0.9375rem;
+}
+
+.ch-line-buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+/* --- Edit name ----------------------------------------------------------------------------------- */
+
+.ch-form-strip {
+  display: grid;
+  grid-template-columns: 9.375rem 4.625rem minmax(0, 1fr) auto;
+  align-items: end;
+  gap: 0.375rem 0.75rem;
+  margin: 0.5rem 0;
+  border-radius: 0.75rem;
+  background: var(--raised);
+  padding: 0.75rem 0.875rem;
+}
+
+.ch-form-strip[data-kind="other"] {
+  grid-template-columns: 9.375rem minmax(0, 1fr) minmax(0, 1fr) auto;
+}
+
+.ch-form-strip:is([data-kind="prologue"], [data-kind="interlude"], [data-kind="epilogue"]) {
+  grid-template-columns: 9.375rem minmax(0, 1fr) auto;
+}
+
+.ch-form-kind > * {
+  gap: 0;
+}
+
+.ch-form-kind button {
+  border-radius: 0.625rem;
+  background: var(--ch-field, var(--ground));
+  font-weight: 500;
+}
+
+/* In a sheet. */
+.ch-form:not(.ch-form-strip) {
+  display: flex;
+  flex-direction: column;
+  gap: 0.875rem;
+  overflow: auto;
+  padding: 0.25rem;
+}
+
+/* --- ⋮ and the books ------------------------------------------------------------------------------- */
+
+.lg-popover.ch-popover {
+  width: 13.5rem;
+  padding: 0.5rem;
+}
+
+.lg-popover.ch-bookpop {
+  width: min(25rem, calc(100vw - 2rem));
+  padding: 0.5rem 0.625rem;
+}
+
+.lg-popover.ch-popover[data-entering],
+.lg-popover.ch-bookpop[data-entering] {
+  animation: ch-pop 260ms var(--ease-glide) both;
+}
+
+.ch-menu,
+.ch-books {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.ch-item,
+.ch-book {
+  display: flex;
+  width: 100%;
+  min-height: 2.875rem;
+  align-items: center;
+  gap: 0.75rem;
+  border-radius: 0.625rem;
+  padding: 0 0.75rem;
+  text-align: left;
+}
+
+.ch-item:hover:not(.ch-off),
+.ch-book:hover {
+  background: color-mix(in srgb, var(--text) 8%, transparent);
+}
+
+.ch-item.ch-off > * {
+  opacity: 0.5;
+}
+
+.ch-danger {
+  color: var(--danger-ink);
+}
+
+.ch-books > li + li {
+  border-top: 1px solid color-mix(in srgb, var(--line) 60%, transparent);
+}
+
+.ch-book {
+  min-height: 3.75rem;
+  justify-content: space-between;
+  padding-block: 0.375rem;
+}
+
+.ch-book > span > span {
+  display: block;
+  overflow-wrap: anywhere;
+}
+
+.ch-book svg {
+  flex: none;
+  color: var(--action-ink);
+}
+
+.ch-books-none {
+  padding: 0.75rem;
+}
+
+.ch-booksheet .ch-books {
+  overflow: auto;
+}
+
+/* --- The slim bar and the Save bar -------------------------------------------------------------------- */
+
+.ch-slim-title {
+  min-width: 0;
+  flex: 1;
+  overflow: hidden;
+  font-size: 1.0625rem;
+  font-weight: 500;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.ch-slim-count {
+  color: var(--muted);
+  font-size: 0.875rem;
+}
+
+.ch-bar {
+  position: fixed;
+  z-index: 45;
+  inset: auto 0 0;
+  border-top: 1px solid var(--line);
+  background: var(--raised);
+  padding: 0.75rem 0 calc(0.75rem + env(safe-area-inset-bottom, 0px));
+}
+
+.ch-bar-failed {
+  border-top: 2px solid var(--danger);
+}
+
+.ch-bar-in {
+  display: flex;
+  width: min(1264px, calc(100% - 5rem));
+  align-items: center;
+  justify-content: flex-end;
+  gap: 0.75rem;
+  margin-inline: auto;
+}
+
+.ch-bar-words {
+  display: flex;
+  min-width: 0;
+  flex: 1;
+  align-items: flex-start;
+  gap: 0.5rem;
+  color: var(--text-2);
+  line-height: 1.3;
+}
+
+.ch-bar-words svg {
+  color: var(--danger-ink);
+}
+
+.ch-cancel button {
+  color: var(--text);
+}
+
+.ch-cancel button[aria-disabled="true"] {
+  opacity: 0.5;
+}
+
+.ch-save {
+  display: flex;
+}
+
+.ch-save button {
+  min-width: 8.25rem;
+  min-height: 3rem;
+  flex: 1;
+}
+
+/* The snackbar stands above the bar. */
+html:has(.ch-bar) [aria-label="Notifications"] {
+  bottom: 6.5rem;
+}
+
+/* --- The questions ---------------------------------------------------------------------------------------- */
+
+.ch-ask {
+  max-height: calc(100dvh - 3rem);
+  overflow: auto;
+}
+
+.lg-dialog.ch-ask {
+  width: min(30rem, calc(100vw - 3rem));
+  padding: 1.5rem 1.625rem;
+}
+
+.ch-ask-phone {
+  padding-top: 1.25rem;
+}
+
+.ch-ask-title {
+  font-family: var(--font-serif);
+  font-size: 1.5rem;
+  font-weight: 500;
+  line-height: 1.25;
+}
+
+.ch-ask-words {
+  margin: 0.5rem 0 1.125rem;
+  color: var(--text-2);
+}
+
+.ch-ask-buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.625rem;
+}
+
+.ch-differs {
+  width: 100%;
+  margin-bottom: 1.125rem;
+  border-collapse: collapse;
+}
+
+.ch-differs :is(th, td) {
+  border-bottom: 1px solid var(--line);
+  padding: 0.5625rem 0.5rem 0.5625rem 0;
+  font-weight: 400;
+  text-align: left;
+  overflow-wrap: anywhere;
+}
+
+.ch-differs thead th {
+  color: var(--muted);
+  font-size: 0.875rem;
+}
+
+.ch-differs td {
+  font-variant-numeric: lining-nums;
+  font-weight: 500;
+}
+
+/* --- Loading ------------------------------------------------------------------------------------------------- */
+
+.ch-sk-back {
+  width: 7.5rem;
+  height: 2.75rem;
+}
+
+.ch-sk-title {
+  width: min(20rem, 80%);
+  height: 2.25rem;
+  margin-top: 1.25rem;
+}
+
+.ch-sk-count {
+  width: 13rem;
+  height: 1.25rem;
+  margin-top: 0.5rem;
+}
+
+.ch-sk-rows {
+  display: flex;
+  max-width: 55rem;
+  flex-direction: column;
+  gap: 1rem;
+  margin-top: 4.5rem;
+}
+
+.ch-sk-rows > div {
+  display: grid;
+  grid-template-columns: minmax(0, 1.15fr) 5.25rem minmax(0, 1fr) 2.75rem;
+  align-items: center;
+  gap: 1.125rem;
+}
+
+.ch-sk-name {
+  height: 1.25rem;
+}
+
+.ch-sk-bar {
+  height: 0.5rem;
+}
+
+.ch-sk-field {
+  width: 5.25rem;
+  height: 2.75rem;
+  flex: none;
+}
+
+/* --- Tablet and phone --------------------------------------------------------------------------------------------- */
+
+@media (max-width: 1000px) {
+  .ch-page .lg-band {
+    height: 290px;
+  }
+
+  .ch-wrap {
+    padding-top: 1.5rem;
+  }
+
+  .ch-columns {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .ch-bar-in {
+    width: calc(100% - 3.5rem);
+  }
+}
+
+@media (max-width: 700px) {
+  html:has(.ch-page) {
+    scroll-padding-bottom: calc(7.5rem + var(--ch-keyboard, 0px));
+  }
+
+  .ch-page .lg-band,
+  .ch-page.sl-installed .lg-band {
+    height: 250px;
+  }
+
+  .ch-wrap {
+    padding-top: 1.25rem;
+    padding-bottom: 9.375rem;
+  }
+
+  .sl-installed .ch-wrap {
+    padding-top: max(3.125rem, calc(env(safe-area-inset-top, 0px) + 0.75rem));
+  }
+
+  .ch-page h2,
+  .ch-ask-title {
+    font-size: 1.25rem;
+  }
+
+  .ch-head {
+    margin-top: 1rem;
+  }
+
+  .ch-head h1 {
+    font-size: 1.625rem;
+  }
+
+  .ch-count {
+    font-size: 1rem;
+  }
+
+  .ch-columns {
+    margin-top: 1.25rem;
+  }
+
+  .ch-row-in {
+    grid-template-columns: minmax(0, 1fr) 5rem 2.5rem;
+    gap: 0 0.75rem;
+    min-height: 4.125rem;
+  }
+
+  .ch-page-field {
+    grid-column: 2;
+    grid-row: 1 / 3;
+  }
+
+  .ch-more {
+    grid-column: 3;
+    grid-row: 1 / 3;
+    width: 2.5rem;
+    margin-right: -0.5rem;
+  }
+
+  .ch-sk-rows > div {
+    grid-template-columns: minmax(0, 1fr) 5.25rem;
+  }
+
+  .ch-size,
+  .ch-sk-bar {
+    display: none;
+  }
+
+  .ch-row-long .ch-size {
+    display: flex;
+    grid-column: 1;
+    grid-row: 2;
+    gap: 0.5rem;
+    margin-top: 0.25rem;
+  }
+
+  .ch-row:not(:has(.ch-row-long)) .ch-name {
+    grid-row: 1 / 3;
+  }
+
+  .ch-pages {
+    width: 3.75rem;
+    font-size: 0.875rem;
+  }
+
+  .ch-problem {
+    font-size: 0.9375rem;
+  }
+
+  .ch-bar {
+    padding: 0.625rem 0 calc(1rem + env(safe-area-inset-bottom, 0px));
+  }
+
+  .ch-bar[data-keyboard] {
+    padding: 0.5rem 0 0.625rem;
+  }
+
+  .ch-bar-in {
+    width: calc(100% - 2.5rem);
+    flex-wrap: wrap;
+    gap: 0.5rem 0.625rem;
+  }
+
+  .ch-bar-words {
+    flex: 1 0 100%;
+    font-size: 0.9375rem;
+  }
+
+  .ch-save {
+    flex: 1;
+  }
+
+  html:has(.ch-bar) [aria-label="Notifications"] {
+    bottom: calc(7rem + var(--ch-keyboard, 0px));
+  }
+
+  .ch-item {
+    min-height: 3.125rem;
+    padding-inline: 0.25rem;
+  }
+
+  .ch-book {
+    padding-inline: 0.25rem;
+  }
+
+  .ch-ask-buttons > * {
+    width: 100%;
+  }
+}
+
+@media (max-width: 360px) {
+  .ch-row-in {
+    grid-template-columns: minmax(0, 1fr) 4.375rem 2.25rem;
+    gap: 0 0.5rem;
+  }
+
+  .ch-more {
+    width: 2.25rem;
+  }
+
+  .ch-title {
+    display: block;
+    margin-left: 0;
+  }
+}
+
+/* A short window (200% zoom): the bar stands at the end of the page instead of sticking. */
+@media (max-height: 500px) {
+  .ch-slim {
+    display: none;
+  }
+
+  .ch-bar:not([data-keyboard]) {
+    position: static;
+  }
+
+  .ch-page .ch-wrap {
+    padding-bottom: 1.5rem;
+  }
+
+  html:has(.ch-page) {
+    scroll-padding-block: var(--shell-top) 0;
+  }
+}
+
+/* --- Motion ---------------------------------------------------------------------------------------------------------- */
+
+@keyframes ch-rise {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+}
+
+@keyframes ch-fade {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes ch-pop {
+  from {
+    opacity: 0;
+    transform: scale(0.96);
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  :root:not([data-motion="reduced"], [data-motion="off"]) .ch-arriving [data-rise] {
+    animation: ch-rise 650ms var(--ease-glide) backwards;
+    animation-delay: calc(var(--ch-i, 0) * 40ms);
+  }
+
+  :root[data-motion="reduced"] .ch-arriving [data-rise] {
+    animation: ch-fade 300ms ease backwards;
+  }
+
+  :root:not([data-motion="off"]) .ch-problem {
+    animation: ch-fade 200ms ease;
+  }
+
+  :root:not([data-motion="reduced"], [data-motion="off"]) .ch-switch::after {
+    transition: transform 200ms var(--ease-glide);
+  }
+}
+
+:root[data-motion="reduced"] .lg-popover.ch-popover[data-entering],
+:root[data-motion="reduced"] .lg-popover.ch-bookpop[data-entering] {
+  animation-name: ch-fade;
+}

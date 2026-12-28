@@ -116,8 +116,8 @@ func TestTheCanariesAreExactlyTheHiddenValues(t *testing.T) {
 		}
 		seen[c] = true
 	}
-	if got, want := len(seen), 7+1+10+2+5+3+13; got != want {
-		t.Errorf("%d canaries, want %d (7 arc names, a period name, 10 names, 2 aliases, 8 chapter titles, 13 in the library)", got, want)
+	if got, want := len(seen), 7+1+10+2+5+3+8+1+13; got != want {
+		t.Errorf("%d canaries, want %d (7 arc names, a period name, 10 names, 2 aliases, 16 chapter titles, a prepared book, 13 in the library)", got, want)
 	}
 	kinds := map[string]bool{}
 	for _, p := range d.People {
@@ -167,6 +167,16 @@ func TestTheCanariesAreExactlyTheHiddenValues(t *testing.T) {
 		}
 	}
 	for _, m := range d.Maps {
+		if m.Name != "" {
+			// A collection's titles never show. The book that is a story of his has
+			// that story's: they show once it has them, and story 8 is read.
+			for i, p := range m.Parts {
+				if its := m.Key == ParkedKey+"story"; its && p.Title != PreparedTitles()[i] || !its && !strings.Contains(p.Title, Canary) {
+					t.Errorf("the prepared book %s has the title %q", m.Key, p.Title)
+				}
+			}
+			continue
+		}
 		work := "v" + strconv.Itoa(m.Volume)
 		if m.Volume == 0 {
 			work = "s" + strconv.Itoa(m.Story)

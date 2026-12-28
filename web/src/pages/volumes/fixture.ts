@@ -336,6 +336,8 @@ export const volume6: Schemas["VolumeView"] = {
   ],
   pages: "256 pages",
   chapters: {
+    canEdit: true,
+    editPages: true,
     state: "complete",
     note: "6 parts",
     parts: finishedParts,
@@ -373,7 +375,14 @@ export const volume6Reading: Schemas["VolumeView"] = {
     { label: "Pages a day", value: "17.8" },
     { label: "Pages left", value: "114" },
   ],
-  chapters: { state: "complete", note: "6 parts", parts: readingParts, open: 3 },
+  chapters: {
+    canEdit: true,
+    editPages: true,
+    state: "complete",
+    note: "6 parts",
+    parts: readingParts,
+    open: 3,
+  },
 };
 
 /** The next volume: in the queue, its pages not known. */
@@ -431,6 +440,8 @@ export const volume5: Schemas["VolumeView"] = {
   before: 4,
   after: 6,
   chapters: {
+    canEdit: true,
+    editPages: false,
     state: "pagesToFill",
     note: "3 parts",
     open: 0,
@@ -456,6 +467,6 @@ export const volume4: Schemas["VolumeView"] = {
   work: "20000000-0000-4000-8000-000000000004",
   before: 3,
   after: 5,
-  chapters: { state: "empty", note: "", parts: [], open: 0 },
+  chapters: { canEdit: true, editPages: false, state: "empty", note: "", parts: [], open: 0 },
   stories: { title: "After Volume 4", note: "", items: [], canAdd: true },
 };

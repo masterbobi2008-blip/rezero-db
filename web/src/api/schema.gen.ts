@@ -229,6 +229,46 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/views/volumes/{number}/chapters": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The chapter editor of a volume
+         * @description Phase 47. The parts with their start pages, the check of what is saved, and the version a save starts from. A title he may not see yet is left out without a word. One that has no editor (a volume not started, a story whose chapters come from the library) gets the plain "not found".
+         */
+        get: operations["getVolumeChapters"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/views/stories/{id}/chapters": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The chapter editor of a side story
+         * @description Phase 47. The parts with their start pages, the check of what is saved, and the version a save starts from. A title he may not see yet is left out without a word. One that has no editor (a volume not started, a story whose chapters come from the library) gets the plain "not found".
+         */
+        get: operations["getStoryChapters"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/views/stories/{id}": {
         parameters: {
             query?: never;
@@ -710,6 +750,46 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/previews/volumes/{number}/chapters": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Check the start pages of a volume as they are typed
+         * @description Phase 47. Every length, bar, count and problem sentence for the parts as they are on the page; nothing is saved. With `line`, the server splits the text into start pages first, or says why it can't.
+         */
+        post: operations["previewVolumeChapters"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/previews/stories/{id}/chapters": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Check the start pages of a side story as they are typed
+         * @description Phase 47. Every length, bar, count and problem sentence for the parts as they are on the page; nothing is saved. With `line`, the server splits the text into start pages first, or says why it can't.
+         */
+        post: operations["previewStoryChapters"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/previews/queue-search": {
         parameters: {
             query?: never;
@@ -1175,6 +1255,46 @@ export interface paths {
          * @description Phase 36 (03, "Story form rules"): a new story goes to the end of its arc and starts confirmed. A name that matches a person or place already known is reused. Safe to repeat with the same opId.
          */
         post: operations["addSideStory"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/volumes/{number}/chapters": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Save a volume's parts and start pages
+         * @description Phase 47. The whole list in its order. A part keeps its `id`; one without it is new, and one left out is removed. A title or label left out stays as it is stored. Refused with the page's own sentences while a start page has a problem. 409 when the parts were changed elsewhere since `version`, with each difference. Safe to repeat with the same opId.
+         */
+        put: operations["saveVolumeChapters"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/side-stories/{id}/chapters": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Save a story's parts, start pages and switch
+         * @description Phase 47. The whole list in its order. A part keeps its `id`; one without it is new, and one left out is removed. A title or label left out stays as it is stored. Refused with the page's own sentences while a start page has a problem. 409 when the parts were changed elsewhere since `version`, with each difference. Safe to repeat with the same opId.
+         */
+        put: operations["saveStoryChapters"];
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -1993,6 +2113,10 @@ export interface components {
             days: components["schemas"]["VolumeDay"][];
         };
         VolumeChapters: {
+            /** @description Whether it has a chapter editor (phase 47); not before its first session. */
+            canEdit: boolean;
+            /** @description Whether "Edit pages" shows, once a start page is saved. */
+            editPages: boolean;
             /** @enum {string} */
             state: "empty" | "pagesToFill" | "complete";
             /** @description "6 parts". */
@@ -2086,6 +2210,136 @@ export interface components {
             /** @description Whether the first text page, edition and notes can be changed too. */
             moreEdit: boolean;
             addable: components["schemas"]["VolumeAddable"][];
+        };
+        /** @description The chapter editor as it opens (phase 47). */
+        ChapterEditor: {
+            /** @description "Chapters of Volume 6". */
+            title: string;
+            /** @description "Volume 6" or "Story". */
+            back: string;
+            /** @description "Change these on Volume 6" or "Change these on the story". */
+            bookLink: string;
+            firstTextPage: string;
+            /** @description "256", or "Not known". */
+            lastPage: string;
+            /** @description What a save starts from; it says nothing about the parts. */
+            version: string;
+            parts: components["schemas"]["ChapterEditorPart"][];
+            check: components["schemas"]["ChapterCheck"];
+            story?: components["schemas"]["ChapterStory"];
+        };
+        /** @description What only a side story's editor has. */
+        ChapterStory: {
+            /** @description Whether its chapters are shown and tracked. */
+            track: boolean;
+            /** @description Prepared books he can take the parts from, the one that matches the story first. Empty when there is none he may know about. */
+            books: components["schemas"]["ChapterBook"][];
+        };
+        ChapterBook: {
+            id: string;
+            name: string;
+            /** @description "Prologue and 3 chapters". */
+            words: string;
+            matches: boolean;
+            /** @description Whether the parts on the page are this book's. */
+            used: boolean;
+            /** @description What the snackbar says: "Parts from The Glass Orchard". */
+            said: string;
+            parts: components["schemas"]["ChapterEditorPart"][];
+        };
+        /** @enum {string} */
+        ChapterKind: "prologue" | "chapter" | "interlude" | "epilogue" | "other";
+        ChapterEditorPart: {
+            /** @description Send it back with the part; missing when the part would be new. */
+            id?: string;
+            kind: components["schemas"]["ChapterKind"];
+            /** @description A chapter's number, as typed. */
+            number?: string;
+            /** @description What an Other part is called. */
+            label?: string;
+            /** @description Its title, only when it may be shown. */
+            title?: string;
+            /** @description The page it starts on; empty when not known. */
+            start: string;
+        };
+        /** @description A part as it is on the page. */
+        ChapterTyped: {
+            id?: string;
+            kind: components["schemas"]["ChapterKind"];
+            number?: string;
+            /** @description Left out, the stored one stays. */
+            label?: string;
+            /** @description Left out, the stored one stays, shown or not. */
+            title?: string;
+            start: string;
+        };
+        ChapterTypedParts: components["schemas"]["ChapterTyped"][];
+        ChapterRow: {
+            /** @description "Chapter 3", "Interlude 2". */
+            name: string;
+            /** @description "52 pages", once its length is known. */
+            pages?: string;
+            /** @description Its length as a share of the longest part, 0 to 1. */
+            bar: components["schemas"]["Decimal"];
+            /** @description What is wrong with its start page, and what to type. */
+            problem?: string;
+        };
+        ChapterCheck: {
+            /** @description "4 of 6 start pages filled in", or "No parts yet". */
+            count: string;
+            /** @description "4 of 6"; empty without parts. */
+            short: string;
+            rows: components["schemas"]["ChapterRow"][];
+            canSave: boolean;
+            /** @description "Fix 2 problems to save". */
+            toFix?: string;
+            /** @description What leaving loses: "You typed 4 start pages. They will be lost." */
+            leaving: string;
+            next: components["schemas"]["ChapterNext"];
+        };
+        /** @description What "Add a part" adds, and before which part (an index). */
+        ChapterNext: {
+            at: number;
+            part: components["schemas"]["ChapterEditorPart"];
+        };
+        ChapterPreview: {
+            parts: components["schemas"]["ChapterTypedParts"];
+            /** @description Every start page in one line, to be filled in. */
+            line?: string;
+        };
+        ChapterPreviewed: {
+            check: components["schemas"]["ChapterCheck"];
+            /** @description The line's start pages, one per part; only when it fits. */
+            starts?: string[];
+            /** @description Why the line fills nothing in; the check is of the parts as sent. */
+            lineProblem?: string;
+        };
+        VolumeChaptersSave: {
+            opId: components["schemas"]["OpId"];
+            version: string;
+            parts: components["schemas"]["ChapterTypedParts"];
+        };
+        StoryChaptersSave: {
+            opId: components["schemas"]["OpId"];
+            version: string;
+            parts: components["schemas"]["ChapterTypedParts"];
+            track: boolean;
+        };
+        ChaptersSaved: {
+            /** @description What the snackbar says. */
+            message: string;
+        };
+        /** @description A row of what differs between his parts and the ones saved elsewhere. */
+        ChapterDifference: {
+            part: string;
+            yours: string;
+            other: string;
+        };
+        /** @description A chapter save refused with 409. */
+        ChaptersRefused: components["schemas"]["Problem"] & {
+            rows?: components["schemas"]["ChapterDifference"][];
+            /** @description The version now; a save that starts from it keeps his. */
+            version?: string;
         };
         VolumeSaved: {
             /** @description What the snackbar says: "Moved after Volume 5". */
@@ -2250,6 +2504,10 @@ export interface components {
             words?: string;
         };
         PageChapters: {
+            /** @description Whether it has a chapter editor (phase 47); not with the library's chapters. */
+            canEdit: boolean;
+            /** @description Whether "Edit pages" shows, once a start page is saved. */
+            editPages: boolean;
             /** @enum {string} */
             state: "empty" | "pages_to_fill" | "problems" | "complete";
             lead?: components["schemas"]["PageLead"];
@@ -3702,6 +3960,56 @@ export interface operations {
             default: components["responses"]["Problem"];
         };
     };
+    getVolumeChapters: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The volume's number. A malformed one gets the same "not found". */
+                number: components["parameters"]["VolumeInPath"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The parts, ready to edit. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ChapterEditor"];
+                };
+            };
+            401: components["responses"]["SignedOut"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    getStoryChapters: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The story's ID. Plain text on purpose: a malformed ID gets the same "not found" as a missing story. */
+                id: components["parameters"]["StoryId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The parts, ready to edit. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ChapterEditor"];
+                };
+            };
+            401: components["responses"]["SignedOut"];
+            default: components["responses"]["Problem"];
+        };
+    };
     getStoryView: {
         parameters: {
             query?: never;
@@ -4585,6 +4893,68 @@ export interface operations {
             default: components["responses"]["Problem"];
         };
     };
+    previewVolumeChapters: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The volume's number. A malformed one gets the same "not found". */
+                number: components["parameters"]["VolumeInPath"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ChapterPreview"];
+            };
+        };
+        responses: {
+            /** @description The check. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ChapterPreviewed"];
+                };
+            };
+            401: components["responses"]["SignedOut"];
+            403: components["responses"]["CrossSite"];
+            422: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    previewStoryChapters: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The story's ID. Plain text on purpose: a malformed ID gets the same "not found" as a missing story. */
+                id: components["parameters"]["StoryId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ChapterPreview"];
+            };
+        };
+        responses: {
+            /** @description The check. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ChapterPreviewed"];
+                };
+            };
+            401: components["responses"]["SignedOut"];
+            403: components["responses"]["CrossSite"];
+            422: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
     searchForQueue: {
         parameters: {
             query?: never;
@@ -5217,6 +5587,86 @@ export interface operations {
                 };
                 content: {
                     "application/problem+json": components["schemas"]["StoryFormRefused"];
+                };
+            };
+            422: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    saveVolumeChapters: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The volume's number. A malformed one gets the same "not found". */
+                number: components["parameters"]["VolumeInPath"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["VolumeChaptersSave"];
+            };
+        };
+        responses: {
+            /** @description Saved. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ChaptersSaved"];
+                };
+            };
+            401: components["responses"]["SignedOut"];
+            403: components["responses"]["CrossSite"];
+            /** @description Nothing was saved: the parts were changed on another device (rows and version are sent), or this opId was used for a different request. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ChaptersRefused"];
+                };
+            };
+            422: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    saveStoryChapters: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The story's ID. Plain text on purpose: a malformed ID gets the same "not found" as a missing story. */
+                id: components["parameters"]["StoryId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StoryChaptersSave"];
+            };
+        };
+        responses: {
+            /** @description Saved. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ChaptersSaved"];
+                };
+            };
+            401: components["responses"]["SignedOut"];
+            403: components["responses"]["CrossSite"];
+            /** @description Nothing was saved: the parts were changed on another device (rows and version are sent), or this opId was used for a different request. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ChaptersRefused"];
                 };
             };
             422: components["responses"]["Problem"];

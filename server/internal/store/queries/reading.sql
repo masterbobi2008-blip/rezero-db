@@ -21,7 +21,7 @@ SELECT id, work_id, track_chapters, research_key, research_name
  ORDER BY lower(research_key);
 
 -- name: ListChapterParts :many
-SELECT id, chapter_map_id, position, kind, number, label, title, start_page
+SELECT id, chapter_map_id, position, kind, number, label, title, start_page, version
   FROM core.chapter_part
  WHERE deleted_at IS NULL
  ORDER BY chapter_map_id, position;

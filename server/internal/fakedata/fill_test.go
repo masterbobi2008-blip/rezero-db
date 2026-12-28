@@ -124,6 +124,7 @@ func TestFillReadAndReset(t *testing.T) {
 			(SELECT count(*) FROM core.entity WHERE name LIKE 'CANARY#%')
 		  + (SELECT count(*) FROM core.entity_alias WHERE alias LIKE 'CANARY#%')
 		  + (SELECT count(*) FROM core.chapter_part WHERE title LIKE 'CANARY#%')
+		  + (SELECT count(*) FROM core.chapter_map WHERE research_name LIKE 'CANARY#%')
 		  + (SELECT count(*) FROM core.arc WHERE name LIKE 'CANARY#%')
 		  + (SELECT count(*) FROM core.story_period WHERE name LIKE 'CANARY#%')
 		  + (SELECT count(*) FROM core.library_story WHERE title LIKE 'CANARY#%')

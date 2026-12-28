@@ -30,6 +30,7 @@ server/internal/rules/journey FuzzTimeline
 server/internal/rules/journey FuzzRanges
 server/internal/rules/queue FuzzReorder
 server/internal/rules/chapters FuzzParts
+server/internal/rules/chapters FuzzTheEditorAgreesWithTheMap
 server/internal/auth/password FuzzParse
 server/internal/rules/reveal FuzzRevealsOnlyGrow
 server/internal/views FuzzLogCheck

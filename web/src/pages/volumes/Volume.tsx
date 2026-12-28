@@ -16,6 +16,7 @@ import { useMediaQuery } from "../../shell/useMediaQuery";
 import { Band } from "../log/Band";
 import "../log/log.css";
 import "../side-content/side-content.css";
+import { useReturnToChapters } from "../chapters/visit";
 import { useScrolledPast } from "../side-content/useScrolledPast";
 import { Change } from "../story/parts";
 import type { Outcome, VolumeValues } from "./actions";
@@ -45,6 +46,10 @@ export interface VolumePageProps {
   onVolume: (number: number) => void;
   onLog: () => void;
   onQueue: () => Promise<Outcome>;
+  /** Opens the chapter map editor (phase 47). */
+  onChapters: () => void;
+  /** Opened to change the book's own pages: the edit form is open at once. */
+  editNow?: boolean;
   onSave: (start: VolumeValues, values: VolumeValues) => Promise<Outcome>;
   onMove: AfterProps["onMove"];
 }
@@ -220,9 +225,11 @@ function AsOf({ asOf }: { asOf: string | undefined }) {
 }
 
 /** A volume read or being read (picks 9A): the fact sheet, then its chapters and what came after. */
-function Begun({ view, offline, asOf, phone, motion, setTop, onLog, onMove, onSave }: ReadyProps) {
+function Begun(props: ReadyProps) {
+  const { view, offline, asOf, phone, motion, setTop, onLog, onMove, onSave } = props;
   const [details, setDetails] = useState(false);
-  const [editing, setEditing] = useState(false);
+  const [editing, setEditing] = useState(props.editNow === true && !offline);
+  useReturnToChapters(view.chapters !== undefined, "vl-chapters");
   const reading = view.state === "reading";
   // On the phone the state stands beside the cover already.
   const facts = phone && !reading ? view.facts.filter((f) => f.label !== "State") : view.facts;
@@ -263,7 +270,12 @@ function Begun({ view, offline, asOf, phone, motion, setTop, onLog, onMove, onSa
       </div>
       {phone && part(1, sheet)}
       <div className="vl-columns">
-        {part(1, view.chapters !== undefined && <VolumeChapters chapters={view.chapters} />)}
+        {part(
+          1,
+          view.chapters !== undefined && (
+            <VolumeChapters chapters={view.chapters} onEdit={props.onChapters} />
+          ),
+        )}
         {part(
           2,
           view.stories !== undefined && (

@@ -449,3 +449,37 @@ UPDATE core.side_story
 SELECT result
   FROM core.processed_ops
  WHERE op_id = sqlc.arg(op_id)::uuid;
+
+-- Phase 47: the chapter editor. Every one runs in a save's transaction, after
+-- the volume's or story's own row is locked.
+
+-- name: AddChapterMap :one
+-- A map he made himself: its key can't be one of the research file's.
+INSERT INTO core.chapter_map (work_id, track_chapters, research_key)
+VALUES (sqlc.arg(work_id)::uuid, sqlc.arg(track_chapters), 'own-' || sqlc.arg(work_id)::uuid)
+RETURNING id;
+
+-- name: SetTrackChapters :execrows
+UPDATE core.chapter_map SET track_chapters = sqlc.arg(track_chapters)
+ WHERE id = sqlc.arg(id)::uuid AND deleted_at IS NULL;
+
+-- name: StepPartsAside :exec
+-- Two parts never stand in one place, not even while their order changes.
+UPDATE core.chapter_part SET position = position + sqlc.arg(by)::integer
+ WHERE chapter_map_id = sqlc.arg(chapter_map_id)::uuid AND deleted_at IS NULL;
+
+-- name: RemoveChapterPart :execrows
+UPDATE core.chapter_part SET deleted_at = now()
+ WHERE id = sqlc.arg(id)::uuid AND deleted_at IS NULL;
+
+-- name: AddChapterPart :one
+INSERT INTO core.chapter_part (chapter_map_id, position, kind, number, label, title, start_page)
+VALUES (sqlc.arg(chapter_map_id)::uuid, sqlc.arg(position), sqlc.arg(kind), sqlc.narg(number), sqlc.narg(label),
+        sqlc.narg(title), sqlc.narg(start_page))
+RETURNING id;
+
+-- name: ChangeChapterPart :execrows
+UPDATE core.chapter_part
+   SET position = sqlc.arg(position), kind = sqlc.arg(kind), number = sqlc.narg(number), label = sqlc.narg(label),
+       title = sqlc.narg(title), start_page = sqlc.narg(start_page)
+ WHERE id = sqlc.arg(id)::uuid AND deleted_at IS NULL;

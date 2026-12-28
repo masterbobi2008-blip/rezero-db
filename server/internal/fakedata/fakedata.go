@@ -114,10 +114,22 @@ type Item struct {
 	Heading string
 }
 
-// ChapterMap is a book's parts: a volume's (Volume > 0) or a story's.
+// ParkedKey starts the key of every made-up prepared book. Its name is a real
+// column's value here, so the key is what marks the row as made up.
+const ParkedKey = "made-up-"
+
+// PreparedTitles are the chapter titles of the prepared book that is one of the
+// stories. The editor never sends them; the story shows them once it has them.
+func PreparedTitles() []string {
+	return []string{"The First Toll", "Cards at Low Water", "The Second Toll", "A Wager Kept"}
+}
+
+// ChapterMap is a book's parts: a volume's (Volume > 0) or a story's. One with
+// a Name belongs to nothing yet: a prepared book (phase 47).
 type ChapterMap struct {
 	Volume int
 	Story  int
+	Name   string
 	Key    string
 	Track  bool
 	Parts  []Part
@@ -351,6 +363,26 @@ func Generate() Data {
 		ChapterMap{Story: 14, Key: "entry-made-up-14", Track: true, Parts: parts(hidden, d.Stories[14].Pages)},
 		ChapterMap{Story: 1, Key: "entry-made-up-1", Track: true, Parts: parts([]string{"Before Dawn", "The Errand", "Home"}, d.Stories[1].Pages)},
 	)
+	// Volume 5 is read and has no start pages yet, for the chapter editor. The
+	// prepared books (phase 47): one is a read story's, one a book's in the app,
+	// and one is nothing he knows, so even its name must stay hidden. No title
+	// of a prepared book ever shows.
+	d.Maps = append(d.Maps, ChapterMap{Volume: 5, Story: -1, Key: "volume-5", Parts: parts(
+		[]string{"Lamps at the Gate", "The Long Table", "A Coat of Snow", "The Bell Ringer", "Before the Thaw"}, 0)})
+	hiddenTitles := func(n int) []string {
+		out := make([]string, n)
+		for i := range out {
+			out[i] = c.next("chapter title")
+		}
+		return out
+	}
+	prepared := func(key, name string, titles []string) {
+		d.Maps = append(d.Maps, ChapterMap{Story: -1, Name: name, Key: ParkedKey + key, Parts: parts(titles, 0)})
+	}
+	// Story 8 is read, so once it has these parts their titles may show.
+	prepared("story", titles[8], PreparedTitles())
+	prepared("book", d.Books[0].Name, hiddenTitles(5))
+	prepared("unknown", c.next("prepared book"), hiddenTitles(3))
 	d.Library = library(&c, d.Stories)
 	return d
 }
@@ -426,13 +458,16 @@ func library(c *canaries, stories []Story) []LibraryStory {
 }
 
 // parts makes a prologue and numbered chapters with the given titles, their
-// starts spread over the book.
+// starts spread over the book; without pages they have no starts yet.
 func parts(titles []string, pages int) []Part {
 	out := make([]Part, len(titles))
 	for i, t := range titles {
 		out[i] = Part{Kind: "chapter", Number: i, Title: t, Start: 1 + i*pages/len(titles)}
 		if i == 0 {
 			out[i].Kind, out[i].Number = "prologue", 0
+		}
+		if pages == 0 {
+			out[i].Start = 0
 		}
 	}
 	return out
@@ -509,6 +544,7 @@ func (d Data) Canaries() []string {
 		}
 	}
 	for _, m := range d.Maps {
+		add(m.Name)
 		for _, p := range m.Parts {
 			add(p.Title)
 		}

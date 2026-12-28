@@ -368,7 +368,8 @@ func (w *World) pageChapters(m chapters.Map, titles []string, next int, fromLibr
 		chapters.Empty: api.PageChaptersStateEmpty, chapters.PagesToFill: api.PageChaptersStatePagesToFill,
 		chapters.Problems: api.PageChaptersStateProblems, chapters.Complete: api.PageChaptersStateComplete,
 	}
-	out := &api.PageChapters{State: states[m.State], Parts: []api.PagePart{}}
+	out := &api.PageChapters{State: states[m.State], Parts: []api.PagePart{}, CanEdit: !fromLibrary}
+	out.EditPages = out.CanEdit && w.hasStart(m.Book.ID)
 	read := m.Read(w.start, w.sessions)
 	current := -1
 	if m.State == chapters.Complete && m.Book.LastPage > 0 {

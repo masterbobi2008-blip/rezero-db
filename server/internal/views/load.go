@@ -45,6 +45,7 @@ type Data struct {
 	Trash       []Trashed         // deleted sessions, latest deleted first
 	Queue       []QueueEntry      // in queue order
 	Maps        map[string]Map    // work ID → its chapter map (parked maps left out)
+	Parked      []ParkedMap       // prepared books not attached to anything (phase 47)
 	Rubrics     []Rubric
 	Ratings     map[string][]Rating // work ID → its ratings
 	Library     []LibraryStory      // the story library, by number (phase 39.2)
@@ -179,6 +180,7 @@ type QueueEntry struct {
 
 // Map is a work's chapter map.
 type Map struct {
+	ID          string // empty for one made from the library
 	Track       bool
 	FromLibrary bool // made from the library's chapters, not stored (phase 39.2)
 	Parts       []Part
@@ -186,9 +188,20 @@ type Map struct {
 
 // Part is a stored chapter part.
 type Part struct {
+	ID            string
+	Version       int    // rises with every change to the part
+	Position      int    // its stored place, in order but not always 0, 1, 2
 	Kind          string // prologue, chapter, interlude, epilogue, other
 	Number, Start int
 	Label, Title  string
+}
+
+// ParkedMap is a prepared book: a chapter map from the research file that
+// belongs to no volume or story yet. It shows nothing, and even its name shows
+// only when it is the name of a story or book in the app (phase 47).
+type ParkedMap struct {
+	ID, Name string
+	Parts    []Part
 }
 
 // Rubric is a rubric version with its components.
@@ -453,26 +466,35 @@ func (d *Data) loadReading(ctx context.Context, q *store.Queries) error {
 	if err != nil {
 		return err
 	}
-	byMap := map[string]string{} // map ID → work ID
+	byMap, parked := map[string]string{}, map[string]int{} // map ID → work ID, or its place in Parked
 	for _, m := range maps {
-		if m.WorkID != nil { // a parked map shows nothing until attached (phase 5)
-			byMap[m.ID] = *m.WorkID
-			d.Maps[*m.WorkID] = Map{Track: m.TrackChapters}
+		if m.WorkID == nil { // a parked map shows nothing until attached (phase 5)
+			parked[m.ID] = len(d.Parked)
+			d.Parked = append(d.Parked, ParkedMap{ID: m.ID, Name: text(m.ResearchName)})
+			continue
 		}
+		byMap[m.ID] = *m.WorkID
+		d.Maps[*m.WorkID] = Map{ID: m.ID, Track: m.TrackChapters}
 	}
 	parts, err := q.ListChapterParts(ctx)
 	if err != nil {
 		return err
 	}
 	for _, p := range parts {
+		part := Part{
+			ID: p.ID, Version: int(p.Version), Position: int(p.Position),
+			Kind: p.Kind, Number: num32(p.Number), Start: num32(p.StartPage), Label: text(p.Label), Title: text(p.Title),
+		}
+		if at, ok := parked[p.ChapterMapID]; ok {
+			d.Parked[at].Parts = append(d.Parked[at].Parts, part)
+			continue
+		}
 		work, ok := byMap[p.ChapterMapID]
 		if !ok {
 			continue
 		}
 		m := d.Maps[work]
-		m.Parts = append(m.Parts, Part{
-			Kind: p.Kind, Number: num32(p.Number), Start: num32(p.StartPage), Label: text(p.Label), Title: text(p.Title),
-		})
+		m.Parts = append(m.Parts, part)
 		d.Maps[work] = m
 	}
 	return nil
