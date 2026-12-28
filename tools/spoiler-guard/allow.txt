@@ -34,3 +34,8 @@ f5bb714e docs/design/library-pdf/library-sources.md
 f5bb714e tools/library/src/rezero_library/rules.py
 f5bb714e tools/library/src/rezero_library/fake.py
 f5bb714e tools/library/tests/test_rules.py
+# Phase 39.2: two camp names Bobi knows, also chapter titles of a story he hasn't started.
+a4638103 docs/spec/03-rules-and-maths.md
+a4638103 docs/spec/04-pages-and-features.md
+a4638103 server/internal/views/storypage.go
+fbe9516d docs/spec/03-rules-and-maths.md
