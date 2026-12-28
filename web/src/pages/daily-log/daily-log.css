@@ -21,24 +21,26 @@
   margin-bottom: 2.75rem;
 }
 
-/* A soft shade behind the title, so it reads over a bright scene (as on Log reading). */
-.dl-head::before {
-  content: "";
-  position: absolute;
-  top: -3.4rem;
-  left: -5rem;
-  width: 38.75rem;
-  height: 11.9rem;
-  background: radial-gradient(
-    closest-side,
-    color-mix(in srgb, black 42%, transparent),
-    transparent
-  );
-  pointer-events: none;
-}
-
 .dl-head > * {
   position: relative;
+}
+
+/* The shade behind the title, so it reads over any scene (Side content's). */
+.dl-head-text {
+  isolation: isolate;
+  width: fit-content;
+  max-width: 100%;
+}
+
+.dl-head-text::before {
+  z-index: -1;
+  content: "";
+  position: absolute;
+  inset: -0.25rem -0.75rem;
+  border-radius: 1rem;
+  background: var(--band-shade);
+  box-shadow: 0 0 3rem 1.5rem var(--band-shade);
+  pointer-events: none;
 }
 
 .dl-subtitle {
@@ -1107,13 +1109,6 @@ button.dl-cell {
 
   .dl-page.lg-installed .lg-band {
     height: calc(180px + env(safe-area-inset-top, 0px));
-  }
-
-  .dl-head::before {
-    top: -1rem;
-    left: -1.25rem;
-    width: 22rem;
-    height: 8rem;
   }
 
   .dl-subtitle {
