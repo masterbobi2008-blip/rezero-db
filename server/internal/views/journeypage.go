@@ -77,15 +77,20 @@ type journeyPage struct {
 	volume, side map[int]int
 	// ended are the parts of a volume finished on a day, by volume and day.
 	ended map[int]map[int][]chapters.Info
+	// read is what each block read on a day, in pages; reads what was read at
+	// all, work by work; finished the day each work was finished on.
+	read     map[string]map[int]int
+	reads    map[int][]journeyRead
+	finished map[string]int
 }
 
 func (w *World) journeyPage() *journeyPage {
 	p := &journeyPage{
 		w: w, today: journey.DayNumber(w.start, w.today), waiting: true,
 		volume: map[int]int{}, side: map[int]int{}, ended: map[int]map[int][]chapters.Info{},
+		read: map[string]map[int]int{}, reads: w.readsOf(), finished: map[string]int{},
 	}
-	read := map[string]map[int]int{} // pages by block and day
-	latest, begun := 0, 0            // the volume begun last, and its day
+	latest, begun := 0, 0 // the volume begun last, and its day
 	reading := map[int]bool{}
 	for _, v := range w.volumes {
 		g := w.progress(v.AsWork())
@@ -130,10 +135,10 @@ func (w *World) journeyPage() *journeyPage {
 		if id == "" {
 			continue
 		}
-		if read[id] == nil {
-			read[id] = map[int]int{}
+		if p.read[id] == nil {
+			p.read[id] = map[int]int{}
 		}
-		read[id][day] += s.Pages()
+		p.read[id][day] += s.Pages()
 	}
 	var lines []journey.Line
 	for i, a := range arcs {
@@ -146,7 +151,7 @@ func (w *World) journeyPage() *journeyPage {
 			if b.Side {
 				block.running = b.Volume == latest
 			}
-			for _, n := range read[block.id()] {
+			for _, n := range p.read[block.id()] {
 				block.pages += n
 			}
 			out.pages += block.pages
@@ -244,21 +249,21 @@ func (p *journeyPage) arc(a journeyArc, next bool) api.JourneyArc {
 	}
 	for _, b := range a.blocks {
 		// A volume read out of order may reach past its own arc's line.
-		from, to := min(max(b.From(), a.Start), a.End), min(max(b.To(), a.Start), a.End)
-		block := api.JourneyBlock{
-			Id: b.id(), Kind: b.kind(), Number: b.Volume, Day: from,
-			Label: b.title() + ", " + count(b.Active(), "reading day"),
-			At:    p.place(at[from]), Width: p.place(at[to].Sub(at[from]).Add(units(1))),
-			Reading: !b.Side && b.running,
-		}
+		inside := func(day int) int { return min(max(day, a.Start), a.End) }
+		from := inside(b.From())
 		if b.Side {
-			stands := from
+			// Side stories stand where no volume shares their day.
 			if i := slices.IndexFunc(b.Days, func(d int) bool { return p.volume[d] == 0 }); i >= 0 {
-				stands = min(b.Days[i], a.End)
+				from = inside(b.Days[i])
 			}
-			booklet := p.place(at[stands])
-			block.Booklet = &booklet
-		} else {
+		}
+		block := api.JourneyBlock{
+			Id: b.id(), Kind: b.kind(), Number: b.Volume, Day: inside(b.From()),
+			Label: b.title() + ", " + count(b.Active(), "reading day"),
+			At:    p.place(at[from]), Width: p.place(at[inside(b.To())].Sub(at[from]).Add(units(1))),
+			Reading: !b.Side && b.running, Panel: p.blockPanel(a, b),
+		}
+		if !b.Side {
 			block.Image = p.w.spineImage(b.Volume)
 		}
 		out.Blocks = append(out.Blocks, block)
@@ -284,6 +289,7 @@ func (p *journeyPage) day(d journey.LineDay) api.JourneyDay {
 	for _, ended := range p.ended {
 		out.Finished = out.Finished || len(ended[d.Day]) > 0
 	}
+	p.words(&out, d.Day, volume+side)
 	return out
 }
 
@@ -292,7 +298,7 @@ func (p *journeyPage) panel(a journeyArc) api.JourneyArcPanel {
 	out := api.JourneyArcPanel{
 		Title: a.name(), Dates: dateRange(p.date(a.Start), p.date(a.End)),
 		Line:   count(a.Length(), "day") + ", " + pagesText(a.pages),
-		Pieces: []api.JourneyPiece{},
+		Pieces: []api.JourneyPiece{}, Numbers: p.numbers(a, a.Days, a.NotRead),
 	}
 	if a.current {
 		out.Dates += ", so far"

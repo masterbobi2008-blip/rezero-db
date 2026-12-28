@@ -390,10 +390,16 @@ const chapters: readonly PageState[] = [
   },
 ];
 
-/** Journey (phase 49), on the made-up data; the states it can't show are stood in for. */
+/** Journey (phases 49 and 50), on the made-up data; the states it can't show are stood in for. */
 async function journeyIsDrawn(page: Page): Promise<void> {
   await expect(page.getByRole("heading", { level: 1 })).toContainText(/Day [\d,]+ of your journey/);
 }
+/** Back to the top: a fold that opened moved the page, and a control half under the top bar would be
+ * measured as a small one. */
+const toTheTop = (page: Page): Promise<void> =>
+  page.evaluate(() => {
+    window.scrollTo(0, 0);
+  });
 const journeyShows =
   (view: typeof journeyMade.sampleJourney) =>
   async (page: Page): Promise<void> => {
@@ -416,6 +422,41 @@ const journey: readonly PageState[] = [
     open: async (page) => {
       await page.getByRole("button", { name: "Everything in numbers" }).click();
       await expect(page.getByRole("table")).toBeVisible();
+      await toTheTop(page);
+    },
+  },
+  {
+    name: "Journey, a volume open with its day numbers",
+    path: "/journey?open=volume-6",
+    drawn: async (page) => {
+      await expect(page.getByRole("heading", { level: 2, name: "Volume 6" })).toBeVisible();
+    },
+    open: async (page) => {
+      await page.getByRole("button", { name: "Day numbers" }).click();
+      await expect(page.getByRole("group", { name: "Which numbering" })).toBeVisible();
+      await toTheTop(page);
+    },
+  },
+  {
+    name: "Journey, side stories open",
+    path: "/journey?open=after-1",
+    drawn: async (page) => {
+      await expect(
+        page.getByRole("heading", { level: 2, name: "Side stories after Volume 1" }),
+      ).toBeVisible();
+    },
+  },
+  {
+    name: "Journey, a day's window",
+    path: "/journey?open=volume-1",
+    drawn: journeyIsDrawn,
+    open: async (page) => {
+      const days = page.getByRole("group", { name: "Days of Volume 1" });
+      await days
+        .getByRole("button", { name: /\d pages/ })
+        .first()
+        .click();
+      await expect(page.getByRole("dialog")).toBeVisible();
     },
   },
   {

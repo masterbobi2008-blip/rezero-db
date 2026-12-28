@@ -20,9 +20,11 @@ import { deleteSession, restoreSession } from "./trash";
 
 export interface DailyLogLiveProps {
   scene: SceneKey;
+  /** The day the address asks for. */
+  day?: string;
 }
 
-export function DailyLogLive({ scene }: DailyLogLiveProps) {
+export function DailyLogLive({ scene, day }: DailyLogLiveProps) {
   useSceneOnRoot(scene);
   const client = useQueryClient();
   const navigate = useNavigate();
@@ -57,6 +59,7 @@ export function DailyLogLive({ scene }: DailyLogLiveProps) {
       asOf={asOf}
       errorId={errorId}
       deviceRows={deviceRows}
+      startDay={day}
       onRetry={() => void query.refetch()}
       onEdit={(session) => {
         void navigate({

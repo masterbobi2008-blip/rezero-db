@@ -41,7 +41,8 @@ func goldenWorld(t *testing.T, day int) *views.World {
 	return views.Build(d, now)
 }
 
-// The Journey page's blocks are journey-timeline.tsv's, one for one (phase 49).
+// The Journey page's blocks are journey-timeline.tsv's, one for one (phase 49),
+// and so are their day lists in both numberings (phase 50).
 func TestTheJourneyPageShowsEveryBlockOfTheTimeline(t *testing.T) {
 	table, err := readTable("journey-timeline.tsv", "Arc", "Block", "ReadOwnArc", "ReadOverall",
 		"NotReadOwnArc", "NotReadOverall", "Active", "Inactive", "From", "To")
@@ -72,6 +73,23 @@ func TestTheJourneyPageShowsEveryBlockOfTheTimeline(t *testing.T) {
 				if got[i] != want[key] {
 					t.Errorf("block %d, %s: %q, want %q", at, key, got[i], want[key])
 				}
+			}
+			// The day lists, in both numberings (phase 50). The sheet typed a hyphen in one
+			// column, and an em dash for none.
+			same := func(list string) string {
+				return strings.NewReplacer(journey.SheetDash, journey.ScreenDash, "—", "–").Replace(list)
+			}
+			n := b.Panel.Numbers
+			for key, list := range map[string]string{
+				"ReadOwnArc": n.Own.Read, "ReadOverall": n.Whole.Read,
+				"NotReadOwnArc": n.Own.NotRead, "NotReadOverall": n.Whole.NotRead,
+			} {
+				if list != same(want[key]) {
+					t.Errorf("block %d, %s: %q, want %q", at, key, list, same(want[key]))
+				}
+			}
+			if n.Arc != arc.Name || !strings.HasPrefix(n.Read, "Read, "+want["Active"]+" day") {
+				t.Errorf("block %d: %q, %q", at, n.Arc, n.Read)
 			}
 			if row.Id != b.Id {
 				t.Errorf("block %d: the table says %s, the picture %s", at, row.Id, b.Id)

@@ -1,5 +1,5 @@
 import { Link, useNavigate } from "@tanstack/react-router";
-import { useState, type ReactNode } from "react";
+import { type ReactNode, useEffect, useRef, useState } from "react";
 import { EmptyState } from "../../components/EmptyState";
 import { ErrorState } from "../../components/ErrorState";
 import { Icon } from "../../components/icons";
@@ -43,6 +43,8 @@ export interface DailyLogPageProps {
   /** Opened at the start (a test, or an address that asks for it). */
   startTrashOpen?: boolean;
   startOpenMonth?: string;
+  /** The day the address asks for: the diary opens there, once. */
+  startDay?: string;
   onRetry: () => void;
   onEdit: (session: DiarySession) => void;
   /** Resolves when the delete is done and the view has been asked for again (the focus moves then). */
@@ -84,6 +86,7 @@ export function DailyLogPage({
   deviceRows,
   startTrashOpen = false,
   startOpenMonth,
+  startDay,
   onRetry,
   onEdit,
   onDelete,
@@ -97,9 +100,11 @@ export function DailyLogPage({
   const motion = useEffectiveMotion();
   const [trashOpen, setTrashOpen] = useState(startTrashOpen);
   const [openMonths, setOpenMonths] = useState<ReadonlySet<string>>(
-    new Set(startOpenMonth === undefined ? [] : [startOpenMonth]),
+    new Set([startOpenMonth, startDay?.slice(0, 7)].filter((month) => month !== undefined)),
   );
-  const [months, setMonths] = useState<Readonly<Record<string, MonthState>>>({});
+  const [months, setMonths] = useState<Readonly<Record<string, MonthState>>>(
+    startDay === undefined ? {} : { [startDay.slice(0, 7)]: { befores: [], through: startDay } },
+  );
 
   /** After "Show this day in the diary" or a delete, the focus goes to the day's heading
    * (or to "Sessions" when that day is gone), once the page has been drawn again. */
@@ -132,6 +137,15 @@ export function DailyLogPage({
     if (month !== view.diary.current.key) setOpenMonths((o) => new Set([...o, month]));
     focusWhenThere(date);
   }
+
+  // Opened at a day (from Journey or Stats): its month is asked for down to it from the start
+  // (`months`), and the focus goes there once, when it is drawn.
+  const wentTo = useRef<string | undefined>(undefined);
+  useEffect(() => {
+    if (!showLog || startDay === undefined || wentTo.current === startDay) return;
+    wentTo.current = startDay;
+    if (view.days[startDay] !== undefined) focusWhenThere(startDay);
+  });
 
   return (
     <div className={installed ? "lg-page lg-installed dl-page" : "lg-page dl-page"}>

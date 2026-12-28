@@ -11,7 +11,15 @@ import { JourneyPage } from "./Journey";
  * Journey on the server's answer (phase 49): `GET /views/journey`. Offline, the last copy kept on
  * the device shows with "As of …".
  */
-export function JourneyLive({ scene, open }: { scene: SceneKey; open: string | undefined }) {
+export function JourneyLive({
+  scene,
+  open,
+  day,
+}: {
+  scene: SceneKey;
+  open: string | undefined;
+  day: number | undefined;
+}) {
   useSceneOnRoot(scene);
   const online = useOnline();
   const query = useQuery(journeyQuery);
@@ -20,6 +28,7 @@ export function JourneyLive({ scene, open }: { scene: SceneKey; open: string | u
     <JourneyPage
       scene={scene}
       open={open}
+      day={day}
       status={query.data !== undefined ? "ready" : query.isError ? "failed" : "loading"}
       view={query.data}
       offline={!online || asOf !== undefined}

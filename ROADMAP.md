@@ -394,6 +394,7 @@ Left over for phase 1.1: Vercel's function region (Frankfurt, next to Neon).
 **Phase 50 · Build: Journey, looking closer** · Major · 7/10
 - Builds: opening a volume and side stories, the enlarged days, a day's window, the day numbers in own-arc and overall numbering, the address.
 - You check: the day lists match `journey-timeline` and gen 1's page.
+- *Note (28 Dec 2026):* built in the run of phases 47, 49, 50 and 52. The Daily Log can now be opened at a day (`/daily-log?day=…`). Version 0.50.
 
 **Phase 51 · Design: Stats** · Notable · 6/10
 - Builds: the design hand-off, your picks in the desktop app, then one prototype with made-up data; no app code (see "How a phase works").

@@ -337,6 +337,21 @@ describe("the calendar", () => {
 });
 
 describe("the diary", () => {
+  it("opens at the day the address asks for, with the days before it, and the focus on it", async () => {
+    const sent = serve(new FakeLog());
+    await page("/daily-log?day=2026-12-12");
+    await waitFor(() => {
+      expect(document.activeElement?.closest("[data-day], li, section")?.textContent).toContain(
+        "12 Dec",
+      );
+    });
+    const asked = sent.filter((s) => s.path === `${daily}/diary`);
+    expect(asked.map((s) => s.query.get("through"))).toContain("2026-12-12");
+    cleanup();
+    await page("/daily-log?day=nonsense");
+    expect(document.activeElement).toBe(document.body);
+  });
+
   it("shows the rows and the marks, and the next days come from the server after a cursor", async () => {
     const sent = serve(new FakeLog());
     await page();

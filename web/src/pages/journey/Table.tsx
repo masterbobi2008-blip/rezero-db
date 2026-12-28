@@ -57,19 +57,15 @@ export function InNumbers({
               {rows.map((row) => (
                 <tr key={row.id} className={cx(row.total && "jn-total")}>
                   <th scope="row">
-                    {row.total ? (
-                      <button
-                        type="button"
-                        className="jn-row-link"
-                        onClick={() => {
-                          onOpen(row.id);
-                        }}
-                      >
-                        {row.name}
-                      </button>
-                    ) : (
-                      <span className="jn-row-name">{row.name}</span>
-                    )}
+                    <button
+                      type="button"
+                      className="jn-row-link"
+                      onClick={() => {
+                        onOpen(row.id);
+                      }}
+                    >
+                      {row.name}
+                    </button>
                     <span className="jn-small">{row.dates}</span>
                   </th>
                   <td className="jn-wide jn-dates">{row.dates}</td>

@@ -1757,22 +1757,37 @@ type JourneyArcPanel struct {
 	Dates string `json:"dates"`
 
 	// Line "120 days, 1,450 pages".
-	Line string `json:"line"`
+	Line    string            `json:"line"`
+	Numbers JourneyDayNumbers `json:"numbers"`
 
 	// Pieces How its days were spent; a kind with no days is left out.
 	Pieces []JourneyPiece `json:"pieces"`
 	Title  string         `json:"title"`
 }
 
+// JourneyBigDay defines model for JourneyBigDay.
+type JourneyBigDay struct {
+	// Date "6 Sep"; "today" for the last one of a stretch still going on.
+	Date string `json:"date"`
+	Day  int    `json:"day"`
+
+	// Finished The parts finished on it, short, "4 E".
+	Finished *string `json:"finished,omitempty"`
+
+	// Label "13 Aug: 34 pages, finished Chapter 3".
+	Label string `json:"label"`
+
+	// Pages The pages of this volume, or of the side stories; empty when not read.
+	Pages string `json:"pages"`
+
+	// Shade 0 to 4, by those pages.
+	Shade int `json:"shade"`
+}
+
 // JourneyBlock defines model for JourneyBlock.
 type JourneyBlock struct {
-	// At An exact decimal as text, such as "5.075" (D8). Never a JSON number.
-	//
-	// Examples: 5.075
+	// At Where it starts. Side stories start at their first day that no volume shares; their booklet stands there.
 	At Decimal `json:"at"`
-
-	// Booklet Where the booklet of side stories stands: at their first day that no volume shares.
-	Booklet *Decimal `json:"booklet,omitempty"`
 
 	// Day Its first day.
 	Day int `json:"day"`
@@ -1790,6 +1805,9 @@ type JourneyBlock struct {
 	// Number The volume, or the volume the side stories were read after.
 	Number int `json:"number"`
 
+	// Panel An opened volume, or the side stories after one.
+	Panel JourneyBlockPanel `json:"panel"`
+
 	// Reading The volume is being read (the ember outline).
 	Reading bool `json:"reading"`
 
@@ -1801,6 +1819,29 @@ type JourneyBlock struct {
 
 // JourneyBlockKind defines model for JourneyBlock.Kind.
 type JourneyBlockKind string
+
+// JourneyBlockPanel An opened volume, or the side stories after one.
+type JourneyBlockPanel struct {
+	// Dates "6 Sep – 24 Sep 2026", "Since 20 Aug 2026, reading now", or for side stories "29 Oct – today, 50 days so far, 36 read".
+	Dates string `json:"dates"`
+
+	// Days Every day from its first to its last.
+	Days []JourneyBigDay `json:"days"`
+
+	// Facts A volume's reading numbers; empty for side stories.
+	Facts []JourneyFact `json:"facts"`
+
+	// Link A volume's way to its page, "Open Volume 5".
+	Link *string `json:"link,omitempty"`
+
+	// More "Show all 14 stories", when there are more than 8.
+	More    *string           `json:"more,omitempty"`
+	Numbers JourneyDayNumbers `json:"numbers"`
+
+	// Stories In the order they were read; empty for a volume.
+	Stories []JourneyStory `json:"stories"`
+	Title   string         `json:"title"`
+}
 
 // JourneyBreak defines model for JourneyBreak.
 type JourneyBreak struct {
@@ -1832,21 +1873,71 @@ type JourneyDay struct {
 	// At Where it starts on its line, in percent of the picture's width.
 	At Decimal `json:"at"`
 
+	// Date A plain date, such as "2026-11-28".
+	//
+	// Examples: 2026-11-28
+	Date Date `json:"date"`
+
 	// Day The day of the journey.
 	Day int `json:"day"`
 
 	// Finished A chapter of a volume was finished on it (the light).
 	Finished bool `json:"finished"`
 
+	// Items What was read that day, in the order it was logged.
+	Items []JourneyItem `json:"items"`
+
 	// Kind What was read: a volume, side stories, both, or neither. `today` is today with nothing logged yet (the dotted ring), `cut` a day inside a break, which isn't drawn by itself.
 	Kind JourneyDayKind `json:"kind"`
 
+	// Meta "Thursday, day 44, 34 pages".
+	Meta string `json:"meta"`
+
+	// Nothing Instead of items: "Not read on this day." or "Nothing logged yet today."
+	Nothing *string `json:"nothing,omitempty"`
+
+	// Said "34 pages", "not read" or "not logged yet"; a day with only a re-read or something else says that.
+	Said string `json:"said"`
+
 	// Shade 0 to 4 by pages, as on the Daily Log's calendar.
 	Shade int `json:"shade"`
+
+	// Short "13 Aug", for the tip and the window's way to it.
+	Short string `json:"short"`
+
+	// Title The window's heading, "13 Aug 2026".
+	Title string `json:"title"`
 }
 
 // JourneyDayKind What was read: a volume, side stories, both, or neither. `today` is today with nothing logged yet (the dotted ring), `cut` a day inside a break, which isn't drawn by itself.
 type JourneyDayKind string
+
+// JourneyDayNumbers defines model for JourneyDayNumbers.
+type JourneyDayNumbers struct {
+	// Arc The arc whose own numbering `own` is, "Arc 3".
+	Arc string `json:"arc"`
+
+	// NotRead "Not read, 7 days".
+	NotRead string         `json:"notRead"`
+	Own     JourneyNumbers `json:"own"`
+
+	// Read "Read, 12 days".
+	Read  string         `json:"read"`
+	Whole JourneyNumbers `json:"whole"`
+}
+
+// JourneyFact defines model for JourneyFact.
+type JourneyFact struct {
+	Label string `json:"label"`
+	Value string `json:"value"`
+}
+
+// JourneyItem defines model for JourneyItem.
+type JourneyItem struct {
+	// Line "p. 158–191, 34 pages, finished Chapter 3".
+	Line string `json:"line"`
+	Name string `json:"name"`
+}
 
 // JourneyNext defines model for JourneyNext.
 type JourneyNext struct {
@@ -1855,6 +1946,14 @@ type JourneyNext struct {
 
 	// Words "is next".
 	Words string `json:"words"`
+}
+
+// JourneyNumbers defines model for JourneyNumbers.
+type JourneyNumbers struct {
+	NotRead string `json:"notRead"`
+
+	// Read "68–70, 72–73, 75", or "–" for none.
+	Read string `json:"read"`
 }
 
 // JourneyPiece defines model for JourneyPiece.
@@ -1886,6 +1985,19 @@ type JourneyRow struct {
 
 	// Total The arc's own row, after its volumes and side stories.
 	Total bool `json:"total"`
+}
+
+// JourneyStory defines model for JourneyStory.
+type JourneyStory struct {
+	// Dates "29 Oct – 1 Nov", or "Reading now, since 16 Dec".
+	Dates string `json:"dates"`
+
+	// Days "3 days read".
+	Days    string `json:"days"`
+	Id      string `json:"id"`
+	Name    string `json:"name"`
+	Pages   string `json:"pages"`
+	Reading bool   `json:"reading"`
 }
 
 // JourneyView defines model for JourneyView.
