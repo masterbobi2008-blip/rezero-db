@@ -1,14 +1,14 @@
 // The Volumes pages (phase 45), on the made-up data through the API: the way there, the shelf and
 // its volume, Back to the overview as it was, moving a story with Undo, and a volume not reached.
-import { notifications } from "../support/flows.ts";
+import { notifications, openSection } from "../support/flows.ts";
 import { expect, test } from "../support/test.ts";
 
 test("Reading leads there; a volume opens under the shelf, and Back finds the arcs as they were", async ({
   page,
   guard,
 }) => {
-  await page.goto("/reading");
-  await page.getByRole("link", { name: "Volumes" }).click();
+  await page.goto("/settings");
+  await (await openSection(page, "Reading")).getByRole("link", { name: "Volumes" }).click();
   await expect(page).toHaveURL(/\/volumes$/);
   await expect(page.getByRole("heading", { level: 1 })).toContainText(/\d+ of \d+ volumes read/);
   const shelf = page.getByRole("navigation", { name: "The shelf" });

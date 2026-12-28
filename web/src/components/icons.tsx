@@ -20,6 +20,13 @@ import {
   ArrowUpDown,
   ArrowUpToLine,
   BookOpen,
+  Calculator,
+  CalendarDays,
+  ChartNoAxesColumn,
+  List,
+  Route,
+  Settings2,
+  Tent,
   FunnelX,
   Image,
   RectangleEllipsis,
@@ -146,6 +153,14 @@ const fromLucide = {
   more: EllipsisVertical,
   // Stats (phase 52).
   stats: ChartColumn,
+  // The pages of Reading and Explore, in the menus (phase 52.1).
+  calendar: CalendarDays,
+  list: List,
+  route: Route,
+  bars: ChartNoAxesColumn,
+  camp: Tent,
+  sliders: Settings2,
+  calculator: Calculator,
   // The chapter map editor (phase 47): every number in one field.
   field: RectangleEllipsis,
 } as const satisfies Record<string, LucideIcon>;

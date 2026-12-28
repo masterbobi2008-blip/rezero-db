@@ -10,6 +10,7 @@ import type { SceneKey } from "../../scenes/scenes";
 import { useInstalledApp } from "../../shell/installed";
 import { OfflineBanner } from "../../shell/OfflineBanner";
 import { useEffectiveMotion } from "../../shell/prefs";
+import { SectionTabs } from "../../shell/SectionTabs";
 import { useMediaQuery } from "../../shell/useMediaQuery";
 import { Band } from "../log/Band";
 import "../log/log.css";
@@ -100,7 +101,7 @@ export function VolumesOverview({
   };
 
   const banner = offline && (
-    <OfflineBanner force className="relative mt-4">
+    <OfflineBanner force className="vl-banner relative mt-4">
       {offlineWords}
     </OfflineBanner>
   );
@@ -116,6 +117,7 @@ export function VolumesOverview({
     >
       <Band scene={scene} />
       <div className="lg-wrap sl-wrap vl-wrap">
+        <SectionTabs section="reading" />
         {!phone && banner}
         <header className="vl-head">
           <div className="sl-head-text vl-head-text">

@@ -191,7 +191,9 @@ describe("the page", () => {
     serve(new FakeLog());
     await page();
     const nav = screen.getByRole("navigation", { name: "Main" });
-    expect(within(nav).getByRole("link", { name: "Reading" }).getAttribute("aria-current")).toBe(
+    expect(within(nav).getByRole("button", { name: "Reading, current section" })).toBeTruthy();
+    const tabs = screen.getByRole("navigation", { name: "Reading" });
+    expect(within(tabs).getByRole("link", { name: "Daily Log" }).getAttribute("aria-current")).toBe(
       "page",
     );
     expect(screen.queryByRole("region", { name: "Sample data" })).toBeNull();
@@ -720,9 +722,7 @@ describe("on a phone", () => {
     open("/daily-log");
     await screen.findByRole("list", { name: "Your reading in numbers" });
     const bar = screen.getByRole("navigation", { name: "Sections" });
-    expect(within(bar).getByRole("link", { name: "Reading" }).getAttribute("aria-current")).toBe(
-      "page",
-    );
+    expect(within(bar).getByRole("button", { name: /^Reading\s*current section$/ })).toBeTruthy();
     expect(screen.queryByRole("navigation", { name: "Main" })).toBeNull();
     expect(document.querySelector(".dl-page.lg-installed")).not.toBeNull();
   });

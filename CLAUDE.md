@@ -77,6 +77,19 @@ Bobi approved this for that run only, on the branch `phase-47-49-50-52`; afterwa
 - No test, golden check, leak check, accessibility check or spoiler guard is weakened, skipped or deleted. A browser check that fails at random may run once more, and that is written down.
 - Pages Bobi already approved change only where the picks or his prompt say so.
 
+## The run of 28 Dec 2026, night (phases 52.1, 54, 56 and 58)
+Bobi approved this for that run only, on the branch `phase-52-1-54-56-58`; afterwards the ordinary rules hold again. Its log is `docs/phase-notes/run-52-1-54-56-58.md`: **after a break or a compacted context, read it first and carry on from there** (also when he only writes "continue").
+- **Four phases in one run, in this order:** 52.1 (menus and tabs for Reading and Explore), 54 (Characters), 56 (Locations), 58 (Camps). One branch and one pull request, one main commit per phase plus small fix commits. An exception to "one phase per session" and to "Bobi checks the look on localhost before the server part".
+- **One phase at a time,** finished completely, pushed, and green in CI before the next one starts. The branch is never left red. No question to Bobi and no stop between phases.
+- Claude commits and pushes to that branch and opens its pull request without asking. **Never merge, never push to `main`, never force-push, never delete a branch, never publish to production, never change settings on GitHub, Vercel or Neon.**
+- **What wins:** the spoiler rules, then `docs/spec/` for every number and rule, then "Settled before the run" in the log, then the picks files, then the prototypes (their code is never copied).
+- **Nothing is written to Bobi's real data on `dev`:** adding, renaming, other names, hiding and merging are tried only on the test and preview databases with made-up data, because a merge can't be undone.
+- **No migration, no new package, no new account, nothing that costs money.** A part that can't be done without one is written down and stays a plain "Comes later".
+- `data/sealed/` stays closed, the library tool included.
+- **Small choices** take the safest option that is easy to change and are written down in the log. After three different real tries a stuck part becomes a plain "Comes later". A refused permission is not worked around. Stop only for a spoiler risk, possible data loss, a password or money.
+- No test, golden check, leak check, accessibility check or spoiler guard is weakened, skipped or deleted.
+- Pages Bobi already approved change only by the tabs above their title and the room they need.
+
 ## Other rules
 - **No secrets in any file.** Keys, passwords and connection strings go in `.env` (never committed), Vercel's settings or GitHub secrets. Never print a secret's value.
 - **Free only.** Flag anything that could cost money before using it.

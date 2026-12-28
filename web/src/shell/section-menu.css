@@ -1,0 +1,161 @@
+/* The menus of Reading and Explore (phase 52.1, Bobi's picks in
+   docs/design/section-pages-picks.md). Tokens only. Only transform and opacity move: the menu
+   grows out of its button, the sheet rises from the bar; Reduced fades both, Off and the device's
+   reduce-motion setting show them at once. Closing is always at once. */
+
+.sm-menu {
+  overflow-y: auto;
+  background: color-mix(in srgb, var(--text) 8%, var(--raised));
+  color: var(--text);
+  outline: none;
+}
+
+.sm-drop {
+  z-index: 45;
+  width: min(348px, calc(100vw - 2rem));
+  padding: 8px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  box-shadow: 0 18px 44px rgb(0 0 0 / 38%);
+  transform-origin: 3.5rem 0;
+}
+
+.sm-line {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  min-height: 50px;
+  padding-inline: 14px;
+  border-radius: 9px;
+  outline: none;
+}
+
+.sm-line > svg {
+  flex: none;
+  color: var(--text-2);
+}
+
+a.sm-line:hover {
+  background: color-mix(in srgb, var(--text) 8%, transparent);
+}
+
+.sm-line:focus-visible {
+  outline: 3px solid var(--focus);
+  outline-offset: -3px;
+}
+
+.sm-name {
+  flex: 1;
+  font-family: var(--font-serif);
+  font-size: 1.25rem;
+  font-weight: 500;
+  line-height: 1.2;
+}
+
+.sm-line > .sm-tick {
+  color: var(--action-ink);
+}
+
+/* Not built yet: read out with its name, and nothing to press. */
+.sm-later .sm-name {
+  color: color-mix(in srgb, var(--text) 35%, var(--muted));
+}
+
+.sm-later > svg {
+  color: var(--muted);
+}
+
+.sm-note {
+  color: color-mix(in srgb, var(--text) 35%, var(--muted));
+  font-size: 0.875rem;
+}
+
+/* The phone: a sheet that stands on the bottom bar, or on the foot of the screen in a browser
+   tab. The scrim ends where the sheet does. */
+.sm-scrim {
+  position: fixed;
+  inset: 0;
+  z-index: 41;
+  background: color-mix(in srgb, black 62%, transparent);
+  touch-action: none;
+}
+
+.sm-sheet {
+  z-index: 41;
+  /* React Aria writes a place under the button on the element: this one wins. */
+  position: fixed !important;
+  inset: auto 0 var(--sm-above) 0 !important;
+  max-height: calc(100dvh - var(--sm-above) - 1rem) !important;
+  padding: 10px max(12px, env(safe-area-inset-right, 0px)) 26px
+    max(12px, env(safe-area-inset-left, 0px));
+  border: 1px solid var(--line);
+  border-bottom: 0;
+  border-radius: 22px 22px 0 0;
+  background: var(--raised);
+  touch-action: none;
+}
+
+/* On the foot of the screen the gesture bar is under it. */
+.sm-sheet[data-foot] {
+  padding-bottom: calc(26px + env(safe-area-inset-bottom, 0px));
+}
+
+.sm-handle {
+  width: 40px;
+  height: 4px;
+  margin: 4px auto 8px;
+  border-radius: 999px;
+  background: var(--edge);
+}
+
+.sm-sheet .sm-line {
+  min-height: 56px;
+}
+
+.sm-sheet li + li {
+  border-top: 1px solid var(--line);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  :root:not([data-motion="reduced"], [data-motion="off"]) {
+    & .sm-drop {
+      animation: sm-grow 260ms var(--ease-glide) backwards;
+    }
+
+    & .sm-sheet {
+      animation: sm-rise 420ms var(--ease-glide) backwards;
+    }
+
+    & .sm-scrim {
+      animation: sm-fade 300ms ease backwards;
+    }
+
+    /* A short pull lets go: back to its place. */
+    & .sm-sheet:not([data-pulled]) {
+      transition: translate 260ms var(--ease-glide);
+    }
+  }
+
+  :root[data-motion="reduced"] :is(.sm-drop, .sm-sheet, .sm-scrim) {
+    animation: sm-fade 300ms ease backwards;
+  }
+}
+
+@keyframes sm-grow {
+  from {
+    opacity: 0;
+    transform: scale(0.88);
+  }
+}
+
+@keyframes sm-rise {
+  from {
+    transform: translateY(100%);
+  }
+}
+
+@keyframes sm-fade {
+  from {
+    opacity: 0;
+  }
+}

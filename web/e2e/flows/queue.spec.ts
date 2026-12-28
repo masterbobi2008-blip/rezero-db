@@ -2,7 +2,7 @@
 // by buttons, by the phone's mode and by dragging, Undo, pages, the pace, and a move made offline.
 // Every test leaves the queue as it found it: the others share the database.
 import type { Page } from "@playwright/test";
-import { notifications } from "../support/flows.ts";
+import { notifications, openSection } from "../support/flows.ts";
 import { answerQueue, made, queueIsDrawn } from "../support/queue.ts";
 import { expect, isPhoneLayout, test } from "../support/test.ts";
 
@@ -33,8 +33,8 @@ async function up(page: Page, id: string): Promise<void> {
 }
 
 test("Reading leads there, and a row opens in the address", async ({ page, guard }) => {
-  await page.goto("/reading");
-  await page.getByRole("link", { name: "Reading Queue" }).click();
+  await page.goto("/settings");
+  await (await openSection(page, "Reading")).getByRole("link", { name: "Reading Queue" }).click();
   await expect(page).toHaveURL(/\/queue$/);
   await expect(page.getByRole("heading", { level: 1 })).toContainText(/pages left · done by/);
   await expect(page).toHaveTitle(/^Done by .+ · Reading Queue · Re:Zero DB$/);

@@ -11,7 +11,7 @@ import {
   volumeChapters,
   volumeChaptersView,
 } from "./chapters.ts";
-import { dailyLogIsDrawn, homeIsDrawn, logPage } from "./flows.ts";
+import { dailyLogIsDrawn, homeIsDrawn, logPage, openSection } from "./flows.ts";
 import { answerQueue, made as queueMade, queueIsDrawn, queueView } from "./queue.ts";
 import { longRankings, noScores } from "./rankings.ts";
 import { answerStory, made, storyPath, storyView } from "./story.ts";
@@ -1239,7 +1239,6 @@ export const pageStates: readonly PageState[] = [
     },
   },
   { name: "What’s new", path: "/whats-new" },
-  { name: "Reading (stand-in)", path: "/reading" },
   ...sideContent,
   ...rankings,
   ...volumes,
@@ -1260,6 +1259,32 @@ export const pageStates: readonly PageState[] = [
     open: async (page) => {
       await page.getByRole("button", { name: "Menu" }).click();
       await expect(page.getByRole("menu")).toBeVisible();
+    },
+  },
+  {
+    name: "The menu of Reading",
+    path: "/daily-log",
+    drawn: dailyLogIsDrawn,
+    open: async (page) => {
+      await openSection(page, "Reading");
+    },
+  },
+  {
+    name: "The menu of Explore",
+    path: "/daily-log",
+    drawn: dailyLogIsDrawn,
+    open: async (page) => {
+      await openSection(page, "Explore");
+    },
+  },
+  {
+    name: "The menu of Reading, installed app",
+    path: "/daily-log",
+    drawn: dailyLogIsDrawn,
+    installed: true,
+    only: "phone",
+    open: async (page) => {
+      await openSection(page, "Reading");
     },
   },
   { name: "Sign in", path: "/sign-in", signedOut: true },

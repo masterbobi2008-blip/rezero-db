@@ -71,14 +71,17 @@ function open(path: string) {
 describe("the app shell on a laptop", () => {
   it("has the landmarks: a banner, the main navigation and the main part", async () => {
     fakeServer(signedIn);
-    open("/reading");
-    expect(await screen.findByRole("heading", { name: "Reading", level: 1 })).toBeTruthy();
+    open("/settings");
+    expect(await screen.findByRole("heading", { name: "Settings", level: 1 })).toBeTruthy();
     expect(screen.getByRole("banner")).toBeTruthy();
     const nav = screen.getByRole("navigation", { name: "Main" });
-    const links = within(nav)
-      .getAllByRole("link")
-      .map((l) => l.textContent);
-    expect(links).toEqual(["Home", "Reading", "Side content", "Explore"]);
+    const items = within(nav).getAllByRole("listitem");
+    expect(items.map((l) => l.textContent)).toEqual(["Home", "Reading", "Side content", "Explore"]);
+    // Reading and Explore open a menu (phase 52.1): buttons, the other two are links.
+    expect(within(nav).getAllByRole("link")).toHaveLength(2);
+    for (const button of within(nav).getAllByRole("button")) {
+      expect(button.getAttribute("aria-expanded")).toBe("false");
+    }
     expect(screen.getByRole("main")).toBeTruthy();
     // No phone menu and no bottom bar.
     expect(screen.queryByRole("button", { name: "Menu" })).toBeNull();
@@ -87,11 +90,10 @@ describe("the app shell on a laptop", () => {
 
   it("marks the current section, in words and not in colour alone", async () => {
     fakeServer(signedIn);
-    open("/reading");
+    open("/daily-log");
     const nav = await screen.findByRole("navigation", { name: "Main" });
-    expect(within(nav).getByRole("link", { name: "Reading" }).getAttribute("aria-current")).toBe(
-      "page",
-    );
+    expect(within(nav).getByRole("button", { name: "Reading, current section" })).toBeTruthy();
+    expect(within(nav).getByRole("button", { name: "Explore" })).toBeTruthy();
     expect(within(nav).getByRole("link", { name: "Home" }).getAttribute("aria-current")).toBeNull();
   });
 
@@ -108,8 +110,8 @@ describe("the app shell on a laptop", () => {
 
   it("makes the skip link the first stop and sends the focus to the main part", async () => {
     fakeServer(signedIn);
-    open("/reading");
-    await screen.findByRole("heading", { name: "Reading", level: 1 });
+    open("/settings");
+    await screen.findByRole("heading", { name: "Settings", level: 1 });
     const user = userEvent.setup();
     await user.tab();
     const skip = screen.getByRole("link", { name: "Skip to main content" });
@@ -120,12 +122,12 @@ describe("the app shell on a laptop", () => {
 
   it("moves the focus to the new page after a page change", async () => {
     fakeServer(signedIn);
-    const router = open("/reading");
+    const router = open("/settings");
     const user = userEvent.setup();
     const nav = await screen.findByRole("navigation", { name: "Main" });
-    await user.click(within(nav).getByRole("link", { name: "Explore" }));
+    await user.click(within(nav).getByRole("link", { name: "Side content" }));
     await waitFor(() => {
-      expect(router.state.location.pathname).toBe("/explore");
+      expect(router.state.location.pathname).toBe("/side-content");
     });
     await waitFor(() => {
       expect(document.activeElement).toBe(screen.getByRole("main"));
@@ -163,7 +165,7 @@ describe("the app shell on a phone in a browser tab", () => {
   it("has a Menu button, not the row of sections, and still the Log button", async () => {
     fakeServer(signedIn);
     media([phone]);
-    open("/reading");
+    open("/settings");
     expect(await screen.findByRole("button", { name: "Menu" })).toBeTruthy();
     expect(screen.queryByRole("navigation", { name: "Main" })).toBeNull();
     expect(screen.getByRole("link", { name: "Log" })).toBeTruthy();
@@ -173,7 +175,7 @@ describe("the app shell on a phone in a browser tab", () => {
   it("opens the menu with Enter, moves with the arrows, opens a page with Enter", async () => {
     fakeServer(signedIn);
     media([phone]);
-    const router = open("/reading");
+    const router = open("/daily-log");
     const user = userEvent.setup();
     const button = await screen.findByRole("button", { name: "Menu" });
     await user.tab(); // the skip link
@@ -185,8 +187,13 @@ describe("the app shell on a phone in a browser tab", () => {
     const items = within(menu)
       .getAllByRole("menuitem")
       .map((i) => i.textContent);
-    // The current page is told in words too (not only by a tick).
-    expect(items).toEqual(["Home", "Reading(current page)", "Side content", "Explore"]);
+    // The current section is told in words too (not only by a tick), and what opens a list.
+    expect(items).toEqual([
+      "Home",
+      "Reading, current section, opens a list",
+      "Side content",
+      "Explore, opens a list",
+    ]);
     // Enter opened it on the first item (Home): two arrows down is Side content.
     await user.keyboard("{ArrowDown}{ArrowDown}{Enter}");
     await waitFor(() => {
@@ -198,7 +205,7 @@ describe("the app shell on a phone in a browser tab", () => {
   it("closes the menu with Escape and gives the focus back to its button", async () => {
     fakeServer(signedIn);
     media([phone]);
-    open("/reading");
+    open("/settings");
     const user = userEvent.setup();
     const button = await screen.findByRole("button", { name: "Menu" });
     await user.tab(); // the skip link
@@ -223,16 +230,14 @@ describe("the installed app's bottom bar (the preview switch)", () => {
     fakeServer(signedIn);
     media([phone]);
     localStorage.setItem("rezero.installed-preview", "1");
-    open("/reading");
+    open("/daily-log");
     const bar = await screen.findByRole("navigation", { name: "Sections" });
     expect(
       within(bar)
-        .getAllByRole("link")
+        .getAllByRole("listitem")
         .map((l) => l.textContent),
-    ).toEqual(["Home", "Reading", "Log", "Side content", "Explore"]);
-    expect(within(bar).getByRole("link", { name: "Reading" }).getAttribute("aria-current")).toBe(
-      "page",
-    );
+    ).toEqual(["Home", "Readingcurrent section", "Log", "Side content", "Explore"]);
+    expect(within(bar).getAllByRole("button")).toHaveLength(2);
     expect(screen.queryByRole("button", { name: "Menu" })).toBeNull();
     // The Log button is in the bar (once), not floating as well.
     expect(screen.getAllByRole("link", { name: "Log" })).toHaveLength(1);
@@ -317,7 +322,7 @@ describe("page titles (NAV-8)", () => {
       "/log": "Log reading",
       "/log_/$id/edit": "Edit session",
       "/rankings": "Rankings",
-      "/reading": "Reading",
+      "/reading": "Daily Log",
       "/settings": "Settings",
       "/side-content": "Side content",
       "/side-content_/$id": "Story",

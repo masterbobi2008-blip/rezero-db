@@ -460,8 +460,8 @@ describe("Home follows a save, a delete and a restore", () => {
     const served = serve(ok(homeView()));
     const { router } = open();
     await screen.findByRole("heading", { level: 1, name: /days into your journey/ });
-    await router.navigate({ to: "/reading" });
-    await screen.findByRole("heading", { name: "Reading", level: 1 });
+    await router.navigate({ to: "/settings" });
+    await screen.findByRole("heading", { name: "Settings", level: 1 });
     await router.navigate({ to: "/" });
     await screen.findByRole("heading", { level: 1, name: /days into your journey/ });
     await waitFor(() => {

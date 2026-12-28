@@ -27,6 +27,10 @@
 ### Changed after approval (26 Dec 2026)
 - **The story library's plan is settled further**, from Bobi's planning chat (`docs/design/library-pdf/`, committed with phase 38; D18 L4, L6, L8). Phases 38.1, 38.2, 38.3, 39.2 and 78.1 say so below. No number moves.
 
+### Changed after approval (28 Dec 2026)
+- **New phase 52.1 (the menus and tabs of Reading and Explore)**, from Bobi's picks for the two section pages (`docs/design/section-pages-picks.md`). No number moves.
+- **Phases 54, 56 and 58 follow the picks** of 53, 55 and 57: name plates instead of rows with monograms, no volume ladder, shelves instead of a split strip, and nothing that says how many names are not met yet.
+
 ## How a phase works
 - **One phase = one Claude Code session = one branch = one squashed commit** (design phases from 35 on have none of their own, see below). CI must be green. Vercel builds a preview with its own Neon branch; Bobi checks it on the laptop and the phone; then it merges.
 - **The app's version is the last finished phase that shipped code** (0.25 after phase 25; a design phase from 35 on has no version, so 0.34.1 is followed by 0.36). The switch from gen 1 (phase 78) makes it 1.0.
@@ -69,7 +73,7 @@
 | D | 21–23 | Gen 1's data moves in (Python joins) |
 | E | 24–30 | Logging pages, the offline outbox, the Daily Log, Home, browser tests |
 | F | 31–41 (with 34.1, 38.1–38.3, 39.1, 39.2) | Side stories, ratings, files, covers and spines, the story library, Rankings |
-| G | 42–52 | The queue, volumes, chapter maps, Journey, Stats |
+| G | 42–52 (with 45.1, 52.1) | The queue, volumes, chapter maps, Journey, Stats |
 | H | 53–66 | Characters, Locations, Camps, the Rubric pages, How it's calculated |
 | I | 67–74 | Settings, the Google Sheet, backups |
 | J | 75–78 (with 78.1) | Parity and the switch (version 1.0) |
@@ -404,27 +408,35 @@ Left over for phase 1.1: Vercel's function region (Frankfurt, next to Neon).
 - You check: the numbers match gen 1's Stats on the same day.
 - *Note (28 Dec 2026):* built in the run of phases 47, 49, 50 and 52, from the picks in `docs/design/stats-picks.md`. Rankings can now be opened at a score group (`/rankings?group=…`). Version 0.52.
 
+**Phase 52.1 · Menus and tabs for Reading and Explore** · Notable · 5/10
+- Builds: `Reading` and `Explore` open a menu of their pages (a sheet above the bottom bar on the phone); tabs to the sister pages at the top of every page of a section; `/reading` leads to the Daily Log; a page that isn't built yet says `Comes later`.
+- You check: every page of Reading from the menu and from the tabs, on both devices; the tabs scroll away; Back.
+- *Note (28 Dec 2026):* designed together with 53, 55 and 57 (`docs/design/section-pages-picks.md`); built in the run of phases 52.1, 54, 56 and 58. Version 0.52.1.
+
 ## Block H: Explore, the Rubric, How it's calculated
 
 **Phase 53 · Design: Characters** · Notable · 6/10
 - Builds: the design hand-off, your picks in the desktop app, then one prototype with made-up data; no app code (see "How a phase works").
+- *Note (28 Dec 2026):* settled in the Claude app: `docs/design/characters-picks.md`. Phase 54 builds it.
 
 **Phase 54 · Build: Characters** · Major · 7/10
-- Builds: rows (monogram, name and aliases, first seen, Main and Supporting counts, pages bar, average and top); stories as chips; add, rename, merge, aliases, hide; the not-met footer.
-- You check: Subaru in 45 entries; merge two test names.
+- Builds: name plates in three sizes, with stories, what is left and the average; a character opens beside them (a sheet on the phone) with the stories to read, read and all; search and four sorts; add, rename, other names, merge as a picture, hide with Undo.
+- You check: Subaru in 45 entries; merge two test names, **on the preview** (a merge can't be undone).
 
 **Phase 55 · Design: Locations** · Notable · 5/10
 - Builds: the design hand-off, your picks in the desktop app, then one prototype with made-up data; no app code (see "How a phase works").
+- *Note (28 Dec 2026):* settled in the Claude app: `docs/design/locations-picks.md`. It says only what differs from Characters. Phase 56 builds it.
 
 **Phase 56 · Build: Locations** · Notable · 6/10
-- Builds: the Characters row style plus the volume ladder marking only finished volumes.
-- You check: the counts and ladders against gen 1.
+- Builds: the plates and the panel of Characters, with one wide plate for the place with the most stories, a pin before each name, and `After Volume N` under each story.
+- You check: the counts and "First seen" against gen 1.
 
 **Phase 57 · Design: Camps** · Modest · 4/10
 - Builds: the design hand-off, your picks in the desktop app, then one prototype with made-up data; no app code (see "How a phase works").
+- *Note (28 Dec 2026):* settled in the Claude app: `docs/design/camps-picks.md`. Phase 58 builds it.
 
 **Phase 58 · Build: Camps** · Notable · 5/10
-- Builds: the split strip; the five camps, other camps, "No camp yet"; done-versus-to-read bars.
+- Builds: a shelf per camp with a book for every story (read ones solid, the others hollow, as tall as the story is long); his own camps and `No camp yet` on one shared shelf; a camp opens beside them.
 - You check: the camps against gen 1.
 
 **Phase 59 · Design: Rubric** · Notable · 6/10

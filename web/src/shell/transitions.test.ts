@@ -1,5 +1,12 @@
 import { describe, expect, it } from "vitest";
-import { menuSections, sectionIndex, sections } from "./sections";
+import {
+  isBuilt,
+  isDoor,
+  menuSections,
+  sectionIndex,
+  sections,
+  type SectionPage,
+} from "./sections";
 import { pageTransitionTypes, type PageChange } from "./transitions";
 
 function change(from: string | undefined, to: string, pathChanged = true): PageChange {
@@ -32,6 +39,15 @@ describe("the order of the sections", () => {
     expect(sectionIndex("/reading")).toBe(1);
     expect(sectionIndex("/reading/anything")).toBe(1);
     expect(sectionIndex("/daily-log")).toBe(1); // part of Reading (phase 27)
+    // Every built page of a section with a menu belongs to it, with the pages under it (52.1).
+    for (const section of sections.filter(isDoor)) {
+      for (const page of (section.pages as readonly SectionPage[]).filter(isBuilt)) {
+        expect(sectionIndex(page.to), page.to).toBe(sections.indexOf(section));
+        expect(sectionIndex(`${page.to}/x`), page.to).toBe(sections.indexOf(section));
+      }
+    }
+    expect(sectionIndex("/volumes/7")).toBe(1);
+    expect(sectionIndex("/rankings")).toBe(3);
     expect(sectionIndex("/daily-logs")).toBe(5);
     expect(sectionIndex("/log")).toBe(2);
     expect(sectionIndex("/side-content")).toBe(3);

@@ -1,6 +1,6 @@
 // The app shell (phase 19, D10; NAV-10, A11Y-2): the skip link, the landmarks, where the focus goes
 // after a page change, and that a Tab never lands under a sticky bar or the Log button.
-import { homeIsDrawn } from "../support/flows.ts";
+import { homeIsDrawn, openSection } from "../support/flows.ts";
 import { pretendInstalled } from "../support/pages.ts";
 import { walkFocus } from "../support/reflow.ts";
 import { expect, isPhoneLayout, test } from "../support/test.ts";
@@ -30,7 +30,12 @@ test("the landmarks: a banner, the sections' navigation, one main part and one l
     await expect(page.getByRole("banner").getByRole("button", { name: "Menu" })).toBeVisible();
   } else {
     const nav = page.getByRole("navigation", { name: "Main" });
-    await expect(nav.getByRole("link")).toHaveText(["Home", "Reading", "Side content", "Explore"]);
+    await expect(nav.getByRole("listitem")).toHaveText([
+      "Home",
+      "Reading",
+      "Side content",
+      "Explore",
+    ]);
     await expect(nav.getByRole("link", { name: "Home" })).toHaveAttribute("aria-current", "page");
   }
   await expect(page.locator("html")).toHaveAttribute("lang", "en");
@@ -46,16 +51,16 @@ test.describe("with the page changes at full motion", () => {
     await homeIsDrawn(page);
     if (isPhoneLayout(page)) {
       await page.getByRole("button", { name: "Menu" }).click();
-      await page.getByRole("menuitem", { name: "Explore" }).click();
+      await page.getByRole("menuitem", { name: "Side content" }).click();
     } else {
       await page
         .getByRole("navigation", { name: "Main" })
-        .getByRole("link", { name: "Explore" })
+        .getByRole("link", { name: "Side content" })
         .click();
     }
-    await expect(page).toHaveURL(/\/explore$/);
+    await expect(page).toHaveURL(/\/side-content$/);
     await expect(page.locator("main#main")).toBeFocused();
-    await expect(page).toHaveTitle(/^Explore · /);
+    await expect(page).toHaveTitle(/^Side content · /);
     await page.goBack();
     await homeIsDrawn(page);
     await expect(page.locator("main#main")).toBeFocused();
@@ -79,7 +84,63 @@ test("the phone's Menu opens and closes from the keyboard, and the focus comes b
   await expect(menu).toBeFocused();
 });
 
+test("the menu of Reading: the keyboard, a page, its tabs, and Back", async ({ page }) => {
+  await page.goto("/daily-log");
+  await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+  const list = await openSection(page, "Reading");
+  await expect(list.getByRole("link")).toHaveCount(5);
+  await expect(list.getByRole("link", { name: "Daily Log" })).toBeFocused();
+  await expect(list.getByRole("link", { name: "Daily Log" })).toHaveAttribute(
+    "aria-current",
+    "page",
+  );
+  await page.keyboard.press("Escape");
+  await expect(list).toHaveCount(0);
+  const opener = page.getByRole("button", { name: isPhoneLayout(page) ? "Menu" : /^Reading\b/ });
+  await expect(opener).toBeFocused();
+
+  await openSection(page, "Reading");
+  await page.keyboard.press("ArrowDown");
+  await page.keyboard.press("Enter");
+  await expect(page).toHaveURL(/\/volumes$/);
+  await expect(list).toHaveCount(0);
+  await expect(page.locator("main#main")).toBeFocused();
+
+  const tabs = page.getByRole("navigation", { name: "Reading", exact: true });
+  await expect(tabs.getByRole("link", { name: "Volumes" })).toHaveAttribute("aria-current", "page");
+  await tabs.getByRole("link", { name: "Stats" }).click();
+  await expect(page).toHaveURL(/\/stats$/);
+  await expect(page.locator("main#main")).toBeFocused();
+  await page.goBack();
+  await expect(page).toHaveURL(/\/volumes$/);
+});
+
+test("Explore's menu says what comes later, and the old address of Reading leads on", async ({
+  page,
+}) => {
+  await page.goto("/reading");
+  await expect(page).toHaveURL(/\/daily-log$/);
+  const list = await openSection(page, "Explore");
+  await expect(list.getByRole("listitem")).toHaveCount(5);
+  await expect(list.getByText("Comes later").first()).toBeVisible();
+});
+
 test.describe("the installed app on a phone", () => {
+  test("the sheet stands on the bar, and the bar goes on working", async ({ page }) => {
+    test.skip(!isPhoneLayout(page), "the phone layout only");
+    await pretendInstalled(page);
+    await page.goto("/daily-log");
+    await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+    const bar = page.getByRole("navigation", { name: "Sections" });
+    const reading = await openSection(page, "Reading");
+    await bar.getByRole("button", { name: /^Explore/ }).click();
+    await expect(page.getByRole("list", { name: "Explore", exact: true })).toBeVisible();
+    await expect(reading).toHaveCount(0);
+    await page.getByTestId("menu-scrim").click({ position: { x: 20, y: 20 } });
+    await expect(page.getByRole("list", { name: "Explore", exact: true })).toHaveCount(0);
+    await expect(page).toHaveURL(/\/daily-log$/);
+  });
+
   test("the bottom bar holds the sections with Log in the middle, and a Tab never lands under it", async ({
     page,
   }) => {
@@ -88,7 +149,7 @@ test.describe("the installed app on a phone", () => {
     await page.goto("/");
     await homeIsDrawn(page);
     const bar = page.getByRole("navigation", { name: "Sections" });
-    await expect(bar.getByRole("link")).toHaveText([
+    await expect(bar.getByRole("listitem")).toHaveText([
       "Home",
       "Reading",
       "Log",

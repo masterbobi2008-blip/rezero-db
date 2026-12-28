@@ -320,7 +320,7 @@ describe("Save and Cancel", { timeout: 20000 }, () => {
   it("saves with an operation ID, goes back to ?from= and shows the server's words", async () => {
     const user = userEvent.setup();
     const sent = serve((s) => (s.path === "/api/v1/reading-sessions" ? saved() : undefined));
-    const router = await show("/log?from=/reading");
+    const router = await show("/log?from=/settings");
     await user.type(box("Pages to"), "130");
     await waitFor(() => {
       expect(
@@ -329,7 +329,7 @@ describe("Save and Cancel", { timeout: 20000 }, () => {
     });
     await user.click(within(panel()).getByRole("button", { name: "Save session" }));
     await waitFor(() => {
-      expect(router.state.location.pathname).toBe("/reading");
+      expect(router.state.location.pathname).toBe("/settings");
     });
     expect(await screen.findByText("Session logged")).toBeTruthy();
     const post = sent.find((s) => s.path === "/api/v1/reading-sessions");
@@ -351,7 +351,7 @@ describe("Save and Cancel", { timeout: 20000 }, () => {
     const sent = serve((s, count) =>
       s.path === "/api/v1/reading-sessions" ? (count === 1 ? "offline" : saved()) : undefined,
     );
-    const router = await show("/log?from=/reading");
+    const router = await show("/log?from=/settings");
     await user.type(box("Pages to"), "130");
     const save = () => within(panel()).getByRole("button", { name: "Save session" });
     await waitFor(() => {
@@ -363,7 +363,7 @@ describe("Save and Cancel", { timeout: 20000 }, () => {
       await screen.findByText("Saved on this device. It’s sent when you’re back online."),
     ).toBeTruthy();
     await waitFor(() => {
-      expect(router.state.location.pathname).toBe("/reading");
+      expect(router.state.location.pathname).toBe("/settings");
     });
     expect((await (await openStore()).list()).map((e) => e.status)).toEqual(["waiting"]);
     // Back online: it goes out, once, as the very same request.
@@ -388,7 +388,7 @@ describe("Save and Cancel", { timeout: 20000 }, () => {
           : saved()
         : undefined,
     );
-    await show("/log?from=/reading");
+    await show("/log?from=/settings");
     await user.type(box("Pages to"), "130");
     const save = () => within(panel()).getByRole("button", { name: "Save session" });
     await waitFor(() => {
@@ -430,7 +430,7 @@ describe("Save and Cancel", { timeout: 20000 }, () => {
           })
         : undefined,
     );
-    const router = await show("/log?from=/reading");
+    const router = await show("/log?from=/settings");
     await user.type(box("Pages to"), "258");
     const save = () => within(panel()).getByRole("button", { name: "Save session" });
     await waitFor(() => {
@@ -441,7 +441,7 @@ describe("Save and Cancel", { timeout: 20000 }, () => {
     expect(within(dialog).getByRole("button", { name: "Set completed" })).toBeTruthy();
     await user.keyboard("{Escape}");
     await waitFor(() => {
-      expect(router.state.location.pathname).toBe("/reading");
+      expect(router.state.location.pathname).toBe("/settings");
     });
     expect(await screen.findByText("Session logged")).toBeTruthy();
   });
@@ -461,7 +461,7 @@ describe("Save and Cancel", { timeout: 20000 }, () => {
       }
       return undefined;
     });
-    const router = await show("/log?from=/reading");
+    const router = await show("/log?from=/settings");
     await user.type(box("Pages to"), "258");
     const save = () => within(panel()).getByRole("button", { name: "Save session" });
     await waitFor(() => {
@@ -471,7 +471,7 @@ describe("Save and Cancel", { timeout: 20000 }, () => {
     const dialog = await screen.findByRole("dialog", { name: /Set as completed\?/ });
     await user.click(within(dialog).getByRole("button", { name: "Set completed" }));
     await waitFor(() => {
-      expect(router.state.location.pathname).toBe("/reading");
+      expect(router.state.location.pathname).toBe("/settings");
     });
     expect(await screen.findByText("Session logged. Volume 5 is now Completed.")).toBeTruthy();
     const status = sent.find((s) => s.path === "/api/v1/side-stories/work-v5/status");
@@ -531,7 +531,7 @@ describe("Edit session", { timeout: 20000 }, () => {
         ? { status: 200, body: { id: "s1", version: 4, message: "Session deleted" } }
         : handler(s, 1),
     );
-    const router = open("/log/s1/edit?from=/reading");
+    const router = open("/log/s1/edit?from=/settings");
     await screen.findByRole("heading", { level: 1, name: "Edit session" });
     await user.click(screen.getByRole("button", { name: "Delete session" }));
     await waitFor(() => {
@@ -570,7 +570,7 @@ describe("Edit session", { timeout: 20000 }, () => {
       }
       return handler(s, 1);
     });
-    const router = open("/log/s1/edit?from=/reading");
+    const router = open("/log/s1/edit?from=/settings");
     await screen.findByRole("heading", { level: 1, name: "Edit session" });
     await user.clear(box("Pages to"));
     await user.type(box("Pages to"), "135");
@@ -584,7 +584,7 @@ describe("Edit session", { timeout: 20000 }, () => {
     });
     await user.click(within(panel()).getByRole("button", { name: "Save changes" }));
     await waitFor(() => {
-      expect(router.state.location.pathname).toBe("/reading");
+      expect(router.state.location.pathname).toBe("/settings");
     });
     expect(await screen.findByText("Session updated")).toBeTruthy();
     const patch = sent.find((s) => s.method === "PATCH");
@@ -639,7 +639,7 @@ describe("Offline (phase 26)", { timeout: 30000 }, () => {
 
   it("opens on the kept copy, says it is offline and as of when, and checks nothing", async () => {
     await goOffline();
-    await show("/log?from=/reading");
+    await show("/log?from=/settings");
     expect(await screen.findByText(/^As of \d/)).toBeTruthy();
     expect(
       await screen.findByText(
@@ -659,7 +659,7 @@ describe("Offline (phase 26)", { timeout: 30000 }, () => {
   it("keeps the session on the device when Save is pressed, with the day fixed", async () => {
     const user = userEvent.setup();
     await goOffline();
-    const router = await show("/log?from=/reading");
+    const router = await show("/log?from=/settings");
     await user.type(box("Pages to"), "130");
     const save = within(panel()).getByRole("button", { name: "Save session" });
     expect(save.getAttribute("aria-disabled")).not.toBe("true");
@@ -668,7 +668,7 @@ describe("Offline (phase 26)", { timeout: 30000 }, () => {
       await screen.findByText("Saved on this device. It’s sent when you’re back online."),
     ).toBeTruthy();
     await waitFor(() => {
-      expect(router.state.location.pathname).toBe("/reading");
+      expect(router.state.location.pathname).toBe("/settings");
     });
     const [entry] = await (await openStore()).list();
     expect(entry?.status).toBe("waiting");
@@ -683,7 +683,7 @@ describe("Offline (phase 26)", { timeout: 30000 }, () => {
   it("says what is missing instead of keeping an empty session", async () => {
     const user = userEvent.setup();
     await goOffline();
-    await show("/log?from=/reading");
+    await show("/log?from=/settings");
     await user.click(within(panel()).getByRole("button", { name: "Save session" }));
     expect((await screen.findAllByText("Enter the page you reached.")).length).toBeGreaterThan(0);
     expect(await (await openStore()).list()).toHaveLength(0);
@@ -692,13 +692,13 @@ describe("Offline (phase 26)", { timeout: 30000 }, () => {
   it("shows a session already waiting for the item, since the page doesn't know about it", async () => {
     const user = userEvent.setup();
     await goOffline();
-    await show("/log?from=/reading");
+    await show("/log?from=/settings");
     await user.type(box("Pages to"), "130");
     await user.click(within(panel()).getByRole("button", { name: "Save session" }));
     await screen.findByText("Saved on this device. It’s sent when you’re back online.");
     cleanup();
     serve(() => "offline");
-    await show("/log?from=/reading");
+    await show("/log?from=/settings");
     expect(await screen.findByText("1 session waiting to send:")).toBeTruthy();
     expect(screen.getByText(/^Pages 121–130 · \d+ \w+ \d{4}$/)).toBeTruthy();
   });
@@ -738,7 +738,7 @@ describe("Fixing a session the server refused (phase 26)", { timeout: 30000 }, (
           }
         : undefined,
     );
-    const router = await show(`/log?from=/reading&fix=${refused.opId}`);
+    const router = await show(`/log?from=/settings&fix=${refused.opId}`);
     await waitFor(() => {
       expect(box("Pages to").value).toBe("999");
     });
@@ -752,7 +752,7 @@ describe("Fixing a session the server refused (phase 26)", { timeout: 30000 }, (
     });
     await user.click(save());
     await waitFor(() => {
-      expect(router.state.location.pathname).toBe("/reading");
+      expect(router.state.location.pathname).toBe("/settings");
     });
     const post = sent.find((s) => s.path === "/api/v1/reading-sessions");
     expect(post?.body).toMatchObject({ work: "work-v5", to: "140", otherDate: "2026-12-10" });

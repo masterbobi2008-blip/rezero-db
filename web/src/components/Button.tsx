@@ -1,4 +1,4 @@
-import type { ReactNode } from "react";
+import type { ReactNode, Ref } from "react";
 import {
   Button as RacButton,
   type ButtonProps as RacButtonProps,
@@ -36,6 +36,7 @@ const variants: Record<ButtonVariant, string> = {
 };
 
 export interface ButtonProps extends Omit<RacButtonProps, "className" | "style" | "children"> {
+  ref?: Ref<HTMLButtonElement>;
   variant?: ButtonVariant;
   children: ReactNode;
   /** What a screen reader hears while it is pending ("Saving…"). */

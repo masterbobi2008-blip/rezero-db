@@ -1,13 +1,14 @@
 // Journey (phases 49 and 50), on the made-up data through the API: the way there, the picture, an
 // arc, a volume and side stories opened, a day's window, Back, and the picture as a table.
+import { openSection } from "../support/flows.ts";
 import { expect, test } from "../support/test.ts";
 
 test("Reading leads there; an arc opens under the picture, and Back brings his own back", async ({
   page,
   guard,
 }) => {
-  await page.goto("/reading");
-  await page.getByRole("link", { name: "Journey" }).click();
+  await page.goto("/settings");
+  await (await openSection(page, "Reading")).getByRole("link", { name: "Journey" }).click();
   await expect(page).toHaveURL(/\/journey$/);
   await expect(page).toHaveTitle("Journey · Re:Zero DB");
   await expect(page.getByRole("heading", { level: 1 })).toContainText(/Day \d+ of your journey/);

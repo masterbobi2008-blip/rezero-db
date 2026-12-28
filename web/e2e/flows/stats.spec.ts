@@ -1,13 +1,14 @@
 // Stats (phase 52), on the made-up data through the API: the way there, the three charts, a week
 // and its way to the Daily Log, a book, a score group and its way to Rankings, and More stats.
+import { openSection } from "../support/flows.ts";
 import { expect, test } from "../support/test.ts";
 
 test("Reading leads there; the charts change, and Back returns to the one before", async ({
   page,
   guard,
 }) => {
-  await page.goto("/reading");
-  await page.getByRole("link", { name: "Stats" }).click();
+  await page.goto("/settings");
+  await (await openSection(page, "Reading")).getByRole("link", { name: "Stats" }).click();
   await expect(page).toHaveURL(/\/stats$/);
   await expect(page).toHaveTitle("Stats · Re:Zero DB");
   await expect(page.getByRole("heading", { level: 1 })).toContainText(
