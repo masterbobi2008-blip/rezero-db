@@ -293,3 +293,54 @@ func TestReorderKeepsTheFinishDate(t *testing.T) {
 		t.Errorf("c's own day: %d then %d, want 171 then 161", p1.Rows[2].ProjectedDay, p2.Rows[0].ProjectedDay)
 	}
 }
+
+// Something typed by hand counts until its last page is logged, and once
+// started only what it has left (Bobi, 28 Dec 2026).
+func TestATypedItemIsDoneOnItsLastPage(t *testing.T) {
+	other := func(to int) []journey.Session { return []journey.Session{sess(5, "a", journey.Other, 1, to)} }
+	cases := []struct {
+		name    string
+		item    Item
+		log     []journey.Session
+		counted bool
+		known   bool
+		pages   int
+	}{
+		{"not started", typed("a", 40), nil, true, true, 40},
+		{"started", typed("a", 40), other(15), true, true, 25},
+		{"its last page logged", typed("a", 40), other(40), false, false, 0},
+		{"past its last page", typed("a", 40), other(44), false, false, 0},
+		{"another item's sessions", typed("b", 40), other(40), true, true, 40},
+		{"a re-read", typed("a", 40), []journey.Session{sess(5, "a", journey.ReRead, 1, 40)}, true, true, 40},
+		{"no pages known", typed("a", 0), other(40), true, false, 0},
+		{"the pages it was logged with", Item{Kind: Typed, Work: journey.Work{ID: "a", LastPage: 12}}, other(12), false, false, 0},
+	}
+	for _, c := range cases {
+		r := project([]Item{c.item}, c.log, pace("10")).Rows[0]
+		if r.Counted != c.counted || r.PagesKnown != c.known || r.Pages != c.pages {
+			t.Errorf("%s: counted %v, known %v, %d pages; want %v, %v, %d", c.name, r.Counted, r.PagesKnown, r.Pages, c.counted, c.known, c.pages)
+		}
+	}
+}
+
+// An item starts on the day the ones before it end, or on the next one when
+// that day is full; and a place in the queue gives the date it would have there.
+func TestStartsAndPlaces(t *testing.T) {
+	plan := project([]Item{typed("a", 25), typed("b", 5), typed("c", 12)}, nil, pace("10"))
+	var days [3]int
+	for i, r := range plan.Rows {
+		days[i] = journey.DayNumber(plan.start, r.StartDate)
+	}
+	// a: today (158) to 160; b: day 160 too; a and b fill 3 days, so c: 161.
+	if days != [3]int{158, 160, 161} {
+		t.Errorf("starts %v, want [158 160 161]", days)
+	}
+	for i, pages := range []int{25, 30, 42} {
+		if d, ok := plan.DateAfter(pages); !ok || d != plan.Rows[i].ProjectedDate {
+			t.Errorf("after %d pages %s, want %s", pages, d, plan.Rows[i].ProjectedDate)
+		}
+	}
+	if _, ok := project([]Item{typed("a", 25)}, nil, decimal.NullDecimal{}).DateAfter(1); ok {
+		t.Error("a date without a pace")
+	}
+}

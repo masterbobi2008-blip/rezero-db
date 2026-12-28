@@ -119,7 +119,7 @@ RETURNING id
 
 type InsertOtherWorkParams struct {
 	Title string
-	Pages int32
+	Pages *int32
 }
 
 // Nothing comes back when the title was taken a moment ago: the caller

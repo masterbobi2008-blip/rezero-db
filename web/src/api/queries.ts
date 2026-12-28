@@ -5,6 +5,7 @@ import {
   fetchDiaryPage,
   fetchHome,
   fetchLogView,
+  fetchQueue,
   fetchRankings,
   fetchReadingSession,
   fetchSession,
@@ -61,6 +62,18 @@ export function volumeQuery(number: number) {
     retry: (count, error) => !(error instanceof ApiProblem) && count < 2,
   });
 }
+// The Reading Queue (phase 43). While its page is open, asking again sends the queue as the page
+// last saw it, so the answer says what another device changed; a visit that starts asks plainly.
+const queueKey = ["views", "queue"] as const;
+let queueSeen: string | undefined;
+export function seeQueue(seen: string | undefined): void {
+  queueSeen = seen;
+}
+export const queueQuery = queryOptions({
+  queryKey: queueKey,
+  queryFn: () => kept(queueKey, () => fetchQueue(queueSeen)),
+  networkMode: "always",
+});
 // A side story's page (phase 34): each story that has been opened keeps its copy, so it opens
 // again offline. One that is gone (404) takes its copy with it.
 export function storyQuery(id: string) {

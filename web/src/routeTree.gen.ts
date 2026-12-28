@@ -15,6 +15,7 @@ import { Route as DailyLogRouteImport } from './routes/daily-log'
 import { Route as ExploreRouteImport } from './routes/explore'
 import { Route as JourneyRouteImport } from './routes/journey'
 import { Route as LogRouteImport } from './routes/log'
+import { Route as QueueRouteImport } from './routes/queue'
 import { Route as RankingsRouteImport } from './routes/rankings'
 import { Route as ReadingRouteImport } from './routes/reading'
 import { Route as SettingsRouteImport } from './routes/settings'
@@ -61,6 +62,11 @@ const JourneyRoute = JourneyRouteImport.update({
 const LogRoute = LogRouteImport.update({
   id: '/log',
   path: '/log',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const QueueRoute = QueueRouteImport.update({
+  id: '/queue',
+  path: '/queue',
   getParentRoute: () => rootRouteImport,
 } as any)
 const RankingsRoute = RankingsRouteImport.update({
@@ -156,6 +162,7 @@ export interface FileRoutesByFullPath {
   '/explore': typeof ExploreRoute
   '/journey': typeof JourneyRoute
   '/log': typeof LogRoute
+  '/queue': typeof QueueRoute
   '/rankings': typeof RankingsRoute
   '/reading': typeof ReadingRoute
   '/settings': typeof SettingsRoute
@@ -181,6 +188,7 @@ export interface FileRoutesByTo {
   '/explore': typeof ExploreRoute
   '/journey': typeof JourneyRoute
   '/log': typeof LogRoute
+  '/queue': typeof QueueRoute
   '/rankings': typeof RankingsRoute
   '/reading': typeof ReadingRoute
   '/settings': typeof SettingsRoute
@@ -207,6 +215,7 @@ export interface FileRoutesById {
   '/explore': typeof ExploreRoute
   '/journey': typeof JourneyRoute
   '/log': typeof LogRoute
+  '/queue': typeof QueueRoute
   '/rankings': typeof RankingsRoute
   '/reading': typeof ReadingRoute
   '/settings': typeof SettingsRoute
@@ -234,6 +243,7 @@ export interface FileRouteTypes {
     | '/explore'
     | '/journey'
     | '/log'
+    | '/queue'
     | '/rankings'
     | '/reading'
     | '/settings'
@@ -259,6 +269,7 @@ export interface FileRouteTypes {
     | '/explore'
     | '/journey'
     | '/log'
+    | '/queue'
     | '/rankings'
     | '/reading'
     | '/settings'
@@ -284,6 +295,7 @@ export interface FileRouteTypes {
     | '/explore'
     | '/journey'
     | '/log'
+    | '/queue'
     | '/rankings'
     | '/reading'
     | '/settings'
@@ -310,6 +322,7 @@ export interface RootRouteChildren {
   ExploreRoute: typeof ExploreRoute
   JourneyRoute: typeof JourneyRoute
   LogRoute: typeof LogRoute
+  QueueRoute: typeof QueueRoute
   RankingsRoute: typeof RankingsRoute
   ReadingRoute: typeof ReadingRoute
   SettingsRoute: typeof SettingsRoute
@@ -371,6 +384,13 @@ declare module '@tanstack/react-router' {
       path: '/log'
       fullPath: '/log'
       preLoaderRoute: typeof LogRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/queue': {
+      id: '/queue'
+      path: '/queue'
+      fullPath: '/queue'
+      preLoaderRoute: typeof QueueRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/rankings': {
@@ -502,6 +522,7 @@ const rootRouteChildren: RootRouteChildren = {
   ExploreRoute: ExploreRoute,
   JourneyRoute: JourneyRoute,
   LogRoute: LogRoute,
+  QueueRoute: QueueRoute,
   RankingsRoute: RankingsRoute,
   ReadingRoute: ReadingRoute,
   SettingsRoute: SettingsRoute,

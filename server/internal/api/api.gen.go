@@ -410,6 +410,27 @@ func (e PagePartState) Valid() bool {
 	}
 }
 
+// Defines values for QueueItemKind.
+const (
+	QueueItemKindStory  QueueItemKind = "story"
+	QueueItemKindTyped  QueueItemKind = "typed"
+	QueueItemKindVolume QueueItemKind = "volume"
+)
+
+// Valid indicates whether the value is a known member of the QueueItemKind enum.
+func (e QueueItemKind) Valid() bool {
+	switch e {
+	case QueueItemKindStory:
+		return true
+	case QueueItemKindTyped:
+		return true
+	case QueueItemKindVolume:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for RankedStoryCoverKind.
 const (
 	RankedStoryCoverKindComing RankedStoryCoverKind = "coming"
@@ -2194,6 +2215,388 @@ type Progress struct {
 	TextPages int `json:"textPages"`
 }
 
+// QueueAdd defines model for QueueAdd.
+type QueueAdd struct {
+	// After The item it stands after; null for the end of the queue.
+	After   *string `json:"after"`
+	Library *string `json:"library,omitempty"`
+
+	// OpId An operation's ID, made on the device (UUIDv7, D6 and D15): a save sent twice counts once.
+	//
+	// Examples: 0192f3a8-5b1c-7c3e-9a4d-2f6e8b1d0c57
+	OpId  OpId    `json:"opId"`
+	Story *string `json:"story,omitempty"`
+
+	// Typed Something typed by hand.
+	Typed  *QueueTyped `json:"typed,omitempty"`
+	Volume *int        `json:"volume,omitempty"`
+}
+
+// QueueBook One read book of the history with what was read after it.
+type QueueBook struct {
+	// Cover Whether a cover may be shown (the cover rule, 03). When the rule hides it, only the placeholder is sent ("Vol. 12", "Not reached yet"); nothing says whose cover it would be. Neither set means there is no cover file. The file itself comes from the media service (phase 38).
+	Cover *Cover      `json:"cover,omitempty"`
+	Items []QueueRead `json:"items"`
+
+	// Name "Volume 6", or the name of the group before the first volume.
+	Name string `json:"name"`
+
+	// Note "5 items".
+	Note   string `json:"note"`
+	Volume *int   `json:"volume,omitempty"`
+}
+
+// QueueCurrent The item being read, or the next one to read.
+type QueueCurrent struct {
+	// Fill The share read, from 0 to 1; not sent when the pages are unknown.
+	//
+	// Examples: 5.075
+	Fill *Decimal `json:"fill,omitempty"`
+
+	// Item One planned item. A volume is an item too, and starts a group.
+	Item QueueItem `json:"item"`
+
+	// Line "142 of 156 pages · about 2 reading days"; not sent when the pages are unknown.
+	Line    *string `json:"line,omitempty"`
+	Reading bool    `json:"reading"`
+
+	// State "Reading now" or "Next up".
+	State string `json:"state"`
+}
+
+// QueueFound defines model for QueueFound.
+type QueueFound struct {
+	Library []QueueSuggestion `json:"library"`
+	Stories []QueueSuggestion `json:"stories"`
+	Volumes []QueueSuggestion `json:"volumes"`
+}
+
+// QueueHistory defines model for QueueHistory.
+type QueueHistory struct {
+	Books []QueueBook `json:"books"`
+	Note  string      `json:"note"`
+}
+
+// QueueItem One planned item. A volume is an item too, and starts a group.
+type QueueItem struct {
+	// Cover Whether a cover may be shown (the cover rule, 03). When the rule hides it, only the placeholder is sent ("Vol. 12", "Not reached yet"); nothing says whose cover it would be. Neither set means there is no cover file. The file itself comes from the media service (phase 38).
+	Cover *Cover `json:"cover,omitempty"`
+
+	// Date The day it is done: "1 Jan 2027", then "2 Jan"; not sent when it has none.
+	Date *string `json:"date,omitempty"`
+
+	// Dates A volume's days: "2 Jan – 21 Jan 2027".
+	Dates *string `json:"dates,omitempty"`
+
+	// Id The queue item's own ID.
+	Id   string        `json:"id"`
+	Kind QueueItemKind `json:"kind"`
+
+	// Line "#46 in your queue · 5.7 reading days · day 212 of your journey".
+	Line string `json:"line"`
+
+	// Mark By how much a planned date moved with the change just made.
+	Mark *QueueMark `json:"mark,omitempty"`
+	Name string     `json:"name"`
+
+	// Pages "187 pages", or "14 pages left" once started; not sent when unknown.
+	Pages *string `json:"pages,omitempty"`
+
+	// PagesValue What the page field holds, the whole count; empty when unknown.
+	PagesValue string `json:"pagesValue"`
+
+	// Score A score as the API sends every score (D7 R2) - exact, shown and band.
+	Score   *Score `json:"score,omitempty"`
+	Started bool   `json:"started"`
+
+	// Volume The volume's number; only for a volume.
+	Volume *int `json:"volume,omitempty"`
+
+	// Work The story's ID, for its link; only for a story.
+	Work *string `json:"work,omitempty"`
+}
+
+// QueueItemKind defines model for QueueItem.Kind.
+type QueueItemKind string
+
+// QueueLabel defines model for QueueLabel.
+type QueueLabel struct {
+	Label string `json:"label"`
+
+	// OpId An operation's ID, made on the device (UUIDv7, D6 and D15): a save sent twice counts once.
+	//
+	// Examples: 0192f3a8-5b1c-7c3e-9a4d-2f6e8b1d0c57
+	OpId  OpId   `json:"opId"`
+	Start string `json:"start"`
+}
+
+// QueueLabelNow The label of the group before the first volume.
+type QueueLabelNow struct {
+	// Item The queue item that carries it.
+	Item string `json:"item"`
+
+	// Value The label as typed; empty when the group is "Up first".
+	Value string `json:"value"`
+}
+
+// QueueLight defines model for QueueLight.
+type QueueLight struct {
+	// At How far along the line it stands (0 is today).
+	//
+	// Examples: 5.075
+	At    Decimal `json:"at"`
+	Phone bool    `json:"phone"`
+
+	// Wide Whether it stands on a wide road; false when it would touch the one before.
+	Wide bool `json:"wide"`
+}
+
+// QueueMark By how much a planned date moved with the change just made.
+type QueueMark struct {
+	Earlier bool `json:"earlier"`
+
+	// Words "21 days earlier", "5 days later".
+	Words string `json:"words"`
+}
+
+// QueueMove defines model for QueueMove.
+type QueueMove struct {
+	After string `json:"after"`
+
+	// OpId An operation's ID, made on the device (UUIDv7, D6 and D15): a save sent twice counts once.
+	//
+	// Examples: 0192f3a8-5b1c-7c3e-9a4d-2f6e8b1d0c57
+	OpId OpId `json:"opId"`
+
+	// Version The version the page shows; left out by a move that waited.
+	Version *string `json:"version,omitempty"`
+}
+
+// QueuePace defines model for QueuePace.
+type QueuePace struct {
+	// OpId An operation's ID, made on the device (UUIDv7, D6 and D15): a save sent twice counts once.
+	//
+	// Examples: 0192f3a8-5b1c-7c3e-9a4d-2f6e8b1d0c57
+	OpId OpId `json:"opId"`
+
+	// Pace Pages a day as typed; empty for the measured pace.
+	Pace string `json:"pace"`
+}
+
+// QueuePaceNow defines model for QueuePaceNow.
+type QueuePaceNow struct {
+	// Measured The measured pace; not sent before any page is logged.
+	Measured *string `json:"measured,omitempty"`
+
+	// Value His own pace as typed; empty when the measured one is used.
+	Value string `json:"value"`
+
+	// Words "at 13.0 pages a day (measured)".
+	Words string `json:"words"`
+}
+
+// QueuePaceTried defines model for QueuePaceTried.
+type QueuePaceTried struct {
+	// Line "Done 16 days earlier. Leave it empty to use your measured 13.0."
+	Line *string `json:"line,omitempty"`
+
+	// Problem "Type a number above 0."; not sent when the pace is good.
+	Problem *string    `json:"problem,omitempty"`
+	Queue   *QueueView `json:"queue,omitempty"`
+
+	// Save What the button says: "Save 20 a day", "Use 13.0".
+	Save string `json:"save"`
+
+	// Words "trying 20 pages a day".
+	Words *string `json:"words,omitempty"`
+}
+
+// QueuePaceTry defines model for QueuePaceTry.
+type QueuePaceTry struct {
+	Pace string `json:"pace"`
+}
+
+// QueuePages defines model for QueuePages.
+type QueuePages struct {
+	// OpId An operation's ID, made on the device (UUIDv7, D6 and D15): a save sent twice counts once.
+	//
+	// Examples: 0192f3a8-5b1c-7c3e-9a4d-2f6e8b1d0c57
+	OpId  OpId   `json:"opId"`
+	Pages string `json:"pages"`
+	Start string `json:"start"`
+}
+
+// QueuePlace defines model for QueuePlace.
+type QueuePlace struct {
+	// After The item it would stand after.
+	After string `json:"after"`
+
+	// Date "7 Jan"; not sent when it has no date.
+	Date *string `json:"date,omitempty"`
+}
+
+// QueuePlaces defines model for QueuePlaces.
+type QueuePlaces struct {
+	Places []QueuePlace `json:"places"`
+}
+
+// QueueRead defines model for QueueRead.
+type QueueRead struct {
+	Id   string `json:"id"`
+	Name string `json:"name"`
+
+	// Score A score as the API sends every score (D7 R2) - exact, shown and band.
+	Score  *Score `json:"score,omitempty"`
+	Volume *int   `json:"volume,omitempty"`
+
+	// Word "Bypassed" or "Dropped"; not sent when it was read.
+	Word *string `json:"word,omitempty"`
+	Work *string `json:"work,omitempty"`
+}
+
+// QueueRoad The road under the title; everything on it is also in the list.
+type QueueRoad struct {
+	// Done The last day: "30 Jan".
+	Done string `json:"done"`
+
+	// End Where the last day stands, from 0 to 1. Under 1 only while a faster pace is tried.
+	//
+	// Examples: 5.075
+	End    Decimal          `json:"end"`
+	Lights []QueueLight     `json:"lights"`
+	Words  []QueueRoadWords `json:"words"`
+}
+
+// QueueRoadWords defines model for QueueRoadWords.
+type QueueRoadWords struct {
+	// At An exact decimal as text, such as "5.075" (D8). Never a JSON number.
+	//
+	// Examples: 5.075
+	At    Decimal `json:"at"`
+	Phone bool    `json:"phone"`
+	Top   string  `json:"top"`
+	Under string  `json:"under"`
+	Wide  bool    `json:"wide"`
+}
+
+// QueueSaved defines model for QueueSaved.
+type QueueSaved struct {
+	CanUndo bool `json:"canUndo"`
+
+	// Item The queue item that was added, moved or put back.
+	Item *string `json:"item,omitempty"`
+
+	// Message What the snackbar says: "Moved after …".
+	Message string    `json:"message"`
+	Queue   QueueView `json:"queue"`
+
+	// Said The same with what else changed, for a screen reader.
+	Said string `json:"said"`
+}
+
+// QueueSearch defines model for QueueSearch.
+type QueueSearch struct {
+	Text string `json:"text"`
+}
+
+// QueueStart The group the current item and the first planned ones are in.
+type QueueStart struct {
+	// Add "Add after Volume 6".
+	Add string `json:"add"`
+
+	// Cover Whether a cover may be shown (the cover rule, 03). When the rule hides it, only the placeholder is sent ("Vol. 12", "Not reached yet"); nothing says whose cover it would be. Neither set means there is no cover file. The file itself comes from the media service (phase 38).
+	Cover *Cover `json:"cover,omitempty"`
+
+	// Label The label of the group before the first volume.
+	Label *QueueLabelNow `json:"label,omitempty"`
+
+	// Title "After Volume 6", "Up first", or the label typed.
+	Title  string `json:"title"`
+	Volume *int   `json:"volume,omitempty"`
+}
+
+// QueueSuggestion Something that can be added, a volume or a story.
+type QueueSuggestion struct {
+	// Library The library's ID; adding it also adds it to his list.
+	Library *string `json:"library,omitempty"`
+
+	// Line "the next volume", "64 pages", "Arc 3 · 31 pages · Machine translation".
+	Line string `json:"line"`
+	Name string `json:"name"`
+
+	// Score A score as the API sends every score (D7 R2) - exact, shown and band.
+	Score  *Score  `json:"score,omitempty"`
+	Story  *string `json:"story,omitempty"`
+	Volume *int    `json:"volume,omitempty"`
+}
+
+// QueueTyped Something typed by hand.
+type QueueTyped struct {
+	Name string `json:"name"`
+
+	// Pages As typed; empty when not known.
+	Pages string `json:"pages"`
+}
+
+// QueueUndo defines model for QueueUndo.
+type QueueUndo struct {
+	// First An operation's ID, made on the device (UUIDv7, D6 and D15): a save sent twice counts once.
+	//
+	// Examples: 0192f3a8-5b1c-7c3e-9a4d-2f6e8b1d0c57
+	First OpId `json:"first"`
+
+	// Last An operation's ID, made on the device (UUIDv7, D6 and D15): a save sent twice counts once.
+	//
+	// Examples: 0192f3a8-5b1c-7c3e-9a4d-2f6e8b1d0c57
+	Last *OpId `json:"last,omitempty"`
+
+	// OpId An operation's ID, made on the device (UUIDv7, D6 and D15): a save sent twice counts once.
+	//
+	// Examples: 0192f3a8-5b1c-7c3e-9a4d-2f6e8b1d0c57
+	OpId OpId `json:"opId"`
+}
+
+// QueueView defines model for QueueView.
+type QueueView struct {
+	// Current The item being read, or the next one to read.
+	Current *QueueCurrent `json:"current,omitempty"`
+
+	// Day "Day 214 of your journey".
+	Day *string `json:"day,omitempty"`
+
+	// Finish "Done by 30 Jan 2027", for the tab; not sent without a date.
+	Finish  *string       `json:"finish,omitempty"`
+	History *QueueHistory `json:"history,omitempty"`
+
+	// Items What is planned after the current item, in order.
+	Items []QueueItem `json:"items"`
+
+	// Note What another device did since `seen`.
+	Note *string      `json:"note,omitempty"`
+	Pace QueuePaceNow `json:"pace"`
+
+	// Road The road under the title; everything on it is also in the list.
+	Road *QueueRoad `json:"road,omitempty"`
+
+	// Seen What to send as `seen` when the page asks again.
+	Seen string `json:"seen"`
+
+	// Start The group the current item and the first planned ones are in.
+	Start *QueueStart `json:"start,omitempty"`
+
+	// Suggestions Up to three; empty while something is planned after the current item.
+	Suggestions []QueueSuggestion `json:"suggestions"`
+
+	// Title "575 pages left · done by 30 Jan 2027".
+	Title string `json:"title"`
+
+	// Uncounted "1 item without pages isn’t counted".
+	Uncounted *string `json:"uncounted,omitempty"`
+
+	// Version The queue's order; a move sends it back.
+	Version string `json:"version"`
+}
+
 // RankedStory defines model for RankedStory.
 type RankedStory struct {
 	// Arc The arc's number.
@@ -3851,6 +4254,9 @@ type WorkKind string
 // WorkRef What `work` holds in the log's requests: a volume's or story's work ID, or the one word "other" for something typed ("Something else").
 type WorkRef = string
 
+// QueueItemInPath defines model for QueueItemInPath.
+type QueueItemInPath = string
+
 // ReadingSessionId defines model for ReadingSessionId.
 type ReadingSessionId = string
 
@@ -3862,6 +4268,9 @@ type VolumeInPath = string
 
 // CrossSite One error format for every route: RFC 9457 problem details, plus gen 1's error ID and, for forms, the fields to fix (D8). Not-found and wrong-method answers carry no error ID and write no log line (phase 8, pick 3a), so a hidden item's answer is byte-identical to a missing one's (phase 10).
 type CrossSite = Problem
+
+// QueueConflict One error format for every route: RFC 9457 problem details, plus gen 1's error ID and, for forms, the fields to fix (D8). Not-found and wrong-method answers carry no error ID and write no log line (phase 8, pick 3a), so a hidden item's answer is byte-identical to a missing one's (phase 10).
+type QueueConflict = Problem
 
 // SignedOut One error format for every route: RFC 9457 problem details, plus gen 1's error ID and, for forms, the fields to fix (D8). Not-found and wrong-method answers carry no error ID and write no log line (phase 8, pick 3a), so a hidden item's answer is byte-identical to a missing one's (phase 10).
 type SignedOut = Problem
@@ -3875,6 +4284,12 @@ type VolumeConflict = Problem
 // CheckMediaAccessParams defines parameters for CheckMediaAccess.
 type CheckMediaAccessParams struct {
 	XMediaKey *string `json:"X-Media-Key,omitempty"`
+}
+
+// RemoveFromQueueParams defines parameters for RemoveFromQueue.
+type RemoveFromQueueParams struct {
+	// OpId The operation's ID, made on the device.
+	OpId OpId `form:"opId" json:"opId"`
 }
 
 // DeleteReadingSessionParams defines parameters for DeleteReadingSession.
@@ -3906,6 +4321,12 @@ type GetLogViewParams struct {
 	Volume *string `form:"volume,omitempty" json:"volume,omitempty"`
 }
 
+// GetQueueViewParams defines parameters for GetQueueView.
+type GetQueueViewParams struct {
+	// Seen The `seen` of the answer the page shows now.
+	Seen *string `form:"seen,omitempty" json:"seen,omitempty"`
+}
+
 // ReportCrashJSONRequestBody defines body for ReportCrash for application/json ContentType.
 type ReportCrashJSONRequestBody = CrashReport
 
@@ -3921,11 +4342,35 @@ type PreviewLogJSONRequestBody = LogPreviewRequest
 // PreviewPagesJSONRequestBody defines body for PreviewPages for application/json ContentType.
 type PreviewPagesJSONRequestBody = PagesPreviewRequest
 
+// PreviewQueuePaceJSONRequestBody defines body for PreviewQueuePace for application/json ContentType.
+type PreviewQueuePaceJSONRequestBody = QueuePaceTry
+
+// SearchForQueueJSONRequestBody defines body for SearchForQueue for application/json ContentType.
+type SearchForQueueJSONRequestBody = QueueSearch
+
 // PreviewScoreJSONRequestBody defines body for PreviewScore for application/json ContentType.
 type PreviewScoreJSONRequestBody = ScorePreviewRequest
 
 // PreviewStoryJSONRequestBody defines body for PreviewStory for application/json ContentType.
 type PreviewStoryJSONRequestBody = StoryFormPreview
+
+// AddToQueueJSONRequestBody defines body for AddToQueue for application/json ContentType.
+type AddToQueueJSONRequestBody = QueueAdd
+
+// SetQueueLabelJSONRequestBody defines body for SetQueueLabel for application/json ContentType.
+type SetQueueLabelJSONRequestBody = QueueLabel
+
+// SetQueuePagesJSONRequestBody defines body for SetQueuePages for application/json ContentType.
+type SetQueuePagesJSONRequestBody = QueuePages
+
+// MoveInQueueJSONRequestBody defines body for MoveInQueue for application/json ContentType.
+type MoveInQueueJSONRequestBody = QueueMove
+
+// SetQueuePaceJSONRequestBody defines body for SetQueuePace for application/json ContentType.
+type SetQueuePaceJSONRequestBody = QueuePace
+
+// UndoInQueueJSONRequestBody defines body for UndoInQueue for application/json ContentType.
+type UndoInQueueJSONRequestBody = QueueUndo
 
 // LogSessionJSONRequestBody defines body for LogSession for application/json ContentType.
 type LogSessionJSONRequestBody = ReadingSessionSave
@@ -4004,12 +4449,39 @@ type ServerInterface interface {
 	// PreviewPages The live "N pages read · pages a–b · 24 / 197 after this" line
 	// (POST /previews/pages)
 	PreviewPages(w http.ResponseWriter, r *http.Request)
+	// PreviewQueuePace Try a pace on the whole queue
+	// (POST /previews/queue-pace)
+	PreviewQueuePace(w http.ResponseWriter, r *http.Request)
+	// SearchForQueue What can be added to the queue
+	// (POST /previews/queue-search)
+	SearchForQueue(w http.ResponseWriter, r *http.Request)
 	// PreviewScore The live "Yield + Craft = Score · Worth it" line
 	// (POST /previews/score)
 	PreviewScore(w http.ResponseWriter, r *http.Request)
 	// PreviewStory What the server says about the form as it is
 	// (POST /previews/story)
 	PreviewStory(w http.ResponseWriter, r *http.Request)
+	// AddToQueue Add a volume, a story, a library story or something typed
+	// (POST /queue/items)
+	AddToQueue(w http.ResponseWriter, r *http.Request)
+	// RemoveFromQueue Take an item out of the queue
+	// (DELETE /queue/items/{item})
+	RemoveFromQueue(w http.ResponseWriter, r *http.Request, item QueueItemInPath, params RemoveFromQueueParams)
+	// SetQueueLabel Name the group before the first volume
+	// (PUT /queue/items/{item}/label)
+	SetQueueLabel(w http.ResponseWriter, r *http.Request, item QueueItemInPath)
+	// SetQueuePages Change the page count of a planned item
+	// (PUT /queue/items/{item}/pages)
+	SetQueuePages(w http.ResponseWriter, r *http.Request, item QueueItemInPath)
+	// MoveInQueue Move an item to another place in the queue
+	// (PUT /queue/items/{item}/place)
+	MoveInQueue(w http.ResponseWriter, r *http.Request, item QueueItemInPath)
+	// SetQueuePace Save the pace the queue plans with
+	// (PUT /queue/pace)
+	SetQueuePace(w http.ResponseWriter, r *http.Request)
+	// UndoInQueue Undo a change to the queue
+	// (POST /queue/undo)
+	UndoInQueue(w http.ResponseWriter, r *http.Request)
 	// LogSession Log a reading session
 	// (POST /reading-sessions)
 	LogSession(w http.ResponseWriter, r *http.Request)
@@ -4088,6 +4560,12 @@ type ServerInterface interface {
 	// GetLogView Log reading, opened
 	// (GET /views/log)
 	GetLogView(w http.ResponseWriter, r *http.Request, params GetLogViewParams)
+	// GetQueueView The Reading Queue
+	// (GET /views/queue)
+	GetQueueView(w http.ResponseWriter, r *http.Request, params GetQueueViewParams)
+	// GetQueuePlaces The date one queue item would have at every place
+	// (GET /views/queue/{item}/places)
+	GetQueuePlaces(w http.ResponseWriter, r *http.Request, item QueueItemInPath)
 	// GetRankingsView The rankings
 	// (GET /views/rankings)
 	GetRankingsView(w http.ResponseWriter, r *http.Request)
@@ -4278,6 +4756,34 @@ func (siw *ServerInterfaceWrapper) PreviewPages(w http.ResponseWriter, r *http.R
 	handler.ServeHTTP(w, r)
 }
 
+// PreviewQueuePace operation middleware
+func (siw *ServerInterfaceWrapper) PreviewQueuePace(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.PreviewQueuePace(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// SearchForQueue operation middleware
+func (siw *ServerInterfaceWrapper) SearchForQueue(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.SearchForQueue(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
 // PreviewScore operation middleware
 func (siw *ServerInterfaceWrapper) PreviewScore(w http.ResponseWriter, r *http.Request) {
 
@@ -4297,6 +4803,168 @@ func (siw *ServerInterfaceWrapper) PreviewStory(w http.ResponseWriter, r *http.R
 
 	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		siw.Handler.PreviewStory(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// AddToQueue operation middleware
+func (siw *ServerInterfaceWrapper) AddToQueue(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.AddToQueue(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// RemoveFromQueue operation middleware
+func (siw *ServerInterfaceWrapper) RemoveFromQueue(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "item" -------------
+	var item QueueItemInPath
+
+	err = runtime.BindStyledParameterWithOptions("simple", "item", r.PathValue("item"), &item, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "item", Err: err})
+		return
+	}
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params RemoveFromQueueParams
+
+	// ------------- Required query parameter "opId" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, true, "opId", r.URL.Query(), &params.OpId, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "opId"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "opId", Err: err})
+		}
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.RemoveFromQueue(w, r, item, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// SetQueueLabel operation middleware
+func (siw *ServerInterfaceWrapper) SetQueueLabel(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "item" -------------
+	var item QueueItemInPath
+
+	err = runtime.BindStyledParameterWithOptions("simple", "item", r.PathValue("item"), &item, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "item", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.SetQueueLabel(w, r, item)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// SetQueuePages operation middleware
+func (siw *ServerInterfaceWrapper) SetQueuePages(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "item" -------------
+	var item QueueItemInPath
+
+	err = runtime.BindStyledParameterWithOptions("simple", "item", r.PathValue("item"), &item, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "item", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.SetQueuePages(w, r, item)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// MoveInQueue operation middleware
+func (siw *ServerInterfaceWrapper) MoveInQueue(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "item" -------------
+	var item QueueItemInPath
+
+	err = runtime.BindStyledParameterWithOptions("simple", "item", r.PathValue("item"), &item, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "item", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.MoveInQueue(w, r, item)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// SetQueuePace operation middleware
+func (siw *ServerInterfaceWrapper) SetQueuePace(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.SetQueuePace(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// UndoInQueue operation middleware
+func (siw *ServerInterfaceWrapper) UndoInQueue(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.UndoInQueue(w, r)
 	}))
 
 	for _, middleware := range siw.HandlerMiddlewares {
@@ -4982,6 +5650,65 @@ func (siw *ServerInterfaceWrapper) GetLogView(w http.ResponseWriter, r *http.Req
 	handler.ServeHTTP(w, r)
 }
 
+// GetQueueView operation middleware
+func (siw *ServerInterfaceWrapper) GetQueueView(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params GetQueueViewParams
+
+	// ------------- Optional query parameter "seen" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "seen", r.URL.Query(), &params.Seen, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "seen"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "seen", Err: err})
+		}
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.GetQueueView(w, r, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// GetQueuePlaces operation middleware
+func (siw *ServerInterfaceWrapper) GetQueuePlaces(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "item" -------------
+	var item QueueItemInPath
+
+	err = runtime.BindStyledParameterWithOptions("simple", "item", r.PathValue("item"), &item, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "item", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.GetQueuePlaces(w, r, item)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
 // GetRankingsView operation middleware
 func (siw *ServerInterfaceWrapper) GetRankingsView(w http.ResponseWriter, r *http.Request) {
 
@@ -5435,6 +6162,8 @@ func HandlerWithOptions(si ServerInterface, options StdHTTPServerOptions) http.H
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/views/volumes/{number}", wrapper.GetVolumeView)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/views/stories/{id}", wrapper.GetStoryView)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/views/log", wrapper.GetLogView)
+	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/views/queue", wrapper.GetQueueView)
+	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/views/queue/{item}/places", wrapper.GetQueuePlaces)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/views/daily-log", wrapper.GetDailyLogView)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/views/daily-log/diary", wrapper.GetDailyLogDiary)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/previews/score", wrapper.PreviewScore)
@@ -5459,6 +6188,15 @@ func HandlerWithOptions(si ServerInterface, options StdHTTPServerOptions) http.H
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/views/spines", wrapper.GetSpinesView)
 	m.HandleFunc(http.MethodDelete+" "+options.BaseURL+"/volumes/{number}/spine", wrapper.RemoveVolumeSpine)
 	m.HandleFunc(http.MethodPut+" "+options.BaseURL+"/volumes/{number}/spine", wrapper.SetVolumeSpine)
+	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/previews/queue-pace", wrapper.PreviewQueuePace)
+	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/previews/queue-search", wrapper.SearchForQueue)
+	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/queue/items", wrapper.AddToQueue)
+	m.HandleFunc(http.MethodDelete+" "+options.BaseURL+"/queue/items/{item}", wrapper.RemoveFromQueue)
+	m.HandleFunc(http.MethodPut+" "+options.BaseURL+"/queue/items/{item}/place", wrapper.MoveInQueue)
+	m.HandleFunc(http.MethodPut+" "+options.BaseURL+"/queue/items/{item}/pages", wrapper.SetQueuePages)
+	m.HandleFunc(http.MethodPut+" "+options.BaseURL+"/queue/items/{item}/label", wrapper.SetQueueLabel)
+	m.HandleFunc(http.MethodPut+" "+options.BaseURL+"/queue/pace", wrapper.SetQueuePace)
+	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/queue/undo", wrapper.UndoInQueue)
 	m.HandleFunc(http.MethodPatch+" "+options.BaseURL+"/volumes/{number}", wrapper.ChangeVolume)
 	m.HandleFunc(http.MethodPut+" "+options.BaseURL+"/volumes/{number}/queue", wrapper.SetVolumeQueued)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/volumes/{number}/stories", wrapper.PlaceStory)
@@ -5477,6 +6215,10 @@ func HandlerWithOptions(si ServerInterface, options StdHTTPServerOptions) http.H
 type CrossSiteApplicationProblemPlusJSONResponse Problem
 
 type ProblemApplicationProblemPlusJSONResponse Problem
+
+type QueueConflictApplicationProblemPlusJSONResponse Problem
+
+type QueueSavedJSONResponse QueueSaved
 
 type SignedOutApplicationProblemPlusJSONResponse Problem
 
@@ -6012,6 +6754,180 @@ func (response PreviewPagesdefaultApplicationProblemPlusJSONResponse) VisitPrevi
 	return err
 }
 
+type PreviewQueuePaceRequestObject struct {
+	Body *PreviewQueuePaceJSONRequestBody
+}
+
+type PreviewQueuePaceResponseObject interface {
+	VisitPreviewQueuePaceResponse(w http.ResponseWriter) error
+}
+
+type PreviewQueuePace200JSONResponse QueuePaceTried
+
+func (response PreviewQueuePace200JSONResponse) VisitPreviewQueuePaceResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type PreviewQueuePace401ApplicationProblemPlusJSONResponse struct {
+	SignedOutApplicationProblemPlusJSONResponse
+}
+
+func (response PreviewQueuePace401ApplicationProblemPlusJSONResponse) VisitPreviewQueuePaceResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.SignedOutApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type PreviewQueuePace403ApplicationProblemPlusJSONResponse struct {
+	CrossSiteApplicationProblemPlusJSONResponse
+}
+
+func (response PreviewQueuePace403ApplicationProblemPlusJSONResponse) VisitPreviewQueuePaceResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.CrossSiteApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type PreviewQueuePace422ApplicationProblemPlusJSONResponse struct {
+	ProblemApplicationProblemPlusJSONResponse
+}
+
+func (response PreviewQueuePace422ApplicationProblemPlusJSONResponse) VisitPreviewQueuePaceResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.ProblemApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(422)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type PreviewQueuePacedefaultApplicationProblemPlusJSONResponse struct {
+	Body       Problem
+	StatusCode int
+}
+
+func (response PreviewQueuePacedefaultApplicationProblemPlusJSONResponse) VisitPreviewQueuePaceResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(response.StatusCode)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type SearchForQueueRequestObject struct {
+	Body *SearchForQueueJSONRequestBody
+}
+
+type SearchForQueueResponseObject interface {
+	VisitSearchForQueueResponse(w http.ResponseWriter) error
+}
+
+type SearchForQueue200JSONResponse QueueFound
+
+func (response SearchForQueue200JSONResponse) VisitSearchForQueueResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type SearchForQueue401ApplicationProblemPlusJSONResponse struct {
+	SignedOutApplicationProblemPlusJSONResponse
+}
+
+func (response SearchForQueue401ApplicationProblemPlusJSONResponse) VisitSearchForQueueResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.SignedOutApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type SearchForQueue403ApplicationProblemPlusJSONResponse struct {
+	CrossSiteApplicationProblemPlusJSONResponse
+}
+
+func (response SearchForQueue403ApplicationProblemPlusJSONResponse) VisitSearchForQueueResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.CrossSiteApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type SearchForQueue422ApplicationProblemPlusJSONResponse struct {
+	ProblemApplicationProblemPlusJSONResponse
+}
+
+func (response SearchForQueue422ApplicationProblemPlusJSONResponse) VisitSearchForQueueResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.ProblemApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(422)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type SearchForQueuedefaultApplicationProblemPlusJSONResponse struct {
+	Body       Problem
+	StatusCode int
+}
+
+func (response SearchForQueuedefaultApplicationProblemPlusJSONResponse) VisitSearchForQueueResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(response.StatusCode)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type PreviewScoreRequestObject struct {
 	Body *PreviewScoreJSONRequestBody
 }
@@ -6159,6 +7075,731 @@ type PreviewStorydefaultApplicationProblemPlusJSONResponse struct {
 }
 
 func (response PreviewStorydefaultApplicationProblemPlusJSONResponse) VisitPreviewStoryResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(response.StatusCode)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type AddToQueueRequestObject struct {
+	Body *AddToQueueJSONRequestBody
+}
+
+type AddToQueueResponseObject interface {
+	VisitAddToQueueResponse(w http.ResponseWriter) error
+}
+
+type AddToQueue200JSONResponse struct{ QueueSavedJSONResponse }
+
+func (response AddToQueue200JSONResponse) VisitAddToQueueResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.QueueSavedJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type AddToQueue401ApplicationProblemPlusJSONResponse struct {
+	SignedOutApplicationProblemPlusJSONResponse
+}
+
+func (response AddToQueue401ApplicationProblemPlusJSONResponse) VisitAddToQueueResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.SignedOutApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type AddToQueue403ApplicationProblemPlusJSONResponse struct {
+	CrossSiteApplicationProblemPlusJSONResponse
+}
+
+func (response AddToQueue403ApplicationProblemPlusJSONResponse) VisitAddToQueueResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.CrossSiteApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type AddToQueue409ApplicationProblemPlusJSONResponse struct {
+	QueueConflictApplicationProblemPlusJSONResponse
+}
+
+func (response AddToQueue409ApplicationProblemPlusJSONResponse) VisitAddToQueueResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.QueueConflictApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(409)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type AddToQueue422ApplicationProblemPlusJSONResponse struct {
+	ProblemApplicationProblemPlusJSONResponse
+}
+
+func (response AddToQueue422ApplicationProblemPlusJSONResponse) VisitAddToQueueResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.ProblemApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(422)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type AddToQueuedefaultApplicationProblemPlusJSONResponse struct {
+	Body       Problem
+	StatusCode int
+}
+
+func (response AddToQueuedefaultApplicationProblemPlusJSONResponse) VisitAddToQueueResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(response.StatusCode)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type RemoveFromQueueRequestObject struct {
+	Item   QueueItemInPath `json:"item"`
+	Params RemoveFromQueueParams
+}
+
+type RemoveFromQueueResponseObject interface {
+	VisitRemoveFromQueueResponse(w http.ResponseWriter) error
+}
+
+type RemoveFromQueue200JSONResponse struct{ QueueSavedJSONResponse }
+
+func (response RemoveFromQueue200JSONResponse) VisitRemoveFromQueueResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.QueueSavedJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type RemoveFromQueue401ApplicationProblemPlusJSONResponse struct {
+	SignedOutApplicationProblemPlusJSONResponse
+}
+
+func (response RemoveFromQueue401ApplicationProblemPlusJSONResponse) VisitRemoveFromQueueResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.SignedOutApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type RemoveFromQueue403ApplicationProblemPlusJSONResponse struct {
+	CrossSiteApplicationProblemPlusJSONResponse
+}
+
+func (response RemoveFromQueue403ApplicationProblemPlusJSONResponse) VisitRemoveFromQueueResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.CrossSiteApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type RemoveFromQueue409ApplicationProblemPlusJSONResponse struct {
+	QueueConflictApplicationProblemPlusJSONResponse
+}
+
+func (response RemoveFromQueue409ApplicationProblemPlusJSONResponse) VisitRemoveFromQueueResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.QueueConflictApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(409)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type RemoveFromQueue422ApplicationProblemPlusJSONResponse struct {
+	ProblemApplicationProblemPlusJSONResponse
+}
+
+func (response RemoveFromQueue422ApplicationProblemPlusJSONResponse) VisitRemoveFromQueueResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.ProblemApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(422)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type RemoveFromQueuedefaultApplicationProblemPlusJSONResponse struct {
+	Body       Problem
+	StatusCode int
+}
+
+func (response RemoveFromQueuedefaultApplicationProblemPlusJSONResponse) VisitRemoveFromQueueResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(response.StatusCode)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type SetQueueLabelRequestObject struct {
+	Item QueueItemInPath `json:"item"`
+	Body *SetQueueLabelJSONRequestBody
+}
+
+type SetQueueLabelResponseObject interface {
+	VisitSetQueueLabelResponse(w http.ResponseWriter) error
+}
+
+type SetQueueLabel200JSONResponse struct{ QueueSavedJSONResponse }
+
+func (response SetQueueLabel200JSONResponse) VisitSetQueueLabelResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.QueueSavedJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type SetQueueLabel401ApplicationProblemPlusJSONResponse struct {
+	SignedOutApplicationProblemPlusJSONResponse
+}
+
+func (response SetQueueLabel401ApplicationProblemPlusJSONResponse) VisitSetQueueLabelResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.SignedOutApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type SetQueueLabel403ApplicationProblemPlusJSONResponse struct {
+	CrossSiteApplicationProblemPlusJSONResponse
+}
+
+func (response SetQueueLabel403ApplicationProblemPlusJSONResponse) VisitSetQueueLabelResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.CrossSiteApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type SetQueueLabel409ApplicationProblemPlusJSONResponse struct {
+	QueueConflictApplicationProblemPlusJSONResponse
+}
+
+func (response SetQueueLabel409ApplicationProblemPlusJSONResponse) VisitSetQueueLabelResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.QueueConflictApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(409)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type SetQueueLabel422ApplicationProblemPlusJSONResponse struct {
+	ProblemApplicationProblemPlusJSONResponse
+}
+
+func (response SetQueueLabel422ApplicationProblemPlusJSONResponse) VisitSetQueueLabelResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.ProblemApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(422)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type SetQueueLabeldefaultApplicationProblemPlusJSONResponse struct {
+	Body       Problem
+	StatusCode int
+}
+
+func (response SetQueueLabeldefaultApplicationProblemPlusJSONResponse) VisitSetQueueLabelResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(response.StatusCode)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type SetQueuePagesRequestObject struct {
+	Item QueueItemInPath `json:"item"`
+	Body *SetQueuePagesJSONRequestBody
+}
+
+type SetQueuePagesResponseObject interface {
+	VisitSetQueuePagesResponse(w http.ResponseWriter) error
+}
+
+type SetQueuePages200JSONResponse struct{ QueueSavedJSONResponse }
+
+func (response SetQueuePages200JSONResponse) VisitSetQueuePagesResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.QueueSavedJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type SetQueuePages401ApplicationProblemPlusJSONResponse struct {
+	SignedOutApplicationProblemPlusJSONResponse
+}
+
+func (response SetQueuePages401ApplicationProblemPlusJSONResponse) VisitSetQueuePagesResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.SignedOutApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type SetQueuePages403ApplicationProblemPlusJSONResponse struct {
+	CrossSiteApplicationProblemPlusJSONResponse
+}
+
+func (response SetQueuePages403ApplicationProblemPlusJSONResponse) VisitSetQueuePagesResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.CrossSiteApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type SetQueuePages409ApplicationProblemPlusJSONResponse struct {
+	QueueConflictApplicationProblemPlusJSONResponse
+}
+
+func (response SetQueuePages409ApplicationProblemPlusJSONResponse) VisitSetQueuePagesResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.QueueConflictApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(409)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type SetQueuePages422ApplicationProblemPlusJSONResponse struct {
+	ProblemApplicationProblemPlusJSONResponse
+}
+
+func (response SetQueuePages422ApplicationProblemPlusJSONResponse) VisitSetQueuePagesResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.ProblemApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(422)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type SetQueuePagesdefaultApplicationProblemPlusJSONResponse struct {
+	Body       Problem
+	StatusCode int
+}
+
+func (response SetQueuePagesdefaultApplicationProblemPlusJSONResponse) VisitSetQueuePagesResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(response.StatusCode)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type MoveInQueueRequestObject struct {
+	Item QueueItemInPath `json:"item"`
+	Body *MoveInQueueJSONRequestBody
+}
+
+type MoveInQueueResponseObject interface {
+	VisitMoveInQueueResponse(w http.ResponseWriter) error
+}
+
+type MoveInQueue200JSONResponse struct{ QueueSavedJSONResponse }
+
+func (response MoveInQueue200JSONResponse) VisitMoveInQueueResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.QueueSavedJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type MoveInQueue401ApplicationProblemPlusJSONResponse struct {
+	SignedOutApplicationProblemPlusJSONResponse
+}
+
+func (response MoveInQueue401ApplicationProblemPlusJSONResponse) VisitMoveInQueueResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.SignedOutApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type MoveInQueue403ApplicationProblemPlusJSONResponse struct {
+	CrossSiteApplicationProblemPlusJSONResponse
+}
+
+func (response MoveInQueue403ApplicationProblemPlusJSONResponse) VisitMoveInQueueResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.CrossSiteApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type MoveInQueue409ApplicationProblemPlusJSONResponse struct {
+	QueueConflictApplicationProblemPlusJSONResponse
+}
+
+func (response MoveInQueue409ApplicationProblemPlusJSONResponse) VisitMoveInQueueResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.QueueConflictApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(409)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type MoveInQueue422ApplicationProblemPlusJSONResponse struct {
+	ProblemApplicationProblemPlusJSONResponse
+}
+
+func (response MoveInQueue422ApplicationProblemPlusJSONResponse) VisitMoveInQueueResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.ProblemApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(422)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type MoveInQueuedefaultApplicationProblemPlusJSONResponse struct {
+	Body       Problem
+	StatusCode int
+}
+
+func (response MoveInQueuedefaultApplicationProblemPlusJSONResponse) VisitMoveInQueueResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(response.StatusCode)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type SetQueuePaceRequestObject struct {
+	Body *SetQueuePaceJSONRequestBody
+}
+
+type SetQueuePaceResponseObject interface {
+	VisitSetQueuePaceResponse(w http.ResponseWriter) error
+}
+
+type SetQueuePace200JSONResponse struct{ QueueSavedJSONResponse }
+
+func (response SetQueuePace200JSONResponse) VisitSetQueuePaceResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.QueueSavedJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type SetQueuePace401ApplicationProblemPlusJSONResponse struct {
+	SignedOutApplicationProblemPlusJSONResponse
+}
+
+func (response SetQueuePace401ApplicationProblemPlusJSONResponse) VisitSetQueuePaceResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.SignedOutApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type SetQueuePace403ApplicationProblemPlusJSONResponse struct {
+	CrossSiteApplicationProblemPlusJSONResponse
+}
+
+func (response SetQueuePace403ApplicationProblemPlusJSONResponse) VisitSetQueuePaceResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.CrossSiteApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type SetQueuePace409ApplicationProblemPlusJSONResponse struct {
+	QueueConflictApplicationProblemPlusJSONResponse
+}
+
+func (response SetQueuePace409ApplicationProblemPlusJSONResponse) VisitSetQueuePaceResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.QueueConflictApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(409)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type SetQueuePace422ApplicationProblemPlusJSONResponse struct {
+	ProblemApplicationProblemPlusJSONResponse
+}
+
+func (response SetQueuePace422ApplicationProblemPlusJSONResponse) VisitSetQueuePaceResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.ProblemApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(422)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type SetQueuePacedefaultApplicationProblemPlusJSONResponse struct {
+	Body       Problem
+	StatusCode int
+}
+
+func (response SetQueuePacedefaultApplicationProblemPlusJSONResponse) VisitSetQueuePaceResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(response.StatusCode)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UndoInQueueRequestObject struct {
+	Body *UndoInQueueJSONRequestBody
+}
+
+type UndoInQueueResponseObject interface {
+	VisitUndoInQueueResponse(w http.ResponseWriter) error
+}
+
+type UndoInQueue200JSONResponse struct{ QueueSavedJSONResponse }
+
+func (response UndoInQueue200JSONResponse) VisitUndoInQueueResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.QueueSavedJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UndoInQueue401ApplicationProblemPlusJSONResponse struct {
+	SignedOutApplicationProblemPlusJSONResponse
+}
+
+func (response UndoInQueue401ApplicationProblemPlusJSONResponse) VisitUndoInQueueResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.SignedOutApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UndoInQueue403ApplicationProblemPlusJSONResponse struct {
+	CrossSiteApplicationProblemPlusJSONResponse
+}
+
+func (response UndoInQueue403ApplicationProblemPlusJSONResponse) VisitUndoInQueueResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.CrossSiteApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UndoInQueue409ApplicationProblemPlusJSONResponse struct {
+	QueueConflictApplicationProblemPlusJSONResponse
+}
+
+func (response UndoInQueue409ApplicationProblemPlusJSONResponse) VisitUndoInQueueResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.QueueConflictApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(409)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UndoInQueue422ApplicationProblemPlusJSONResponse struct {
+	ProblemApplicationProblemPlusJSONResponse
+}
+
+func (response UndoInQueue422ApplicationProblemPlusJSONResponse) VisitUndoInQueueResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.ProblemApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(422)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UndoInQueuedefaultApplicationProblemPlusJSONResponse struct {
+	Body       Problem
+	StatusCode int
+}
+
+func (response UndoInQueuedefaultApplicationProblemPlusJSONResponse) VisitUndoInQueueResponse(w http.ResponseWriter) error {
 
 	var buf bytes.Buffer
 	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
@@ -8333,6 +9974,116 @@ func (response GetLogViewdefaultApplicationProblemPlusJSONResponse) VisitGetLogV
 	return err
 }
 
+type GetQueueViewRequestObject struct {
+	Params GetQueueViewParams
+}
+
+type GetQueueViewResponseObject interface {
+	VisitGetQueueViewResponse(w http.ResponseWriter) error
+}
+
+type GetQueueView200JSONResponse QueueView
+
+func (response GetQueueView200JSONResponse) VisitGetQueueViewResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetQueueView401ApplicationProblemPlusJSONResponse struct {
+	SignedOutApplicationProblemPlusJSONResponse
+}
+
+func (response GetQueueView401ApplicationProblemPlusJSONResponse) VisitGetQueueViewResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.SignedOutApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetQueueViewdefaultApplicationProblemPlusJSONResponse struct {
+	Body       Problem
+	StatusCode int
+}
+
+func (response GetQueueViewdefaultApplicationProblemPlusJSONResponse) VisitGetQueueViewResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(response.StatusCode)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetQueuePlacesRequestObject struct {
+	Item QueueItemInPath `json:"item"`
+}
+
+type GetQueuePlacesResponseObject interface {
+	VisitGetQueuePlacesResponse(w http.ResponseWriter) error
+}
+
+type GetQueuePlaces200JSONResponse QueuePlaces
+
+func (response GetQueuePlaces200JSONResponse) VisitGetQueuePlacesResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetQueuePlaces401ApplicationProblemPlusJSONResponse struct {
+	SignedOutApplicationProblemPlusJSONResponse
+}
+
+func (response GetQueuePlaces401ApplicationProblemPlusJSONResponse) VisitGetQueuePlacesResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.SignedOutApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetQueuePlacesdefaultApplicationProblemPlusJSONResponse struct {
+	Body       Problem
+	StatusCode int
+}
+
+func (response GetQueuePlacesdefaultApplicationProblemPlusJSONResponse) VisitGetQueuePlacesResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(response.StatusCode)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type GetRankingsViewRequestObject struct {
 }
 
@@ -9440,12 +11191,39 @@ type StrictServerInterface interface {
 	// PreviewPages The live "N pages read · pages a–b · 24 / 197 after this" line
 	// (POST /previews/pages)
 	PreviewPages(ctx context.Context, request PreviewPagesRequestObject) (PreviewPagesResponseObject, error)
+	// PreviewQueuePace Try a pace on the whole queue
+	// (POST /previews/queue-pace)
+	PreviewQueuePace(ctx context.Context, request PreviewQueuePaceRequestObject) (PreviewQueuePaceResponseObject, error)
+	// SearchForQueue What can be added to the queue
+	// (POST /previews/queue-search)
+	SearchForQueue(ctx context.Context, request SearchForQueueRequestObject) (SearchForQueueResponseObject, error)
 	// PreviewScore The live "Yield + Craft = Score · Worth it" line
 	// (POST /previews/score)
 	PreviewScore(ctx context.Context, request PreviewScoreRequestObject) (PreviewScoreResponseObject, error)
 	// PreviewStory What the server says about the form as it is
 	// (POST /previews/story)
 	PreviewStory(ctx context.Context, request PreviewStoryRequestObject) (PreviewStoryResponseObject, error)
+	// AddToQueue Add a volume, a story, a library story or something typed
+	// (POST /queue/items)
+	AddToQueue(ctx context.Context, request AddToQueueRequestObject) (AddToQueueResponseObject, error)
+	// RemoveFromQueue Take an item out of the queue
+	// (DELETE /queue/items/{item})
+	RemoveFromQueue(ctx context.Context, request RemoveFromQueueRequestObject) (RemoveFromQueueResponseObject, error)
+	// SetQueueLabel Name the group before the first volume
+	// (PUT /queue/items/{item}/label)
+	SetQueueLabel(ctx context.Context, request SetQueueLabelRequestObject) (SetQueueLabelResponseObject, error)
+	// SetQueuePages Change the page count of a planned item
+	// (PUT /queue/items/{item}/pages)
+	SetQueuePages(ctx context.Context, request SetQueuePagesRequestObject) (SetQueuePagesResponseObject, error)
+	// MoveInQueue Move an item to another place in the queue
+	// (PUT /queue/items/{item}/place)
+	MoveInQueue(ctx context.Context, request MoveInQueueRequestObject) (MoveInQueueResponseObject, error)
+	// SetQueuePace Save the pace the queue plans with
+	// (PUT /queue/pace)
+	SetQueuePace(ctx context.Context, request SetQueuePaceRequestObject) (SetQueuePaceResponseObject, error)
+	// UndoInQueue Undo a change to the queue
+	// (POST /queue/undo)
+	UndoInQueue(ctx context.Context, request UndoInQueueRequestObject) (UndoInQueueResponseObject, error)
 	// LogSession Log a reading session
 	// (POST /reading-sessions)
 	LogSession(ctx context.Context, request LogSessionRequestObject) (LogSessionResponseObject, error)
@@ -9524,6 +11302,12 @@ type StrictServerInterface interface {
 	// GetLogView Log reading, opened
 	// (GET /views/log)
 	GetLogView(ctx context.Context, request GetLogViewRequestObject) (GetLogViewResponseObject, error)
+	// GetQueueView The Reading Queue
+	// (GET /views/queue)
+	GetQueueView(ctx context.Context, request GetQueueViewRequestObject) (GetQueueViewResponseObject, error)
+	// GetQueuePlaces The date one queue item would have at every place
+	// (GET /views/queue/{item}/places)
+	GetQueuePlaces(ctx context.Context, request GetQueuePlacesRequestObject) (GetQueuePlacesResponseObject, error)
 	// GetRankingsView The rankings
 	// (GET /views/rankings)
 	GetRankingsView(ctx context.Context, request GetRankingsViewRequestObject) (GetRankingsViewResponseObject, error)
@@ -9819,6 +11603,68 @@ func (sh *strictHandler) PreviewPages(w http.ResponseWriter, r *http.Request) {
 	}
 }
 
+// PreviewQueuePace operation middleware
+func (sh *strictHandler) PreviewQueuePace(w http.ResponseWriter, r *http.Request) {
+	var request PreviewQueuePaceRequestObject
+
+	var body PreviewQueuePaceJSONRequestBody
+	if err := runtime.BindJSONBody(r, &body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.PreviewQueuePace(ctx, request.(PreviewQueuePaceRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "PreviewQueuePace")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(PreviewQueuePaceResponseObject); ok {
+		if err := validResponse.VisitPreviewQueuePaceResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// SearchForQueue operation middleware
+func (sh *strictHandler) SearchForQueue(w http.ResponseWriter, r *http.Request) {
+	var request SearchForQueueRequestObject
+
+	var body SearchForQueueJSONRequestBody
+	if err := runtime.BindJSONBody(r, &body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.SearchForQueue(ctx, request.(SearchForQueueRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "SearchForQueue")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(SearchForQueueResponseObject); ok {
+		if err := validResponse.VisitSearchForQueueResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
 // PreviewScore operation middleware
 func (sh *strictHandler) PreviewScore(w http.ResponseWriter, r *http.Request) {
 	var request PreviewScoreRequestObject
@@ -9874,6 +11720,225 @@ func (sh *strictHandler) PreviewStory(w http.ResponseWriter, r *http.Request) {
 		sh.options.ResponseErrorHandlerFunc(w, r, err)
 	} else if validResponse, ok := response.(PreviewStoryResponseObject); ok {
 		if err := validResponse.VisitPreviewStoryResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// AddToQueue operation middleware
+func (sh *strictHandler) AddToQueue(w http.ResponseWriter, r *http.Request) {
+	var request AddToQueueRequestObject
+
+	var body AddToQueueJSONRequestBody
+	if err := runtime.BindJSONBody(r, &body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.AddToQueue(ctx, request.(AddToQueueRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "AddToQueue")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(AddToQueueResponseObject); ok {
+		if err := validResponse.VisitAddToQueueResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// RemoveFromQueue operation middleware
+func (sh *strictHandler) RemoveFromQueue(w http.ResponseWriter, r *http.Request, item QueueItemInPath, params RemoveFromQueueParams) {
+	var request RemoveFromQueueRequestObject
+
+	request.Item = item
+	request.Params = params
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.RemoveFromQueue(ctx, request.(RemoveFromQueueRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "RemoveFromQueue")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(RemoveFromQueueResponseObject); ok {
+		if err := validResponse.VisitRemoveFromQueueResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// SetQueueLabel operation middleware
+func (sh *strictHandler) SetQueueLabel(w http.ResponseWriter, r *http.Request, item QueueItemInPath) {
+	var request SetQueueLabelRequestObject
+
+	request.Item = item
+
+	var body SetQueueLabelJSONRequestBody
+	if err := runtime.BindJSONBody(r, &body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.SetQueueLabel(ctx, request.(SetQueueLabelRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "SetQueueLabel")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(SetQueueLabelResponseObject); ok {
+		if err := validResponse.VisitSetQueueLabelResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// SetQueuePages operation middleware
+func (sh *strictHandler) SetQueuePages(w http.ResponseWriter, r *http.Request, item QueueItemInPath) {
+	var request SetQueuePagesRequestObject
+
+	request.Item = item
+
+	var body SetQueuePagesJSONRequestBody
+	if err := runtime.BindJSONBody(r, &body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.SetQueuePages(ctx, request.(SetQueuePagesRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "SetQueuePages")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(SetQueuePagesResponseObject); ok {
+		if err := validResponse.VisitSetQueuePagesResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// MoveInQueue operation middleware
+func (sh *strictHandler) MoveInQueue(w http.ResponseWriter, r *http.Request, item QueueItemInPath) {
+	var request MoveInQueueRequestObject
+
+	request.Item = item
+
+	var body MoveInQueueJSONRequestBody
+	if err := runtime.BindJSONBody(r, &body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.MoveInQueue(ctx, request.(MoveInQueueRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "MoveInQueue")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(MoveInQueueResponseObject); ok {
+		if err := validResponse.VisitMoveInQueueResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// SetQueuePace operation middleware
+func (sh *strictHandler) SetQueuePace(w http.ResponseWriter, r *http.Request) {
+	var request SetQueuePaceRequestObject
+
+	var body SetQueuePaceJSONRequestBody
+	if err := runtime.BindJSONBody(r, &body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.SetQueuePace(ctx, request.(SetQueuePaceRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "SetQueuePace")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(SetQueuePaceResponseObject); ok {
+		if err := validResponse.VisitSetQueuePaceResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// UndoInQueue operation middleware
+func (sh *strictHandler) UndoInQueue(w http.ResponseWriter, r *http.Request) {
+	var request UndoInQueueRequestObject
+
+	var body UndoInQueueJSONRequestBody
+	if err := runtime.BindJSONBody(r, &body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.UndoInQueue(ctx, request.(UndoInQueueRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "UndoInQueue")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(UndoInQueueResponseObject); ok {
+		if err := validResponse.VisitUndoInQueueResponse(w); err != nil {
 			sh.options.ResponseErrorHandlerFunc(w, r, err)
 		}
 	} else if response != nil {
@@ -10624,6 +12689,58 @@ func (sh *strictHandler) GetLogView(w http.ResponseWriter, r *http.Request, para
 		sh.options.ResponseErrorHandlerFunc(w, r, err)
 	} else if validResponse, ok := response.(GetLogViewResponseObject); ok {
 		if err := validResponse.VisitGetLogViewResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// GetQueueView operation middleware
+func (sh *strictHandler) GetQueueView(w http.ResponseWriter, r *http.Request, params GetQueueViewParams) {
+	var request GetQueueViewRequestObject
+
+	request.Params = params
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.GetQueueView(ctx, request.(GetQueueViewRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "GetQueueView")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(GetQueueViewResponseObject); ok {
+		if err := validResponse.VisitGetQueueViewResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// GetQueuePlaces operation middleware
+func (sh *strictHandler) GetQueuePlaces(w http.ResponseWriter, r *http.Request, item QueueItemInPath) {
+	var request GetQueuePlacesRequestObject
+
+	request.Item = item
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.GetQueuePlaces(ctx, request.(GetQueuePlacesRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "GetQueuePlaces")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(GetQueuePlacesResponseObject); ok {
+		if err := validResponse.VisitGetQueuePlacesResponse(w); err != nil {
 			sh.options.ResponseErrorHandlerFunc(w, r, err)
 		}
 	} else if response != nil {

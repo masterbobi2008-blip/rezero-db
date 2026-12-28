@@ -424,13 +424,26 @@ export type VolumeResult =
   | { kind: "meanwhile"; words: string }
   | { kind: "invalid"; problems: Record<string, string> };
 
-interface Answer {
-  data?: Schemas["VolumeSaved"];
+/** What a save on the Reading Queue's page became, in the same three ways (phase 43). */
+export type QueueResult =
+  | { kind: "saved"; data: Schemas["QueueSaved"] }
+  | { kind: "meanwhile"; words: string }
+  | { kind: "invalid"; problems: Record<string, string> };
+
+interface Answer<T> {
+  data?: T;
   error?: unknown;
   response: Response;
 }
 
-function volumeResult({ data, error, response }: Answer): VolumeResult {
+function savedOrWhy<T>({
+  data,
+  error,
+  response,
+}: Answer<T>):
+  | { kind: "saved"; data: T }
+  | { kind: "meanwhile"; words: string }
+  | { kind: "invalid"; problems: Record<string, string> } {
   if (data !== undefined) return { kind: "saved", data };
   if (typeof error === "object" && error !== null) {
     if (response.status === 409 && "title" in error && typeof error.title === "string") {
@@ -452,7 +465,7 @@ export async function changeVolume(
   number: number,
   body: Schemas["VolumeChange"],
 ): Promise<VolumeResult> {
-  return volumeResult(await api.PATCH("/volumes/{number}", { ...volumeAt(number), body }));
+  return savedOrWhy(await api.PATCH("/volumes/{number}", { ...volumeAt(number), body }));
 }
 
 /** Puts a volume at the end of the queue, or takes it out again. */
@@ -460,7 +473,7 @@ export async function queueVolume(
   number: number,
   body: Schemas["VolumeQueued"],
 ): Promise<VolumeResult> {
-  return volumeResult(await api.PUT("/volumes/{number}/queue", { ...volumeAt(number), body }));
+  return savedOrWhy(await api.PUT("/volumes/{number}/queue", { ...volumeAt(number), body }));
 }
 
 /** Moves a story from after one volume to after another (or none). */
@@ -468,7 +481,7 @@ export async function placeStory(
   number: number,
   body: Schemas["StoryMove"],
 ): Promise<VolumeResult> {
-  return volumeResult(await api.POST("/volumes/{number}/stories", { ...volumeAt(number), body }));
+  return savedOrWhy(await api.POST("/volumes/{number}/stories", { ...volumeAt(number), body }));
 }
 
 /** Puts a moved story exactly where it was. */
@@ -476,9 +489,78 @@ export async function putStoryBack(
   number: number,
   body: Schemas["StoryPutBack"],
 ): Promise<VolumeResult> {
-  return volumeResult(
+  return savedOrWhy(
     await api.POST("/volumes/{number}/stories/undo", { ...volumeAt(number), body }),
   );
+}
+
+// --- The Reading Queue (phase 43) --------------------------------------------------------------
+
+export type QueueView = Schemas["QueueView"];
+
+/** The queue; `seen` (the last answer's) asks what another device changed since. */
+export async function fetchQueue(seen?: string): Promise<QueueView> {
+  const { data, error, response } = await api.GET("/views/queue", { params: { query: { seen } } });
+  if (data !== undefined) return data;
+  throw problemFrom(response.status, error);
+}
+
+const queueItem = (item: string) => ({ params: { path: { item } } });
+
+/** The date one item would have at every place it can go. */
+export async function fetchQueuePlaces(item: string): Promise<Schemas["QueuePlaces"]> {
+  const { data, error, response } = await api.GET("/views/queue/{item}/places", queueItem(item));
+  if (data !== undefined) return data;
+  throw problemFrom(response.status, error);
+}
+
+export async function tryQueuePace(pace: string): Promise<Schemas["QueuePaceTried"]> {
+  const { data, error, response } = await api.POST("/previews/queue-pace", { body: { pace } });
+  if (data !== undefined) return data;
+  throw problemFrom(response.status, error);
+}
+
+export async function searchForQueue(text: string): Promise<Schemas["QueueFound"]> {
+  const { data, error, response } = await api.POST("/previews/queue-search", { body: { text } });
+  if (data !== undefined) return data;
+  throw problemFrom(response.status, error);
+}
+
+export async function addToQueue(body: Schemas["QueueAdd"]): Promise<QueueResult> {
+  return savedOrWhy(await api.POST("/queue/items", { body }));
+}
+
+export async function removeFromQueue(item: string, opId: string): Promise<QueueResult> {
+  return savedOrWhy(
+    await api.DELETE("/queue/items/{item}", { params: { path: { item }, query: { opId } } }),
+  );
+}
+
+export async function moveInQueue(item: string, body: Schemas["QueueMove"]): Promise<QueueResult> {
+  return savedOrWhy(await api.PUT("/queue/items/{item}/place", { ...queueItem(item), body }));
+}
+
+export async function setQueuePages(
+  item: string,
+  body: Schemas["QueuePages"],
+): Promise<QueueResult> {
+  return savedOrWhy(await api.PUT("/queue/items/{item}/pages", { ...queueItem(item), body }));
+}
+
+export async function setQueueLabel(
+  item: string,
+  body: Schemas["QueueLabel"],
+): Promise<QueueResult> {
+  return savedOrWhy(await api.PUT("/queue/items/{item}/label", { ...queueItem(item), body }));
+}
+
+export async function setQueuePace(body: Schemas["QueuePace"]): Promise<QueueResult> {
+  return savedOrWhy(await api.PUT("/queue/pace", { body }));
+}
+
+/** Puts back what a save changed; `last` is the last of several moves in a row. */
+export async function undoInQueue(body: Schemas["QueueUndo"]): Promise<QueueResult> {
+  return savedOrWhy(await api.POST("/queue/undo", { body }));
 }
 
 // --- Add entry and Edit story (phase 36) -------------------------------------------------------

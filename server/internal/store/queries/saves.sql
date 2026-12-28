@@ -385,8 +385,8 @@ UPDATE core.side_story
  WHERE work_id = sqlc.arg(work_id)::uuid;
 
 -- name: AddQueueEntry :one
-INSERT INTO core.queue_entry (work_id, sort_key)
-VALUES (sqlc.arg(work_id)::uuid, sqlc.arg(sort_key))
+INSERT INTO core.queue_entry (work_id, sort_key, pages_override)
+VALUES (sqlc.arg(work_id)::uuid, sqlc.arg(sort_key), sqlc.narg(pages))
 RETURNING id;
 
 -- name: MoveQueueEntry :execrows
@@ -416,3 +416,36 @@ UPDATE core.work
 UPDATE core.publication
    SET edition = sqlc.narg(edition)
  WHERE id = sqlc.arg(id)::uuid;
+
+-- Phase 43: the Reading Queue's saves (docs/design/reading-queue-picks.md).
+
+-- name: RestoreQueueEntry :execrows
+UPDATE core.queue_entry
+   SET deleted_at = NULL
+ WHERE id = sqlc.arg(id)::uuid AND deleted_at IS NOT NULL;
+
+-- name: SetQueueEntryPages :execrows
+UPDATE core.queue_entry
+   SET pages_override = sqlc.narg(pages)
+ WHERE id = sqlc.arg(id)::uuid AND deleted_at IS NULL;
+
+-- name: SetQueueEntryHeading :execrows
+UPDATE core.queue_entry
+   SET heading = sqlc.narg(heading)
+ WHERE id = sqlc.arg(id)::uuid AND deleted_at IS NULL;
+
+-- name: SetWorkPages :execrows
+UPDATE core.work
+   SET pages = sqlc.narg(pages)
+ WHERE id = sqlc.arg(id)::uuid AND deleted_at IS NULL;
+
+-- name: SetLibraryPages :execrows
+UPDATE core.side_story
+   SET library_pages = sqlc.arg(library_pages)
+ WHERE work_id = sqlc.arg(work_id)::uuid AND deleted_at IS NULL;
+
+-- name: GetOperationAnswer :one
+-- An earlier save's stored answer, for its Undo.
+SELECT result
+  FROM core.processed_ops
+ WHERE op_id = sqlc.arg(op_id)::uuid;

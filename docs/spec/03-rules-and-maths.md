@@ -156,6 +156,7 @@ Which side stories were read after each volume, **from the log, not the sheet's 
 
 ## Reading Queue — `Planning/QueueProjector.cs`, gen 1 `Data/Services/QueueService`
 - An item **counts** unless it is a side story that is Completed, Bypassed or Dropped, or a finished volume. Volumes and typed items have no status and count (a volume counts until its last page is logged).
+- **Gen 2 changes one thing (Bobi, 28 Dec 2026, phase 43):** a typed item counts only until its last page is logged, and once started only what it has left. In gen 1 it counted for ever, so it would have stayed the current item. Its pages are the override, else the page count it was logged with.
 - Pages of a counted item = **pages left** (a started item counts only what it has left; a volume counts from its first text page). Typed items use their pages override; the override also stands in for a book with no page count. Unknown pages = no projection.
 - **Pace** = the planning pace override, else the measured pace = (mainline + side pages read) ÷ today's journey day.
 - Days needed = pages ÷ pace (**unrounded**; the sheet rounded each to 2 decimals first).

@@ -1,0 +1,1437 @@
+/* The Reading Queue (phase 43, Bobi's picks in docs/design/reading-queue-picks.md). It shares the
+   Side content list's page, slim bar and sheet (`sl-`), Log reading's scene band and dialogs
+   (`lg-`), and the volumes' covers, ribbon and menus (`vl-`); what is its own starts `rq-`. Colours
+   are the tokens; tints are color-mix of them. Only transform and opacity move. */
+
+/* --- The page, the title and its shade -------------------------------------------------- */
+
+.rq-page {
+  --rq-field: color-mix(in srgb, black 22%, var(--ground));
+  --rq-lift: color-mix(in srgb, var(--raised) 88%, var(--text));
+  --vl-track: var(--rq-field);
+}
+
+:root[data-theme="light"] .rq-page {
+  --rq-field: color-mix(in srgb, white 55%, var(--ground));
+}
+
+/* "Like the device", on a light one. */
+@media (prefers-color-scheme: light) {
+  :root:not([data-theme]) .rq-page {
+    --rq-field: color-mix(in srgb, white 55%, var(--ground));
+  }
+}
+
+.rq-page :where(ul) {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.rq-page .lg-band {
+  height: calc(380px + var(--shell-top));
+}
+
+.rq-page .rq-wrap {
+  padding-bottom: 6.875rem;
+}
+
+.rq-title-block {
+  position: relative;
+  isolation: isolate;
+  width: fit-content;
+  max-width: 100%;
+  padding-top: 2.5rem;
+}
+
+/* The shade behind the title, so it reads over any scene. */
+.rq-title-block::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: 1.625rem -1.625rem -0.875rem;
+  border-radius: 30px;
+  background: var(--band-shade);
+  filter: blur(22px);
+  opacity: 0.9;
+}
+
+.rq-title-block h1 {
+  font-family: var(--font-serif);
+  font-size: 2.125rem;
+  font-weight: 500;
+  line-height: 1.1;
+}
+
+.rq-page :is(h1, h2):focus {
+  outline: none;
+}
+
+.rq-sub {
+  margin-top: 0.375rem;
+  color: var(--text-2);
+  font-size: 1.125rem;
+  font-weight: 500;
+  font-variant-numeric: lining-nums tabular-nums;
+}
+
+.rq-uncounted,
+.rq-page .rq-asof {
+  margin-top: 0.25rem;
+  color: var(--text-2);
+  font-size: 0.9375rem;
+  font-weight: 500;
+}
+
+.rq-banner {
+  position: relative;
+  margin-top: 1rem;
+}
+
+.rq-note {
+  color: var(--muted);
+  font-size: 0.875rem;
+  font-variant-numeric: lining-nums tabular-nums;
+}
+
+.rq-strong {
+  font-weight: 500;
+}
+
+.rq-problem {
+  color: var(--danger-ink);
+}
+
+.rq-busy {
+  opacity: 0.5;
+}
+
+.rq-buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.rq-buttons button {
+  padding-inline: 1rem;
+}
+
+/* Words that can be pressed: a dashed line under them, and 44 px around them. */
+.rq-dashed {
+  position: relative;
+  min-height: 1.5rem;
+  color: inherit;
+  text-align: left;
+}
+
+.rq-dashed > span {
+  border-bottom: 1.5px dashed var(--edge);
+}
+
+.rq-dashed::after {
+  content: "";
+  position: absolute;
+  inset: 50% -0.375rem auto;
+  height: 2.75rem;
+  translate: 0 -50%;
+}
+
+.rq-sub .rq-dashed {
+  color: var(--text);
+}
+
+.rq-sub .rq-dashed > span {
+  border-color: var(--text-2);
+}
+
+.rq-dashed:hover:not(.rq-off) > span {
+  border-bottom-style: solid;
+}
+
+.rq-off {
+  cursor: not-allowed;
+}
+
+.rq-dashed.rq-off > span {
+  opacity: 0.5;
+}
+
+.rq-sub .rq-dashed.rq-off > span {
+  opacity: 0.75;
+}
+
+.rq-page :is(.rq-dashed, .rq-name, .rq-books button, .rq-shelf button, .rq-page a):focus-visible,
+.rq-page .rq-card h2 a:focus-visible {
+  border-radius: 0.375rem;
+  outline: 2px solid var(--focus);
+  outline-offset: 3px;
+}
+
+/* --- The road --------------------------------------------------------------------------- */
+
+/* Once this has gone under the top bar, the slim bar stands in for the title. */
+.rq-road-place {
+  position: relative;
+  scroll-margin-top: var(--shell-top);
+}
+
+.rq-road {
+  position: relative;
+  height: 4.125rem;
+  margin: 1.5rem 0.375rem 0;
+  container-type: inline-size;
+}
+
+.rq-road-line {
+  position: absolute;
+  top: 9px;
+  right: 0;
+  left: 0;
+  height: 3px;
+  border-radius: 2px;
+  background: color-mix(in srgb, var(--text) 65%, transparent);
+  transform: scaleX(var(--at));
+  transform-origin: 0 50%;
+}
+
+.rq-road-saved {
+  background: color-mix(in srgb, var(--text) 26%, transparent);
+  transform: none;
+}
+
+.rq-at {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 0;
+  transform: translateX(calc(var(--at) * 100cqw));
+}
+
+.rq-light {
+  position: absolute;
+  top: 4px;
+  left: -6px;
+  width: 13px;
+  height: 13px;
+  border-radius: 50%;
+  background: var(--text);
+  box-shadow: 0 0 0 4px var(--sl-back);
+}
+
+.rq-light-today {
+  background: var(--reading);
+  box-shadow:
+    0 0 0 1px var(--reading-edge),
+    0 0 0 4px var(--sl-back);
+}
+
+.rq-light-end {
+  background: var(--action);
+  box-shadow:
+    0 0 0 1px var(--action-edge),
+    0 0 0 4px var(--sl-back);
+}
+
+.rq-road-words {
+  position: absolute;
+  top: 25px;
+  left: 0;
+  isolation: isolate;
+  font-size: 0.9375rem;
+  font-weight: 500;
+  font-variant-numeric: lining-nums tabular-nums;
+  line-height: 1.2;
+  text-align: center;
+  white-space: nowrap;
+  transform: translateX(-50%);
+}
+
+.rq-road-words::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: -3px -9px;
+  border-radius: 12px;
+  background: var(--band-shade);
+  filter: blur(7px);
+}
+
+.rq-road-first {
+  left: -6px;
+  text-align: left;
+  transform: none;
+}
+
+.rq-road-last {
+  left: 7px;
+  text-align: right;
+  transform: translateX(-100%);
+}
+
+/* --- The pace --------------------------------------------------------------------------- */
+
+.rq-pace {
+  position: absolute;
+  z-index: 6;
+  top: calc(100% - 0.125rem);
+  left: 12.5rem;
+  width: 27.5rem;
+  max-width: calc(100% - 12.5rem);
+  padding: 1rem 1.125rem;
+  border: 1px solid var(--line);
+  border-radius: 1rem;
+  background: var(--raised);
+  box-shadow: 0 18px 40px rgb(5 5 18 / 0.55);
+}
+
+.rq-pace-label {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  font-weight: 500;
+}
+
+.rq-page .rq-pace-field {
+  width: 5.75rem;
+  min-height: 3rem;
+  background: var(--rq-field);
+  font-family: var(--font-serif);
+  font-size: 1.4375rem;
+  font-weight: 500;
+  font-variant-numeric: lining-nums tabular-nums;
+  text-align: center;
+}
+
+.rq-pace-line {
+  min-height: 1.35em;
+  margin: 0.625rem 0 0.8125rem;
+  color: var(--text-2);
+  font-size: 0.9375rem;
+  font-variant-numeric: lining-nums tabular-nums;
+}
+
+.rq-pace-line.rq-problem {
+  color: var(--danger-ink);
+}
+
+/* --- The item being read ------------------------------------------------------------------ */
+
+.rq-card {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 1.5rem;
+  margin-top: 0.875rem;
+  padding: 1.25rem 1.625rem;
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  background: var(--raised);
+}
+
+.rq-cover {
+  position: relative;
+  display: block;
+  flex: none;
+  aspect-ratio: 2 / 3;
+  overflow: hidden;
+  border: 1px solid var(--line);
+  border-radius: 0.5rem;
+  background: color-mix(in srgb, var(--raised) 70%, var(--ground));
+}
+
+.rq-cover-current {
+  width: 5.25rem;
+}
+
+.rq-cover-band {
+  position: absolute;
+  inset: auto 0 16%;
+  height: 5%;
+  background: var(--line);
+}
+
+.rq-card-words {
+  flex: 1;
+  min-width: 0;
+}
+
+.rq-state {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 0.5rem;
+  color: var(--text-2);
+  font-size: 0.9375rem;
+}
+
+.rq-card h2 {
+  margin: 0.1875rem 0 0.5625rem;
+  font-family: var(--font-serif);
+  font-size: 1.75rem;
+  font-weight: 500;
+  line-height: 1.2;
+  overflow-wrap: anywhere;
+}
+
+.rq-card h2 a:hover {
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+
+.rq-page .rq-ribbon {
+  height: 0.625rem;
+  margin-bottom: 0.5rem;
+}
+
+.rq-card-line {
+  color: var(--text-2);
+  font-size: 0.9375rem;
+  font-variant-numeric: lining-nums tabular-nums;
+}
+
+.rq-card-do {
+  display: flex;
+  align-items: center;
+  gap: 0.375rem;
+}
+
+.rq-page .rq-more {
+  margin-right: 0;
+}
+
+.rq-menu-books > .rq-strong {
+  margin-bottom: 0.25rem;
+}
+
+.lg-popover.rq-popover-books {
+  width: min(30rem, calc(100vw - 2rem));
+}
+
+/* --- The groups ---------------------------------------------------------------------------- */
+
+.rq-list,
+.rq-flip {
+  position: relative;
+}
+
+.rq-dragging {
+  cursor: grabbing;
+  user-select: none;
+}
+
+.rq-group {
+  display: grid;
+  grid-template-columns: 92px minmax(0, 1fr);
+  gap: 28px;
+  margin-top: 34px;
+}
+
+.rq-group-cover > * {
+  width: 100%;
+}
+
+.rq-cover-number {
+  display: grid;
+  place-items: center;
+  border-color: var(--edge);
+  background: color-mix(in srgb, var(--raised) 86%, var(--text));
+  color: var(--text-2);
+  font-family: var(--font-serif);
+  font-size: 1.625rem;
+  font-weight: 500;
+  font-variant-numeric: lining-nums;
+}
+
+.rq-head {
+  position: relative;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.25rem 0.875rem;
+  min-height: 2.875rem;
+  padding: 0 0 0.625rem 1.625rem;
+  border-bottom: 1px solid var(--line);
+}
+
+.rq-head h2 {
+  font-family: var(--font-serif);
+  font-size: 1.625rem;
+  font-weight: 500;
+  line-height: 1.2;
+}
+
+/* The whole heading and the whole row open it; the name is the button. */
+.rq-name {
+  font: inherit;
+  text-align: left;
+  overflow-wrap: anywhere;
+}
+
+.rq-name::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+}
+
+.rq-head .rq-pages {
+  color: var(--muted);
+  font-size: 0.875rem;
+}
+
+.rq-dates .rq-mark {
+  display: inline;
+  margin-left: 0.5rem;
+}
+
+.rq-item,
+.rq-volume {
+  position: relative;
+}
+
+.rq-row {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 62px 104px 150px;
+  gap: 16px;
+  align-items: center;
+  min-height: 58px;
+  padding: 0.25rem 0 0.25rem 1.625rem;
+  border-bottom: 1px solid color-mix(in srgb, var(--line) 60%, transparent);
+}
+
+.rq-row:hover {
+  background: color-mix(in srgb, var(--text) 4%, transparent);
+}
+
+.rq-row-editing {
+  grid-template-columns: minmax(0, 1fr) 62px auto;
+}
+
+.rq-row-name {
+  min-width: 0;
+  font-weight: 500;
+  line-height: 1.25;
+}
+
+.rq-row-pages {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 0.25rem 0.875rem;
+  color: var(--text-2);
+  font-size: 0.9375rem;
+  font-variant-numeric: lining-nums tabular-nums;
+}
+
+.rq-head .rq-dashed,
+.rq-head .rq-field,
+.rq-head button[data-do] {
+  z-index: 1;
+}
+
+.rq-date {
+  font-weight: 500;
+  font-variant-numeric: lining-nums tabular-nums;
+  line-height: 1.25;
+  text-align: right;
+}
+
+.rq-unknown {
+  white-space: nowrap;
+}
+
+.rq-field {
+  position: relative;
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 0.5rem;
+  color: var(--text-2);
+  font-size: 0.9375rem;
+}
+
+.rq-page .rq-input {
+  width: 4.375rem;
+  padding-inline: 0.375rem;
+  background: var(--rq-field);
+  text-align: center;
+}
+
+.rq-field button {
+  min-width: 2.75rem;
+  padding-inline: 0.5rem;
+}
+
+.rq-field .rq-problem {
+  flex-basis: 100%;
+}
+
+.rq-page .rq-label-field .rq-input {
+  width: 14rem;
+  text-align: left;
+}
+
+/* The two lines a mark may take: the day, and by how much it moved. */
+.rq-mark {
+  display: block;
+  color: var(--text-2);
+  font-size: 0.875rem;
+  font-weight: 500;
+}
+
+.rq-mark-earlier {
+  color: var(--action-ink);
+}
+
+.rq-mark-fading {
+  opacity: 0;
+}
+
+.rq-waiting {
+  display: flex;
+  align-items: center;
+  gap: 0.3125rem;
+  color: var(--text-2);
+  font-size: 0.875rem;
+  font-weight: 400;
+}
+
+/* Six dots to drag by; the buttons of an opened row do the same for everyone else. */
+.rq-grip {
+  position: absolute;
+  z-index: 2;
+  top: 50%;
+  left: 0;
+  width: 24px;
+  height: 44px;
+  margin-top: -22px;
+  cursor: grab;
+  touch-action: none;
+}
+
+.rq-head .rq-grip {
+  top: 18px;
+}
+
+.rq-grip::after {
+  content: "";
+  position: absolute;
+  top: 14px;
+  left: 5px;
+  width: 9px;
+  height: 16px;
+  background: radial-gradient(circle at 1.5px 1.5px, var(--muted) 1.5px, transparent 2px) 0 0 / 6px
+    6px;
+}
+
+/* An opened row, and an opened heading. */
+.rq-open {
+  margin: 4px -14px 4px 0;
+  border-radius: 12px;
+  background: var(--raised);
+}
+
+.rq-open :is(.rq-row, .rq-head),
+.rq-open .rq-row:hover {
+  border-color: transparent;
+  background: none;
+}
+
+.rq-open .rq-row {
+  padding-right: 14px;
+}
+
+.rq-volume.rq-open .rq-head {
+  padding-top: 0.5rem;
+}
+
+.rq-volume.rq-open .rq-grip {
+  top: 26px;
+}
+
+.rq-in {
+  padding: 0 1rem 0.875rem 1.625rem;
+}
+
+.rq-in-line {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.25rem 0.625rem;
+  margin-bottom: 0.6875rem;
+  color: var(--text-2);
+  font-size: 0.9375rem;
+  font-variant-numeric: lining-nums tabular-nums;
+}
+
+.rq-in .rq-buttons button {
+  background: var(--ground);
+}
+
+/* What was just moved or added. */
+.rq-landed {
+  position: relative;
+}
+
+.rq-landed::after {
+  content: "";
+  position: absolute;
+  z-index: 1;
+  inset: 0;
+  border-radius: 12px;
+  box-shadow: inset 0 0 0 1.5px var(--action-ink);
+  pointer-events: none;
+}
+
+.rq-card.rq-landed::after {
+  border-radius: 18px;
+}
+
+/* Where a dragged row would land, and the row itself. */
+.rq-frame {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 52px;
+  margin: 6px 0;
+  border: 1.5px dashed var(--action-ink);
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--action-deep) 30%, transparent);
+  font-weight: 500;
+  font-variant-numeric: lining-nums tabular-nums;
+}
+
+:root[data-theme="light"] .rq-frame {
+  background: color-mix(in srgb, var(--action-ink) 10%, transparent);
+}
+
+.rq-fly {
+  position: fixed;
+  z-index: 40;
+  top: 0;
+  border-radius: 12px;
+  background: var(--rq-lift);
+  box-shadow:
+    0 14px 34px rgb(5 5 18 / 0.6),
+    0 0 0 1.5px var(--action-ink);
+  pointer-events: none;
+  rotate: -0.6deg;
+}
+
+.rq-fly .rq-row,
+.rq-fly .rq-row:hover {
+  padding-right: 10px;
+  border: 0;
+  background: none;
+}
+
+.rq-lifted {
+  margin-inline: -10px;
+  padding-inline: 10px;
+  border-radius: 12px;
+  background: var(--rq-lift);
+  box-shadow: 0 0 0 1.5px var(--action-ink);
+}
+
+.rq-lifted :is(.rq-row, .rq-head) {
+  border-color: transparent;
+}
+
+/* The muted words are too faint on the lifted ground. */
+.rq-lifted :is(.rq-row-pages, .rq-note) {
+  color: var(--text-2);
+}
+
+/* --- The books of "Move to…" ------------------------------------------------------------------ */
+
+.rq-books {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin: 0.75rem 0 0.5rem;
+}
+
+.rq-books button {
+  display: grid;
+  gap: 1px;
+  justify-items: center;
+  width: 66px;
+  color: var(--text-2);
+  font-size: 0.875rem;
+  font-variant-numeric: lining-nums tabular-nums;
+  line-height: 1.25;
+  text-align: center;
+}
+
+.rq-book {
+  display: grid;
+  place-items: center;
+  width: 60px;
+  height: 86px;
+  margin-bottom: 4px;
+  border: 1px solid color-mix(in srgb, white 18%, transparent);
+  border-radius: 6px;
+  background: var(--base);
+  color: var(--mark);
+  font-family: var(--font-serif);
+  font-size: 1.4375rem;
+  font-weight: 500;
+  font-variant-numeric: lining-nums;
+}
+
+.rq-book-place {
+  border: 1px dashed var(--edge);
+  background: none;
+  color: var(--text);
+}
+
+.rq-book-next {
+  border-color: var(--text-2);
+  background: color-mix(in srgb, var(--raised) 82%, var(--text));
+  color: var(--text);
+}
+
+.rq-books button:hover:not([aria-disabled]) .rq-book {
+  outline: 2px solid var(--action-ink);
+}
+
+.rq-books [aria-disabled] {
+  cursor: default;
+}
+
+.rq-books [aria-disabled] .rq-book {
+  opacity: 0.5;
+}
+
+.rq-book-date {
+  font-weight: 500;
+}
+
+/* --- Adding -------------------------------------------------------------------------------------- */
+
+.rq-add {
+  padding-top: 0.25rem;
+}
+
+.rq-group .rq-add button {
+  margin-left: 0.375rem;
+}
+
+.rq-adder {
+  margin: 0.5rem -14px 0 0;
+  padding: 0.875rem 1.125rem 0.625rem;
+  border-radius: 14px;
+  background: var(--raised);
+}
+
+.rq-search section h3 {
+  padding: 1rem 0 0.4375rem;
+  border-bottom: 1px solid var(--line);
+  font-family: var(--font-serif);
+  font-size: 1.1875rem;
+  font-weight: 500;
+  line-height: 1.2;
+}
+
+.rq-search h3 .rq-note {
+  margin-left: 0.5rem;
+  font-family: var(--font-sans);
+  font-weight: 400;
+}
+
+.rq-search li {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  min-height: 3.75rem;
+  border-bottom: 1px solid color-mix(in srgb, var(--line) 60%, transparent);
+}
+
+.rq-found {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+  line-height: 1.3;
+  overflow-wrap: anywhere;
+}
+
+.rq-search > .rq-buttons {
+  margin: 0.375rem 0 0 -1rem;
+}
+
+.rq-none {
+  padding: 1rem 0 0.5rem;
+  color: var(--text-2);
+}
+
+.rq-hand {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 6.25rem;
+  gap: 0.75rem 0.625rem;
+  padding-top: 0.25rem;
+}
+
+.rq-hand label {
+  display: grid;
+  gap: 0.25rem;
+  color: var(--text-2);
+  font-size: 0.875rem;
+}
+
+.rq-hand > :not(label) {
+  grid-column: 1 / -1;
+}
+
+/* --- What could be read next ------------------------------------------------------------------------ */
+
+.rq-next {
+  margin-top: 2.25rem;
+}
+
+.rq-next h2,
+.rq-read h2 {
+  font-family: var(--font-serif);
+  font-size: 1.5rem;
+  font-weight: 500;
+}
+
+.rq-suggestions {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 14px;
+  margin: 0.875rem 0 0.375rem !important;
+}
+
+.rq-suggestions li {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-height: 4.375rem;
+  padding: 0.75rem 0.625rem 0.75rem 1rem;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: var(--raised);
+}
+
+.rq-suggestions button {
+  padding-inline: 0.625rem;
+}
+
+/* --- Read so far ---------------------------------------------------------------------------------------- */
+
+.rq-read {
+  margin-top: 2.25rem;
+}
+
+.rq-read-head {
+  display: flex;
+  align-items: baseline;
+  gap: 0.75rem;
+}
+
+.rq-shelf {
+  --rq-book: 64px;
+
+  position: relative;
+  display: flex;
+  gap: 24px;
+  margin-top: 1.25rem !important;
+  padding-inline: 14px !important;
+}
+
+/* The plank under the books; their words hang below it. */
+.rq-shelf::before {
+  content: "";
+  position: absolute;
+  top: calc(var(--rq-book) * 1.5);
+  right: 0;
+  left: 0;
+  height: 12px;
+  border-radius: 2px;
+  background: linear-gradient(var(--wood-top) 0 3px, var(--wood) 3px 9px, var(--wood-dark) 9px);
+}
+
+.rq-shelf button {
+  position: relative;
+  display: block;
+  width: var(--rq-book);
+}
+
+.rq-shelf .vl-cover {
+  width: var(--rq-book);
+  border-radius: 5px 5px 0 0;
+  transition: transform var(--dur-hover) var(--ease-glide);
+}
+
+.rq-shelf [aria-expanded="true"] .vl-cover {
+  outline: 2px solid var(--action-ink);
+  transform: translateY(-10px);
+}
+
+.rq-shelf-label {
+  display: grid;
+  padding-top: 1.25rem;
+  color: var(--muted);
+  font-size: 0.875rem;
+  font-variant-numeric: lining-nums tabular-nums;
+  line-height: 1.3;
+  text-align: center;
+}
+
+.rq-shelf-label > :first-child {
+  overflow: hidden;
+  color: var(--text);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.rq-read-items {
+  margin-top: 0.75rem !important;
+  columns: 2;
+  column-gap: 3.5rem;
+}
+
+.rq-read-items li {
+  display: flex;
+  align-items: center;
+  gap: 0.625rem;
+  min-height: 2.875rem;
+  border-bottom: 1px solid color-mix(in srgb, var(--line) 45%, transparent);
+  break-inside: avoid;
+  color: var(--text-2);
+  line-height: 1.25;
+}
+
+.rq-read-items :is(a, .rq-read-plain) {
+  flex: 1;
+  min-width: 0;
+  padding: 0.75rem 0;
+  overflow-wrap: anywhere;
+}
+
+/* The chip stands at the edge, so its hover label grows to the left. */
+.rq-read-items li > :last-child > :nth-child(2) {
+  right: 0;
+  left: auto;
+  translate: none;
+}
+
+.rq-read-items a:hover .rq-read-name {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+/* --- Loading and the slim bar ------------------------------------------------------------------------------ */
+
+.rq-loading {
+  display: grid;
+  gap: 1.5rem;
+  margin-top: 1.5rem;
+}
+
+.rq-road-skeleton {
+  height: 2.5rem;
+}
+
+.rq-card-skeleton {
+  height: 10.5rem;
+  border-radius: 18px;
+}
+
+.rq-group-skeleton {
+  height: 14rem;
+}
+
+.rq-slim-title {
+  min-width: 0;
+  font-size: 1.0625rem;
+  font-weight: 500;
+  font-variant-numeric: lining-nums tabular-nums;
+}
+
+/* --- The phone's move mode --------------------------------------------------------------------------------------- */
+
+.rq-foot {
+  position: fixed;
+  z-index: 45;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  max-height: 70vh;
+  overflow-y: auto;
+  padding: 0.875rem 1.25rem calc(1.25rem + env(safe-area-inset-bottom, 0px));
+  border-top: 1px solid var(--line);
+  border-radius: 20px 20px 0 0;
+  background: var(--raised);
+  box-shadow: 0 -14px 40px rgb(5 5 18 / 0.6);
+}
+
+.rq-foot-title {
+  font-weight: 500;
+  font-variant-numeric: lining-nums tabular-nums;
+}
+
+.rq-foot-steps,
+.rq-foot-ends {
+  display: grid;
+  gap: 0.5rem;
+  margin-top: 0.625rem;
+}
+
+.rq-foot-steps {
+  grid-template-columns: repeat(4, 1fr);
+}
+
+.rq-foot-ends {
+  grid-template-columns: repeat(3, 1fr);
+}
+
+.rq-foot :is(.rq-foot-steps, .rq-foot-ends) button {
+  width: 100%;
+  padding-inline: 0.375rem;
+}
+
+/* --- A tablet, and narrow windows ----------------------------------------------------------------------------------- */
+
+@media (max-width: 1000px) {
+  .rq-page .rq-wrap {
+    width: calc(100% - 3.5rem);
+  }
+
+  .rq-title-block {
+    padding-top: 2rem;
+  }
+
+  .rq-row {
+    grid-template-columns: minmax(0, 1fr) 58px 92px 128px;
+    gap: 10px;
+  }
+
+  .rq-row-editing {
+    grid-template-columns: minmax(0, 1fr) 58px auto;
+  }
+
+  .rq-pace {
+    left: 0;
+    max-width: 100%;
+  }
+
+  .rq-suggestions {
+    grid-template-columns: 1fr;
+    gap: 8px;
+  }
+}
+
+/* --- The phone ------------------------------------------------------------------------------------------------------------ */
+
+@media (max-width: 700px) {
+  .rq-page .lg-band {
+    height: calc(390px + var(--shell-top));
+  }
+
+  .rq-page .rq-wrap {
+    width: calc(100% - 2.5rem);
+    padding-bottom: 10rem;
+  }
+
+  /* Room for the move mode's foot under the last item. */
+  .rq-moving .rq-wrap {
+    padding-bottom: 22rem;
+  }
+
+  .rq-title-block {
+    padding-top: 1.75rem;
+  }
+
+  .sl-installed .rq-title-block {
+    padding-top: 3.25rem;
+  }
+
+  .rq-title-block::before {
+    inset: 1rem -0.625rem -0.875rem;
+  }
+
+  .rq-title-block h1 {
+    font-size: 1.625rem;
+  }
+
+  .rq-sub {
+    font-size: 1rem;
+  }
+
+  .rq-road {
+    margin-top: 1.25rem;
+  }
+
+  .rq-pace {
+    position: static;
+    width: auto;
+    margin-top: 0.375rem;
+  }
+
+  .rq-card {
+    align-items: flex-start;
+    flex-wrap: wrap;
+    gap: 0 14px;
+    padding: 14px 14px 16px;
+  }
+
+  .rq-cover-current {
+    width: 4rem;
+  }
+
+  .rq-state {
+    padding-right: 2.25rem;
+  }
+
+  .rq-card h2 {
+    font-size: 1.3125rem;
+  }
+
+  .rq-card-words {
+    flex: 1 1 calc(100% - 4rem - 14px);
+    max-width: calc(100% - 4rem - 14px);
+  }
+
+  .rq-card-do {
+    width: 100%;
+    margin-top: 0.75rem;
+    padding-left: calc(4rem + 14px);
+  }
+
+  .rq-page .rq-more {
+    position: absolute;
+    top: 4px;
+    right: 4px;
+  }
+
+  .rq-group {
+    grid-template-columns: 48px minmax(0, 1fr);
+    gap: 14px;
+    margin-top: 28px;
+  }
+
+  .rq-cover-number {
+    border-radius: 5px;
+    font-size: 1.25rem;
+  }
+
+  .rq-head {
+    padding-left: 0;
+  }
+
+  .rq-head h2,
+  .rq-next h2,
+  .rq-read h2 {
+    font-size: 1.25rem;
+  }
+
+  /* The name with its pages under it, the date beside both. */
+  .rq-row,
+  .rq-row-editing {
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 2px 12px;
+    min-height: 66px;
+    padding: 9px 0;
+  }
+
+  .rq-row-pages {
+    grid-row: 2;
+    justify-content: flex-start;
+    color: var(--muted);
+    font-size: 0.875rem;
+  }
+
+  .rq-date {
+    grid-row: 1 / 3;
+    grid-column: 2;
+  }
+
+  .rq-row-editing .rq-row-pages {
+    grid-column: 1 / -1;
+  }
+
+  .rq-open {
+    margin: 4px -10px;
+    padding-inline: 10px;
+  }
+
+  .rq-open .rq-row {
+    padding-right: 0;
+  }
+
+  .rq-in {
+    padding: 0 0 0.75rem;
+  }
+
+  .rq-group .rq-add button {
+    margin-left: -0.75rem;
+  }
+
+  .rq-shelf {
+    --rq-book: 46px;
+
+    gap: 10px;
+    padding-inline: 6px !important;
+  }
+
+  .rq-shelf-label {
+    font-size: 0.8125rem;
+  }
+
+  .rq-read-items {
+    columns: 1;
+  }
+
+  .rq-slim-title {
+    font-size: 1rem;
+  }
+}
+
+@media (max-width: 360px) {
+  .rq-group {
+    grid-template-columns: 34px minmax(0, 1fr);
+    gap: 12px;
+  }
+
+  .rq-cover-number {
+    font-size: 1rem;
+  }
+
+  .rq-shelf {
+    --rq-book: 39px;
+
+    gap: 7px;
+    padding-inline: 2px !important;
+  }
+
+  /* The word beside the field stays in its label. */
+  .rq-field-after {
+    display: none;
+  }
+
+  .rq-foot-ends button {
+    font-size: 0.9375rem;
+  }
+}
+
+/* --- Motion ------------------------------------------------------------------------------------------------------------------ */
+
+@keyframes rq-draw {
+  from {
+    transform: scaleX(0);
+  }
+}
+
+@keyframes rq-pop {
+  from {
+    opacity: 0;
+    transform: scale(0);
+  }
+}
+
+@keyframes rq-fade {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes rq-rise {
+  from {
+    opacity: 0;
+    translate: 0 12px;
+  }
+}
+
+/* The ribbon's cover slides off from the start (volumes' .vl-fill). */
+@keyframes rq-fill {
+  from {
+    transform: translateX(0);
+  }
+}
+
+@keyframes rq-unlight {
+  0%,
+  90% {
+    opacity: 1;
+  }
+
+  100% {
+    opacity: 0;
+  }
+}
+
+:root:not([data-motion="off"]) .rq-landed::after {
+  animation: rq-unlight 6.6s ease forwards;
+}
+
+:root:not([data-motion="off"]) .rq-mark {
+  transition: opacity 600ms ease;
+}
+
+:root[data-motion="off"] .rq-shelf .vl-cover {
+  transition: none;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  /* The full opening: the road draws from the left, its lights pop one by one, the card rises and
+     its ribbon fills, then the groups and the shelf. */
+  :root:not([data-motion="reduced"], [data-motion="off"]) .rq-opening-full .rq-road-line {
+    animation: rq-draw 900ms 100ms var(--ease-glide) backwards;
+  }
+
+  :root:not([data-motion="reduced"], [data-motion="off"]) .rq-opening-full .rq-light {
+    animation: rq-pop 420ms var(--ease-spring) backwards;
+    animation-delay: calc(200ms + var(--rq-i) * 120ms);
+  }
+
+  :root:not([data-motion="reduced"], [data-motion="off"]) .rq-opening-full .rq-road-words {
+    animation: rq-fade 420ms 500ms ease backwards;
+  }
+
+  :root:not([data-motion="reduced"], [data-motion="off"]) .rq-opening-full .rq-card {
+    animation: rq-rise 650ms 200ms var(--ease-glide) backwards;
+  }
+
+  :root:not([data-motion="reduced"], [data-motion="off"])
+    .rq-opening-full
+    .rq-ribbon
+    .vl-fill::after {
+    animation: rq-fill 700ms 500ms var(--ease-glide) backwards;
+  }
+
+  :root:not([data-motion="reduced"], [data-motion="off"])
+    .rq-opening-full
+    [data-rise]:not(.rq-card) {
+    animation: rq-rise 650ms var(--ease-glide) backwards;
+    animation-delay: calc(420ms + var(--rq-i) * 80ms);
+  }
+
+  :root:not([data-motion="reduced"], [data-motion="off"])
+    .rq-opening-quick
+    :is([data-rise], .rq-road) {
+    animation: rq-rise 420ms var(--ease-glide) backwards;
+  }
+
+  /* A move or a tried pace: the lights slide to their places. */
+  :root:not([data-motion="reduced"], [data-motion="off"]) :is(.rq-at, .rq-road-line) {
+    transition: transform 420ms var(--ease-glide);
+  }
+
+  :root:not([data-motion="reduced"], [data-motion="off"]) .rq-slim {
+    animation: rq-rise 420ms var(--ease-glide) !important;
+  }
+
+  :root:not([data-motion="off"]) :is(.rq-in, .rq-adder, .rq-pace, .rq-read-items) {
+    animation: rq-fade 200ms ease backwards;
+  }
+
+  /* Reduced: fades only. */
+  :root[data-motion="reduced"] :is(.rq-opening-full, .rq-opening-quick) :is(.rq-road, [data-rise]) {
+    animation: rq-fade 300ms ease backwards;
+  }
+}

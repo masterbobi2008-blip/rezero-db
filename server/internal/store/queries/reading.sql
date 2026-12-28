@@ -64,7 +64,7 @@ SELECT id
 -- Nothing comes back when the title was taken a moment ago: the caller
 -- looks it up again.
 INSERT INTO core.work (kind, title, pages)
-VALUES ('other', sqlc.arg(title)::text, sqlc.arg(pages)::integer)
+VALUES ('other', sqlc.arg(title)::text, sqlc.narg(pages)::integer)
 ON CONFLICT (kind, lower(title)) WHERE deleted_at IS NULL AND title IS NOT NULL DO NOTHING
 RETURNING id;
 

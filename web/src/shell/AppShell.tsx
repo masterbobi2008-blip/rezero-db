@@ -6,6 +6,7 @@ import { cx } from "../components/cx";
 import { Icon } from "../components/icons";
 import { SnackbarRegion } from "../components/Snackbar";
 import { startOutbox } from "../outbox/queue";
+import { startMoves } from "../pages/queue/moves";
 import { BottomBar } from "./BottomBar";
 import { LogButton } from "./LogButton";
 import { OfflineBanner } from "./OfflineBanner";
@@ -48,6 +49,8 @@ export function AppShell({ children, wide }: { children: ReactNode; wide: boolea
   // While signed in, sessions saved on this device are sent when the server can be reached
   // (phase 26, D15 N1): on open, when the connection returns, and every half minute.
   useEffect(() => (signedIn ? startOutbox(client) : undefined), [signedIn, client]);
+  // The same for moves made in the Reading Queue without a connection (phase 43).
+  useEffect(() => (signedIn ? startMoves(client) : undefined), [signedIn, client]);
   const narrow = useMediaQuery(phoneQuery);
   const installed = useInstalledApp();
   const mode = shellMode(signedIn, narrow, installed);

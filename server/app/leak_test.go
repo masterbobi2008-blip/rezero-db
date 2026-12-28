@@ -200,6 +200,7 @@ type ids struct {
 	sessionWork     string // the work that session belongs to
 	target          string // another logged session: the one the delete and restore calls use
 	targetVersion   int
+	queue           []string // the queue's items still to read, in order
 }
 
 // notThere are IDs no row has: a well-formed one and malformed ones.
@@ -593,6 +594,59 @@ func everyCall(x ids) []call {
 		)
 	}
 
+	// The Reading Queue (phase 43): the page, every item's places, each save,
+	// and each one's refusals. Each call is rolled back after its answer.
+	add(
+		api("GetQueueView", http.MethodGet, "/views/queue", ""),
+		api("GetQueueView", http.MethodGet, "/views/queue?seen=00000000:12,11111111:0", ""),
+		api("GetQueueView", http.MethodGet, "/views/queue?seen=not%20an%20order", ""),
+		api("PreviewQueuePace", http.MethodPost, "/previews/queue-pace", `{"pace":"20"}`),
+		api("PreviewQueuePace", http.MethodPost, "/previews/queue-pace", `{"pace":""}`),
+		api("PreviewQueuePace", http.MethodPost, "/previews/queue-pace", `{"pace":"fast"}`),
+		api("PreviewQueuePace", http.MethodPost, "/previews/queue-pace", `{}`),
+		api("SearchForQueue", http.MethodPost, "/previews/queue-search", `{"text":""}`),
+		api("SearchForQueue", http.MethodPost, "/previews/queue-search", `{"text":"a"}`),
+		api("SearchForQueue", http.MethodPost, "/previews/queue-search", `{"text":"Volume 12"}`),
+		api("SearchForQueue", http.MethodPost, "/previews/queue-search", `{"text":"46"}`),
+		api("SearchForQueue", http.MethodPost, "/previews/queue-search", `{"text":7}`),
+		api("AddToQueue", http.MethodPost, "/queue/items", `{"opId":"`+op("a0")+`","after":null,"volume":12}`),
+		api("AddToQueue", http.MethodPost, "/queue/items", `{"opId":"`+op("a1")+`","after":null,"volume":46}`),
+		api("AddToQueue", http.MethodPost, "/queue/items", `{"opId":"`+op("a2")+`","after":null,"volume":1}`),
+		api("AddToQueue", http.MethodPost, "/queue/items", `{"opId":"`+op("a3")+`","after":null,"typed":{"name":"A made-up book","pages":"120"}}`),
+		api("AddToQueue", http.MethodPost, "/queue/items", `{"opId":"`+op("a4")+`","after":null,"typed":{"name":"","pages":"many"}}`),
+		api("AddToQueue", http.MethodPost, "/queue/items", `{"opId":"`+op("a5")+`"}`),
+		api("SetQueuePace", http.MethodPut, "/queue/pace", `{"opId":"`+op("a6")+`","pace":"20"}`),
+		api("SetQueuePace", http.MethodPut, "/queue/pace", `{"opId":"`+op("a7")+`","pace":"fast"}`),
+		missing(api("UndoInQueue", http.MethodPost, "/queue/undo", `{"opId":"`+op("a8")+`","first":"`+op("a9")+`"}`)),
+		api("UndoInQueue", http.MethodPost, "/queue/undo", `{"opId":"x","first":"y"}`),
+	)
+	for _, id := range x.stories {
+		add(api("AddToQueue", http.MethodPost, "/queue/items", `{"opId":"`+op("aa")+`","after":null,"story":"`+id+`"}`))
+	}
+	for _, id := range x.queue {
+		add(
+			api("GetQueuePlaces", http.MethodGet, "/views/queue/"+id+"/places", ""),
+			api("MoveInQueue", http.MethodPut, "/queue/items/"+id+"/place", `{"opId":"`+op("ab")+`","after":"`+x.queue[0]+`"}`),
+			api("MoveInQueue", http.MethodPut, "/queue/items/"+id+"/place", `{"opId":"`+op("ac")+`","after":"`+x.queue[0]+`","version":"an older one"}`),
+			api("RemoveFromQueue", http.MethodDelete, "/queue/items/"+id+"?opId="+op("ad"), ""),
+			api("RemoveFromQueue", http.MethodDelete, "/queue/items/"+id, ""),
+			api("SetQueuePages", http.MethodPut, "/queue/items/"+id+"/pages", `{"opId":"`+op("ae")+`","start":"1","pages":"2"}`),
+			api("SetQueuePages", http.MethodPut, "/queue/items/"+id+"/pages", `{"opId":"`+op("af")+`","start":"","pages":"many"}`),
+			api("SetQueueLabel", http.MethodPut, "/queue/items/"+id+"/label", `{"opId":"`+op("b0")+`","start":"","label":"A made-up label"}`),
+		)
+	}
+	for _, id := range append(slices.Clone(x.hidden), notThere...) {
+		add(
+			missing(api("GetQueuePlaces", http.MethodGet, "/views/queue/"+id+"/places", "")),
+			missing(api("AddToQueue", http.MethodPost, "/queue/items", `{"opId":"`+op("b1")+`","after":null,"story":"`+id+`"}`)),
+			missing(api("AddToQueue", http.MethodPost, "/queue/items", `{"opId":"`+op("b2")+`","after":null,"library":"`+id+`"}`)),
+			missing(api("MoveInQueue", http.MethodPut, "/queue/items/"+id+"/place", `{"opId":"`+op("b3")+`","after":"`+nothing+`"}`)),
+			missing(api("RemoveFromQueue", http.MethodDelete, "/queue/items/"+id+"?opId="+op("b4"), "")),
+			missing(api("SetQueuePages", http.MethodPut, "/queue/items/"+id+"/pages", `{"opId":"`+op("b5")+`","start":"","pages":"2"}`)),
+			missing(api("SetQueueLabel", http.MethodPut, "/queue/items/"+id+"/label", `{"opId":"`+op("b6")+`","start":"","label":"x"}`)),
+		)
+	}
+
 	// Go's pages outside the contract: the golden page (public for good) and
 	// the dev page, with each story picked and each form sent.
 	page := func(method, path, body string) call {
@@ -675,6 +729,7 @@ var someIDs = ids{
 	storyVersion: 1, settingsVersion: 1,
 	session: "9c1d2c3b-4a59-4e8f-9d7c-1b2a3c4d5e6f", sessionVersion: 1, sessionWork: "7a1d2c3b-4a59-4e8f-9d7c-1b2a3c4d5e6f",
 	target: "9d1d2c3b-4a59-4e8f-9d7c-1b2a3c4d5e6f", targetVersion: 1,
+	queue: []string{"9e1d2c3b-4a59-4e8f-9d7c-1b2a3c4d5e6f", "9f1d2c3b-4a59-4e8f-9d7c-1b2a3c4d5e6f"},
 }
 
 // plantLeaks is true when the planted leaks join the real checks (the

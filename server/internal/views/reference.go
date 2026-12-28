@@ -164,6 +164,31 @@ func (w *World) EveryView() ([]ViewAnswer, error) {
 			return nil, err
 		}
 	}
+	// The Reading Queue (phase 43): the page, a tried pace, every item's places
+	// and what a search finds.
+	queued := w.Queue(nil)
+	if err := add("GET /views/queue", queued); err != nil {
+		return nil, err
+	}
+	for _, pace := range []string{"", "20"} {
+		if err := add("POST /previews/queue-pace", w.TryPace(pace)); err != nil {
+			return nil, err
+		}
+	}
+	for _, typed := range []string{"", "a", "Volume 7", "Volume 40"} {
+		if err := add("POST /previews/queue-search", w.QueueSearch(typed)); err != nil {
+			return nil, err
+		}
+	}
+	for _, it := range queued.Items {
+		places, err := w.QueuePlaces(it.Id)
+		if err != nil {
+			return nil, fmt.Errorf("views.queue: %w", err)
+		}
+		if err := add("GET /views/queue/{item}/places", places); err != nil {
+			return nil, err
+		}
+	}
 	works := make([]string, 0, len(w.d.Volumes)+len(side.Stories))
 	for _, v := range w.d.Volumes {
 		works = append(works, v.Work)

@@ -368,6 +368,52 @@ paths:
         "401": { $ref: "#/components/responses/SignedOut" }
         default: { $ref: "#/components/responses/Problem" }
 
+  /views/queue:
+    get:
+      operationId: getQueueView
+      summary: The Reading Queue
+      description: >-
+        Phase 43. The forecast, the road, the current item, everything planned
+        after it in the queue's order (a volume starts a group), what could be
+        read next, and the history by volume. Every word, date and share is
+        ready to show. With `seen` (the text an earlier answer gave) the answer
+        also says what another device did to the queue since, and by how many
+        days each date moved; a `seen` it can't read is ignored.
+      parameters:
+        - name: seen
+          in: query
+          required: false
+          description: The `seen` of the answer the page shows now.
+          schema: { type: string, maxLength: 8000 }
+      responses:
+        "200":
+          description: The Reading Queue.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/QueueView" }
+        "401": { $ref: "#/components/responses/SignedOut" }
+        default: { $ref: "#/components/responses/Problem" }
+
+  /views/queue/{item}/places:
+    get:
+      operationId: getQueuePlaces
+      summary: The date one queue item would have at every place
+      description: >-
+        Phase 43. For the frame of a drag, `Move to…` and the phone's move mode:
+        each place is "after this item", with the item's own date there. An item
+        that isn't there, one already read and a malformed ID get the same "not
+        found".
+      parameters:
+        - { $ref: "#/components/parameters/QueueItemInPath" }
+      responses:
+        "200":
+          description: The places, in the queue's order.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/QueuePlaces" }
+        "401": { $ref: "#/components/responses/SignedOut" }
+        default: { $ref: "#/components/responses/Problem" }
+
   /views/daily-log:
     get:
       operationId: getDailyLogView
@@ -1024,6 +1070,216 @@ paths:
         "403": { $ref: "#/components/responses/CrossSite" }
         default: { $ref: "#/components/responses/Problem" }
 
+  /previews/queue-pace:
+    post:
+      operationId: previewQueuePace
+      summary: Try a pace on the whole queue
+      description: >-
+        Phase 43. The Reading Queue as it would be with this pace; nothing is
+        saved. Empty is the measured pace. Half-typed input answers 200 with
+        `problem` and no `queue`.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/QueuePaceTry" }
+      responses:
+        "200":
+          description: The tried plan, or why it can't be one.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/QueuePaceTried" }
+        "422": { $ref: "#/components/responses/Problem" }
+        "401": { $ref: "#/components/responses/SignedOut" }
+        "403": { $ref: "#/components/responses/CrossSite" }
+        default: { $ref: "#/components/responses/Problem" }
+
+  /previews/queue-search:
+    post:
+      operationId: searchForQueue
+      summary: What can be added to the queue
+      description: >-
+        Phase 43. A volume when a number is typed, then his own stories (best
+        rated first), then stories of the library that may show. What is in the
+        queue already isn't offered. A library story he hasn't reached answers
+        like one that doesn't exist. An empty text gives his best-rated stories.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/QueueSearch" }
+      responses:
+        "200":
+          description: What was found.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/QueueFound" }
+        "422": { $ref: "#/components/responses/Problem" }
+        "401": { $ref: "#/components/responses/SignedOut" }
+        "403": { $ref: "#/components/responses/CrossSite" }
+        default: { $ref: "#/components/responses/Problem" }
+
+  /queue/items:
+    post:
+      operationId: addToQueue
+      summary: Add a volume, a story, a library story or something typed
+      description: >-
+        Phase 43. Exactly one of `volume`, `story`, `library` and `typed` is
+        sent. It lands right after the item `after`, or at the end of the queue
+        when that is null. A library story also joins his list as Upcoming, in
+        the same save. Safe to repeat with the same opId.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/QueueAdd" }
+      responses:
+        "200": { $ref: "#/components/responses/QueueSaved" }
+        "409": { $ref: "#/components/responses/QueueConflict" }
+        "422": { $ref: "#/components/responses/Problem" }
+        "401": { $ref: "#/components/responses/SignedOut" }
+        "403": { $ref: "#/components/responses/CrossSite" }
+        default: { $ref: "#/components/responses/Problem" }
+
+  /queue/items/{item}:
+    delete:
+      operationId: removeFromQueue
+      summary: Take an item out of the queue
+      description: >-
+        Phase 43. Only something still planned; what is read stays, because the
+        queue holds the reading history. Safe to repeat with the same opId.
+      parameters:
+        - { $ref: "#/components/parameters/QueueItemInPath" }
+        - name: opId
+          in: query
+          required: true
+          description: The operation's ID, made on the device.
+          schema: { $ref: "#/components/schemas/OpId" }
+      responses:
+        "200": { $ref: "#/components/responses/QueueSaved" }
+        "409": { $ref: "#/components/responses/QueueConflict" }
+        "422": { $ref: "#/components/responses/Problem" }
+        "401": { $ref: "#/components/responses/SignedOut" }
+        "403": { $ref: "#/components/responses/CrossSite" }
+        default: { $ref: "#/components/responses/Problem" }
+
+  /queue/items/{item}/place:
+    put:
+      operationId: moveInQueue
+      summary: Move an item to another place in the queue
+      description: >-
+        Phase 43. It goes right after the item `after`, which must still be
+        planned. With `version` (the version the page shows) a queue that
+        changed meanwhile answers 409 and nothing is moved; without it (a move
+        that waited on the device) it is made when it still fits. A story not
+        read yet follows the queue, so a volume chosen for it by hand is
+        cleared. Safe to repeat with the same opId.
+      parameters:
+        - { $ref: "#/components/parameters/QueueItemInPath" }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/QueueMove" }
+      responses:
+        "200": { $ref: "#/components/responses/QueueSaved" }
+        "409": { $ref: "#/components/responses/QueueConflict" }
+        "422": { $ref: "#/components/responses/Problem" }
+        "401": { $ref: "#/components/responses/SignedOut" }
+        "403": { $ref: "#/components/responses/CrossSite" }
+        default: { $ref: "#/components/responses/Problem" }
+
+  /queue/items/{item}/pages:
+    put:
+      operationId: setQueuePages
+      summary: Change the page count of a planned item
+      description: >-
+        Phase 43. The whole count of the volume or story itself (of something
+        typed, its pages in the queue). `start` is what the page showed: when it
+        is something else by now, nothing is saved (409). Fewer pages than are
+        logged, or than the chapters need, are refused with the reason. Safe to
+        repeat with the same opId.
+      parameters:
+        - { $ref: "#/components/parameters/QueueItemInPath" }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/QueuePages" }
+      responses:
+        "200": { $ref: "#/components/responses/QueueSaved" }
+        "409": { $ref: "#/components/responses/QueueConflict" }
+        "422": { $ref: "#/components/responses/Problem" }
+        "401": { $ref: "#/components/responses/SignedOut" }
+        "403": { $ref: "#/components/responses/CrossSite" }
+        default: { $ref: "#/components/responses/Problem" }
+
+  /queue/items/{item}/label:
+    put:
+      operationId: setQueueLabel
+      summary: Name the group before the first volume
+      description: >-
+        Phase 43. The label stands on the group's first item (the `label.item`
+        of the page). Empty takes it away, and the group is "Up first" again.
+        Safe to repeat with the same opId.
+      parameters:
+        - { $ref: "#/components/parameters/QueueItemInPath" }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/QueueLabel" }
+      responses:
+        "200": { $ref: "#/components/responses/QueueSaved" }
+        "409": { $ref: "#/components/responses/QueueConflict" }
+        "422": { $ref: "#/components/responses/Problem" }
+        "401": { $ref: "#/components/responses/SignedOut" }
+        "403": { $ref: "#/components/responses/CrossSite" }
+        default: { $ref: "#/components/responses/Problem" }
+
+  /queue/pace:
+    put:
+      operationId: setQueuePace
+      summary: Save the pace the queue plans with
+      description: >-
+        Phase 43. The planning pace of Settings: pages a day from 0.1 to 999.9,
+        or empty for the measured pace. Safe to repeat with the same opId.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/QueuePace" }
+      responses:
+        "200": { $ref: "#/components/responses/QueueSaved" }
+        "409": { $ref: "#/components/responses/QueueConflict" }
+        "422": { $ref: "#/components/responses/Problem" }
+        "401": { $ref: "#/components/responses/SignedOut" }
+        "403": { $ref: "#/components/responses/CrossSite" }
+        default: { $ref: "#/components/responses/Problem" }
+
+  /queue/undo:
+    post:
+      operationId: undoInQueue
+      summary: Undo a change to the queue
+      description: >-
+        Phase 43. `first` is the opId of the save to undo. For several moves of
+        one item in a row, `last` is the last one's: the item goes back to where
+        it was before the first. When it changed again meanwhile, nothing is
+        saved (409). An opId that isn't such a save gets a "not found". Safe to
+        repeat with the same opId.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/QueueUndo" }
+      responses:
+        "200": { $ref: "#/components/responses/QueueSaved" }
+        "409": { $ref: "#/components/responses/QueueConflict" }
+        "422": { $ref: "#/components/responses/Problem" }
+        "401": { $ref: "#/components/responses/SignedOut" }
+        "403": { $ref: "#/components/responses/CrossSite" }
+        default: { $ref: "#/components/responses/Problem" }
+
   /volumes/{number}:
     patch:
       operationId: changeVolume
@@ -1481,6 +1737,13 @@ components:
       description: The volume's number. A malformed one gets the same "not found".
       schema:
         type: string
+    QueueItemInPath:
+      name: item
+      in: path
+      required: true
+      description: A queue item's ID. A malformed one gets the same "not found".
+      schema:
+        type: string
     ReadingSessionId:
       name: id
       in: path
@@ -1503,6 +1766,18 @@ components:
       description: >-
         A write that came from another site (the browser's Sec-Fetch-Site or
         Origin says so), refused before anything is read or written.
+      content:
+        application/problem+json:
+          schema: { $ref: "#/components/schemas/Problem" }
+    QueueSaved:
+      description: Done; the whole queue as it is now, with by how much each date moved.
+      content:
+        application/json:
+          schema: { $ref: "#/components/schemas/QueueSaved" }
+    QueueConflict:
+      description: >-
+        Changed on another device since the page was read (the title says what),
+        or this opId was used for a different request. Nothing was saved.
       content:
         application/problem+json:
           schema: { $ref: "#/components/schemas/Problem" }
@@ -2342,6 +2617,397 @@ components:
         campId: { type: string }
 
     # --- Phase 45: the volumes -------------------------------------------------
+
+    QueueMark:
+      description: By how much a planned date moved with the change just made.
+      type: object
+      required: [earlier, words]
+      properties:
+        earlier: { type: boolean }
+        words:
+          description: '"21 days earlier", "5 days later".'
+          type: string
+
+    QueueItem:
+      description: One planned item. A volume is an item too, and starts a group.
+      type: object
+      required: [id, kind, name, pagesValue, started, line]
+      properties:
+        id:
+          description: The queue item's own ID.
+          type: string
+        kind:
+          type: string
+          enum: [volume, story, typed]
+        work:
+          description: The story's ID, for its link; only for a story.
+          type: string
+        volume:
+          description: The volume's number; only for a volume.
+          type: integer
+        name: { type: string }
+        cover: { $ref: "#/components/schemas/Cover" }
+        score: { $ref: "#/components/schemas/Score" }
+        pages:
+          description: '"187 pages", or "14 pages left" once started; not sent when unknown.'
+          type: string
+        pagesValue:
+          description: What the page field holds, the whole count; empty when unknown.
+          type: string
+        started: { type: boolean }
+        date:
+          description: 'The day it is done: "1 Jan 2027", then "2 Jan"; not sent when it has none.'
+          type: string
+        dates:
+          description: 'A volume''s days: "2 Jan – 21 Jan 2027".'
+          type: string
+        line:
+          description: '"#46 in your queue · 5.7 reading days · day 212 of your journey".'
+          type: string
+        mark: { $ref: "#/components/schemas/QueueMark" }
+
+    QueueCurrent:
+      description: The item being read, or the next one to read.
+      type: object
+      required: [item, state, reading]
+      properties:
+        item: { $ref: "#/components/schemas/QueueItem" }
+        state:
+          description: '"Reading now" or "Next up".'
+          type: string
+        reading: { type: boolean }
+        line:
+          description: '"142 of 156 pages · about 2 reading days"; not sent when the pages are unknown.'
+          type: string
+        fill:
+          description: The share read, from 0 to 1; not sent when the pages are unknown.
+          $ref: "#/components/schemas/Decimal"
+
+    QueueLabelNow:
+      description: The label of the group before the first volume.
+      type: object
+      required: [item, value]
+      properties:
+        item:
+          description: The queue item that carries it.
+          type: string
+        value:
+          description: The label as typed; empty when the group is "Up first".
+          type: string
+
+    QueueStart:
+      description: The group the current item and the first planned ones are in.
+      type: object
+      required: [title, add]
+      properties:
+        title:
+          description: '"After Volume 6", "Up first", or the label typed.'
+          type: string
+        add:
+          description: '"Add after Volume 6".'
+          type: string
+        volume: { type: integer }
+        cover: { $ref: "#/components/schemas/Cover" }
+        label: { $ref: "#/components/schemas/QueueLabelNow" }
+
+    QueueLight:
+      type: object
+      required: [at, wide, phone]
+      properties:
+        at:
+          description: How far along the line it stands (0 is today).
+          $ref: "#/components/schemas/Decimal"
+        wide:
+          description: Whether it stands on a wide road; false when it would touch the one before.
+          type: boolean
+        phone: { type: boolean }
+
+    QueueRoadWords:
+      type: object
+      required: [at, top, under, wide, phone]
+      properties:
+        at: { $ref: "#/components/schemas/Decimal" }
+        top: { type: string }
+        under: { type: string }
+        wide: { type: boolean }
+        phone: { type: boolean }
+
+    QueueRoad:
+      description: The road under the title; everything on it is also in the list.
+      type: object
+      required: [end, lights, words, done]
+      properties:
+        end:
+          description: Where the last day stands, from 0 to 1. Under 1 only while a faster pace is tried.
+          $ref: "#/components/schemas/Decimal"
+        lights:
+          type: array
+          items: { $ref: "#/components/schemas/QueueLight" }
+        words:
+          type: array
+          items: { $ref: "#/components/schemas/QueueRoadWords" }
+        done:
+          description: 'The last day: "30 Jan".'
+          type: string
+
+    QueuePaceNow:
+      type: object
+      required: [words, value]
+      properties:
+        words:
+          description: '"at 13.0 pages a day (measured)".'
+          type: string
+        value:
+          description: His own pace as typed; empty when the measured one is used.
+          type: string
+        measured:
+          description: The measured pace; not sent before any page is logged.
+          type: string
+
+    QueueSuggestion:
+      description: Something that can be added, a volume or a story.
+      type: object
+      required: [name, line]
+      properties:
+        volume: { type: integer }
+        story: { type: string }
+        library:
+          description: The library's ID; adding it also adds it to his list.
+          type: string
+        name: { type: string }
+        line:
+          description: '"the next volume", "64 pages", "Arc 3 · 31 pages · Machine translation".'
+          type: string
+        score: { $ref: "#/components/schemas/Score" }
+
+    QueueRead:
+      type: object
+      required: [id, name]
+      properties:
+        id: { type: string }
+        work: { type: string }
+        volume: { type: integer }
+        name: { type: string }
+        word:
+          description: '"Bypassed" or "Dropped"; not sent when it was read.'
+          type: string
+        score: { $ref: "#/components/schemas/Score" }
+
+    QueueBook:
+      description: One read book of the history with what was read after it.
+      type: object
+      required: [name, note, items]
+      properties:
+        volume: { type: integer }
+        name:
+          description: '"Volume 6", or the name of the group before the first volume.'
+          type: string
+        note:
+          description: '"5 items".'
+          type: string
+        cover: { $ref: "#/components/schemas/Cover" }
+        items:
+          type: array
+          items: { $ref: "#/components/schemas/QueueRead" }
+
+    QueueHistory:
+      type: object
+      required: [note, books]
+      properties:
+        note: { type: string }
+        books:
+          type: array
+          items: { $ref: "#/components/schemas/QueueBook" }
+
+    QueueView:
+      type: object
+      required: [version, seen, title, items, suggestions, pace]
+      properties:
+        version:
+          description: The queue's order; a move sends it back.
+          type: string
+        seen:
+          description: What to send as `seen` when the page asks again.
+          type: string
+        title:
+          description: '"575 pages left · done by 30 Jan 2027".'
+          type: string
+        finish:
+          description: '"Done by 30 Jan 2027", for the tab; not sent without a date.'
+          type: string
+        day:
+          description: '"Day 214 of your journey".'
+          type: string
+        pace: { $ref: "#/components/schemas/QueuePaceNow" }
+        uncounted:
+          description: '"1 item without pages isn’t counted".'
+          type: string
+        road: { $ref: "#/components/schemas/QueueRoad" }
+        current: { $ref: "#/components/schemas/QueueCurrent" }
+        start: { $ref: "#/components/schemas/QueueStart" }
+        items:
+          description: What is planned after the current item, in order.
+          type: array
+          items: { $ref: "#/components/schemas/QueueItem" }
+        suggestions:
+          description: Up to three; empty while something is planned after the current item.
+          type: array
+          items: { $ref: "#/components/schemas/QueueSuggestion" }
+        history: { $ref: "#/components/schemas/QueueHistory" }
+        note:
+          description: What another device did since `seen`.
+          type: string
+
+    QueuePlace:
+      type: object
+      required: [after]
+      properties:
+        after:
+          description: The item it would stand after.
+          type: string
+        date:
+          description: '"7 Jan"; not sent when it has no date.'
+          type: string
+
+    QueuePlaces:
+      type: object
+      required: [places]
+      properties:
+        places:
+          type: array
+          items: { $ref: "#/components/schemas/QueuePlace" }
+
+    QueueTyped:
+      description: Something typed by hand.
+      type: object
+      required: [name, pages]
+      properties:
+        name: { type: string, minLength: 1, maxLength: 200, pattern: "^[^\\u0000]*$" }
+        pages:
+          description: As typed; empty when not known.
+          type: string
+          maxLength: 10
+          pattern: "^[^\\u0000]*$"
+
+    QueueAdd:
+      type: object
+      required: [opId, after]
+      properties:
+        opId: { $ref: "#/components/schemas/OpId" }
+        after:
+          description: The item it stands after; null for the end of the queue.
+          type: [string, "null"]
+          maxLength: 64
+        volume: { type: integer, minimum: 1, maximum: 1000 }
+        story: { type: string, maxLength: 64 }
+        library: { type: string, maxLength: 64 }
+        typed: { $ref: "#/components/schemas/QueueTyped" }
+
+    QueueMove:
+      type: object
+      required: [opId, after]
+      properties:
+        opId: { $ref: "#/components/schemas/OpId" }
+        after: { type: string, maxLength: 64 }
+        version:
+          description: The version the page shows; left out by a move that waited.
+          type: string
+          maxLength: 64
+
+    QueuePages:
+      type: object
+      required: [opId, start, pages]
+      properties:
+        opId: { $ref: "#/components/schemas/OpId" }
+        start: { type: string, maxLength: 10, pattern: "^[^\\u0000]*$" }
+        pages: { type: string, maxLength: 10, pattern: "^[^\\u0000]*$" }
+
+    QueueLabel:
+      type: object
+      required: [opId, start, label]
+      properties:
+        opId: { $ref: "#/components/schemas/OpId" }
+        start: { type: string, maxLength: 200, pattern: "^[^\\u0000]*$" }
+        label: { type: string, maxLength: 200, pattern: "^[^\\u0000]*$" }
+
+    QueuePace:
+      type: object
+      required: [opId, pace]
+      properties:
+        opId: { $ref: "#/components/schemas/OpId" }
+        pace:
+          description: Pages a day as typed; empty for the measured pace.
+          type: string
+          maxLength: 20
+          pattern: "^[^\\u0000]*$"
+
+    QueuePaceTry:
+      type: object
+      required: [pace]
+      properties:
+        pace: { type: string, maxLength: 20, pattern: "^[^\\u0000]*$" }
+
+    QueuePaceTried:
+      type: object
+      required: [save]
+      properties:
+        problem:
+          description: '"Type a number above 0."; not sent when the pace is good.'
+          type: string
+        line:
+          description: '"Done 16 days earlier. Leave it empty to use your measured 13.0."'
+          type: string
+        save:
+          description: 'What the button says: "Save 20 a day", "Use 13.0".'
+          type: string
+        words:
+          description: '"trying 20 pages a day".'
+          type: string
+        queue: { $ref: "#/components/schemas/QueueView" }
+
+    QueueSearch:
+      type: object
+      required: [text]
+      properties:
+        text: { type: string, maxLength: 200, pattern: "^[^\\u0000]*$" }
+
+    QueueFound:
+      type: object
+      required: [volumes, stories, library]
+      properties:
+        volumes:
+          type: array
+          items: { $ref: "#/components/schemas/QueueSuggestion" }
+        stories:
+          type: array
+          items: { $ref: "#/components/schemas/QueueSuggestion" }
+        library:
+          type: array
+          items: { $ref: "#/components/schemas/QueueSuggestion" }
+
+    QueueUndo:
+      type: object
+      required: [opId, first]
+      properties:
+        opId: { $ref: "#/components/schemas/OpId" }
+        first: { $ref: "#/components/schemas/OpId" }
+        last: { $ref: "#/components/schemas/OpId" }
+
+    QueueSaved:
+      type: object
+      required: [message, said, canUndo, queue]
+      properties:
+        message:
+          description: 'What the snackbar says: "Moved after …".'
+          type: string
+        said:
+          description: The same with what else changed, for a screen reader.
+          type: string
+        canUndo: { type: boolean }
+        item:
+          description: The queue item that was added, moved or put back.
+          type: string
+        queue: { $ref: "#/components/schemas/QueueView" }
 
     VolumeState:
       description: >-

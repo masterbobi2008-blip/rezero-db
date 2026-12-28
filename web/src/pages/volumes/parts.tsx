@@ -1,13 +1,14 @@
-import { useState, type CSSProperties, type ReactNode } from "react";
+import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import type { Schemas } from "../../api/client";
 import { CoverPicture } from "../../components/CoverPicture";
 import { cx } from "../../components/cx";
+import { Icon, type IconName } from "../../components/icons";
 import { formatWhole } from "../../format/format";
 
 type State = Schemas["VolumeState"];
 
 /** Which of the six invented looks a volume has: the ones its spine has on Home's shelf. */
-function look(volume: number): CSSProperties {
+export function look(volume: number): CSSProperties {
   const n = String(((volume - 1) % 6) + 1);
   return {
     "--base": `var(--spine-${n})`,
@@ -125,5 +126,41 @@ export function Fold({
         {open && <div className="vl-fold-in">{children}</div>}
       </div>
     </>
+  );
+}
+
+/** One line of a ⋮ menu; `off` keeps it readable and says why. */
+export function MenuButton({
+  icon,
+  off = false,
+  why,
+  onPress,
+  autoFocus,
+  children,
+}: {
+  icon: IconName;
+  off?: boolean;
+  why?: string;
+  onPress?: () => void;
+  autoFocus?: boolean;
+  children: string;
+}) {
+  const button = useRef<HTMLButtonElement>(null);
+  // The menu has just opened from its button: the first choice takes the focus.
+  useEffect(() => {
+    if (autoFocus === true) button.current?.focus({ preventScroll: true });
+  }, [autoFocus]);
+  return (
+    <button
+      ref={button}
+      type="button"
+      aria-disabled={off ? "true" : undefined}
+      className={cx("vl-menu-item", off && "vl-off")}
+      onClick={off ? undefined : onPress}
+    >
+      <Icon name={icon} />
+      <span>{children}</span>
+      {why !== undefined && <span className="vl-why">{why}</span>}
+    </button>
   );
 }
