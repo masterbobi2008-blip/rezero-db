@@ -22,11 +22,7 @@ func (server) GetQueueView(ctx context.Context, req api.GetQueueViewRequestObjec
 	if err != nil {
 		return nil, err
 	}
-	seen := orEmpty(req.Params.Seen)
-	if len(seen) > 8000 {
-		seen = ""
-	}
-	return api.GetQueueView200JSONResponse(w.QueueSince(seen)), nil
+	return api.GetQueueView200JSONResponse(w.QueueSince(orEmpty(req.Params.Seen))), nil
 }
 
 // GetQueuePlaces is the date one item would have at every place.
@@ -205,7 +201,7 @@ func (server) AddToQueue(ctx context.Context, req api.AddToQueueRequestObject) (
 				if err != nil {
 					return queueDone{}, err
 				}
-				undo, err := saves.AddItem(ctx, s, plan, w.Listed)
+				undo, err := saves.AddItem(ctx, s, b.OpId, plan, w.Listed)
 				return queueDone{Message: plan.Message, Entry: undo.Entry, Queue: &undo}, err
 			})
 	}

@@ -401,6 +401,14 @@ async function openPlanned(page: Page): Promise<void> {
   await expect(page.getByText(queueMade.map.line)).toBeVisible();
 }
 
+// Far enough for the slim bar, with every row clear of it: a button half under the top bar's own
+// links would count as too small, and there it is only on its way out of sight.
+async function scrollTheQueue(page: Page): Promise<void> {
+  await page.evaluate(() => {
+    window.scrollTo(0, 400);
+  });
+}
+
 const queue: readonly PageState[] = [
   { name: "Reading Queue", path: "/queue", drawn: queueIsDrawn },
   {
@@ -477,6 +485,7 @@ const queue: readonly PageState[] = [
     open: async (page) => {
       await page.getByRole("button", { name: "Volume 6, 4 items" }).click();
       await expect(page.getByRole("list", { name: "Volume 6" })).toBeVisible();
+      await scrollTheQueue(page);
     },
   },
   {
@@ -504,9 +513,7 @@ const queue: readonly PageState[] = [
     before: (page) => answerQueue(page, queueMade.sampleQueue),
     drawn: queueIsDrawn,
     open: async (page) => {
-      await page.evaluate(() => {
-        window.scrollTo(0, 1000);
-      });
+      await scrollTheQueue(page);
       await expect(page.locator(".rq-slim-title")).toBeVisible();
     },
   },

@@ -384,7 +384,7 @@ paths:
           in: query
           required: false
           description: The `seen` of the answer the page shows now.
-          schema: { type: string, maxLength: 8000 }
+          schema: { type: string }
       responses:
         "200":
           description: The Reading Queue.

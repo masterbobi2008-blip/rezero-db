@@ -385,8 +385,8 @@ UPDATE core.side_story
  WHERE work_id = sqlc.arg(work_id)::uuid;
 
 -- name: AddQueueEntry :one
-INSERT INTO core.queue_entry (work_id, sort_key, pages_override)
-VALUES (sqlc.arg(work_id)::uuid, sqlc.arg(sort_key), sqlc.narg(pages))
+INSERT INTO core.queue_entry (id, work_id, sort_key, pages_override)
+VALUES (coalesce(sqlc.narg(id)::uuid, uuidv4()), sqlc.arg(work_id)::uuid, sqlc.arg(sort_key), sqlc.narg(pages))
 RETURNING id;
 
 -- name: MoveQueueEntry :execrows
