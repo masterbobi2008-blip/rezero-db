@@ -202,6 +202,7 @@ type ids struct {
 	targetVersion   int
 	queue           []string // the queue's items still to read, in order
 	names           []named  // the characters listed, most stories first (phase 54)
+	places          []named  // the places listed (phase 56)
 }
 
 // named is a listed name with the stamp a save sends.
@@ -698,6 +699,9 @@ func everyCall(x ids) []call {
 	// saves, with what each refuses.
 	add(
 		api("GetCharactersView", http.MethodGet, "/views/characters", ""),
+		api("GetLocationsView", http.MethodGet, "/views/locations", ""),
+		api("AddName", http.MethodPost, "/names", `{"opId":"`+op("cf")+`","kind":"location","name":"A Made-up Corner","also":"The Corner","first":""}`),
+		api("AddName", http.MethodPost, "/names", `{"opId":"`+op("d5")+`","kind":"location","name":"`+fakedata.PlaceHiddenByHand+`","also":"","first":""}`),
 		api("AddName", http.MethodPost, "/names", `{"opId":"`+op("c0")+`","kind":"character","name":"A Made-up Newcomer","also":"The Newcomer, Newt","first":"6"}`),
 		api("AddName", http.MethodPost, "/names", `{"opId":"`+op("c1")+`","kind":"character","name":"`+x.names[0].name+`","also":"","first":""}`),
 		api("AddName", http.MethodPost, "/names", `{"opId":"`+op("c2")+`","kind":"character","name":"`+fakedata.HiddenByHand+`","also":"","first":""}`),
@@ -707,6 +711,19 @@ func everyCall(x ids) []call {
 		api("PreviewNameMerge", http.MethodPost, "/previews/name-merge", `{"from":"`+x.names[0].id+`","into":"`+x.names[0].id+`"}`),
 		api("PreviewNameMerge", http.MethodPost, "/previews/name-merge", `{"from":5}`),
 	)
+	// Places (phase 56) take the same saves; a character and a place never merge.
+	for i, n := range x.places {
+		other := x.places[(i+1)%len(x.places)]
+		path := "/names/" + n.id
+		add(
+			api("PreviewNameMerge", http.MethodPost, "/previews/name-merge", `{"from":"`+n.id+`","into":"`+other.id+`"}`),
+			missing(api("PreviewNameMerge", http.MethodPost, "/previews/name-merge", `{"from":"`+n.id+`","into":"`+x.names[0].id+`"}`)),
+			api("RenameName", http.MethodPut, path+"/name", `{"opId":"`+op("d6")+`","stamp":"`+n.stamp+`","name":"`+other.name+`"}`),
+			api("SetOtherNames", http.MethodPut, path+"/other-names", `{"opId":"`+op("d7")+`","stamp":"`+n.stamp+`","also":"Another Corner"}`),
+			api("HideName", http.MethodPut, path+"/hidden", `{"opId":"`+op("d8")+`","stamp":"`+n.stamp+`","hidden":true}`),
+			api("MergeName", http.MethodPost, path+"/merge", `{"opId":"`+op("d9")+`","stamp":"`+n.stamp+`","into":"`+other.id+`","intoStamp":"`+other.stamp+`"}`),
+		)
+	}
 	for i, n := range x.names {
 		other := x.names[(i+1)%len(x.names)]
 		path := "/names/" + n.id
@@ -820,8 +837,9 @@ var someIDs = ids{
 	storyVersion: 1, settingsVersion: 1,
 	session: "9c1d2c3b-4a59-4e8f-9d7c-1b2a3c4d5e6f", sessionVersion: 1, sessionWork: "7a1d2c3b-4a59-4e8f-9d7c-1b2a3c4d5e6f",
 	target: "9d1d2c3b-4a59-4e8f-9d7c-1b2a3c4d5e6f", targetVersion: 1,
-	queue: []string{"9e1d2c3b-4a59-4e8f-9d7c-1b2a3c4d5e6f", "9f1d2c3b-4a59-4e8f-9d7c-1b2a3c4d5e6f"},
-	names: []named{{"a01d2c3b-4a59-4e8f-9d7c-1b2a3c4d5e6f", "x", "Somebody"}, {"a11d2c3b-4a59-4e8f-9d7c-1b2a3c4d5e6f", "x", "Somebody Else"}},
+	queue:  []string{"9e1d2c3b-4a59-4e8f-9d7c-1b2a3c4d5e6f", "9f1d2c3b-4a59-4e8f-9d7c-1b2a3c4d5e6f"},
+	names:  []named{{"a01d2c3b-4a59-4e8f-9d7c-1b2a3c4d5e6f", "x", "Somebody"}, {"a11d2c3b-4a59-4e8f-9d7c-1b2a3c4d5e6f", "x", "Somebody Else"}},
+	places: []named{{"b01d2c3b-4a59-4e8f-9d7c-1b2a3c4d5e6f", "x", "Somewhere"}, {"b11d2c3b-4a59-4e8f-9d7c-1b2a3c4d5e6f", "x", "Somewhere Else"}},
 }
 
 // plantLeaks is true when the planted leaks join the real checks (the

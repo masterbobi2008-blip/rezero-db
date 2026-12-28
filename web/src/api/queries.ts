@@ -3,6 +3,7 @@ import {
   ApiProblem,
   fetchChapters,
   fetchCharacters,
+  fetchLocations,
   fetchDailyLog,
   fetchDiaryPage,
   fetchHome,
@@ -87,6 +88,13 @@ const charactersKey = ["views", "characters"] as const;
 export const charactersQuery = queryOptions({
   queryKey: charactersKey,
   queryFn: () => kept(charactersKey, fetchCharacters),
+  networkMode: "always",
+});
+// Locations (phase 56): the same for places.
+const locationsKey = ["views", "locations"] as const;
+export const locationsQuery = queryOptions({
+  queryKey: locationsKey,
+  queryFn: () => kept(locationsKey, fetchLocations),
   networkMode: "always",
 });
 // The chapter map editor (phase 47): a volume's or a story's, with a copy to look at offline.

@@ -3,6 +3,7 @@
 export * as made from "../../src/pages/names/fixture.ts";
 
 export const charactersView = "**/api/v1/views/characters";
+export const locationsView = "**/api/v1/views/locations";
 export const mergePreview = "**/api/v1/previews/name-merge";
 
 export const aMerge = {

@@ -176,6 +176,96 @@
   font-variant-numeric: lining-nums;
 }
 
+/* Places (phase 56): a pin before the name, as high as the name's own letters. */
+.nm-pin {
+  display: inline;
+  width: 0.78em;
+  height: 0.78em;
+  margin-right: 0.3em;
+  color: var(--spirit-2);
+  vertical-align: -0.05em;
+}
+
+.nm-small .nm-pin {
+  width: 16px;
+  height: 16px;
+  margin-right: 7px;
+  vertical-align: -2px;
+}
+
+:root[data-theme="light"] .nm-pin {
+  color: var(--action-ink);
+}
+
+@media (prefers-color-scheme: light) {
+  :root:not([data-theme]) .nm-pin {
+    color: var(--action-ink);
+  }
+}
+
+/* The wide plate: the name, the ribbon, and after a line the best story still to read. */
+.nm-grid-wide {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.nm-wide {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr) minmax(0, 1.1fr);
+  gap: 0 40px;
+  align-items: center;
+  padding: 16px 26px;
+}
+
+.nm-wide .nm-plate-foot {
+  margin-top: 0;
+}
+
+.nm-wide-name > b {
+  display: block;
+}
+
+.nm-wide-best {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-self: stretch;
+  gap: 6px;
+  border-left: 1px solid var(--line);
+  padding-left: 32px;
+}
+
+.nm-wide-best > small {
+  color: var(--muted);
+  font-size: 0.875rem;
+}
+
+.nm-wide-best > span {
+  display: flex;
+  align-items: flex-start;
+  gap: 11px;
+}
+
+.nm-wide-story {
+  min-width: 0;
+  font-weight: 500;
+  overflow-wrap: anywhere;
+}
+
+.nm-beside .nm-wide {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.nm-beside .nm-wide-best {
+  margin-top: 12px;
+  border-top: 1px solid var(--line);
+  border-left: 0;
+  padding: 12px 0 2px;
+}
+
+.nm-places .nm-beside .nm-grid-medium {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
 /* The ribbon and its line stand at the foot, so a name on two lines doesn't push them away. */
 .nm-plate-foot {
   margin-top: auto;
@@ -513,6 +603,13 @@
 .nm-story-status svg {
   width: 15px;
   height: 15px;
+}
+
+.nm-bookmark {
+  fill: none;
+  stroke: currentColor;
+  stroke-linejoin: round;
+  stroke-width: 2;
 }
 
 .nm-star {
@@ -874,6 +971,10 @@
   background: var(--raised);
 }
 
+.nm-grid-wide .nm-waiting-large {
+  height: 6.125rem;
+}
+
 .nm-waiting-medium {
   height: 8.25rem;
   background: var(--raised);
@@ -912,6 +1013,26 @@
     padding-inline: 16px;
   }
 
+  .nm-places .nm-grid-medium {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .nm-wide {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .nm-wide-best {
+    grid-column: 1 / -1;
+    margin-top: 12px;
+    border-top: 1px solid var(--line);
+    border-left: 0;
+    padding: 12px 0 2px;
+  }
+
+  .nm-grid-wide .nm-waiting-large {
+    height: 10rem;
+  }
+
   .nm-waiting-tools {
     width: 100%;
   }
@@ -946,16 +1067,19 @@
     margin-bottom: 8px;
   }
 
-  .nm-grid-large {
+  .nm-grid-large,
+  .nm-wide {
     grid-template-columns: minmax(0, 1fr);
   }
 
   .nm-grid-medium,
+  .nm-places .nm-grid-medium,
   .nm-grid-small {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 
   .nm-lead,
+  .nm-wide,
   .nm-grid-medium .nm-lead {
     padding: 12px 14px 13px;
   }
@@ -1075,6 +1199,10 @@
 
       & .nm-panel {
         animation-delay: 1900ms;
+      }
+
+      &.nm-places .nm-panel {
+        animation-delay: 1100ms;
       }
     }
 

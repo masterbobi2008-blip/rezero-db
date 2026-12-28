@@ -431,6 +431,7 @@ Left over for phase 1.1: Vercel's function region (Frankfurt, next to Neon).
 **Phase 56 · Build: Locations** · Notable · 6/10
 - Builds: the plates and the panel of Characters, with one wide plate for the place with the most stories, a pin before each name, and `After Volume N` under each story.
 - You check: the counts and "First seen" against gen 1.
+- *Note (28 Dec 2026):* built in the run of phases 52.1, 54, 56 and 58, from the picks in `docs/design/locations-picks.md`. Version 0.56.
 
 **Phase 57 · Design: Camps** · Modest · 4/10
 - Builds: the design hand-off, your picks in the desktop app, then one prototype with made-up data; no app code (see "How a phase works").

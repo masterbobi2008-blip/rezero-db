@@ -37,9 +37,6 @@ import type { NamesWords } from "./words";
 // with words of their own. Every number, order and sentence comes ready from the server; the page
 // only searches in the text it holds.
 
-/** How long the first opening of a visit lasts; after it (or at the first press) nothing waits. */
-const openingTime = 2700;
-
 export interface NamesPageProps {
   words: NamesWords;
   scene: SceneKey;
@@ -76,19 +73,20 @@ export function NamesPage(props: NamesPageProps) {
     const end = () => {
       setOpening("done");
     };
-    const timer = window.setTimeout(end, openingTime);
+    const timer = window.setTimeout(end, words.opening.end);
     const ends = ["wheel", "touchmove", "pointerdown", "keydown"] as const;
     for (const e of ends) window.addEventListener(e, end, { passive: true });
     return () => {
       window.clearTimeout(timer);
       for (const e of ends) window.removeEventListener(e, end);
     };
-  }, [ready, opening, words.kind]);
+  }, [ready, opening, words.kind, words.opening.end]);
 
   return (
     <div
       className={cx(
         "lg-page sl-page nm-page",
+        words.places && "nm-places",
         installed && "sl-installed",
         opening !== "done" && motion !== "off" && `nm-opening-${opening}`,
       )}
@@ -101,7 +99,7 @@ export function NamesPage(props: NamesPageProps) {
             You’re offline. This is the copy saved on this device. You can tidy up when you’re back.
           </OfflineBanner>
         )}
-        {status === "loading" && <Waiting page={words.page} />}
+        {status === "loading" && <Waiting page={words.page} places={words.places} />}
         {status === "failed" && (
           <>
             <h1 className="sr-only">{words.page}</h1>
@@ -264,6 +262,9 @@ function Ready({
     <Opened
       card={card}
       stories={view.stories}
+      pin={words.places}
+      after={words.places}
+      filter={words.filter}
       part={partOf(search.stories)}
       onPart={(part) => {
         onChange({
@@ -406,6 +407,7 @@ function Ready({
               <Plates
                 view={view}
                 sort={sort}
+                places={words.places}
                 found={found}
                 size={size}
                 open={open?.id}
@@ -500,7 +502,17 @@ function NameSheet({
 }
 
 /** What is coming, in its own shape. */
-function Waiting({ page }: { page: string }) {
+function Waiting({ page, places }: { page: string; places: boolean }) {
+  const rows = places
+    ? ([
+        ["large", 1],
+        ["medium", 12],
+      ] as const)
+    : ([
+        ["large", 3],
+        ["medium", 4],
+        ["small", 12],
+      ] as const);
   return (
     <>
       <h1 className="sr-only">{page}</h1>
@@ -513,9 +525,16 @@ function Waiting({ page }: { page: string }) {
             </div>
             <Skeleton className="nm-waiting-tools" />
           </div>
-          {(["large", "medium", "small"] as const).map((kind) => (
-            <div key={kind} className={cx("nm-grid", `nm-grid-${kind}`)}>
-              {Array.from({ length: { large: 3, medium: 4, small: 12 }[kind] }, (_, i) => (
+          {rows.map(([kind, length]) => (
+            <div
+              key={kind}
+              className={cx(
+                "nm-grid",
+                `nm-grid-${kind}`,
+                places && kind === "large" && "nm-grid-wide",
+              )}
+            >
+              {Array.from({ length }, (_, i) => (
                 <Skeleton key={i} className={`nm-waiting-${kind}`} />
               ))}
             </div>

@@ -42,7 +42,7 @@ export const sections = [
     icon: "explore",
     pages: [
       { key: "characters", label: "Characters", to: "/characters", icon: "people" },
-      { key: "locations", label: "Locations", icon: "place" },
+      { key: "locations", label: "Locations", to: "/locations", icon: "place" },
       { key: "camps", label: "Camps", icon: "camp" },
       { key: "rubric", label: "Rubric", icon: "sliders" },
       { key: "calculated", label: "How it’s calculated", short: "Maths", icon: "calculator" },

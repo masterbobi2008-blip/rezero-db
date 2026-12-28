@@ -319,6 +319,7 @@ describe("page titles (NAV-8)", () => {
       "/daily-log": "Daily Log",
       "/concept/$": "Home",
       "/characters": "Characters",
+      "/locations": "Locations",
       "/explore": "Characters",
       "/journey": "Journey",
       "/log": "Log reading",

@@ -249,6 +249,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/views/locations": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The Locations page
+         * @description Phase 56. Every place he has seen and not hidden, in one answer, as Characters is: one wide plate with its best story still to read, all the others as medium ones, and each place opened, with where its stories belong. A place not seen yet leaves no trace.
+         */
+        get: operations["getLocationsView"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/views/volumes": {
         parameters: {
             query?: never;
@@ -2721,7 +2741,7 @@ export interface components {
         };
         /** @description Where he first met a name; left out where it isn't known. */
         NameMet: {
-            /** @description "First met in Volume 1" or "First met in the side stories". */
+            /** @description "First met in Volume 1" or "First met in the side stories"; "First seen" for a place. */
             words: string;
             /** @description "Vol. 1" or "Side". */
             short: string;
@@ -2753,6 +2773,8 @@ export interface components {
             also: string[];
             /** @description "48 stories", or "no side story". */
             words: string;
+            /** @description Places only, in the order he saw them: "6 stories, Volume 1". */
+            wordsMet?: string;
             /** @description "48"; left out where it is in no side story. */
             count?: string;
             /** @description The ribbon, the read stories in percent of all. */
@@ -2763,11 +2785,18 @@ export interface components {
             met?: components["schemas"]["NameMet"];
             /** @description When it comes in the opening, from 0, in the order he met them. */
             step: number;
+            /** @description Only for the place on the wide plate: its best story still to read, as its place in the view's stories. */
+            nextBest?: number;
             opened?: components["schemas"]["NameOpened"];
         };
         /** @description Plates that stand together. */
         NameGroup: {
-            /** @description "In several stories", "Everyone else". */
+            /**
+             * @description How large they are.
+             * @enum {string}
+             */
+            plates: "medium" | "small";
+            /** @description "In several stories", "Everyone else"; none over the places by number of stories. */
             heading?: string;
             /** @description "45 characters", or how they are sorted, "A to Z". */
             words?: string;
@@ -2797,13 +2826,13 @@ export interface components {
             /** @description "Volume 6" or "Side stories". */
             label: string;
         };
-        /** @description The Characters page. */
+        /** @description The Characters page, or the Locations page. */
         NamesView: {
             /** @description How many he has met, "82". */
             count: string;
-            /** @description "characters", or "character" for one. */
+            /** @description "characters", or "character" for one; "places". */
             noun: string;
-            /** @description "met so far". */
+            /** @description "met so far", or "seen so far". */
             tail: string;
             /** @description "82 characters met so far". */
             title: string;
@@ -4806,6 +4835,28 @@ export interface operations {
         requestBody?: never;
         responses: {
             /** @description The Characters page. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["NamesView"];
+                };
+            };
+            401: components["responses"]["SignedOut"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    getLocationsView: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The Locations page. */
             200: {
                 headers: {
                     [name: string]: unknown;

@@ -165,6 +165,124 @@ func TestCharactersWords(t *testing.T) {
 	}
 }
 
+// TestLocations: one wide plate with its best story still to read, the others
+// medium, the ones in no story last in every order, and no word about roles.
+func TestLocations(t *testing.T) {
+	d := MadeUp()
+	places := []string{}
+	for _, e := range d.Entities {
+		if e.Kind == "location" && !hidden(e.Name) && e.Name != fakedata.PlaceHiddenByHand {
+			places = append(places, e.ID)
+		}
+	}
+	if len(places) != 4 {
+		t.Fatalf("%d places", len(places))
+	}
+	rename := func(id, name string, first int) {
+		for i := range d.Entities {
+			if d.Entities[i].ID == id {
+				d.Entities[i].Name, d.Entities[i].FirstVolume = name, first
+			}
+		}
+	}
+	rename(places[0], "Bell Square", 2)
+	rename(places[1], "The Archive", 3)
+	rename(places[2], "Harbour Town", 1)
+	rename(places[3], "The Salt Flats", 7) // not finished, so that volume is never named
+	for i := range d.Entities {
+		if d.Entities[i].ID == places[3] {
+			d.Entities[i].Visibility = "met"
+		}
+	}
+	d.Links = map[string][]Link{}
+	put := func(place string, stories ...int) {
+		for _, i := range stories {
+			work := d.Stories[i].Work
+			d.Links[work] = append(d.Links[work], Link{Entity: place, Kind: "location"})
+		}
+	}
+	put(places[2], 0, 1, 10, 12) // read twice, being read, upcoming
+	put(places[0], 0)
+	put(places[1], 5)
+	v := Build(d, testNow).Locations()
+	if v.Count != "4" || v.Title != "4 places seen so far" || v.Noun != "places" || v.Tail != "seen so far" || v.Short != "4 places" {
+		t.Errorf("the top says %q, %q, %q", v.Title, v.Noun, v.Short)
+	}
+	if !slices.Equal(v.Leads, []string{places[2]}) {
+		t.Fatalf("the wide plate is %v", v.Leads)
+	}
+	town := cardOf(t, v, "Harbour Town")
+	if town.NextBest == nil || v.Stories[*town.NextBest].Part != api.NameStoryPartToRead {
+		t.Error("the wide plate has no story still to read")
+	} else {
+		for _, e := range town.Opened.Stories {
+			if v.Stories[e.Story].Part == api.NameStoryPartToRead && e.Story < *town.NextBest {
+				t.Error("a better one is still to read")
+			}
+		}
+	}
+	if town.Met.Words != "First seen in Volume 1" || *town.WordsMet != "4 stories, Volume 1" {
+		t.Errorf("first seen: %q, %q", town.Met.Words, *town.WordsMet)
+	}
+	for _, f := range town.Opened.Facts {
+		if strings.Contains(f, "Main") || strings.Contains(f, "upporting") {
+			t.Errorf("a place has roles: %q", f)
+		}
+	}
+	for _, e := range town.Opened.Stories {
+		if e.Role != nil {
+			t.Error("a story has a role at a place")
+		}
+	}
+	flats := cardOf(t, v, "The Salt Flats")
+	if flats.Met == nil || flats.Met.Words != "First seen in the side stories" || flats.WordsMet != nil || flats.NextBest != nil {
+		t.Error("a volume he hasn't finished is named")
+	}
+	if c := cardOf(t, v, "Bell Square"); c.NextBest != nil || *c.WordsMet != "1 story, Volume 2" {
+		t.Error("only the wide plate says what is best")
+	}
+	say := func(s api.NameSort) string {
+		out := s.Label
+		for _, g := range s.Groups {
+			out += " | " + string(g.Plates)
+			if g.Heading != nil {
+				out += " " + *g.Heading + ", " + *g.Words
+			}
+			for _, id := range g.Names {
+				out += "; " + d.nameOf(id)
+			}
+		}
+		return out
+	}
+	flat := " | small In no side story, 1 place; The Salt Flats"
+	for i, want := range []string{
+		"Most stories | medium; Bell Square; The Archive" + flat,
+		"Name | medium Everywhere else, A to Z; The Archive; Bell Square" + flat,
+		"First seen | medium Everywhere else, in the order you saw them; Bell Square; The Archive" + flat,
+		"Average | medium Everywhere else, best average first; Bell Square; The Archive" + flat,
+	} {
+		if got := say(v.Sorts[i]); got != want {
+			t.Errorf("%q, want %q", got, want)
+		}
+	}
+	if len(v.Hidden) != 1 || v.Hidden[0].Name != fakedata.PlaceHiddenByHand {
+		t.Errorf("hidden by you: %v", v.Hidden)
+	}
+
+	// Nothing left there, and the first day: no wide plate.
+	d.Links = map[string][]Link{}
+	put(places[2], 0, 1)
+	if c := cardOf(t, Build(d, testNow).Locations(), "Harbour Town"); c.NextBest != nil {
+		t.Error("nothing is left there, but one is the best")
+	}
+	d.Links = map[string][]Link{}
+	put(places[2], 0)
+	v = Build(d, testNow).Locations()
+	if len(v.Leads) != 0 || *v.Sorts[1].Groups[0].Heading != "Everywhere" {
+		t.Errorf("one story: %d wide plates", len(v.Leads))
+	}
+}
+
 func (d *Data) nameOf(id string) string {
 	for _, e := range d.Entities {
 		if e.ID == id {
@@ -184,7 +302,7 @@ func TestANameHiddenByHandShowsInOnePlace(t *testing.T) {
 		stories = append(stories, s.Work)
 	}
 	for key, body := range everyAnswer(t, d, stories, nil) {
-		if key == "characters" {
+		if key == "characters" || key == "locations" {
 			continue
 		}
 		for _, name := range []string{fakedata.HiddenByHand, fakedata.PlaceHiddenByHand} {
@@ -253,6 +371,24 @@ func TestTypingAnUnmetNameAnswersLikeANewOne(t *testing.T) {
 	}
 }
 
+// TestAMergeOfPlaces: a story of both counts once and has no role.
+func TestAMergeOfPlaces(t *testing.T) {
+	w := Build(MadeUp(), testNow)
+	v := w.Locations()
+	a, b := v.Names[1], v.Names[0]
+	m, err := w.NameMerge(a.Id, b.Id)
+	if err != nil || m.Name != b.Name {
+		t.Fatalf("%v %v", m, err)
+	}
+	p, err := w.PlanMergeName(a.Id, a.Stamp, b.Id, b.Stamp)
+	if err != nil || p.Kind != "location" || p.Absorb != a.Id || p.ID != b.Id {
+		t.Errorf("%v %v", p, err)
+	}
+	if _, err := w.NameMerge(a.Id, w.Characters().Names[0].Id); err == nil {
+		t.Error("a place merges with a character")
+	}
+}
+
 func TestNamePlans(t *testing.T) {
 	d := MadeUp()
 	w := Build(d, testNow)
@@ -283,7 +419,7 @@ func TestNamePlans(t *testing.T) {
 		want string
 	}{
 		{add("  ", "", ""), "name: Type a name first."},
-		{add("New", "", "44"), "first: Choose where you first met them."},
+		{add("New", "", "44"), "first: Choose one of the volumes, or Side stories."},
 		{add("New", "x, "+strings.ToUpper(two.Name), ""), "also: You already have " + two.Name + "."},
 		{add("New", fakedata.HiddenByHand, ""), "also: " + fakedata.HiddenByHand + " is hidden by you."},
 		{add(strings.Repeat("é", 201), "", ""), "name: Keep it to 200 characters."},

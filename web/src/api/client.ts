@@ -520,6 +520,12 @@ export async function fetchCharacters(): Promise<NamesView> {
   throw problemFrom(response.status, error);
 }
 
+export async function fetchLocations(): Promise<NamesView> {
+  const { data, error, response } = await api.GET("/views/locations");
+  if (data !== undefined) return data;
+  throw problemFrom(response.status, error);
+}
+
 /**
  * What became of a save on a name. `refused`: nothing was saved, because the name belongs to
  * `other` (taken: offer the merge; hidden: he hid that one himself) or because another device
