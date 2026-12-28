@@ -1,6 +1,6 @@
 // Home (phase 29, D10): the picked Home on the API's words, in the shell, in Dark and in Light.
-import { homeIsDrawn } from "../support/flows.ts";
-import { expect, isPhoneLayout, test } from "../support/test.ts";
+import { homeIsDrawn, openSection } from "../support/flows.ts";
+import { expect, test } from "../support/test.ts";
 
 test("Home draws every part from the API's words, and its links lead somewhere", async ({
   page,
@@ -46,20 +46,14 @@ test("Home follows the device's appearance, and ?scene= still picks a painting",
   await expect(page.locator("html")).toHaveAttribute("data-scene", "winter-night");
 });
 
-test("the section links in the top bar or the Menu reach the stand-in pages", async ({ page }) => {
+test("the menus of Reading and Explore lead to their pages", async ({ page }) => {
   await page.goto("/");
   await homeIsDrawn(page);
-  // The phone layout has the Menu button (it loads a moment after the page, so it is waited for).
-  if (isPhoneLayout(page)) {
-    const menu = page.getByRole("button", { name: "Menu" });
-    await menu.click();
-    await page.getByRole("menuitem", { name: "Reading" }).click();
-  } else {
-    await page
-      .getByRole("navigation", { name: "Main" })
-      .getByRole("link", { name: "Reading" })
-      .click();
-  }
-  await expect(page).toHaveURL(/\/reading$/);
+  const reading = await openSection(page, "Reading");
+  await reading.getByRole("link", { name: "Reading Queue" }).click();
+  await expect(page).toHaveURL(/\/queue$/);
   await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+  await openSection(page, "Explore");
+  await page.keyboard.press("Escape");
+  await expect(page.getByRole("list", { name: "Explore", exact: true })).toHaveCount(0);
 });
