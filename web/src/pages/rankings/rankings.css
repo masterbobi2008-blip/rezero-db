@@ -1,0 +1,945 @@
+/* Rankings (phase 41, Bobi's picks in docs/design/rankings-picks.md). It shares the Side content
+   list's page, tools, slim bar, sheet and glow (`sl-`, side-content.css) and Log reading's scene
+   band (`lg-`); what is its own starts `rk-`. Colours are the tokens; tints are color-mix of
+   them. Only transform and opacity move. */
+
+/* --- The page and the title ------------------------------------------------------------ */
+
+.rk-page .lg-band {
+  height: 520px;
+}
+
+.rk-page.rk-short .lg-band {
+  height: 330px;
+}
+
+.rk-page :where(ol) {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.rk-stage {
+  position: relative;
+}
+
+.rk-head {
+  position: absolute;
+  z-index: 3;
+  top: 2.5rem;
+  left: 0;
+  max-width: 15.625rem;
+}
+
+.rk-short .rk-head {
+  position: relative;
+  max-width: none;
+  padding-bottom: 1.5rem;
+}
+
+.rk-short .rk-stage {
+  padding-bottom: 2.5rem;
+}
+
+.rk-subtitle {
+  margin-top: 0.375rem;
+  font-size: 1.125rem;
+}
+
+.rk-sub-skeleton {
+  width: 11.875rem;
+}
+
+/* --- The podium on the laptop and the tablet -------------------------------------------- */
+
+.rk-podium {
+  --rk-cover-1: 7.75rem;
+  --rk-cover: 6.125rem;
+  /* How far down a step's cover starts. Level 1 beside the first: the same step top as the
+     first one's, so a tie stands level. */
+  --rk-level-1: calc((var(--rk-cover-1) - var(--rk-cover)) * 1.5);
+  --rk-level-2: 4.75rem;
+  --rk-level-3: 6rem;
+  display: flex;
+  align-items: stretch;
+  justify-content: center;
+  padding-top: 2.5rem;
+  border-bottom: 1px solid var(--line);
+  /* The steps rise from behind the podium's foot; above and beside it nothing is cut. */
+  clip-path: inset(-6rem -2rem 0);
+}
+
+.rk-step {
+  display: flex;
+  flex: 0 1 19.375rem;
+  flex-direction: column;
+  align-items: center;
+  min-width: 0;
+  padding-top: var(--rk-level-3);
+}
+
+.rk-step-1 {
+  z-index: 1;
+  flex-basis: 21.25rem;
+  order: 2;
+  padding-top: 0;
+}
+
+.rk-step-2 {
+  order: 1;
+}
+
+.rk-step-3 {
+  order: 3;
+}
+
+.rk-step-2[data-level="2"],
+.rk-step-3[data-level="2"] {
+  padding-top: var(--rk-level-2);
+}
+
+.rk-step-2[data-level="1"],
+.rk-step-3[data-level="1"] {
+  padding-top: var(--rk-level-1);
+}
+
+.rk-cover {
+  position: relative;
+  display: flex;
+  flex: none;
+  width: var(--rk-cover);
+  aspect-ratio: 2 / 3;
+  overflow: hidden;
+  border: 1px solid color-mix(in srgb, var(--line) 80%, transparent);
+  border-radius: 0.5rem;
+}
+
+.rk-step > .rk-cover {
+  border-radius: 0.5rem 0.5rem 0.1875rem 0.1875rem;
+}
+
+.rk-step-1 > .rk-cover {
+  width: var(--rk-cover-1);
+}
+
+.rk-block {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.3125rem;
+  width: 100%;
+  padding: 0.875rem 1rem 1.125rem;
+  border: 1px solid var(--line);
+  border-bottom: 0;
+  background: var(--raised);
+  text-align: center;
+}
+
+.rk-step-1 .rk-block {
+  border-radius: 0.75rem 0.75rem 0 0;
+}
+
+.rk-step-2 .rk-block {
+  border-right: 0;
+  border-radius: 0.75rem 0 0;
+}
+
+.rk-step-3 .rk-block {
+  border-left: 0;
+  border-radius: 0 0.75rem 0 0;
+}
+
+.rk-big {
+  font-family: var(--font-display);
+  font-size: 4.5rem;
+  font-weight: 500;
+  line-height: 1;
+}
+
+.rk-num {
+  font-family: var(--font-serif);
+  font-size: 2.375rem;
+  font-weight: 500;
+  font-variant-numeric: lining-nums tabular-nums;
+  line-height: 1;
+}
+
+.rk-overall,
+.rk-uncapped {
+  font-size: 0.875rem;
+  color: var(--muted);
+  font-variant-numeric: lining-nums tabular-nums;
+}
+
+/* The name is one link whose target is 44 px tall however short it is (the box around it takes the
+   press); the whole name is in the link's words. */
+.rk-name {
+  position: relative;
+  max-width: 100%;
+  font-family: var(--font-serif);
+  font-size: 1.1875rem;
+  font-weight: 500;
+  line-height: 1.18;
+  overflow-wrap: anywhere;
+}
+
+.rk-name::before {
+  content: "";
+  position: absolute;
+  inset: -0.75rem 0;
+}
+
+.rk-name > span,
+.rk-card-name {
+  display: -webkit-box;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+}
+
+.rk-step-1 .rk-name {
+  font-size: 1.5625rem;
+}
+
+.rk-name:hover {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.rk-detail {
+  font-size: 0.875rem;
+  color: var(--text-2);
+}
+
+/* The chip's size follows its place on the page. */
+.rk-page .rk-step span[role="img"] {
+  font-size: 1.0625rem;
+}
+
+.rk-page .rk-step-1 span[role="img"] {
+  min-height: 2.25rem;
+  padding-inline: 1rem;
+  font-size: 1.375rem;
+}
+
+/* --- The tools ------------------------------------------------------------------------- */
+
+.rk-tools {
+  margin-top: 1.25rem;
+}
+
+.rk-tool-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 0.625rem;
+}
+
+.rk-tool-row > button,
+.rk-tool-row > span > button {
+  background: var(--sl-back);
+}
+
+.rk-arcs {
+  flex: 1;
+  margin: 0;
+  padding: 0;
+}
+
+.rk-short .rk-arcs .sl-n {
+  color: var(--text-2);
+}
+
+.rk-panel {
+  display: grid;
+  grid-template-columns: auto auto;
+  align-items: start;
+  justify-content: start;
+  gap: 1rem 2.5rem;
+  padding-bottom: 1.25rem;
+}
+
+/* --- The list -------------------------------------------------------------------------- */
+
+.rk-heading {
+  position: sticky;
+  z-index: 5;
+  top: var(--sl-stick);
+  display: flex;
+  align-items: baseline;
+  gap: 0.75rem;
+  padding: 1.25rem 0 0.5625rem;
+  border-bottom: 1px solid var(--line);
+  background: var(--ground);
+  font-size: 0.875rem;
+  color: var(--muted);
+}
+
+.rk-heading h2 {
+  font-family: var(--font-serif);
+  font-size: 1.375rem;
+  font-weight: 500;
+  font-variant-numeric: lining-nums;
+  color: var(--text);
+}
+
+.rk-row {
+  position: relative;
+  display: grid;
+  grid-template-columns: 2.75rem 6.5rem minmax(0, 1fr) auto 7rem;
+  align-items: center;
+  column-gap: 1.25rem;
+  min-height: 3.875rem;
+  padding: 0.5625rem 1.125rem;
+  border-bottom: 1px solid color-mix(in srgb, var(--line) 60%, transparent);
+  transition: background-color var(--dur-hover) ease;
+}
+
+.rk-row-top {
+  grid-template-columns: 2.75rem 6.5rem 2.625rem minmax(0, 1fr) auto 7rem;
+  min-height: 5.25rem;
+  margin-top: 0.5rem;
+  border-bottom: 0;
+  border-radius: 0.75rem;
+  background: var(--raised);
+}
+
+.rk-row:hover {
+  background: color-mix(in srgb, var(--ground) 96%, var(--text));
+}
+
+.rk-row-top:hover {
+  background: color-mix(in srgb, var(--raised) 97%, var(--text));
+}
+
+.rk-row:has(.sl-popover) {
+  z-index: 6;
+}
+
+.rk-rank,
+.rk-one {
+  font-size: 1.25rem;
+  font-variant-numeric: lining-nums tabular-nums;
+  color: var(--text-2);
+  text-align: right;
+}
+
+.rk-row-top .rk-rank,
+.rk-joined-top > .rk-one {
+  font-family: var(--font-serif);
+  font-size: 1.75rem;
+  font-weight: 500;
+  line-height: 1;
+  color: var(--text);
+}
+
+.rk-score {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.1875rem;
+}
+
+.rk-score .rk-uncapped {
+  font-size: 0.8125rem;
+  white-space: nowrap;
+}
+
+.rk-row .rk-cover {
+  width: 2.625rem;
+  border-radius: 0.375rem;
+}
+
+/* A small cover keeps its icon; its words are for the big ones. */
+.rk-row .rk-cover .sl-coverbox,
+.rk-card .rk-cover .sl-coverbox {
+  padding: 0;
+}
+
+.rk-row .rk-cover .sl-coverbox > span,
+.rk-card-2 .rk-cover .sl-coverbox > span,
+.rk-card-3 .rk-cover .sl-coverbox > span {
+  display: none;
+}
+
+.rk-words {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+/* The links are 44 px targets; the row's height leaves them the room. */
+.rk-words .sl-title {
+  position: relative;
+  display: block;
+  width: fit-content;
+  line-height: 1.25;
+}
+
+/* The cover opens beside its own name, never over it. */
+.rk-words .sl-title-wrap {
+  position: relative;
+  width: fit-content;
+}
+
+.rk-words .sl-popover {
+  left: calc(100% + 1rem);
+}
+
+.rk-words a.sl-title::before {
+  content: "";
+  position: absolute;
+  inset: -0.75rem 0;
+}
+
+.rk-line {
+  font-size: 0.875rem;
+  color: var(--muted);
+}
+
+.rk-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4375rem;
+  font-size: 0.9375rem;
+  color: var(--text-2);
+}
+
+.rk-end {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 0.125rem;
+}
+
+/* --- The joined block: one number and a bracket ------------------------------------------ */
+
+.rk-joined {
+  --rk-rank-end: 3.875rem;
+  position: relative;
+  border-bottom: 1px solid color-mix(in srgb, var(--line) 60%, transparent);
+}
+
+.rk-joined .rk-row {
+  margin-top: 0;
+  border-bottom: 0;
+  border-radius: 0;
+  background: none;
+}
+
+.rk-joined .rk-row:hover {
+  background: color-mix(in srgb, var(--text) 4%, transparent);
+}
+
+/* The line between two of them starts after the number, so it never runs through it. */
+.rk-joined li + li .rk-row::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  right: 0;
+  left: calc(var(--rk-rank-end) + 1.25rem);
+  border-top: 1px solid color-mix(in srgb, var(--line) 60%, transparent);
+}
+
+.rk-joined-top {
+  margin-top: 0.5rem;
+  border-bottom: 0;
+  border-radius: 0.75rem;
+  background: var(--raised);
+}
+
+.rk-one {
+  position: absolute;
+  inset-block: 0.625rem;
+  left: 1.125rem;
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  width: 2.75rem;
+  pointer-events: none;
+}
+
+.rk-one::after {
+  content: "";
+  position: absolute;
+  inset-block: 0.375rem;
+  right: -0.8125rem;
+  width: 0.375rem;
+  border: 1px solid var(--edge);
+  border-right: 0;
+}
+
+/* --- The footnote and the states --------------------------------------------------------- */
+
+.rk-foot {
+  display: grid;
+  gap: 0.5rem;
+  max-width: 70ch;
+  margin-top: 1.75rem;
+  padding-top: 1rem;
+  border-top: 1px solid var(--line);
+  font-size: 0.9375rem;
+  color: var(--text-2);
+}
+
+.rk-foot a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 2.75rem;
+  color: var(--action-ink);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.rk-loading {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  margin-top: 1.25rem;
+}
+
+.rk-tools-skeleton {
+  width: 60%;
+  height: 2.75rem;
+  margin-bottom: 1rem;
+}
+
+.rk-block-skeleton {
+  flex: none;
+  width: 100%;
+  height: 12rem;
+  border-radius: 0.75rem 0.75rem 0 0;
+}
+
+.rk-card-skeleton {
+  height: 7rem;
+  border-radius: 0.75rem;
+}
+
+.rk-card-1 > .rk-card-skeleton {
+  height: 12.375rem;
+}
+
+/* --- A narrower laptop: the title gets its own line ---------------------------------------- */
+
+@media (max-width: 1180px) {
+  .rk-podium {
+    padding-top: 7rem;
+  }
+
+  .rk-page:not(.rk-short) .lg-band {
+    height: 540px;
+  }
+
+  .rk-head {
+    max-width: none;
+  }
+}
+
+/* --- A tablet ---------------------------------------------------------------------------- */
+
+@media (max-width: 1000px) {
+  .rk-head {
+    top: 1.75rem;
+  }
+
+  .rk-podium {
+    --rk-cover-1: 7rem;
+    --rk-cover: 5.5rem;
+    --rk-level-2: 4.25rem;
+    --rk-level-3: 5.5rem;
+  }
+
+  .rk-step {
+    flex-basis: 15.375rem;
+  }
+
+  .rk-step-1 {
+    flex-basis: 17rem;
+  }
+
+  .rk-step-1 .rk-name {
+    font-size: 1.375rem;
+  }
+
+  .rk-block {
+    padding: 0.75rem 0.625rem 1rem;
+  }
+
+  .rk-panel {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .rk-row {
+    grid-template-columns: 2.25rem 6rem minmax(0, 1fr) auto;
+    column-gap: 1rem;
+    padding-inline: 0.875rem;
+  }
+
+  .rk-row-top {
+    grid-template-columns: 2.25rem 6rem 2.625rem minmax(0, 1fr) auto;
+  }
+
+  .rk-joined {
+    --rk-rank-end: 3.125rem;
+  }
+
+  .rk-one {
+    left: 0.875rem;
+    width: 2.25rem;
+  }
+
+  .rk-one::after {
+    right: -0.6875rem;
+  }
+}
+
+/* --- The phone --------------------------------------------------------------------------- */
+
+@media (max-width: 700px) {
+  .rk-page:not(.rk-short) .lg-band,
+  .rk-page.sl-installed:not(.rk-short) .lg-band {
+    height: 380px;
+  }
+
+  .rk-page.rk-short .lg-band {
+    height: 300px;
+  }
+
+  .rk-head,
+  .rk-short .rk-head {
+    position: relative;
+    z-index: auto;
+    top: 0;
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 0.75rem;
+    padding: 1.625rem 0 0;
+  }
+
+  .sl-installed .rk-head {
+    padding-top: 3.25rem;
+  }
+
+  .rk-head > button {
+    flex: none;
+    background: var(--sl-back);
+  }
+
+  .rk-short .rk-stage {
+    padding-bottom: 1rem;
+  }
+
+  .rk-subtitle {
+    font-size: 1rem;
+  }
+
+  .rk-cards {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.5rem;
+    margin-top: 1rem !important;
+  }
+
+  .rk-card-1,
+  .rk-podium-2 > .rk-card-2 {
+    grid-column: 1 / -1;
+  }
+
+  .rk-cards > li,
+  .rk-cards > div {
+    display: flex;
+    min-width: 0;
+  }
+
+  .rk-cards > div > span {
+    flex: 1;
+  }
+
+  .rk-card {
+    position: relative;
+    display: flex;
+    flex: 1;
+    align-items: flex-start;
+    gap: 0.625rem;
+    min-width: 0;
+    padding: 0.625rem;
+    border: 1px solid var(--line);
+    border-radius: 0.75rem;
+    background: var(--raised);
+    line-height: 1.2;
+  }
+
+  .rk-card-1 > .rk-card {
+    align-items: center;
+    gap: 1rem;
+    padding: 0.875rem;
+    border-radius: 1rem;
+  }
+
+  .rk-card .rk-cover {
+    width: 2.5rem;
+    border-radius: 0.375rem;
+  }
+
+  .rk-card-1 .rk-cover {
+    width: 6rem;
+    border-radius: 0.5rem;
+  }
+
+  .rk-card-words {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    gap: 0.25rem;
+    min-width: 0;
+  }
+
+  .rk-card-top,
+  .rk-card-score {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.25rem 0.5rem;
+  }
+
+  .rk-card-score {
+    margin-top: 0.25rem;
+  }
+
+  .rk-big {
+    font-size: 3.625rem;
+    line-height: 0.95;
+  }
+
+  .rk-num {
+    font-size: 1.375rem;
+  }
+
+  .rk-card-name {
+    font-size: 0.9375rem;
+    font-weight: 500;
+    overflow-wrap: anywhere;
+  }
+
+  .rk-card-1 .rk-card-name {
+    font-family: var(--font-serif);
+    font-size: 1.4375rem;
+    line-height: 1.12;
+  }
+
+  .rk-page .rk-card span[role="img"],
+  .rk-page .rk-row span[role="img"] {
+    min-width: 0;
+    min-height: 1.5rem;
+    padding-inline: 0.5rem;
+    font-size: 0.875rem;
+  }
+
+  .rk-page .rk-card-1 span[role="img"] {
+    min-height: 2rem;
+    padding-inline: 0.75rem;
+    font-size: 1.1875rem;
+  }
+
+  .rk-tools {
+    margin-top: 0.875rem;
+  }
+
+  .rk-arcs {
+    gap: 0 1.25rem;
+  }
+
+  .rk-heading {
+    padding-top: 1.125rem;
+  }
+
+  .rk-heading h2 {
+    font-size: 1.25rem;
+  }
+
+  .rk-row,
+  .rk-row-top {
+    grid-template-columns: 1.75rem 3.375rem minmax(0, 1fr);
+    column-gap: 0.625rem;
+    padding: 0.5625rem 0.5rem 0.5625rem 0.25rem;
+  }
+
+  .rk-row-top {
+    grid-template-columns: 1.75rem 3.375rem 2.25rem minmax(0, 1fr);
+    padding-right: 0.625rem;
+  }
+
+  .rk-row-top .rk-rank,
+  .rk-joined-top > .rk-one {
+    font-size: 1.5rem;
+  }
+
+  .rk-row .rk-cover {
+    width: 2.25rem;
+  }
+
+  .rk-title {
+    font-weight: 500;
+    line-height: 1.25;
+  }
+
+  .rk-line {
+    margin-top: 0.125rem;
+  }
+
+  .rk-line svg {
+    display: inline;
+    width: 1rem;
+    height: 1rem;
+    margin-right: 0.25rem;
+    vertical-align: -0.1875rem;
+    color: var(--text-2);
+  }
+
+  .rk-joined {
+    --rk-rank-end: 1.25rem;
+  }
+
+  .rk-one {
+    left: 0.25rem;
+    width: 1.75rem;
+  }
+
+  .rk-one::after {
+    right: -0.5rem;
+    width: 0.3125rem;
+  }
+}
+
+@media (max-width: 360px) {
+  .rk-cards {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .rk-card-1 .rk-cover {
+    width: 4.5rem;
+  }
+
+  .rk-row .rk-cover {
+    display: none;
+  }
+
+  .rk-row,
+  .rk-row-top {
+    grid-template-columns: 1.5rem 3.25rem minmax(0, 1fr);
+  }
+
+  .rk-one {
+    width: 1.5rem;
+  }
+
+  .rk-arcs {
+    gap: 0 0.9375rem;
+  }
+
+  .rk-arcs button {
+    font-size: 0.9375rem;
+  }
+}
+
+/* A short window (200 % zoom): the headings scroll with the list, so they never take the room. */
+@media (max-height: 500px) {
+  .rk-heading {
+    position: static;
+  }
+}
+
+/* --- Motion ------------------------------------------------------------------------------ */
+
+@keyframes rk-up {
+  from {
+    transform: translateY(100%);
+  }
+}
+
+@keyframes rk-land {
+  from {
+    opacity: 0;
+    transform: translateY(-70px);
+  }
+}
+
+@keyframes rk-land-card {
+  from {
+    opacity: 0;
+    transform: translateY(-30px);
+  }
+}
+
+@keyframes rk-rise-card {
+  from {
+    opacity: 0;
+    transform: translateY(40px);
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  /* Full: three, two, one (`--rk-step` is 0 for the first to rise), then the rows. */
+  :root:not([data-motion="reduced"], [data-motion="off"]) .rk-opening-full .rk-block {
+    animation: rk-up 650ms var(--ease-glide) backwards;
+    animation-delay: calc(var(--rk-step) * 320ms);
+  }
+
+  :root:not([data-motion="reduced"], [data-motion="off"]) .rk-opening-full .rk-step > .rk-cover {
+    animation: rk-land 500ms var(--ease-spring) backwards;
+    animation-delay: calc(var(--rk-step) * 320ms + 420ms);
+  }
+
+  :root:not([data-motion="reduced"], [data-motion="off"]) .rk-opening-full .rk-card {
+    animation: rk-rise-card 650ms var(--ease-glide) backwards;
+    animation-delay: calc(var(--rk-step) * 320ms);
+  }
+
+  :root:not([data-motion="reduced"], [data-motion="off"]) .rk-opening-full .rk-card .rk-cover {
+    animation: rk-land-card 500ms var(--ease-spring) backwards;
+    animation-delay: calc(var(--rk-step) * 320ms + 420ms);
+  }
+
+  :root:not([data-motion="reduced"], [data-motion="off"]) .rk-opening-full [data-rise] {
+    animation: sl-rise 650ms var(--ease-glide) backwards;
+    animation-delay: calc(1450ms + var(--rk-i, 0) * 40ms);
+  }
+
+  /* Full, later in the same visit. */
+  :root:not([data-motion="reduced"], [data-motion="off"])
+    .rk-opening-quick
+    :is(.rk-step, .rk-card) {
+    animation: sl-rise 650ms var(--ease-glide) backwards;
+    animation-delay: calc(var(--rk-step) * 40ms);
+  }
+
+  :root:not([data-motion="reduced"], [data-motion="off"]) .rk-opening-quick [data-rise] {
+    animation: sl-rise 650ms var(--ease-glide) backwards;
+    animation-delay: calc(120ms + var(--rk-i, 0) * 40ms);
+  }
+
+  /* Reduced: fades only. */
+  :root[data-motion="reduced"]
+    :is(.rk-opening-full, .rk-opening-quick)
+    :is(.rk-podium, .rk-cards, [data-rise]) {
+    animation: sl-fade 300ms ease backwards;
+  }
+
+  :root[data-motion="reduced"] .rk-loading span[aria-hidden] {
+    animation: sl-pulse 1.6s ease-in-out infinite;
+  }
+
+  /* A filter's new podium fades in. */
+  :root:not([data-motion="off"]) .rk-changed {
+    animation: sl-fade 300ms ease both;
+  }
+}
+
+:root[data-motion="off"] .rk-row {
+  transition: none;
+}

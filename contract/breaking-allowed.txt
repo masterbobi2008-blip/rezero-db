@@ -8,12 +8,3 @@
 # breaks, each with why it's safe. A real break (a field removed or renamed,
 # a new required field) goes across two phases, like the migrations: add the
 # new and move the clients, then remove the old (server/CLAUDE.md).
-
-# Phase 37: the form's check can name the new fields (the rating, its two
-# notes, the drafts). The only client is the web app, which changes in the same
-# phase; a tab still open from before shows such a problem's sentence and can
-# only meet one by sending those fields, which it never does.
-POST /previews/story added the new `drafts` enum value to the `problems/items/field` response property for the response status `200`
-POST /previews/story added the new `noteRated` enum value to the `problems/items/field` response property for the response status `200`
-POST /previews/story added the new `noteUnscored` enum value to the `problems/items/field` response property for the response status `200`
-POST /previews/story added the new `rating` enum value to the `problems/items/field` response property for the response status `200`

@@ -45,6 +45,7 @@ func everyAnswer(t *testing.T, d *Data, stories, askAlso []string) map[string]st
 	}
 	put("home", w.Home(), nil)
 	put("side content", w.SideContent(), nil)
+	put("rankings", w.Rankings(), nil)
 	// The Daily Log (phase 28): the view and every month's first diary page.
 	daily := w.DailyLog()
 	put("daily log", daily, nil)

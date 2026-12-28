@@ -5,6 +5,7 @@ import {
   fetchDiaryPage,
   fetchHome,
   fetchLogView,
+  fetchRankings,
   fetchReadingSession,
   fetchSession,
   fetchSideContent,
@@ -33,6 +34,13 @@ const sideContentKey = ["views", "side-content"] as const;
 export const sideContentQuery = queryOptions({
   queryKey: sideContentKey,
   queryFn: () => kept(sideContentKey, fetchSideContent),
+  networkMode: "always",
+});
+// The rankings (phase 41): the whole list at once, ranked inside a filter by the page.
+const rankingsKey = ["views", "rankings"] as const;
+export const rankingsQuery = queryOptions({
+  queryKey: rankingsKey,
+  queryFn: () => kept(rankingsKey, fetchRankings),
   networkMode: "always",
 });
 // A side story's page (phase 34): each story that has been opened keeps its copy, so it opens

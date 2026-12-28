@@ -9,6 +9,7 @@ import {
   File,
   ImageOff,
   ListChecks,
+  ListOrdered,
   ListPlus,
   MapPin,
   Link2,
@@ -114,6 +115,8 @@ const fromLucide = {
   "filter-off": FunnelX,
   picture: Image,
   people: Users,
+  // Rankings (phase 41).
+  rankings: ListOrdered,
   // The Story page (phase 33): the way back, confirming, the queue, chapters, places,
   // the cover and the files.
   "arrow-left": ArrowLeft,
@@ -184,8 +187,8 @@ export const iconList: readonly { name: IconName; source: "Lucide" | "Ours" }[] 
 
 export interface IconProps {
   name: IconName;
-  /** 20 to 22 px; 20 by default. */
-  size?: 16 | 20 | 22;
+  /** 20 to 22 px; 20 by default. 16 and 18 sit beside small text. */
+  size?: 16 | 18 | 20 | 22;
   /**
    * Only for an icon that carries meaning on its own (a status, an icon-only
    * button): it gets this label. Without it the icon is hidden from screen readers.

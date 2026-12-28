@@ -32,7 +32,7 @@ func withCovers() (*World, []string) {
 func TestAHiddenCoverIsNeverSentOrServed(t *testing.T) {
 	w, files := withCovers()
 	var answers []any
-	answers = append(answers, w.Home(), w.SideContent())
+	answers = append(answers, w.Home(), w.SideContent(), w.Rankings())
 	for _, s := range w.d.Stories {
 		v, err := w.Story(s.Work)
 		if err != nil {

@@ -57,7 +57,10 @@ export function Spirit({ story }: { story: Story }) {
   );
 }
 
-export function CoverBox({ story }: { story: Story }) {
+/** What a cover needs: the rankings' stories have it too (phase 41). */
+type Covered = Pick<Story, "id" | "title" | "cover" | "coverKind">;
+
+export function CoverBox({ story }: { story: Covered }) {
   const hidden = story.coverKind === "hidden";
   return (
     <span className="sl-coverbox">
@@ -75,17 +78,18 @@ export function CoverBox({ story }: { story: Story }) {
 }
 
 /** The cover beside a title (18A): after a rest on it, or at once when its link is focused. */
-function TitleLink({
+export function TitleLink<S extends Covered>({
   story,
-  group,
+  id,
   quiet,
   onOpen,
 }: {
-  story: Story;
-  group: Group;
+  story: S;
+  /** The link's own id, where something points at it. */
+  id?: string;
   /** Don't open the cover for the focus the page itself gives back after a story. */
   quiet: boolean;
-  onOpen: (story: Story) => void;
+  onOpen: (story: S) => void;
 }) {
   const [open, setOpen] = useState(false);
   const timer = useRef<number | undefined>(undefined);
@@ -117,7 +121,7 @@ function TitleLink({
       }}
     >
       <Link
-        id={linkId(story.id, group.key)}
+        id={id}
         to="/side-content/$id"
         params={{ id: story.id }}
         className="sl-title"
@@ -164,7 +168,7 @@ export function TableRow({ story, group, i, tablet, glow, onOpen }: RowProps) {
     >
       <div role="cell" className="sl-name">
         <div className="sl-name-line">
-          <TitleLink story={story} group={group} quiet={glow} onOpen={onOpen} />
+          <TitleLink story={story} id={linkId(story.id, group.key)} quiet={glow} onOpen={onOpen} />
           {story.toConfirm && <ToConfirmTag>to confirm</ToConfirmTag>}
         </div>
         <div className="sl-source">{sourceLine(story, group.kind)}</div>

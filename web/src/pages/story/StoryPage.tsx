@@ -44,6 +44,8 @@ export interface StoryPageProps {
   onConfirm: () => void;
   onDelete: () => void;
   onRetry: () => void;
+  /** The list the way back leads to: the one the story was opened from. */
+  backTo?: "Side content" | "Rankings";
   onBack: () => void;
   onList: () => void;
   onLog: () => void;
@@ -220,6 +222,7 @@ function Danger({
 
 export function StoryPage(props: StoryPageProps) {
   const { scene, status, story, offline, asOf, tab, onTab, confirm } = props;
+  const backTo = props.backTo ?? "Side content";
   const phone = useMediaQuery("(max-width: 700px)");
   const compact = useMediaQuery("(max-width: 1000px)");
   const installed = useInstalledApp() && phone;
@@ -408,7 +411,7 @@ export function StoryPage(props: StoryPageProps) {
         {(ready || status === "loading") && (
           <Button variant="secondary" onPress={props.onBack}>
             <Icon name="arrow-left" />
-            Side content
+            {backTo}
           </Button>
         )}
 
@@ -523,7 +526,7 @@ export function StoryPage(props: StoryPageProps) {
             <Button
               variant="secondary"
               iconOnly
-              aria-label="Back to Side content"
+              aria-label={`Back to ${backTo}`}
               onPress={props.onBack}
             >
               <Icon name="arrow-left" />

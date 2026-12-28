@@ -62,6 +62,15 @@ func (server) GetSideContentView(ctx context.Context, _ api.GetSideContentViewRe
 	return api.GetSideContentView200JSONResponse(w.SideContent()), nil
 }
 
+// GetRankingsView is the scored stories in rank order (phase 41).
+func (server) GetRankingsView(ctx context.Context, _ api.GetRankingsViewRequestObject) (api.GetRankingsViewResponseObject, error) {
+	w, err := world(ctx)
+	if err != nil {
+		return nil, err
+	}
+	return api.GetRankingsView200JSONResponse(w.Rankings()), nil
+}
+
 // GetStoryView is one story's page (phase 9).
 func (server) GetStoryView(ctx context.Context, req api.GetStoryViewRequestObject) (api.GetStoryViewResponseObject, error) {
 	w, err := world(ctx)

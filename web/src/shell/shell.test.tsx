@@ -316,6 +316,7 @@ describe("page titles (NAV-8)", () => {
       "/journey": "Journey",
       "/log": "Log reading",
       "/log_/$id/edit": "Edit session",
+      "/rankings": "Rankings",
       "/reading": "Reading",
       "/settings": "Settings",
       "/side-content": "Side content",

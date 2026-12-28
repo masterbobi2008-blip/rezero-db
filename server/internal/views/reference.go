@@ -138,6 +138,9 @@ func (w *World) EveryView() ([]ViewAnswer, error) {
 	if err := add("GET /views/side-content", side); err != nil {
 		return nil, err
 	}
+	if err := add("GET /views/rankings", w.Rankings()); err != nil {
+		return nil, err
+	}
 	if err := add("GET /views/story-form", w.FormChoices()); err != nil {
 		return nil, err
 	}
