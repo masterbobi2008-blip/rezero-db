@@ -348,6 +348,7 @@ Left over for phase 1.1: Vercel's function region (Frankfurt, next to Neon).
 **Phase 41 · Build: Rankings** · Notable · 6/10
 - Builds: ranks with shared ties, arc, status and camp filters, the chip and uncapped value on one line, the footnote.
 - You check: the six 10.00 entries ordered by uncapped; counts match gen 1.
+- *Note (28 Dec 2026):* built from Bobi's picks (`docs/design/rankings-picks.md`) in the run of phases 41, 45 and 43. The server sends the whole list in rank order; the page only counts places inside a filter, so filters also work offline. Version 0.41.
 
 ## Block G: the queue, volumes, chapters, Journey, Stats
 

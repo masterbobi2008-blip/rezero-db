@@ -1,4 +1,4 @@
-import { useNavigate } from "@tanstack/react-router";
+import { Link, useNavigate } from "@tanstack/react-router";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Button } from "../../components/Button";
 import { cx } from "../../components/cx";
@@ -20,6 +20,7 @@ import { useMediaQuery } from "../../shell/useMediaQuery";
 import { Band } from "../log/Band";
 import "../log/log.css";
 import { snackbar } from "../../components/Snackbar";
+import { Announce } from "./Announce";
 import { comeBack, leaveFor, leaveList } from "./comingBack";
 import {
   filtersFrom,
@@ -88,27 +89,6 @@ const views: readonly [ViewKey, string, IconName][] = [
   ["compact", "Compact", "rows-compact"],
   ["covers", "Covers", "grid"],
 ];
-
-/** Says the count once it has stopped changing (debounced while typing), never on arrival. */
-function Announce({ text }: { text: string }) {
-  const [said, setSaid] = useState("");
-  const first = useRef(text);
-  useEffect(() => {
-    if (text === first.current) return;
-    first.current = "";
-    const timer = window.setTimeout(() => {
-      setSaid(text);
-    }, 500);
-    return () => {
-      window.clearTimeout(timer);
-    };
-  }, [text]);
-  return (
-    <div role="status" aria-live="polite" className="sr-only">
-      {said}
-    </div>
-  );
-}
 
 function AddEntry({ offline, onPress }: { offline: boolean; onPress: () => void }) {
   const button = (
@@ -549,6 +529,12 @@ export function SideContentPage({
                 <Icon name="history" size={16} />
                 {formatAsOf(asOf)}
               </p>
+            )}
+            {status !== "failed" && !firstDay && (
+              <Link to="/rankings" className="sl-rankings">
+                <Icon name="rankings" size={18} />
+                See rankings
+              </Link>
             )}
           </div>
           {status !== "failed" && !firstDay && (

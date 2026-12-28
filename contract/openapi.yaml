@@ -29,7 +29,7 @@
 openapi: 3.1.0
 info:
   title: Re:Zero DB API
-  version: "0.39.2"
+  version: "0.41"
   description: >-
     Bobi's reading journey and side-story ratings. Every answer is filtered
     to his reading position.
@@ -255,6 +255,24 @@ paths:
           content:
             application/json:
               schema: { $ref: "#/components/schemas/SideContentView" }
+        "401": { $ref: "#/components/responses/SignedOut" }
+        default: { $ref: "#/components/responses/Problem" }
+
+  /views/rankings:
+    get:
+      operationId: getRankingsView
+      summary: The rankings
+      description: >-
+        Every scored side story in rank order: score, then uncapped, both high
+        to low from exact values, then name (03, "Uncapped score and ties").
+        The page keeps the whole list and only counts places in it (phase 41),
+        so no filter is sent here and the kept copy filters offline.
+      responses:
+        "200":
+          description: The rankings.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/RankingsView" }
         "401": { $ref: "#/components/responses/SignedOut" }
         default: { $ref: "#/components/responses/Problem" }
 
@@ -2081,6 +2099,86 @@ components:
         average:
           description: The scored stories' average on the Current version.
           $ref: "#/components/schemas/Score"
+
+    # --- Phase 41: the rankings -------------------------------------------------
+
+    RankingsView:
+      type: object
+      required: [rubric, stories, unscored, groups, arcs, camps]
+      properties:
+        rubric: { $ref: "#/components/schemas/RubricRef" }
+        subtitle:
+          description: '"26 stories scored with v3"; missing when no story has a score.'
+          type: string
+        stories:
+          description: The scored stories, best first. Two with the same rank share it.
+          type: array
+          items: { $ref: "#/components/schemas/RankedStory" }
+        unscored:
+          description: The stories with no score on the Current version, by name. They have no rank.
+          type: array
+          items: { $ref: "#/components/schemas/UnrankedStory" }
+        groups:
+          description: The seven score bands with their headings, highest first.
+          type: array
+          items: { $ref: "#/components/schemas/RankingsGroup" }
+        arcs:
+          description: The arcs that occur, with plain labels ("Arc 3").
+          type: array
+          items: { $ref: "#/components/schemas/ArcRef" }
+        camps:
+          description: The met camps that occur, by name.
+          type: array
+          items: { $ref: "#/components/schemas/EntityRef" }
+
+    RankingsGroup:
+      type: object
+      required: [band, heading]
+      properties:
+        band: { type: integer, minimum: 1, maximum: 7 }
+        heading:
+          description: '"9 to 10".'
+          type: string
+
+    RankedStory:
+      type: object
+      required: [id, title, status, arc, rank, score, cover, coverKind]
+      properties:
+        id: { type: string }
+        title: { type: string }
+        status: { $ref: "#/components/schemas/StoryStatus" }
+        arc:
+          description: The arc's number.
+          type: integer
+        campId:
+          description: Its camp, when it has one Bobi has met.
+          type: string
+        detail:
+          description: '"Arc 3 · after Volume 6 · Harbour camp"; empty parts are left out.'
+          type: string
+        detailInArc:
+          description: The same without the arc, for a list of one arc; missing when nothing is left.
+          type: string
+        rank:
+          description: The place among every scored story. A shared rank skips the next (6, 6, 8).
+          type: integer
+          minimum: 1
+        score: { $ref: "#/components/schemas/ScoreLine" }
+        cover: { $ref: "#/components/schemas/Cover" }
+        coverKind:
+          description: Which placeholder stands in for the picture, as on the Side content list.
+          type: string
+          enum: [coming, hidden]
+
+    UnrankedStory:
+      type: object
+      required: [id, title, status, arc]
+      properties:
+        id: { type: string }
+        title: { type: string }
+        status: { $ref: "#/components/schemas/StoryStatus" }
+        arc: { type: integer }
+        campId: { type: string }
 
     # --- Phase 9: a story's page ----------------------------------------------
 
@@ -3922,6 +4020,7 @@ components:
           description: The name as typed so far. No zero byte.
           type: string
           maxLength: 200
+          pattern: "^[^\\u0000]*$"
 
     LibrarySuggestions:
       type: object

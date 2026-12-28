@@ -410,6 +410,24 @@ func (e PagePartState) Valid() bool {
 	}
 }
 
+// Defines values for RankedStoryCoverKind.
+const (
+	RankedStoryCoverKindComing RankedStoryCoverKind = "coming"
+	RankedStoryCoverKindHidden RankedStoryCoverKind = "hidden"
+)
+
+// Valid indicates whether the value is a known member of the RankedStoryCoverKind enum.
+func (e RankedStoryCoverKind) Valid() bool {
+	switch e {
+	case RankedStoryCoverKindComing:
+		return true
+	case RankedStoryCoverKindHidden:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for RatingWorthIt.
 const (
 	RatingWorthItNo  RatingWorthIt = "no"
@@ -2086,6 +2104,69 @@ type Progress struct {
 	TextPages int `json:"textPages"`
 }
 
+// RankedStory defines model for RankedStory.
+type RankedStory struct {
+	// Arc The arc's number.
+	Arc int `json:"arc"`
+
+	// CampId Its camp, when it has one Bobi has met.
+	CampId *string `json:"campId,omitempty"`
+
+	// Cover Whether a cover may be shown (the cover rule, 03). When the rule hides it, only the placeholder is sent ("Vol. 12", "Not reached yet"); nothing says whose cover it would be. Neither set means there is no cover file. The file itself comes from the media service (phase 38).
+	Cover Cover `json:"cover"`
+
+	// CoverKind Which placeholder stands in for the picture, as on the Side content list.
+	CoverKind RankedStoryCoverKind `json:"coverKind"`
+
+	// Detail "Arc 3 · after Volume 6 · Harbour camp"; empty parts are left out.
+	Detail *string `json:"detail,omitempty"`
+
+	// DetailInArc The same without the arc, for a list of one arc; missing when nothing is left.
+	DetailInArc *string `json:"detailInArc,omitempty"`
+	Id          string  `json:"id"`
+
+	// Rank The place among every scored story. A shared rank skips the next (6, 6, 8).
+	Rank int `json:"rank"`
+
+	// Score A rating's score with its uncapped value (03, "Uncapped score and ties").
+	Score  ScoreLine   `json:"score"`
+	Status StoryStatus `json:"status"`
+	Title  string      `json:"title"`
+}
+
+// RankedStoryCoverKind Which placeholder stands in for the picture, as on the Side content list.
+type RankedStoryCoverKind string
+
+// RankingsGroup defines model for RankingsGroup.
+type RankingsGroup struct {
+	Band int `json:"band"`
+
+	// Heading "9 to 10".
+	Heading string `json:"heading"`
+}
+
+// RankingsView defines model for RankingsView.
+type RankingsView struct {
+	// Arcs The arcs that occur, with plain labels ("Arc 3").
+	Arcs []ArcRef `json:"arcs"`
+
+	// Camps The met camps that occur, by name.
+	Camps []EntityRef `json:"camps"`
+
+	// Groups The seven score bands with their headings, highest first.
+	Groups []RankingsGroup `json:"groups"`
+	Rubric RubricRef       `json:"rubric"`
+
+	// Stories The scored stories, best first. Two with the same rank share it.
+	Stories []RankedStory `json:"stories"`
+
+	// Subtitle "26 stories scored with v3"; missing when no story has a score.
+	Subtitle *string `json:"subtitle,omitempty"`
+
+	// Unscored The stories with no score on the Current version, by name. They have no rank.
+	Unscored []UnrankedStory `json:"unscored"`
+}
+
 // Rating defines model for Rating.
 type Rating struct {
 	// Complete False when a component is missing (unscored).
@@ -3207,6 +3288,15 @@ type StoryView struct {
 	Version int `json:"version"`
 }
 
+// UnrankedStory defines model for UnrankedStory.
+type UnrankedStory struct {
+	Arc    int         `json:"arc"`
+	CampId *string     `json:"campId,omitempty"`
+	Id     string      `json:"id"`
+	Status StoryStatus `json:"status"`
+	Title  string      `json:"title"`
+}
+
 // Week Monday to Sunday of today's week (03, "Weeks").
 type Week struct {
 	Days                 []WeekDay `json:"days"`
@@ -3522,6 +3612,9 @@ type ServerInterface interface {
 	// GetLogView Log reading, opened
 	// (GET /views/log)
 	GetLogView(w http.ResponseWriter, r *http.Request, params GetLogViewParams)
+	// GetRankingsView The rankings
+	// (GET /views/rankings)
+	GetRankingsView(w http.ResponseWriter, r *http.Request)
 	// GetSideContentView The side content list
 	// (GET /views/side-content)
 	GetSideContentView(w http.ResponseWriter, r *http.Request)
@@ -4395,6 +4488,20 @@ func (siw *ServerInterfaceWrapper) GetLogView(w http.ResponseWriter, r *http.Req
 	handler.ServeHTTP(w, r)
 }
 
+// GetRankingsView operation middleware
+func (siw *ServerInterfaceWrapper) GetRankingsView(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.GetRankingsView(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
 // GetSideContentView operation middleware
 func (siw *ServerInterfaceWrapper) GetSideContentView(w http.ResponseWriter, r *http.Request) {
 
@@ -4685,6 +4792,7 @@ func HandlerWithOptions(si ServerInterface, options StdHTTPServerOptions) http.H
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/whats-new", wrapper.GetWhatsNew)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/views/home", wrapper.GetHomeView)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/views/side-content", wrapper.GetSideContentView)
+	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/views/rankings", wrapper.GetRankingsView)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/views/stories/{id}", wrapper.GetStoryView)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/views/log", wrapper.GetLogView)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/views/daily-log", wrapper.GetDailyLogView)
@@ -7579,6 +7687,60 @@ func (response GetLogViewdefaultApplicationProblemPlusJSONResponse) VisitGetLogV
 	return err
 }
 
+type GetRankingsViewRequestObject struct {
+}
+
+type GetRankingsViewResponseObject interface {
+	VisitGetRankingsViewResponse(w http.ResponseWriter) error
+}
+
+type GetRankingsView200JSONResponse RankingsView
+
+func (response GetRankingsView200JSONResponse) VisitGetRankingsViewResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetRankingsView401ApplicationProblemPlusJSONResponse struct {
+	SignedOutApplicationProblemPlusJSONResponse
+}
+
+func (response GetRankingsView401ApplicationProblemPlusJSONResponse) VisitGetRankingsViewResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.SignedOutApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetRankingsViewdefaultApplicationProblemPlusJSONResponse struct {
+	Body       Problem
+	StatusCode int
+}
+
+func (response GetRankingsViewdefaultApplicationProblemPlusJSONResponse) VisitGetRankingsViewResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(response.StatusCode)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type GetSideContentViewRequestObject struct {
 }
 
@@ -8191,6 +8353,9 @@ type StrictServerInterface interface {
 	// GetLogView Log reading, opened
 	// (GET /views/log)
 	GetLogView(ctx context.Context, request GetLogViewRequestObject) (GetLogViewResponseObject, error)
+	// GetRankingsView The rankings
+	// (GET /views/rankings)
+	GetRankingsView(ctx context.Context, request GetRankingsViewRequestObject) (GetRankingsViewResponseObject, error)
 	// GetSideContentView The side content list
 	// (GET /views/side-content)
 	GetSideContentView(ctx context.Context, request GetSideContentViewRequestObject) (GetSideContentViewResponseObject, error)
@@ -9270,6 +9435,30 @@ func (sh *strictHandler) GetLogView(w http.ResponseWriter, r *http.Request, para
 		sh.options.ResponseErrorHandlerFunc(w, r, err)
 	} else if validResponse, ok := response.(GetLogViewResponseObject); ok {
 		if err := validResponse.VisitGetLogViewResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// GetRankingsView operation middleware
+func (sh *strictHandler) GetRankingsView(w http.ResponseWriter, r *http.Request) {
+	var request GetRankingsViewRequestObject
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.GetRankingsView(ctx, request.(GetRankingsViewRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "GetRankingsView")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(GetRankingsViewResponseObject); ok {
+		if err := validResponse.VisitGetRankingsViewResponse(w); err != nil {
 			sh.options.ResponseErrorHandlerFunc(w, r, err)
 		}
 	} else if response != nil {

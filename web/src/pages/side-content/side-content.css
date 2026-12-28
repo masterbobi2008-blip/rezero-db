@@ -91,6 +91,23 @@ html:has(.sl-page) .shell-top {
   color: var(--text-2);
 }
 
+/* The quiet way to Rankings (phase 41): a line of the title block, never a button. */
+.sl-rankings {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  width: fit-content;
+  min-height: 2.75rem;
+  font-size: 1rem;
+  font-weight: 500;
+  color: var(--text-2);
+}
+
+.sl-rankings:hover {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
 .sl-ember {
   display: inline-block;
   flex: none;

@@ -7,7 +7,7 @@ import { storyQuery } from "../../api/queries";
 import { snackbar } from "../../components/Snackbar";
 import { isNetworkFailure, useOnline } from "../../outbox/connection";
 import { sceneFrom, type SceneKey } from "../../scenes/scenes";
-import { cameFromList } from "../side-content/comingBack";
+import { cameFrom } from "../side-content/comingBack";
 import { removeStory } from "./actions";
 import {
   attachFile,
@@ -196,9 +196,10 @@ export function StoryLive({ id, search }: { id: string; search: StorySearch }) {
       onConfirm={() => void onConfirm()}
       onDelete={() => void onDelete()}
       onRetry={() => void query.refetch()}
+      backTo={cameFrom() === "rankings" ? "Rankings" : "Side content"}
       onBack={() => {
         // From the list, "back" is the list as it was left; else it is the list from the top.
-        if (cameFromList() && router.history.canGoBack()) router.history.back();
+        if (cameFrom() !== null && router.history.canGoBack()) router.history.back();
         else void toList();
       }}
       onList={() => void toList()}

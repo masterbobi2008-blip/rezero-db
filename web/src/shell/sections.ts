@@ -17,7 +17,13 @@ export const sections = [
     also: ["/daily-log", "/journey", "/volumes"],
   },
   { key: "log", label: "Log", to: "/log", icon: "log" },
-  { key: "side-content", label: "Side content", to: "/side-content", icon: "side-content" },
+  {
+    key: "side-content",
+    label: "Side content",
+    to: "/side-content",
+    icon: "side-content",
+    also: ["/rankings"],
+  },
   { key: "explore", label: "Explore", to: "/explore", icon: "explore" },
 ] as const satisfies readonly {
   key: string;

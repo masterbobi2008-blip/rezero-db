@@ -23,6 +23,7 @@ import (
 var phase9Routes = []struct{ method, path, body string }{
 	{http.MethodGet, "/api/v1/views/home", ""},
 	{http.MethodGet, "/api/v1/views/side-content", ""},
+	{http.MethodGet, "/api/v1/views/rankings", ""},
 	{http.MethodGet, "/api/v1/views/stories/0b6c1f43-6d8e-4a7c-9a51-3f2a1d0e9b7c", ""},
 	{http.MethodPost, "/api/v1/previews/score", `{"values":{}}`},
 	{http.MethodPost, "/api/v1/previews/pages", `{"work":"x"}`},

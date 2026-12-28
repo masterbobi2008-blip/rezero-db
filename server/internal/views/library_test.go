@@ -289,6 +289,7 @@ func TestTheLibraryCountsNowhere(t *testing.T) {
 	for name, pair := range map[string][2]any{
 		"home":         {with.Home(), without.Home()},
 		"side content": {with.SideContent(), without.SideContent()},
+		"rankings":     {with.Rankings(), without.Rankings()},
 		"choices":      {with.FormChoices(), without.FormChoices()},
 		"facts":        {with.AppFacts(), without.AppFacts()},
 	} {

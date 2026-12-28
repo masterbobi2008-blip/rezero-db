@@ -94,6 +94,13 @@ export async function fetchSideContent(): Promise<Schemas["SideContentView"]> {
   throw problemFrom(response.status, error);
 }
 
+/** Every scored story in rank order (phase 41). */
+export async function fetchRankings(): Promise<Schemas["RankingsView"]> {
+  const { data, error, response } = await api.GET("/views/rankings");
+  if (data !== undefined) return data;
+  throw problemFrom(response.status, error);
+}
+
 /** Which volumes have a spine picture, for Settings (phase 39.1). */
 export async function fetchSpines(): Promise<Schemas["SpinesView"]> {
   const { data, error, response } = await api.GET("/views/spines");

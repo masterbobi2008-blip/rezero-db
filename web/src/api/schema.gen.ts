@@ -169,6 +169,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/views/rankings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The rankings
+         * @description Every scored side story in rank order: score, then uncapped, both high to low from exact values, then name (03, "Uncapped score and ties"). The page keeps the whole list and only counts places in it (phase 41), so no filter is sent here and the kept copy filters offline.
+         */
+        get: operations["getRankingsView"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/views/stories/{id}": {
         parameters: {
             query?: never;
@@ -1257,6 +1277,55 @@ export interface components {
             scored: number;
             /** @description The scored stories' average on the Current version. */
             average?: components["schemas"]["Score"];
+        };
+        RankingsView: {
+            rubric: components["schemas"]["RubricRef"];
+            /** @description "26 stories scored with v3"; missing when no story has a score. */
+            subtitle?: string;
+            /** @description The scored stories, best first. Two with the same rank share it. */
+            stories: components["schemas"]["RankedStory"][];
+            /** @description The stories with no score on the Current version, by name. They have no rank. */
+            unscored: components["schemas"]["UnrankedStory"][];
+            /** @description The seven score bands with their headings, highest first. */
+            groups: components["schemas"]["RankingsGroup"][];
+            /** @description The arcs that occur, with plain labels ("Arc 3"). */
+            arcs: components["schemas"]["ArcRef"][];
+            /** @description The met camps that occur, by name. */
+            camps: components["schemas"]["EntityRef"][];
+        };
+        RankingsGroup: {
+            band: number;
+            /** @description "9 to 10". */
+            heading: string;
+        };
+        RankedStory: {
+            id: string;
+            title: string;
+            status: components["schemas"]["StoryStatus"];
+            /** @description The arc's number. */
+            arc: number;
+            /** @description Its camp, when it has one Bobi has met. */
+            campId?: string;
+            /** @description "Arc 3 · after Volume 6 · Harbour camp"; empty parts are left out. */
+            detail?: string;
+            /** @description The same without the arc, for a list of one arc; missing when nothing is left. */
+            detailInArc?: string;
+            /** @description The place among every scored story. A shared rank skips the next (6, 6, 8). */
+            rank: number;
+            score: components["schemas"]["ScoreLine"];
+            cover: components["schemas"]["Cover"];
+            /**
+             * @description Which placeholder stands in for the picture, as on the Side content list.
+             * @enum {string}
+             */
+            coverKind: "coming" | "hidden";
+        };
+        UnrankedStory: {
+            id: string;
+            title: string;
+            status: components["schemas"]["StoryStatus"];
+            arc: number;
+            campId?: string;
         };
         StoryView: {
             page: components["schemas"]["StoryPage"];
@@ -2719,6 +2788,28 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["SideContentView"];
+                };
+            };
+            401: components["responses"]["SignedOut"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    getRankingsView: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The rankings. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RankingsView"];
                 };
             };
             401: components["responses"]["SignedOut"];

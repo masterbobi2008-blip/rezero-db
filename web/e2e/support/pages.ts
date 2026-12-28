@@ -3,6 +3,7 @@
 // how to know it is drawn, and how to open each state worth checking (a picker, a dialog, a menu).
 import { expect, type Page } from "@playwright/test";
 import { dailyLogIsDrawn, homeIsDrawn, logPage } from "./flows.ts";
+import { longRankings, noScores } from "./rankings.ts";
 import { answerStory, made, storyPath, storyView } from "./story.ts";
 import { answerForm, editPath, formView } from "./story-form.ts";
 
@@ -145,6 +146,91 @@ const sideContent: readonly PageState[] = [
     open: async (page) => {
       await page.getByRole("button", { name: "Sort", exact: true }).click();
       await dialogIsOpen(page);
+    },
+  },
+];
+
+// Rankings (phase 41), on the made-up data; the states it can't show are stood in for.
+const rankingsAnswer = "**/api/v1/views/rankings";
+
+async function rankingsAreDrawn(page: Page): Promise<void> {
+  await expect(page.getByRole("list", { name: "The podium" })).toBeVisible();
+}
+
+const rankings: readonly PageState[] = [
+  { name: "Rankings", path: "/rankings", drawn: rankingsAreDrawn },
+  {
+    name: "Rankings, installed app",
+    path: "/rankings",
+    drawn: rankingsAreDrawn,
+    installed: true,
+    only: "phone",
+  },
+  { name: "Rankings, one arc", path: "/rankings?arc=1", drawn: rankingsAreDrawn },
+  {
+    name: "Rankings, a shared rank and long names",
+    path: "/rankings",
+    before: (page) => page.route(rankingsAnswer, (route) => route.fulfill({ json: longRankings })),
+    drawn: rankingsAreDrawn,
+  },
+  {
+    name: "Rankings, filters open",
+    path: "/rankings",
+    drawn: rankingsAreDrawn,
+    open: async (page, phone) => {
+      await page.getByRole("button", { name: phone ? "Filters" : /More filters/ }).click();
+      if (phone) await dialogIsOpen(page);
+      await expect(page.getByRole("group", { name: "Camp" })).toBeVisible();
+    },
+  },
+  {
+    name: "Rankings, scrolled",
+    path: "/rankings",
+    drawn: rankingsAreDrawn,
+    open: async (page) => {
+      await page.evaluate(() => {
+        window.scrollTo(0, 1000);
+      });
+      await expect(page.locator(".rk-slim")).toBeVisible();
+    },
+  },
+  {
+    name: "Rankings, nothing matches",
+    path: "/rankings?camp=no-such-camp",
+    drawn: async (page) => {
+      await expect(page.getByRole("heading", { name: "No stories match" })).toBeVisible();
+    },
+  },
+  {
+    name: "Rankings, no scores yet",
+    path: "/rankings",
+    before: (page) => page.route(rankingsAnswer, (route) => route.fulfill({ json: noScores })),
+    drawn: async (page) => {
+      await expect(page.getByRole("heading", { name: "No scored stories yet" })).toBeVisible();
+    },
+  },
+  {
+    name: "Rankings, loading",
+    path: "/rankings",
+    before: (page) => page.route(rankingsAnswer, () => new Promise<void>(() => undefined)),
+  },
+  {
+    name: "Rankings, failed",
+    path: "/rankings",
+    before: (page) => page.route(rankingsAnswer, (route) => route.fulfill({ status: 404 })),
+    expects: /status of 404/,
+    drawn: async (page) => {
+      await expect(page.getByText("Couldn't load your rankings")).toBeVisible({ timeout: 30_000 });
+    },
+  },
+  {
+    name: "Rankings, offline",
+    path: "/rankings",
+    drawn: rankingsAreDrawn,
+    offline: true,
+    open: async (page) => {
+      await page.context().setOffline(true);
+      await expect(page.getByText(/You’re offline/).first()).toBeVisible();
     },
   },
 ];
@@ -460,6 +546,7 @@ export const pageStates: readonly PageState[] = [
   { name: "What’s new", path: "/whats-new" },
   { name: "Reading (stand-in)", path: "/reading" },
   ...sideContent,
+  ...rankings,
   ...story,
   ...storyForm,
   { name: "Explore (stand-in)", path: "/explore" },

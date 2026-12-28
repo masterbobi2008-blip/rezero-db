@@ -280,6 +280,7 @@ func everyCall(x ids) []call {
 	add(api("GetWhatsNew", http.MethodGet, "/whats-new", ""))
 	add(api("GetHomeView", http.MethodGet, "/views/home", ""))
 	add(api("GetSideContentView", http.MethodGet, "/views/side-content", ""))
+	add(api("GetRankingsView", http.MethodGet, "/views/rankings", ""))
 	for _, id := range x.stories {
 		add(api("GetStoryView", http.MethodGet, "/views/stories/"+id, ""))
 	}
