@@ -1263,24 +1263,24 @@ export const pageStates: readonly PageState[] = [
   },
   {
     name: "The menu of Reading",
-    path: "/daily-log",
-    drawn: dailyLogIsDrawn,
+    path: "/stats",
+    drawn: statsAreDrawn,
     open: async (page) => {
       await openSection(page, "Reading");
     },
   },
   {
     name: "The menu of Explore",
-    path: "/daily-log",
-    drawn: dailyLogIsDrawn,
+    path: "/stats",
+    drawn: statsAreDrawn,
     open: async (page) => {
       await openSection(page, "Explore");
     },
   },
   {
     name: "The menu of Reading, installed app",
-    path: "/daily-log",
-    drawn: dailyLogIsDrawn,
+    path: "/stats",
+    drawn: statsAreDrawn,
     installed: true,
     only: "phone",
     open: async (page) => {
