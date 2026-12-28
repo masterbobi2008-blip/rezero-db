@@ -10,9 +10,9 @@ look at (the move tool has its own copy of ``put`` and ``list``).
   (``client_token``), made the way the SDK makes it.
 * No redirect is followed, so a token can't be handed to another host.
 * **A lost connection is tried again** (phase 45.1), an answer never is: ``_ask``.
-  Setting up a new connection to Vercel hangs at times from the laptop (the line opens,
-  then its TLS handshake gets no reply), so a connection gets few seconds to open, is
-  used again for the next picture, and a second try opens it in a smaller way.
+  Setting up a new connection to Vercel hung at times from the laptop: the line opened,
+  then its TLS handshake got no reply. It was the size of the opening message (``_context``).
+  A connection also gets few seconds to open and is used again for the next picture.
 """
 
 from __future__ import annotations
@@ -69,18 +69,21 @@ class UnreachableError(BlobError):
 
 
 @cache
-def _context(small: bool) -> ssl.SSLContext:
+def _context() -> ssl.SSLContext:
+    """Python's own settings, but for an opening message that fits in one packet.
+
+    With the post-quantum key Python offers by itself it is 1,555 bytes, two packets, and from
+    the laptop 21 of 414 such connections hung; without it it is 517 bytes, and 0 of 414 did
+    (28 Dec 2026, taking turns). The certificate is checked just the same.
+    """
     context = ssl.create_default_context()
     context.set_alpn_protocols(["http/1.1"])
-    if small:
-        # Without the post-quantum key the opening message fits in one packet (517 bytes, not
-        # 1,555). The certificate is checked just the same.
-        context.set_groups("X25519:P-256")
+    context.set_groups("X25519:P-256")
     return context
 
 
-def _dial(host: str, seconds: float, small: bool) -> http.client.HTTPConnection:
-    connection = http.client.HTTPSConnection(host, timeout=seconds, context=_context(small))
+def _dial(host: str, seconds: float) -> http.client.HTTPConnection:
+    connection = http.client.HTTPSConnection(host, timeout=seconds, context=_context())
     try:
         connection.connect()
     except BaseException:
@@ -94,7 +97,7 @@ class Lines:
 
     def __init__(
         self,
-        dial: Callable[[str, float, bool], http.client.HTTPConnection] = _dial,
+        dial: Callable[[str, float], http.client.HTTPConnection] = _dial,
         pause: Callable[[float], None] = time.sleep,
         now: Callable[[], float] = time.time,
     ) -> None:
@@ -204,7 +207,7 @@ class Blob:
             connection = None
             step = "connect"
             try:
-                connection = self._lines.dial(host, min(_CONNECT_SECONDS, left), number > 0)
+                connection = self._lines.dial(host, min(_CONNECT_SECONDS, left))
                 step = "answer"
                 connection.sock.settimeout(min(patience.answer, left))
                 return do(connection)

@@ -372,7 +372,7 @@ Left over for phase 1.1: Vercel's function region (Frankfurt, next to Neon).
 **Phase 45.1 · Pictures that come back** · Modest · 3/10
 - Builds: the two things Bobi found while checking phase 45: covers and spines that at times didn't load (`blob.unreachable`), and real spines cut to one width on the Volumes shelf.
 - You check: Volumes on the laptop shows every cover and spine, or they come by themselves; the spines show whole.
-- *Note (28 Dec 2026):* setting up a new connection to the file store hangs at times from the laptop, and the app waited 60 seconds and asked once. It now tries again, uses one connection for many pictures, and the page tries again too. Version 0.45.1.
+- *Note (28 Dec 2026):* the media service opened its connections with a message too big for one packet, and from the laptop those hung at times. The message is small now, the service tries again, uses one connection for many pictures, and the page tries again too. Version 0.45.1.
 
 **Phase 46 · Design: Chapter map editor** · Modest · 4/10
 - Builds: the design hand-off, your picks in the desktop app, then one prototype with made-up data; no app code (see "How a phase works").

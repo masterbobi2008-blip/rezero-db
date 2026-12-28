@@ -92,12 +92,12 @@ class Net:
         self.shop = shop
         self.time = 0.0
         self.waits: list[float] = []
-        self.dials: list[bool] = []
+        self.dials = 0
         self.closed = 0  # how many of the next connections don't open
         self.hangs = 0.0  # how long each of those takes to say so
 
-    def dial(self, host: str, seconds: float, small: bool) -> http.client.HTTPConnection:
-        self.dials.append(small)
+    def dial(self, host: str, seconds: float) -> http.client.HTTPConnection:
+        self.dials += 1
         if self.closed > 0:
             self.closed -= 1
             self.time += min(self.hangs, seconds)
@@ -129,7 +129,7 @@ def test_a_store_that_fails_once_is_asked_again(net: Net) -> None:
     net.closed = 1
     assert net.blob().read("a", 10**6) == DATA
     assert net.waits == [PAUSES[0]]
-    assert net.dials == [False, True], "the second try opens the smaller way"
+    assert net.dials == 2
 
 
 @pytest.mark.parametrize("fault", ["drop", "cut"])
@@ -178,10 +178,10 @@ def test_one_connection_carries_many_pictures(net: Net) -> None:
         found = store.stream("a")
         assert found is not None
         assert b"".join(found[1]) == DATA
-    assert len(net.dials) == 1
+    assert net.dials == 1
     net.time += 60  # idle too long: not trusted any more
     assert store.read("a", 10**6) == DATA
-    assert len(net.dials) == 2
+    assert net.dials == 2
 
 
 def test_a_kept_connection_the_store_closed_costs_no_wait(net: Net) -> None:
@@ -190,7 +190,7 @@ def test_a_kept_connection_the_store_closed_costs_no_wait(net: Net) -> None:
     assert store.read("a", 10**6) == DATA
     net.shop.faults = ["drop"]
     assert store.read("a", 10**6) == DATA
-    assert (net.waits, len(net.dials)) == ([], 2)
+    assert (net.waits, net.dials) == ([], 2)
 
 
 def test_a_file_that_breaks_off_on_its_way_out_is_not_passed_as_whole(net: Net) -> None:
@@ -222,20 +222,24 @@ def test_a_name_that_holds_another_file_is_refused(net: Net) -> None:
 
 
 def test_a_wrong_certificate_is_not_tried_again(net: Net) -> None:
-    def dial(host: str, seconds: float, small: bool) -> http.client.HTTPConnection:
-        net.dials.append(small)
+    def dial(host: str, seconds: float) -> http.client.HTTPConnection:
+        net.dials += 1
         raise ssl.SSLCertVerificationError
 
     with pytest.raises(BlobError, match=r"blob\.bad_certificate"):
         Blob(TOKEN, Lines(dial, net.pause, lambda: net.time)).read("a", 10)
-    assert len(net.dials) == 1
+    assert net.dials == 1
 
 
-def test_both_ways_of_opening_check_the_certificate() -> None:
-    for small in (False, True):
-        context = blob._context(small)
-        assert context.verify_mode is ssl.CERT_REQUIRED
-        assert context.check_hostname
+def test_the_opening_message_fits_in_one_packet_and_the_certificate_is_checked() -> None:
+    context = blob._context()
+    assert context.verify_mode is ssl.CERT_REQUIRED
+    assert context.check_hostname
+    sent = ssl.MemoryBIO()
+    side = context.wrap_bio(ssl.MemoryBIO(), sent, server_hostname="a" * 60 + ".test")
+    with pytest.raises(ssl.SSLWantReadError):
+        side.do_handshake()
+    assert len(sent.read()) < 1200
 
 
 def served(net: Net) -> tuple[World, str]:
