@@ -147,8 +147,20 @@
   border-radius: 3px 3px 0 0;
 }
 
+/* A real spine shows whole, as wide as its own shape makes it (phase 45.1); the second ratio only
+   holds its place until it has loaded. One that is far too wide for a spine gets smaller instead
+   of being cut, and still stands on the plank. */
 img.vl-spine {
-  object-fit: cover;
+  width: auto;
+  max-width: calc(var(--vl-h) / 6);
+  aspect-ratio: auto 1 / 12;
+  object-fit: contain;
+  object-position: bottom;
+}
+
+/* So two wide ones never touch. */
+.vl-book:has(> img) {
+  padding-inline: 1px;
 }
 
 .vl-spine-made {

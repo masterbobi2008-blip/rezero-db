@@ -8,6 +8,7 @@ import { cx } from "../../components/cx";
 import { Icon } from "../../components/icons";
 import { IconButton } from "../../components/IconButton";
 import { TextField } from "../../components/TextField";
+import { usePicture } from "../../components/usePicture";
 import { Sheet } from "../log/Sheet";
 import type { Cover, LibraryNotes, Person, Story, StoryFile } from "./model";
 import { Change } from "./parts";
@@ -175,23 +176,16 @@ function FromLink({ phone, media }: { phone: boolean; media: Media }) {
 }
 
 function CoverBox({ cover }: { cover: Cover }) {
-  // The picture that failed to load: a new one gets its own try.
-  const [broken, setBroken] = useState<string>();
   const image = cover.kind === "coming" ? cover.image : undefined;
-  if (image !== undefined && image !== broken) {
+  // Its frame is another one while the picture is there, so it asks for itself.
+  const { failed, missing: gone, onError } = usePicture(image);
+  if (image !== undefined && !failed) {
     return (
       <div className="st-cover st-cover-picture">
-        <img
-          src={image}
-          alt="Cover"
-          onError={() => {
-            setBroken(image);
-          }}
-        />
+        <img src={image} alt="Cover" onError={onError} />
       </div>
     );
   }
-  const gone = image !== undefined;
   return (
     <div className={cx("st-cover", gone && "st-gone")}>
       <Icon name={gone ? "alert" : cover.kind === "coming" ? "picture" : "no-picture"} />

@@ -273,15 +273,19 @@ class Service:
             wrong_type = exc.words == checks.WRONG_TYPE["cover"]
             return refused(checks.WRONG_LINK if wrong_type else exc.words)
 
-    def keep(self, purpose: str, name: str, data: bytes) -> str:
-        """Checks and stores bytes the server holds itself; the file's ID."""
+    def keep(self, purpose: str, name: str, data: bytes, token: str = "") -> str:
+        """Checks and stores bytes the server holds itself; the file's ID.
+
+        ``token`` is 32 hex characters for its name in the store. A caller that comes back
+        with the same file after a lost connection gives the same one, so it is stored once.
+        """
         new = self._checked("", purpose, name, data)
         twin = self._twin(new)
         if twin is not None:
             return twin.id
         if self._store.total_bytes() + new.size > ALLOWANCE_BYTES:
             raise FileRefusedError("The file store is full. Nothing was added.")
-        key = f"up/{secrets.token_hex(16)}.{checks.EXTENSIONS[new.content_type]}"
+        key = f"up/{token or secrets.token_hex(16)}.{checks.EXTENSIONS[new.content_type]}"
         self._store.put(key, data, new.content_type)
         return self._records.add(replace(new, storage_key=key))
 

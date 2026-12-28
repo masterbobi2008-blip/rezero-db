@@ -1,5 +1,6 @@
 import { m, useReducedMotion } from "motion/react";
-import { useState, type CSSProperties, type ReactNode } from "react";
+import type { CSSProperties, ReactNode } from "react";
+import { Picture } from "../../components/Picture";
 import { formatWhole } from "../../format/format";
 
 /**
@@ -46,19 +47,6 @@ export function Spine({
   now?: boolean;
   image?: string;
 }) {
-  const [broken, setBroken] = useState<string>();
-  if (image !== undefined && image !== broken) {
-    return (
-      <img
-        className={now ? "hm-spine-real hm-spine--now" : "hm-spine-real"}
-        src={image}
-        alt=""
-        onError={() => {
-          setBroken(image);
-        }}
-      />
-    );
-  }
   const { look, mark, n } = lookFor(volume);
   const style = {
     "--base": `var(--spine-${String(n)})`,
@@ -66,7 +54,7 @@ export function Spine({
     "--sw": look.w,
     "--sh": look.h,
   } as CSSProperties;
-  return (
+  const drawn = (
     <span className={now ? "hm-spine hm-spine--now" : "hm-spine"} style={style}>
       <span className="hm-spine-no" aria-hidden="true">
         {formatWhole(volume)}
@@ -75,6 +63,13 @@ export function Spine({
         {mark}
       </svg>
     </span>
+  );
+  return (
+    <Picture
+      className={now ? "hm-spine-real hm-spine--now" : "hm-spine-real"}
+      src={image}
+      fallback={drawn}
+    />
   );
 }
 
