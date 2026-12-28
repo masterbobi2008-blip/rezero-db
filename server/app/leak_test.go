@@ -531,6 +531,68 @@ func everyCall(x ids) []call {
 		)
 	}
 
+	// The volumes (phase 45): the shelf, every page (a volume past the position
+	// says only its number, pages and queue place), and the saves. A move is
+	// undone and an added volume taken out again, so the journey stays the same.
+	add(api("GetVolumesView", http.MethodGet, "/views/volumes", ""))
+	for n := 1; n <= 30; n++ {
+		add(api("GetVolumeView", http.MethodGet, "/views/volumes/"+strconv.Itoa(n), ""))
+	}
+	for _, n := range []string{"0", "31", "46", "999", "-1", "x", "%27%3B--"} {
+		add(
+			missing(api("GetVolumeView", http.MethodGet, "/views/volumes/"+n, "")),
+			missing(api("ChangeVolume", http.MethodPatch, "/volumes/"+n, `{"opId":"`+op("90")+`","start":{},"values":{}}`)),
+			missing(api("SetVolumeQueued", http.MethodPut, "/volumes/"+n+"/queue", `{"opId":"`+op("90")+`","queued":true}`)),
+		)
+	}
+	add(
+		api("ChangeVolume", http.MethodPatch, "/volumes/9", `{"opId":"`+op("91")+`","start":{"pages":"318"},"values":{"pages":"320"}}`),
+		api("ChangeVolume", http.MethodPatch, "/volumes/9", `{"opId":"`+op("92")+`","start":{"pages":"320","notes":""},"values":{"pages":"318","notes":"x"}}`),
+		api("ChangeVolume", http.MethodPatch, "/volumes/9", `{"opId":"`+op("93")+`","start":{"pages":"320"},"values":{"pages":"318"}}`),
+		api("ChangeVolume", http.MethodPatch, "/volumes/6", `{"opId":"`+op("94")+`","start":{"pages":"312"},"values":{"pages":"400"}}`),
+		api("ChangeVolume", http.MethodPatch, "/volumes/6", `{"opId":"`+op("95")+`","start":{"pages":"1"},"values":{"pages":"2"}}`),
+		api("ChangeVolume", http.MethodPatch, "/volumes/6", `{"opId":"x","start":{},"values":{}}`),
+		api("ChangeVolume", http.MethodPatch, "/volumes/6", `{"opId":"`+op("96")+`","start":{}}`),
+		api("ChangeVolume", http.MethodPatch, "/volumes/20", `{"opId":"`+op("97")+`","start":{"pages":""},"values":{"pages":"many"}}`),
+		api("SetVolumeQueued", http.MethodPut, "/volumes/30/queue", `{"opId":"`+op("98")+`","queued":true}`),
+		api("SetVolumeQueued", http.MethodPut, "/volumes/30/queue", `{"opId":"`+op("98")+`","queued":true}`),
+		api("SetVolumeQueued", http.MethodPut, "/volumes/30/queue", `{"opId":"`+op("98")+`","queued":false}`),
+		api("SetVolumeQueued", http.MethodPut, "/volumes/30/queue", `{"opId":"`+op("99")+`","queued":false}`),
+		api("SetVolumeQueued", http.MethodPut, "/volumes/1/queue", `{"opId":"`+op("9a")+`","queued":true}`),
+		api("SetVolumeQueued", http.MethodPut, "/volumes/1/queue", `{"opId":"`+op("9b")+`"}`),
+	)
+	for i, id := range append(slices.Clone(x.stories), x.hidden...) {
+		place := `,"story":"` + id + `","from":`
+		known := i < len(x.stories)
+		c := api("PlaceStory", http.MethodPost, "/volumes/6/stories", `{"opId":"`+op("9c")+`"`+place+`999,"to":6}`)
+		c.notFound = !known
+		add(c)
+	}
+	if x.story != "" {
+		put := func(tail string) string { return `{"opId":"` + op("9d") + `","story":"` + x.story + `"` + tail + `}` }
+		undo := func(now, back string) string {
+			return `{"opId":"` + op("9e") + `","undo":{"story":"` + x.story + `","now":` + now + `,"back":` + back + `}}`
+		}
+		from := `{"volume":1,"none":false,"queueKey":null}`
+		add(
+			api("PlaceStory", http.MethodPost, "/volumes/6/stories", put(`,"from":0,"to":6`)),
+			api("PlaceStory", http.MethodPost, "/volumes/6/stories", put(`,"from":null,"to":30`)),
+			api("PlaceStory", http.MethodPost, "/volumes/6/stories", put(`,"from":null`)),
+			missing(api("PlaceStory", http.MethodPost, "/volumes/99/stories", put(`,"from":null,"to":1`))),
+			api("PutStoryBack", http.MethodPost, "/volumes/6/stories/undo", undo(from, from)),
+			api("PutStoryBack", http.MethodPost, "/volumes/6/stories/undo", undo(from, `{"volume":999,"none":true,"queueKey":"x"}`)),
+			api("PutStoryBack", http.MethodPost, "/volumes/6/stories/undo", undo(from, `{}`)),
+			missing(api("PutStoryBack", http.MethodPost, "/volumes/99/stories/undo", undo(from, from))),
+		)
+	}
+	for _, id := range append(slices.Clone(x.hidden), notThere...) {
+		add(
+			missing(api("PlaceStory", http.MethodPost, "/volumes/6/stories", `{"opId":"`+op("9f")+`","story":"`+id+`","from":null,"to":6}`)),
+			missing(api("PutStoryBack", http.MethodPost, "/volumes/6/stories/undo",
+				`{"opId":"`+op("9f")+`","undo":{"story":"`+id+`","now":{"volume":null,"none":false,"queueKey":null},"back":{"volume":null,"none":false,"queueKey":null}}}`)),
+		)
+	}
+
 	// Go's pages outside the contract: the golden page (public for good) and
 	// the dev page, with each story picked and each form sent.
 	page := func(method, path, body string) call {

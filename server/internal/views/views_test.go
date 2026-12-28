@@ -106,7 +106,7 @@ func checkMadeUpViews(t *testing.T, d *Data) {
 	})
 
 	t.Run("Side content", func(t *testing.T) {
-		want := map[api.StoryStatus]int{api.Upcoming: 4, api.Reading: 1, api.Completed: 9, api.Bypassed: 1, api.Dropped: 1}
+		want := map[api.StoryStatus]int{api.StoryStatusUpcoming: 4, api.StoryStatusReading: 1, api.StoryStatusCompleted: 9, api.StoryStatusBypassed: 1, api.StoryStatusDropped: 1}
 		for _, s := range side.Statuses {
 			if s.Count != want[s.Status] {
 				t.Errorf("%s: %d stories, want %d", s.Status, s.Count, want[s.Status])

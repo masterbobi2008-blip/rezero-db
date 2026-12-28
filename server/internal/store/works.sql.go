@@ -135,7 +135,7 @@ func (q *Queries) ListFileDetails(ctx context.Context, ids []string) ([]ListFile
 
 const listSideStories = `-- name: ListSideStories :many
 SELECT work_id, status, banner_arc, banner_sort_key, story_period_id,
-       placement_volume, safe_after_volume, read_after_override, source_type_id,
+       placement_volume, safe_after_volume, read_after_override, read_after_none, source_type_id,
        camp_id, focus_note, rating_note, confirmed_at,
        (cover_file_id IS NOT NULL)::boolean AS has_own_cover, cover_file_id, version,
        library_story, library_pages
@@ -153,6 +153,7 @@ type ListSideStoriesRow struct {
 	PlacementVolume   *int16
 	SafeAfterVolume   *int16
 	ReadAfterOverride *int16
+	ReadAfterNone     bool
 	SourceTypeID      *string
 	CampID            *string
 	FocusNote         *string
@@ -183,6 +184,7 @@ func (q *Queries) ListSideStories(ctx context.Context) ([]ListSideStoriesRow, er
 			&i.PlacementVolume,
 			&i.SafeAfterVolume,
 			&i.ReadAfterOverride,
+			&i.ReadAfterNone,
 			&i.SourceTypeID,
 			&i.CampID,
 			&i.FocusNote,

@@ -32,10 +32,10 @@ func TestSideContentFilterData(t *testing.T) {
 
 	reading := 0
 	for _, row := range v.Stories {
-		if row.Status == api.Reading {
+		if row.Status == api.StoryStatusReading {
 			reading++
 		}
-		if (row.Progress != nil) != (row.Status == api.Reading && row.Pages != nil) {
+		if (row.Progress != nil) != (row.Status == api.StoryStatusReading && row.Pages != nil) {
 			t.Errorf("story %s: progress only, and always, while being read with a known length", row.Id)
 		}
 		if row.Progress != nil && !strings.Contains(row.Progress.Words, " of ") {

@@ -364,3 +364,55 @@ SELECT key_sha256
 INSERT INTO auth.service_key (part, key_sha256)
 VALUES (sqlc.arg(part), sqlc.arg(key_sha256))
 ON CONFLICT (part) DO UPDATE SET key_sha256 = excluded.key_sha256, created_at = now();
+
+-- Phase 45: the volumes' saves (docs/design/volumes-picks.md).
+
+-- name: LockQueue :exec
+-- Every save that moves, adds or removes a queue item waits here for the one
+-- before it, so two never work out the same place.
+SELECT pg_advisory_xact_lock(hashtextextended('core.queue_entry', 0));
+
+-- name: LockStoryPlace :one
+SELECT s.work_id, s.read_after_override, s.read_after_none
+  FROM core.side_story s
+  JOIN core.work w ON w.id = s.work_id
+ WHERE s.work_id = sqlc.arg(work_id)::uuid AND s.deleted_at IS NULL AND w.deleted_at IS NULL
+   FOR UPDATE OF s;
+
+-- name: SetStoryPlace :exec
+UPDATE core.side_story
+   SET read_after_override = sqlc.narg(volume), read_after_none = sqlc.arg(none)
+ WHERE work_id = sqlc.arg(work_id)::uuid;
+
+-- name: AddQueueEntry :one
+INSERT INTO core.queue_entry (work_id, sort_key)
+VALUES (sqlc.arg(work_id)::uuid, sqlc.arg(sort_key))
+RETURNING id;
+
+-- name: MoveQueueEntry :execrows
+UPDATE core.queue_entry
+   SET sort_key = sqlc.arg(sort_key)
+ WHERE id = sqlc.arg(id)::uuid AND deleted_at IS NULL;
+
+-- name: RemoveQueueEntry :execrows
+UPDATE core.queue_entry
+   SET deleted_at = now()
+ WHERE id = sqlc.arg(id)::uuid AND deleted_at IS NULL;
+
+-- name: LockVolumeFacts :one
+SELECT w.id AS work_id, w.pages, w.first_text_page, w.notes, w.publication_id
+  FROM core.main_volume mv
+  JOIN core.work w ON w.id = mv.work_id
+ WHERE mv.number = sqlc.arg(number) AND mv.deleted_at IS NULL AND w.deleted_at IS NULL
+   FOR UPDATE OF w;
+
+
+-- name: UpdateVolumeWork :exec
+UPDATE core.work
+   SET pages = sqlc.narg(pages), first_text_page = sqlc.arg(first_text_page), notes = sqlc.narg(notes)
+ WHERE id = sqlc.arg(id)::uuid;
+
+-- name: SetEdition :exec
+UPDATE core.publication
+   SET edition = sqlc.narg(edition)
+ WHERE id = sqlc.arg(id)::uuid;

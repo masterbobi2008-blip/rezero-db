@@ -8,6 +8,8 @@ type Story struct {
 	// ReadAround is a volume number chosen by hand; 0 means "from the log".
 	// A manual choice always wins.
 	ReadAround int
+	// None is "no volume", chosen by hand (phase 45). It wins like a volume does.
+	None bool
 }
 
 // ReadAround says which side stories were read after each volume, from the
@@ -17,7 +19,7 @@ type Story struct {
 //     count);
 //   - a story belongs to the latest volume whose first session comes before
 //     the story's first session; before any volume, to none;
-//   - a manual choice always wins.
+//   - a manual choice always wins, "no volume" too.
 //
 // The answer maps a volume number to its stories' work IDs: logged stories
 // in the order of their first session, then manual stories with no session
@@ -60,6 +62,9 @@ func ReadAround(volumes []Volume, stories []Story, sessions []Session) map[int][
 	byVolume := make(map[int][]placed)
 	for order, st := range stories {
 		at, logged := storyStart[st.Work]
+		if st.None {
+			continue
+		}
 		volume := st.ReadAround
 		if volume == 0 {
 			if !logged {

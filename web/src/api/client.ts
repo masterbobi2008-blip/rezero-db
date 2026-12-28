@@ -396,6 +396,91 @@ export async function restoreStory(
   throw problemFrom(response.status, error);
 }
 
+// --- Volumes (phase 45) ------------------------------------------------------------------------
+
+export type VolumesView = Schemas["VolumesView"];
+export type VolumeView = Schemas["VolumeView"];
+
+export async function fetchVolumes(): Promise<VolumesView> {
+  const { data, error, response } = await api.GET("/views/volumes");
+  if (data !== undefined) return data;
+  throw problemFrom(response.status, error);
+}
+
+export async function fetchVolume(number: number): Promise<VolumeView> {
+  const { data, error, response } = await api.GET("/views/volumes/{number}", {
+    params: { path: { number: String(number) } },
+  });
+  if (data !== undefined) return data;
+  throw problemFrom(response.status, error);
+}
+
+/**
+ * What became of a save on a volume's page. `meanwhile`: another device was first, and the words
+ * say what it did. `invalid`: the server's reason for each field, by the field's name.
+ */
+export type VolumeResult =
+  | { kind: "saved"; data: Schemas["VolumeSaved"] }
+  | { kind: "meanwhile"; words: string }
+  | { kind: "invalid"; problems: Record<string, string> };
+
+interface Answer {
+  data?: Schemas["VolumeSaved"];
+  error?: unknown;
+  response: Response;
+}
+
+function volumeResult({ data, error, response }: Answer): VolumeResult {
+  if (data !== undefined) return { kind: "saved", data };
+  if (typeof error === "object" && error !== null) {
+    if (response.status === 409 && "title" in error && typeof error.title === "string") {
+      return { kind: "meanwhile", words: error.title };
+    }
+    if (response.status === 422 && "errors" in error && Array.isArray(error.errors)) {
+      const problems: Record<string, string> = {};
+      for (const e of error.errors as Schemas["FieldError"][]) problems[e.field] ??= e.message;
+      return { kind: "invalid", problems };
+    }
+  }
+  throw problemFrom(response.status, error);
+}
+
+const volumeAt = (number: number) => ({ params: { path: { number: String(number) } } });
+
+/** Saves some of a volume's own values; `start` is what the form opened with. */
+export async function changeVolume(
+  number: number,
+  body: Schemas["VolumeChange"],
+): Promise<VolumeResult> {
+  return volumeResult(await api.PATCH("/volumes/{number}", { ...volumeAt(number), body }));
+}
+
+/** Puts a volume at the end of the queue, or takes it out again. */
+export async function queueVolume(
+  number: number,
+  body: Schemas["VolumeQueued"],
+): Promise<VolumeResult> {
+  return volumeResult(await api.PUT("/volumes/{number}/queue", { ...volumeAt(number), body }));
+}
+
+/** Moves a story from after one volume to after another (or none). */
+export async function placeStory(
+  number: number,
+  body: Schemas["StoryMove"],
+): Promise<VolumeResult> {
+  return volumeResult(await api.POST("/volumes/{number}/stories", { ...volumeAt(number), body }));
+}
+
+/** Puts a moved story exactly where it was. */
+export async function putStoryBack(
+  number: number,
+  body: Schemas["StoryPutBack"],
+): Promise<VolumeResult> {
+  return volumeResult(
+    await api.POST("/volumes/{number}/stories/undo", { ...volumeAt(number), body }),
+  );
+}
+
 // --- Add entry and Edit story (phase 36) -------------------------------------------------------
 
 /** The form as it opens: the same shape for a new story and a stored one. */

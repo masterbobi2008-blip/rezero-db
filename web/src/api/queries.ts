@@ -13,6 +13,8 @@ import {
   fetchStory,
   fetchStoryForm,
   fetchVersion,
+  fetchVolume,
+  fetchVolumes,
   fetchWhatsNew,
 } from "./client";
 import { dropAllViews, dropView, kept } from "./kept";
@@ -43,6 +45,22 @@ export const rankingsQuery = queryOptions({
   queryFn: () => kept(rankingsKey, fetchRankings),
   networkMode: "always",
 });
+// The Volumes pages (phase 45): the overview, and each volume that has been opened, keep a copy.
+const volumesKey = ["views", "volumes"] as const;
+export const volumesQuery = queryOptions({
+  queryKey: volumesKey,
+  queryFn: () => kept(volumesKey, fetchVolumes),
+  networkMode: "always",
+});
+export function volumeQuery(number: number) {
+  const key = ["views", "volume", number] as const;
+  return queryOptions({
+    queryKey: key,
+    queryFn: () => kept(key, () => fetchVolume(number)),
+    networkMode: "always",
+    retry: (count, error) => !(error instanceof ApiProblem) && count < 2,
+  });
+}
 // A side story's page (phase 34): each story that has been opened keeps its copy, so it opens
 // again offline. One that is gone (404) takes its copy with it.
 export function storyQuery(id: string) {

@@ -27,6 +27,7 @@ type World struct {
 	volumes  []journey.Volume
 	position int
 	items    []queue.Item
+	entries  []QueueEntry // parallel to items
 	plan     queue.Plan
 	gate     *reveal.Gate
 	current  *Rubric // the Current rubric version; nil before any
@@ -81,7 +82,7 @@ func Build(d *Data, now time.Time) *World {
 	})
 	var stories []journey.Story
 	for _, s := range d.Stories {
-		stories = append(stories, journey.Story{Work: s.Work, ReadAround: s.ReadAfter})
+		stories = append(stories, journey.Story{Work: s.Work, ReadAround: s.ReadAfter, None: s.ReadNone})
 	}
 	for volume, works := range journey.ReadAround(w.volumes, stories, w.sessions) {
 		w.readOrder[volume] = works
@@ -126,6 +127,7 @@ func (w *World) queueItems() []queue.Item {
 	var out []queue.Item
 	for _, e := range w.d.Queue {
 		if v, ok := w.volByWork[e.Work]; ok {
+			w.entries = append(w.entries, e)
 			out = append(out, queue.Item{
 				Kind: queue.Volume, Volume: v.Number, Heading: e.Heading, PagesOverride: e.PagesOverride,
 				Work: journey.Work{ID: v.Work, LastPage: v.Pages, FirstTextPage: v.FirstTextPage},
@@ -143,6 +145,7 @@ func (w *World) queueItems() []queue.Item {
 		if s, ok := w.storyByWork[e.Work]; ok {
 			it.Kind, it.Status = queue.Story, status(s.Status)
 		}
+		w.entries = append(w.entries, e)
 		out = append(out, it)
 	}
 	return out

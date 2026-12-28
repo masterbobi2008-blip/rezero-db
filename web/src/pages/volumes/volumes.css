@@ -1,0 +1,1521 @@
+/* The Volumes pages (phase 45, Bobi's picks in docs/design/volumes-picks.md). They share the Side
+   content list's page, title shade, slim bar and sheet (`sl-`, side-content.css) and Log reading's
+   scene band and dialogs (`lg-`, log.css); what is their own starts `vl-`. Colours are the tokens;
+   tints are color-mix of them. Only transform and opacity move. */
+
+/* --- The page and the title ------------------------------------------------------------ */
+
+.vl-page {
+  /* The thickest finished volume's height; every book is a share of it, and a twelfth wide. */
+  --vl-h: 264px;
+  --vl-gap: clamp(0.5rem, calc((100cqw - 806px) / 6), 54px);
+  --vl-tile: 25px;
+  --vl-track: color-mix(in srgb, black 22%, var(--ground));
+}
+
+:root[data-theme="light"] .vl-page {
+  --vl-track: color-mix(in srgb, white 55%, var(--ground));
+}
+
+/* "Like the device", on a light one. */
+@media (prefers-color-scheme: light) {
+  :root:not([data-theme]) .vl-page {
+    --vl-track: color-mix(in srgb, white 55%, var(--ground));
+  }
+}
+
+.vl-page :where(ul, ol, dl, dd) {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.vl-page .lg-band {
+  height: calc(510px + var(--shell-top));
+}
+
+.vl-page.vl-short .lg-band {
+  height: calc(330px + var(--shell-top));
+}
+
+.vl-volume .lg-band {
+  height: calc(360px + var(--shell-top));
+}
+
+.vl-wrap {
+  padding-bottom: 6.875rem;
+}
+
+.vl-head {
+  padding-top: 2.5rem;
+}
+
+.vl-head-text {
+  width: fit-content;
+}
+
+.vl-subtitle {
+  margin-top: 0.375rem;
+  font-size: 1.125rem;
+}
+
+.vl-title {
+  font-family: var(--font-serif);
+  font-size: 2.125rem;
+  font-weight: 500;
+  line-height: 1.15;
+}
+
+.vl-note {
+  color: var(--muted);
+  font-size: 0.875rem;
+  font-variant-numeric: lining-nums tabular-nums;
+}
+
+.vl-strong {
+  font-weight: 500;
+}
+
+/* --- The shelf ------------------------------------------------------------------------- */
+
+.vl-shelf {
+  position: relative;
+  margin-top: 1rem;
+  container-type: inline-size;
+}
+
+/* Room above the books for a lifted one, the outline and its glow. */
+.vl-scroll {
+  overflow: auto hidden;
+  padding-top: 1.5rem;
+  transform-origin: 50% 100%;
+  scrollbar-width: none;
+}
+
+.vl-scroll::-webkit-scrollbar {
+  display: none;
+}
+
+.vl-arcs {
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  gap: var(--vl-gap);
+  width: max-content;
+  min-width: 100%;
+  padding-inline: 0.5rem;
+}
+
+.vl-arc {
+  position: relative;
+  display: flex;
+  align-items: flex-end;
+}
+
+.vl-arc-label {
+  position: absolute;
+  top: calc(100% + 18px);
+  left: 0;
+  color: var(--text-2);
+  font-size: 0.875rem;
+  white-space: nowrap;
+}
+
+/* A press area of 24 px however narrow the book is (WCAG 2.5.8); the arcs' rows and the buttons
+   before and after are the roomy ways to the same volumes. */
+.vl-book {
+  position: relative;
+  display: flex;
+  justify-content: center;
+  min-width: max(24px, var(--vl-tile) + 2px);
+  border-radius: 3px 3px 0 0;
+  transform-origin: 0 100%;
+  transition: translate var(--dur-hover) var(--ease-glide);
+}
+
+.vl-book:focus-visible {
+  z-index: 2;
+  outline: 2px solid var(--focus);
+  outline-offset: 3px;
+}
+
+.vl-spine {
+  position: relative;
+  display: block;
+  width: calc(var(--vl-h) / 12);
+  height: calc(var(--vl-h) * var(--vl-tall) / 100);
+  border-radius: 3px 3px 0 0;
+}
+
+img.vl-spine {
+  object-fit: cover;
+}
+
+.vl-spine-made {
+  background: var(--base);
+  color: var(--mark);
+}
+
+/* The band near the top and the thin line above the number. */
+.vl-spine-made::before,
+.vl-spine-made::after {
+  content: "";
+  position: absolute;
+  inset-inline: 0;
+  background: var(--mark);
+}
+
+.vl-spine-made::before {
+  top: 8%;
+  height: 9%;
+  opacity: 0.55;
+}
+
+.vl-spine-made::after {
+  bottom: 15%;
+  height: 2px;
+  opacity: 0.7;
+}
+
+.vl-spine-plain {
+  border: 1px solid var(--text-2);
+  background: color-mix(in srgb, var(--text) 18%, var(--raised));
+  color: var(--text);
+}
+
+.vl-spine-loading {
+  background: color-mix(in srgb, var(--text) 12%, var(--raised));
+}
+
+.vl-no {
+  position: absolute;
+  inset: auto 0 3%;
+  font-size: 0.8125rem;
+  font-weight: 500;
+  font-variant-numeric: lining-nums tabular-nums;
+  line-height: 1;
+  text-align: center;
+}
+
+/* A volume not reached is only its number, standing on the plank. Its press area reaches up. */
+.vl-tile {
+  display: block;
+  width: var(--vl-tile);
+  height: 26px;
+  border: 1px solid var(--line);
+  border-bottom: 0;
+  border-radius: 4px 4px 0 0;
+  background: var(--ground);
+  color: var(--text-2);
+  font-size: 0.8125rem;
+  font-variant-numeric: lining-nums tabular-nums;
+  line-height: 25px;
+  text-align: center;
+}
+
+.vl-book[data-state="ahead"]::before {
+  content: "";
+  position: absolute;
+  inset: -20px 0 0;
+}
+
+/* The one being read and the next one lean on the book before them. */
+.vl-book:is([data-state="reading"], [data-state="next"]):not([aria-current]) {
+  margin-left: calc(var(--vl-h) * 0.085);
+  rotate: -5deg;
+}
+
+.vl-book[data-state="reading"] .vl-spine {
+  box-shadow:
+    0 0 0 2.5px var(--reading-edge),
+    0 0 18px color-mix(in srgb, var(--reading) 45%, transparent);
+}
+
+.vl-plank {
+  position: relative;
+  height: 12px;
+  border-radius: 2px;
+  background: linear-gradient(var(--wood-top) 0 3px, var(--wood) 3px 9px, var(--wood-dark) 9px);
+}
+
+/* The arcs' names hang under the plank, inside the scroller's own column. */
+.vl-overview .vl-scroll {
+  margin-bottom: -2.625rem;
+  padding-bottom: 2.625rem;
+  /* Shows the names below the plank, which is drawn after it. */
+  z-index: 0;
+}
+
+.vl-overview .vl-shelf {
+  padding-bottom: 1.875rem;
+}
+
+.vl-overview .vl-plank {
+  z-index: 1;
+  pointer-events: none;
+}
+
+.vl-along {
+  display: none;
+}
+
+@media (hover: hover) {
+  .vl-book:hover:not([aria-current]) {
+    translate: 0 -6px;
+  }
+
+  .vl-book[data-state="ahead"]:hover:not([aria-current]) {
+    translate: none;
+  }
+
+  .vl-book[data-state="ahead"]:hover .vl-tile {
+    color: var(--text);
+    border-color: var(--edge);
+  }
+}
+
+/* --- The shelf over one volume: shorter, with the open book pulled up ------------------- */
+
+.vl-volume {
+  --vl-h: 192px;
+  --vl-tile: 24px;
+}
+
+.vl-shelf-one {
+  margin-top: 0;
+}
+
+.vl-book[aria-current] {
+  margin-inline: 5px;
+  translate: 0 -12px;
+}
+
+.vl-book[aria-current] :is(.vl-spine, .vl-tile) {
+  box-shadow: 0 0 0 2px var(--action-ink);
+}
+
+.vl-book[aria-current][data-state="reading"] .vl-spine {
+  box-shadow: 0 0 0 2.5px var(--reading-edge);
+}
+
+.vl-nav {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding-top: 2.5rem;
+}
+
+.vl-nav button {
+  background: var(--sl-back);
+}
+
+.vl-nav-end {
+  display: flex;
+  gap: 0.5rem;
+}
+
+.vl-back {
+  transform: scaleX(-1);
+}
+
+.vl-banner {
+  position: relative;
+  margin-top: 1rem;
+}
+
+.vl-banner + .vl-nav {
+  padding-top: 1rem;
+}
+
+/* --- The arcs under the shelf ----------------------------------------------------------- */
+
+.vl-list {
+  margin-top: 1.375rem;
+}
+
+.vl-fold button {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0 0.875rem;
+  width: 100%;
+  min-height: 3.75rem;
+  padding: 0.875rem 2.5rem 0.75rem 0;
+  position: relative;
+  border-bottom: 1px solid var(--line);
+  text-align: left;
+}
+
+.vl-fold button:focus-visible {
+  border-radius: 0.375rem;
+  outline: 2px solid var(--focus);
+  outline-offset: 3px;
+}
+
+.vl-fold-title {
+  color: var(--text-2);
+  font-family: var(--font-serif);
+  font-size: 1.5rem;
+  font-weight: 500;
+}
+
+.vl-fold-on {
+  color: var(--text);
+}
+
+.vl-fold-line {
+  color: var(--muted);
+  font-size: 0.9375rem;
+  font-variant-numeric: lining-nums tabular-nums;
+}
+
+.vl-chevron {
+  position: absolute;
+  top: 50%;
+  right: 0.5rem;
+  width: 0.625rem;
+  height: 0.625rem;
+  margin-top: -0.5rem;
+  border-right: 2px solid var(--muted);
+  border-bottom: 2px solid var(--muted);
+  rotate: 45deg;
+}
+
+.vl-fold button[aria-expanded="true"] .vl-chevron {
+  margin-top: -0.125rem;
+  rotate: 225deg;
+}
+
+/* Two columns, read down the first, then the second. */
+.vl-rows {
+  columns: 2;
+  column-gap: 2.5rem;
+}
+
+.vl-rows > li {
+  break-inside: avoid;
+}
+
+.vl-row {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  min-height: 5rem;
+  padding: 0.625rem 0.375rem;
+  border-bottom: 1px solid color-mix(in srgb, var(--line) 60%, transparent);
+}
+
+.vl-row:hover {
+  background: color-mix(in srgb, var(--text) 4%, transparent);
+}
+
+.vl-row:focus-visible {
+  border-radius: 0.375rem;
+  outline: 2px solid var(--focus);
+  outline-offset: -2px;
+}
+
+.vl-row-text {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.vl-row-name {
+  font-size: 1.125rem;
+  font-weight: 500;
+}
+
+.vl-row-line {
+  display: flex;
+  align-items: center;
+  gap: 0.4375rem;
+  color: var(--text-2);
+  font-size: 0.9375rem;
+  font-variant-numeric: lining-nums tabular-nums;
+}
+
+.vl-row-track {
+  max-width: 26.25rem;
+  margin-top: 0.4375rem;
+}
+
+.vl-cover {
+  position: relative;
+  display: block;
+  flex: none;
+  width: 2.5rem;
+  aspect-ratio: 2 / 3;
+  overflow: hidden;
+  border: 1px solid color-mix(in srgb, white 18%, transparent);
+  border-radius: 0.5rem;
+  background: var(--base);
+}
+
+.vl-cover-plain {
+  border-color: var(--line);
+  background: color-mix(in srgb, var(--raised) 70%, var(--ground));
+}
+
+.vl-cover-band {
+  position: absolute;
+  inset: auto 0 16%;
+  height: 5%;
+  background: var(--mark, transparent);
+  opacity: 0.55;
+}
+
+.vl-dot {
+  flex: none;
+  width: 0.875rem;
+  height: 0.875rem;
+  border: 1.5px solid var(--text-2);
+  border-radius: 50%;
+}
+
+.vl-dot-finished {
+  background: radial-gradient(var(--text-2) 38%, transparent 44%);
+}
+
+.vl-dot-next {
+  border-color: var(--action-ink);
+}
+
+.vl-dot-reading {
+  width: 0.625rem;
+  height: 0.625rem;
+  border-color: var(--reading-edge);
+  background: var(--reading);
+}
+
+.vl-track {
+  position: relative;
+  display: block;
+  height: 0.375rem;
+  overflow: hidden;
+  border-radius: 999px;
+  background: var(--vl-track);
+  box-shadow: inset 0 0 0 1px var(--line);
+}
+
+/* The ribbon lies whole under a cover in the track's colour, which has slid off as far as is
+   read, so the colours keep their places. */
+.vl-fill {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    to right,
+    var(--spirit-1),
+    var(--spirit-2),
+    var(--spirit-3),
+    var(--spirit-4),
+    var(--spirit-5),
+    var(--spirit-6),
+    var(--spirit-7)
+  );
+}
+
+.vl-fill::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  transform: translateX(calc(var(--fill) * 100%));
+  background: var(--vl-track);
+}
+
+.vl-ahead {
+  display: grid;
+  grid-template-columns: 4rem 1fr;
+  align-items: center;
+  gap: 0.75rem 1.5rem;
+  padding: 0.75rem 0;
+}
+
+.vl-ahead h3 {
+  color: var(--text-2);
+  font-size: 0.9375rem;
+}
+
+.vl-ahead ul,
+.vl-tiles {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.vl-number {
+  display: grid;
+  place-items: center;
+  width: 3.25rem;
+  height: 3.25rem;
+  border: 1px solid var(--edge);
+  border-radius: 0.625rem;
+  font-family: var(--font-serif);
+  font-size: 1.1875rem;
+  font-weight: 500;
+  font-variant-numeric: lining-nums tabular-nums;
+}
+
+.vl-number:hover {
+  background: color-mix(in srgb, var(--text) 6%, transparent);
+}
+
+.vl-number:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 3px;
+}
+
+.vl-tiles .vl-number {
+  width: 2.875rem;
+  height: 2.875rem;
+}
+
+.vl-number-here {
+  border: 1.5px solid var(--action-ink);
+  cursor: default;
+}
+
+/* --- One volume: the fact sheet ---------------------------------------------------------- */
+
+.vl-top {
+  display: flex;
+  align-items: center;
+  gap: 1.75rem;
+  margin-top: 1.75rem;
+}
+
+.vl-top .vl-cover {
+  width: 9.375rem;
+  border-radius: 0.625rem;
+}
+
+.vl-top-words {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  align-items: flex-start;
+  min-width: 0;
+}
+
+.vl-state {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin-top: 0.375rem;
+  color: var(--text-2);
+  font-variant-numeric: lining-nums tabular-nums;
+}
+
+.vl-top-track {
+  width: 100%;
+  max-width: 32.5rem;
+  height: 0.625rem;
+  margin: 0.5625rem 0 0.75rem;
+}
+
+.vl-asof {
+  font-size: 0.9375rem;
+}
+
+.vl-facts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem 2.75rem;
+  margin-top: 1rem;
+}
+
+.vl-facts dt,
+.vl-detail-list dt {
+  color: var(--muted);
+  font-size: 0.875rem;
+}
+
+.vl-facts dd {
+  font-size: 1.0625rem;
+  font-weight: 500;
+  font-variant-numeric: lining-nums tabular-nums;
+}
+
+.vl-columns {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 0 3.5rem;
+}
+
+.vl-part-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0 0.75rem;
+  padding: 1.875rem 0 0.5625rem;
+  border-bottom: 1px solid var(--line);
+}
+
+.vl-part-head h2 {
+  font-family: var(--font-serif);
+  font-size: 1.5rem;
+  font-weight: 500;
+}
+
+.vl-part-head h2:focus {
+  outline: none;
+}
+
+/* --- Chapters ----------------------------------------------------------------------------- */
+
+.vl-pieces {
+  display: flex;
+  gap: 4px;
+  margin: 1rem 0 0.375rem;
+}
+
+.vl-piece {
+  position: relative;
+  display: grid;
+  flex: var(--pages) 1 0;
+  place-items: center;
+  min-width: 14px;
+  height: 26px;
+  border-radius: 6px;
+  color: var(--muted);
+  font-size: 0.875rem;
+  font-weight: 500;
+  font-variant-numeric: lining-nums tabular-nums;
+}
+
+.vl-piece-track {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  border-radius: 6px;
+  background: var(--vl-track);
+  box-shadow: inset 0 0 0 1px var(--line);
+}
+
+.vl-piece-fill {
+  position: absolute;
+  inset: 0;
+  transform: scaleX(var(--fill));
+  transform-origin: left;
+  background: var(--spirit);
+}
+
+.vl-piece-name {
+  position: relative;
+}
+
+.vl-piece-full {
+  color: var(--on-action);
+}
+
+:root[data-theme="light"] .vl-piece-full {
+  color: var(--text);
+}
+
+.vl-piece-open {
+  outline: 2px solid var(--text);
+  outline-offset: 2px;
+}
+
+.vl-chapter > button,
+.vl-chapter-line {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  width: 100%;
+  min-height: 3rem;
+  padding: 0.625rem 0;
+  border-bottom: 1px solid color-mix(in srgb, var(--line) 60%, transparent);
+  text-align: left;
+}
+
+.vl-chapter > button:focus-visible {
+  border-radius: 0.375rem;
+  outline: 2px solid var(--focus);
+  outline-offset: 3px;
+}
+
+.vl-chapter > button:hover .vl-strong {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.vl-chapter-name .vl-dot {
+  display: inline-block;
+  margin-right: 0.5rem;
+}
+
+.vl-chapter-title {
+  color: var(--text-2);
+}
+
+.vl-chapter > button > .vl-note {
+  flex: none;
+}
+
+.vl-chapter-open {
+  margin: 0.5rem 0;
+  padding: 0.25rem 1rem 0.875rem;
+  border-radius: 0.75rem;
+  background: var(--raised);
+}
+
+.vl-chapter-open > button {
+  min-height: 2.75rem;
+  border-bottom-color: transparent;
+  padding-bottom: 0.25rem;
+}
+
+.vl-chapter-in h3 {
+  font-family: var(--font-serif);
+  font-size: 1.375rem;
+  font-weight: 500;
+  line-height: 1.25;
+}
+
+.vl-chapter-line-1 {
+  margin: 0.25rem 0 0.625rem;
+  color: var(--text-2);
+  font-size: 0.9375rem;
+  font-variant-numeric: lining-nums tabular-nums;
+}
+
+.vl-track-chapter {
+  margin-bottom: 0.75rem;
+}
+
+.vl-track-chapter .vl-fill {
+  background: var(--spirit-5);
+}
+
+.vl-days {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.3125rem;
+}
+
+.vl-days > li {
+  display: flex;
+  align-items: center;
+  gap: 0.375rem;
+}
+
+.vl-day {
+  display: grid;
+  place-items: center;
+  min-width: 1.625rem;
+  height: 1.625rem;
+  padding: 0 0.3125rem;
+  border: 1px solid var(--edge);
+  border-radius: 0.5rem;
+  color: var(--text-2);
+  font-size: 0.875rem;
+  font-variant-numeric: lining-nums tabular-nums;
+  white-space: nowrap;
+}
+
+.vl-day-finished {
+  border-color: var(--text-2);
+  color: var(--text);
+}
+
+.vl-month {
+  margin-right: 0.25rem;
+  color: var(--muted);
+  font-size: 0.875rem;
+}
+
+.vl-total {
+  padding-top: 0.75rem;
+  font-weight: 500;
+  font-variant-numeric: lining-nums tabular-nums;
+}
+
+.vl-later-text {
+  margin-top: 0.75rem;
+  color: var(--text-2);
+}
+
+.vl-fillin {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.25rem 0.75rem;
+  margin-top: 0.75rem;
+}
+
+.vl-nothing {
+  padding-top: 1rem;
+}
+
+.vl-nothing .vl-later-text {
+  margin-top: 0.25rem;
+}
+
+/* --- After the volume ---------------------------------------------------------------------- */
+
+.vl-flip {
+  position: relative;
+}
+
+.vl-time {
+  position: relative;
+  padding-left: 2.125rem;
+}
+
+.vl-time::before {
+  content: "";
+  position: absolute;
+  top: 1.75rem;
+  bottom: 2.125rem;
+  left: 7px;
+  width: 2px;
+  background: var(--line);
+}
+
+.vl-time > li {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 0.625rem;
+  min-height: 4rem;
+  border-bottom: 1px solid color-mix(in srgb, var(--line) 60%, transparent);
+}
+
+.vl-time > li::before {
+  content: "";
+  position: absolute;
+  top: 50%;
+  left: -2rem;
+  width: 12px;
+  height: 12px;
+  margin-top: -6px;
+  border-radius: 50%;
+  background: var(--text-2);
+  box-shadow: 0 0 0 4px var(--ground);
+}
+
+.vl-time > li[data-kind="reading"]::before {
+  border: 1.5px solid var(--reading-edge);
+  background: var(--reading);
+}
+
+.vl-time > li:is([data-kind="queued"], [data-kind="placed"])::before {
+  border: 1.5px solid var(--edge);
+  background: var(--ground);
+}
+
+.vl-busy {
+  opacity: 0.5;
+}
+
+.vl-item {
+  flex: 1;
+  min-width: 0;
+  padding: 0.625rem 0;
+}
+
+a.vl-item:hover .vl-item-name {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+a.vl-item:focus-visible,
+.vl-more:focus-visible,
+.vl-menu-item:focus-visible {
+  border-radius: 0.375rem;
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+
+.vl-item-name {
+  display: block;
+  font-weight: 500;
+  line-height: 1.25;
+  overflow-wrap: anywhere;
+}
+
+.vl-item-line {
+  display: block;
+  color: var(--muted);
+  font-size: 0.875rem;
+  font-variant-numeric: lining-nums tabular-nums;
+}
+
+.vl-now {
+  color: var(--reading-ink, var(--reading-edge));
+  font-weight: 500;
+}
+
+.vl-more {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 2.75rem;
+  height: 2.75rem;
+  margin-right: -0.625rem;
+  color: var(--text-2);
+}
+
+.vl-more:hover {
+  color: var(--text);
+}
+
+.vl-none {
+  padding: 1rem 0 0.25rem;
+  color: var(--text-2);
+}
+
+.vl-add {
+  padding-top: 0.5rem;
+  margin-left: -1.25rem;
+}
+
+.vl-adder {
+  padding-top: 0.875rem;
+}
+
+.vl-adder > button {
+  margin: 0.25rem 0 0 -1.25rem;
+}
+
+.vl-search li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  min-height: 3.75rem;
+  border-bottom: 1px solid color-mix(in srgb, var(--line) 60%, transparent);
+}
+
+.vl-found {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.vl-no-match {
+  padding: 0.875rem 0;
+}
+
+.lg-popover.vl-popover {
+  width: min(21.875rem, calc(100vw - 2rem));
+  max-height: none;
+  padding: 0.875rem;
+}
+
+.vl-menu,
+.vl-move {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.vl-menu-item {
+  display: flex;
+  align-items: center;
+  gap: 0.625rem;
+  width: 100%;
+  min-height: 2.875rem;
+  padding: 0 0.5rem;
+  border-radius: 0.625rem;
+  text-align: left;
+}
+
+.vl-menu-item:hover:not(.vl-off) {
+  background: color-mix(in srgb, var(--text) 8%, transparent);
+}
+
+.vl-off {
+  cursor: not-allowed;
+}
+
+.vl-menu-item.vl-off > :not(.vl-why) {
+  opacity: 0.5;
+}
+
+.vl-why {
+  margin-left: auto;
+  color: var(--text-2);
+  font-size: 0.875rem;
+}
+
+.vl-menu-none {
+  padding: 0.5rem;
+}
+
+.vl-move .vl-tiles {
+  margin: 0.75rem 0 0.5rem;
+}
+
+.vl-move > button {
+  margin-left: -1.25rem;
+}
+
+/* --- More details and the form --------------------------------------------------------------- */
+
+.vl-details {
+  margin-top: 1.5rem;
+}
+
+.vl-detail-list {
+  display: grid;
+  gap: 0.5rem 1.5rem;
+  padding: 0.875rem 0;
+}
+
+.vl-detail-list > div {
+  display: grid;
+  grid-template-columns: 8rem minmax(0, 1fr);
+  align-items: baseline;
+}
+
+.vl-detail-list dd {
+  overflow-wrap: anywhere;
+  white-space: pre-line;
+}
+
+.vl-form {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+}
+
+.vl-form-pair {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  align-items: start;
+  gap: 1rem;
+}
+
+.vl-form-words {
+  color: var(--text-2);
+}
+
+.vl-form-foot {
+  display: flex;
+  justify-content: flex-end;
+  gap: 0.625rem;
+}
+
+/* --- The next volume, and one not reached ------------------------------------------------------ */
+
+.vl-invite {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 2.375rem 0 0.625rem;
+  text-align: center;
+}
+
+.vl-invite .vl-title {
+  font-size: 2.625rem;
+}
+
+.vl-invite-line {
+  color: var(--text-2);
+  font-variant-numeric: lining-nums tabular-nums;
+}
+
+.vl-pages {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 0.25rem 0.625rem;
+  min-height: 2.75rem;
+  margin-top: 0.75rem;
+  color: var(--text-2);
+}
+
+.vl-pages .vl-pages-input {
+  width: 5.75rem;
+  background: var(--vl-track);
+  text-align: center;
+}
+
+.vl-pages button {
+  padding-inline: 0.5rem;
+}
+
+.vl-problem {
+  flex-basis: 100%;
+  color: var(--danger-ink);
+}
+
+/* --- Loading and the slim bar -------------------------------------------------------------------- */
+
+.vl-shelf-loading {
+  justify-content: flex-start;
+  gap: 0.5rem;
+}
+
+.vl-loading {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  margin-top: 1.5rem;
+}
+
+.vl-volume .vl-shelf + .vl-title {
+  margin-top: 1.75rem;
+}
+
+.vl-slim-name {
+  color: var(--text);
+  font-size: 1.0625rem;
+  font-weight: 500;
+}
+
+.vl-slim-state {
+  min-width: 0;
+  color: var(--text-2);
+}
+
+/* --- A tablet, and narrow windows ------------------------------------------------------------------ */
+
+@media (max-width: 1000px) {
+  .vl-page {
+    --vl-h: 228px;
+    --vl-gap: 12px;
+    --vl-tile: 22px;
+  }
+
+  .vl-volume {
+    --vl-h: 180px;
+    --vl-tile: 21px;
+  }
+
+  .vl-page .vl-wrap {
+    width: calc(100% - 3.5rem);
+  }
+
+  .vl-overview .lg-band {
+    height: calc(460px + var(--shell-top));
+  }
+
+  .vl-tile {
+    font-size: 0.75rem;
+  }
+
+  .vl-arcs {
+    padding-inline: 0;
+  }
+
+  .vl-facts {
+    column-gap: 1.625rem;
+  }
+
+  .vl-columns {
+    column-gap: 2rem;
+  }
+
+  .lg-popover.vl-popover {
+    width: 20rem;
+  }
+}
+
+/* --- The phone ---------------------------------------------------------------------------------------- */
+
+@media (max-width: 700px) {
+  .vl-page {
+    --vl-h: 276px;
+    --vl-gap: 14px;
+    --vl-tile: 25px;
+  }
+
+  .vl-volume {
+    --vl-h: 180px;
+    --vl-tile: 24px;
+  }
+
+  .vl-page .vl-wrap {
+    width: calc(100% - 2.5rem);
+    padding-bottom: 10rem;
+  }
+
+  .vl-overview .lg-band {
+    height: calc(470px + var(--shell-top));
+  }
+
+  .vl-volume .lg-band {
+    height: calc(330px + var(--shell-top));
+  }
+
+  .vl-head {
+    padding-top: 1.75rem;
+  }
+
+  .sl-installed .vl-head {
+    padding-top: 3.25rem;
+  }
+
+  .vl-subtitle {
+    font-size: 1rem;
+  }
+
+  .vl-page h1 {
+    font-size: 1.625rem;
+  }
+
+  .vl-invite .vl-title {
+    font-size: 1.875rem;
+  }
+
+  /* The shelf runs to both edges of the screen; the plank stays still under it. */
+  .vl-scroll,
+  .vl-plank {
+    margin-inline: -1.25rem;
+  }
+
+  .vl-plank {
+    border-radius: 0;
+  }
+
+  .vl-arcs {
+    justify-content: flex-start;
+    padding-inline: 1.25rem;
+  }
+
+  .vl-tile {
+    font-size: 0.8125rem;
+  }
+
+  .vl-overview .vl-scroll {
+    margin-bottom: 0;
+    padding-bottom: 0;
+  }
+
+  .vl-overview .vl-shelf {
+    padding-bottom: 0;
+  }
+
+  .vl-arc-label {
+    display: none;
+  }
+
+  /* How far along the seven arcs he is. */
+  .vl-along {
+    display: flex;
+    gap: 4px;
+    margin-top: 10px;
+  }
+
+  .vl-along > span {
+    position: relative;
+    flex: var(--books) 1 0;
+    height: 5px;
+    overflow: hidden;
+    border-radius: 3px;
+    background: var(--line);
+  }
+
+  .vl-along > span > span {
+    position: absolute;
+    inset: 0;
+    transform: scaleX(var(--fill));
+    transform-origin: left;
+    background: var(--text-2);
+  }
+
+  .vl-list {
+    margin-top: 0.875rem;
+  }
+
+  .vl-fold-title,
+  .vl-part-head h2 {
+    font-size: 1.25rem;
+  }
+
+  .vl-rows {
+    columns: 1;
+  }
+
+  .vl-ahead {
+    grid-template-columns: 1fr;
+    gap: 0.375rem;
+  }
+
+  .vl-nav {
+    padding-top: 1.25rem;
+  }
+
+  .vl-nav button {
+    min-width: 2.75rem;
+    padding-inline: 0.75rem;
+  }
+
+  .sl-installed .vl-nav {
+    padding-top: 3.25rem;
+  }
+
+  .vl-top {
+    align-items: flex-start;
+    gap: 1rem;
+    margin-top: 1.375rem;
+  }
+
+  .vl-top .vl-cover {
+    width: 6.25rem;
+  }
+
+  .vl-facts {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 0.75rem 1rem;
+    margin-top: 1.125rem;
+  }
+
+  .vl-columns {
+    display: block;
+  }
+
+  .vl-part-head {
+    padding-top: 1.625rem;
+  }
+}
+
+@media (max-width: 360px) {
+  .vl-top .vl-cover {
+    width: 5.25rem;
+  }
+
+  .vl-form-pair {
+    grid-template-columns: 1fr;
+  }
+
+  .vl-head-text::before {
+    inset-inline: -0.25rem;
+  }
+}
+
+/* --- Motion ---------------------------------------------------------------------------------------------- */
+
+@keyframes vl-drop {
+  from {
+    opacity: 0;
+    translate: 0 -46px;
+  }
+}
+
+/* It comes in upright, a little to the right, then leans over. */
+@keyframes vl-lean {
+  from {
+    opacity: 0;
+    translate: 26px 0;
+    rotate: 0deg;
+  }
+
+  35% {
+    opacity: 1;
+    translate: 26px 0;
+    rotate: 0deg;
+  }
+}
+
+@keyframes vl-fade {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes vl-rise {
+  from {
+    opacity: 0;
+    translate: 0 12px;
+  }
+}
+
+@keyframes vl-pull {
+  from {
+    translate: 0 0;
+  }
+}
+
+@keyframes vl-grow {
+  from {
+    transform: scaleX(0);
+  }
+}
+
+@keyframes vl-slim-in {
+  from {
+    opacity: 0;
+    translate: 0 -12px;
+  }
+}
+
+:root[data-motion="off"] .vl-book {
+  transition: none;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  /* The full opening: the finished books drop onto the plank, the next one leans over, the numbers
+     appear, then the arcs rise. */
+  :root:not([data-motion="reduced"], [data-motion="off"])
+    .vl-opening-full
+    .vl-book[data-state="finished"] {
+    animation: vl-drop 500ms var(--ease-spring) backwards;
+    animation-delay: calc(var(--vl-n) * 90ms);
+  }
+
+  :root:not([data-motion="reduced"], [data-motion="off"])
+    .vl-opening-full
+    .vl-book:is([data-state="reading"], [data-state="next"]) {
+    animation: vl-lean 700ms 620ms var(--ease-spring) backwards;
+  }
+
+  :root:not([data-motion="reduced"], [data-motion="off"])
+    .vl-opening-full
+    .vl-book[data-state="ahead"] {
+    animation: vl-fade 300ms ease backwards;
+    animation-delay: calc(500ms + var(--vl-n) * 22ms);
+  }
+
+  :root:not([data-motion="reduced"], [data-motion="off"]) .vl-opening-full [data-rise] {
+    animation: vl-rise 650ms var(--ease-glide) backwards;
+    animation-delay: calc(900ms + var(--vl-i) * 60ms);
+  }
+
+  /* Later in the visit, and one volume's page, part by part. */
+  :root:not([data-motion="reduced"], [data-motion="off"])
+    :is(.vl-opening-quick, .vl-arriving)
+    [data-rise] {
+    animation: vl-rise 650ms var(--ease-glide) backwards;
+    animation-delay: calc(var(--vl-i) * 50ms);
+  }
+
+  :root:not([data-motion="reduced"], [data-motion="off"]) .vl-book[aria-current] {
+    animation: vl-pull 420ms var(--ease-spring) backwards;
+  }
+
+  :root:not([data-motion="reduced"], [data-motion="off"]) .vl-volume .vl-book {
+    transition: translate 420ms var(--ease-spring);
+  }
+
+  :root:not([data-motion="reduced"], [data-motion="off"]) .vl-arriving .vl-piece-fill {
+    animation: vl-grow 500ms var(--ease-glide) backwards;
+    animation-delay: calc(420ms + var(--vl-i) * 110ms);
+  }
+
+  :root:not([data-motion="reduced"], [data-motion="off"]) .vl-slim {
+    animation: vl-slim-in 420ms var(--ease-glide) !important;
+  }
+
+  /* What a press opens is there at once and fades in. */
+  :root:not([data-motion="off"]) :is(.vl-fold-in, .vl-chapter-in) {
+    animation: vl-fade 200ms ease backwards;
+  }
+
+  /* Reduced: fades only. */
+  :root[data-motion="reduced"]
+    :is(.vl-opening-full, .vl-opening-quick, .vl-arriving)
+    :is(.vl-shelf:not(.vl-shelf-one), [data-rise]) {
+    animation: vl-fade 300ms ease backwards;
+  }
+}

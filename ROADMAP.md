@@ -366,6 +366,7 @@ Left over for phase 1.1: Vercel's function region (Frankfurt, next to Neon).
 **Phase 45 · Build: Volumes** · Major · 7/10
 - Builds: "N of 30 volumes read"; the shelf by arc; rows; a volume's view (facts, ribbon, chapters with day pills, side stories read after it with Move and Add, scheduled after it, more details, edit); `#volume-N` links; the past-reach rule.
 - You check: Volume 6's "read after it" shows 8 stories in queue order; Volume 8 shows only its number, pages and plan.
+- *Note (28 Dec 2026):* built from Bobi's picks (`docs/design/volumes-picks.md`) in the run of phases 41, 45 and 43. "Fill in pages" is greyed until phase 47. Migration 00019 adds the "no volume" choice. Version 0.45.
 
 **Phase 46 · Design: Chapter map editor** · Modest · 4/10
 - Builds: the design hand-off, your picks in the desktop app, then one prototype with made-up data; no app code (see "How a phase works").

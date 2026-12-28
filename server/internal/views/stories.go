@@ -23,7 +23,9 @@ import (
 var ErrNotFound = errors.New("views: not found")
 
 // statuses is the side-story statuses in the order the list shows them.
-var statuses = []api.StoryStatus{api.Upcoming, api.Reading, api.Completed, api.Bypassed, api.Dropped}
+var statuses = []api.StoryStatus{
+	api.StoryStatusUpcoming, api.StoryStatusReading, api.StoryStatusCompleted, api.StoryStatusBypassed, api.StoryStatusDropped,
+}
 
 // lastArc is the last arc the list shows a banner for (04: "up to Arc 10").
 const lastArc = 10
@@ -97,19 +99,11 @@ func (w *World) storyRow(s Story) api.StoryRow {
 		l := line(r, w.current.Decimals)
 		row.Score = &l
 	}
-	// What the search matches (03, "Search"). Only names that pass the gate go
-	// in, so an unmet person or place can't be found, not even by an alias.
-	words := []string{work.Title, s.FocusNote}
-	if row.Camp != nil {
-		words = append(words, row.Camp.Name)
-	}
 	for _, l := range w.d.Links[s.Work] {
 		e := w.entity(l.Entity)
 		if e == nil {
 			continue
 		}
-		words = append(words, e.Name)
-		words = append(words, w.gate.Aliases(e.Id)...)
 		switch l.Kind {
 		case "location":
 			row.Places = append(row.Places, *e)
@@ -120,8 +114,25 @@ func (w *World) storyRow(s Story) api.StoryRow {
 			}
 		}
 	}
-	row.SearchText = searchText(words)
+	row.SearchText = w.storySearch(s)
 	return row
+}
+
+// storySearch is what the search matches (03, "Search"). Only names that pass
+// the gate go in, so an unmet person or place can't be found, not even by an
+// alias.
+func (w *World) storySearch(s Story) string {
+	words := []string{w.d.Works[s.Work].Title, s.FocusNote}
+	if camp := w.entity(s.Camp); camp != nil {
+		words = append(words, camp.Name)
+	}
+	for _, l := range w.d.Links[s.Work] {
+		if e := w.entity(l.Entity); e != nil {
+			words = append(words, e.Name)
+			words = append(words, w.gate.Aliases(e.Id)...)
+		}
+	}
+	return searchText(words)
 }
 
 // apostrophes are left out of the search, on both sides (03, "Search"): the

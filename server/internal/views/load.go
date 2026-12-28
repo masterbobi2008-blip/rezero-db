@@ -59,6 +59,8 @@ type Settings struct {
 	StatsFromDay  int
 	ListDensity   string
 	ShowAllCovers bool
+	// EnglishVolumes is how many volumes are out in English (30): the Volumes page lists those.
+	EnglishVolumes int
 }
 
 // Arc is an arc; Name is empty until loaded (seeds hold none, phase 7).
@@ -82,6 +84,7 @@ type Volume struct {
 	FirstTextPage int
 	Book          string // its publication's ID
 	SpineFile     string // its spine picture's ID; empty when none
+	Notes         string
 }
 
 // Book is a publication.
@@ -90,6 +93,7 @@ type Book struct {
 	CameWith             int
 	HasCover             bool
 	CoverFile            string // its ID; empty when none
+	Edition              string
 }
 
 // Work is a side story's or an "other" work's own facts.
@@ -109,6 +113,7 @@ type Story struct {
 	BannerArc              int
 	Period                 string // its ID; empty when none
 	Placement, ReadAfter   int
+	ReadNone               bool   // "no volume", chosen by hand (phase 45)
 	SourceType             string // its ID
 	Camp                   string // its entity ID
 	FocusNote, RatingNote  string
@@ -165,6 +170,8 @@ type Trashed struct {
 
 // QueueEntry is one queue item.
 type QueueEntry struct {
+	ID            string
+	Key           decimal.Decimal // its place (D6)
 	Work          string
 	Heading       string
 	PagesOverride int
@@ -267,6 +274,7 @@ func (d *Data) loadSettings(ctx context.Context, q *store.Queries) error {
 		ID: s.ID, Version: int(s.Version), JourneyStart: store.Date(s.JourneyStart),
 		PlanningPace: decimal.NullDecimal{Decimal: pace, Valid: ok}, StatsFromDay: int(s.StatsFromDay),
 		ListDensity: s.ListDensity, ShowAllCovers: s.ShowAllCovers,
+		EnglishVolumes: int(s.EnglishVolumesReleased),
 	}
 	return nil
 }
@@ -314,7 +322,7 @@ func (d *Data) loadStoryWorld(ctx context.Context, q *store.Queries) error {
 		d.Volumes = append(d.Volumes, Volume{
 			Number: int(v.Number), Arc: int(v.ArcNumber), Work: v.WorkID,
 			Pages: num32(v.Pages), FirstTextPage: int(v.FirstTextPage), Book: text(v.PublicationID),
-			SpineFile: spineOf[v.Number],
+			SpineFile: spineOf[v.Number], Notes: text(v.Notes),
 		})
 	}
 	books, err := q.ListPublications(ctx)
@@ -322,7 +330,7 @@ func (d *Data) loadStoryWorld(ctx context.Context, q *store.Queries) error {
 		return err
 	}
 	for _, b := range books {
-		d.Books[b.ID] = Book{ID: b.ID, Name: b.Name, SourceType: b.SourceTypeID, CameWith: num16(b.CameWithVolume), HasCover: b.HasCover, CoverFile: text(b.CoverFileID)}
+		d.Books[b.ID] = Book{ID: b.ID, Name: b.Name, SourceType: b.SourceTypeID, CameWith: num16(b.CameWithVolume), HasCover: b.HasCover, CoverFile: text(b.CoverFileID), Edition: text(b.Edition)}
 	}
 	return nil
 }
@@ -348,7 +356,7 @@ func (d *Data) loadWorks(ctx context.Context, q *store.Queries) error {
 		}
 		d.Stories = append(d.Stories, Story{
 			Work: s.WorkID, Version: int(s.Version), Status: s.Status, BannerArc: int(s.BannerArc),
-			Period: text(s.StoryPeriodID), Placement: num16(s.PlacementVolume), ReadAfter: num16(s.ReadAfterOverride),
+			Period: text(s.StoryPeriodID), Placement: num16(s.PlacementVolume), ReadAfter: num16(s.ReadAfterOverride), ReadNone: s.ReadAfterNone,
 			SourceType: text(s.SourceTypeID), Camp: text(s.CampID),
 			FocusNote: text(s.FocusNote), RatingNote: text(s.RatingNote),
 			Confirmed: s.ConfirmedAt.Valid, HasOwnCover: s.HasOwnCover, CoverFile: text(s.CoverFileID),
@@ -435,7 +443,11 @@ func (d *Data) loadReading(ctx context.Context, q *store.Queries) error {
 		return err
 	}
 	for _, e := range queue {
-		d.Queue = append(d.Queue, QueueEntry{Work: e.WorkID, Heading: text(e.Heading), PagesOverride: num32(e.PagesOverride)})
+		key, _, err := store.Decimal(e.SortKey)
+		if err != nil {
+			return err
+		}
+		d.Queue = append(d.Queue, QueueEntry{ID: e.ID, Key: key, Work: e.WorkID, Heading: text(e.Heading), PagesOverride: num32(e.PagesOverride)})
 	}
 	maps, err := q.ListChapterMaps(ctx)
 	if err != nil {
