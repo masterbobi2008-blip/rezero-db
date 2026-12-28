@@ -345,3 +345,15 @@ func TestGoldenPageIsAllGreen(t *testing.T) {
 		}
 	}
 }
+
+// The longest chapter map the contract allows (200 parts, long titles in any
+// alphabet) is read, not refused for its size (phase 47's routes).
+func TestTheLongestChapterMapFitsItsRequest(t *testing.T) {
+	part := `{"id":"` + strings.Repeat("i", 60) + `","kind":"chapter","number":"1234","title":"` + strings.Repeat("字", 300) + `","start":"1234"}`
+	longest := `{"parts":[` + strings.Repeat(part+",", 199) + part + `]}`
+	for _, path := range []string{"/previews/volumes/5/chapters", "/previews/stories/x/chapters", "/volumes/5/chapters", "/side-stories/x/chapters"} {
+		if size := bodyCap(BaseURL + path); int64(len(longest)) > size {
+			t.Errorf("%s takes %d bytes, the longest map has %d", path, size, len(longest))
+		}
+	}
+}

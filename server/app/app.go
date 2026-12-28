@@ -30,12 +30,14 @@ const maxBody = 64 << 10
 
 // maxFormBody is the cap of the story form's routes (phase 36): a save carries
 // the form twice (as opened and as it is), each with notes of up to 20,000
-// characters.
+// characters. The chapter editor's too (phase 47): up to 200 parts, each with a
+// title of up to 300 characters.
 const maxFormBody = 512 << 10
 
 func bodyCap(path string) int64 {
 	if path == BaseURL+"/previews/story" || path == BaseURL+"/side-stories" ||
-		(strings.HasPrefix(path, BaseURL+"/side-stories/") && strings.HasSuffix(path, "/form")) {
+		(strings.HasPrefix(path, BaseURL+"/side-stories/") && strings.HasSuffix(path, "/form")) ||
+		strings.HasSuffix(path, "/chapters") {
 		return maxFormBody
 	}
 	return maxBody
