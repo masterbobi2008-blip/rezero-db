@@ -73,6 +73,20 @@ describe("safe areas", () => {
     expect(foot).toContain("env(safe-area-inset-bottom");
   });
 
+  it("keeps the sections' sheet above the gesture bar, and the tabs below the cut-out", () => {
+    // Phase 52.1: over the bottom bar the bar's own room counts; in a browser tab the sheet's.
+    const css = read("shell/section-menu.css");
+    const foot = /\.sm-sheet\[data-foot\] \{[\s\S]*?\n\}/.exec(css)?.[0] ?? "";
+    expect(foot).toContain("env(safe-area-inset-bottom");
+    const sheet = /\.sm-sheet \{[\s\S]*?\n\}/.exec(css)?.[0] ?? "";
+    for (const inset of ["right", "left"]) {
+      expect(sheet, inset).toContain(`env(safe-area-inset-${inset}`);
+    }
+    expect(read("shell/section-tabs.css")).toMatch(
+      /\.sl-installed \.section-tabs \{\s*padding-top: max\(40px, calc\(env\(safe-area-inset-top/,
+    );
+  });
+
   it("keeps the skip link below the cut-out when it shows", () => {
     expect(read("shell/SkipLink.tsx")).toContain("focus:top-[calc(0.5rem+env(safe-area-inset-top");
   });

@@ -24,6 +24,25 @@ export async function homeIsDrawn(page: Page): Promise<void> {
   await expect(page.getByRole("region", { name: "Now reading" })).toBeVisible();
 }
 
+/**
+ * Opens the menu of Reading or Explore (phase 52.1): under its button in the wide top bar, or the
+ * sheet, from the installed app's bottom bar or the browser tab's Menu. Its list of pages.
+ */
+export async function openSection(page: Page, name: "Reading" | "Explore"): Promise<Locator> {
+  const own = page.getByRole("button", { name: new RegExp(`^${name}\\b`) });
+  const menu = page.getByRole("button", { name: "Menu", exact: true });
+  await expect(own.or(menu).first()).toBeVisible();
+  if (await menu.isVisible()) {
+    await menu.click();
+    await page.getByRole("menuitem", { name: new RegExp(`^${name}\\b`) }).click();
+  } else {
+    await own.click();
+  }
+  const list = page.getByRole("list", { name, exact: true });
+  await expect(list).toBeVisible();
+  return list;
+}
+
 /** The Daily Log's "Pages … in total" tile as a number. */
 export async function totalPagesOnDailyLog(page: Page): Promise<number> {
   const value = page.locator("li.dl-tile", { hasText: "in total" }).locator(".dl-tile-value");

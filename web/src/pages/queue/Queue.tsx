@@ -13,6 +13,7 @@ import type { SceneKey } from "../../scenes/scenes";
 import { useInstalledApp } from "../../shell/installed";
 import { OfflineBanner } from "../../shell/OfflineBanner";
 import { useEffectiveMotion } from "../../shell/prefs";
+import { SectionTabs } from "../../shell/SectionTabs";
 import { useMediaQuery } from "../../shell/useMediaQuery";
 import { Band } from "../log/Band";
 import "../log/log.css";
@@ -518,6 +519,7 @@ export function QueuePage(props: QueuePageProps) {
     >
       <Band scene={scene} />
       <div className="lg-wrap sl-wrap rq-wrap">
+        <SectionTabs section="reading" />
         {!phone && banner}
         <header className="rq-title-block">
           <h1 id="rq-title" tabIndex={-1}>

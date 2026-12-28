@@ -8,6 +8,7 @@ import { formatAsOf } from "../../format/format";
 import { OfflineBanner } from "../../shell/OfflineBanner";
 import { useEffectiveMotion } from "../../shell/prefs";
 import { useInstalledApp } from "../../shell/installed";
+import { SectionTabs } from "../../shell/SectionTabs";
 import { useMediaQuery } from "../../shell/useMediaQuery";
 import type { SceneKey } from "../../scenes/scenes";
 import { Band } from "../log/Band";
@@ -151,12 +152,9 @@ export function DailyLogPage({
     <div className={installed ? "lg-page lg-installed dl-page" : "lg-page dl-page"}>
       <Band scene={scene} />
       <div className="lg-wrap">
-        {!phone && <OfflineBanner force={offline} className="relative mt-4" />}
-        <header
-          className="dl-head"
-          data-installed={installed ? "" : undefined}
-          data-offline={offline && !phone ? "" : undefined}
-        >
+        <SectionTabs section="reading" />
+        {!phone && <OfflineBanner force={offline} className="relative mb-6" />}
+        <header className="dl-head">
           <div className="dl-head-text">
             <h1 className="font-serif text-title font-medium">Daily Log</h1>
             {status === "loading" ? (

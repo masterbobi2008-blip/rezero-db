@@ -31,7 +31,7 @@
 }
 
 .st-page.sl-page .lg-band {
-  height: calc(324px + var(--shell-top));
+  height: calc(364px + var(--shell-top));
 }
 
 .st-wrap {
@@ -40,7 +40,7 @@
 
 .st-offline {
   position: relative;
-  margin-top: 0.875rem;
+  margin-bottom: 1.5rem;
 }
 
 /* It stands on the scene, so its words get a ground of their own. */
@@ -51,10 +51,6 @@
 }
 
 /* --- The top ----------------------------------------------------------------------------- */
-
-.st-top {
-  padding-top: 1.75rem;
-}
 
 .st-big {
   width: fit-content;
@@ -1222,7 +1218,6 @@
 
 .st-waiting {
   position: relative;
-  padding-top: 1.75rem;
 }
 
 .st-waiting-top {
@@ -1272,7 +1267,7 @@
 
 @media (max-width: 1000px) {
   .st-page.sl-page .lg-band {
-    height: calc(314px + var(--shell-top));
+    height: calc(354px + var(--shell-top));
   }
 
   .st-beside {
@@ -1302,19 +1297,11 @@
   }
 
   .st-page.sl-page .lg-band {
-    height: 300px;
+    height: 325px;
   }
 
   .st-wrap {
     padding-bottom: calc(9.375rem + env(safe-area-inset-bottom, 0px));
-  }
-
-  .st-top {
-    padding-top: 1.625rem;
-  }
-
-  .sl-installed .st-top {
-    padding-top: 3.25rem;
   }
 
   .st-big h1 {

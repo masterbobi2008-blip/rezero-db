@@ -4,17 +4,28 @@ import type { IconName } from "../components/icons";
  * The app's sections, in the bottom bar's order (D10 G4): Home, Reading, Log in
  * the middle, Side content, Explore. Log is also the round button; the menu and the
  * top bar list the other four.
+ *
+ * Reading and Explore are doors, not places (phase 52.1, F7): each opens a menu of its
+ * `pages`, and every one of those pages has tabs to its sisters. **This is the one list**: the
+ * menu, the tabs, the current section and the order of page changes all read it. A page that
+ * isn't built yet has no address: the menu says "Comes later" and the tabs leave it out. Its
+ * build phase gives it `to`.
  */
 export const sections = [
   { key: "home", label: "Home", to: "/", icon: "home" },
-  // The Daily Log belongs to Reading (phase 27, Bobi's picks), and so do the Journey, the
-  // Reading Queue (phase 43) and the Volumes (Home's day number and spines lead there, phase 29): they mark Reading as current.
   {
     key: "reading",
     label: "Reading",
+    // An old address: it leads on to the first page of the section.
     to: "/reading",
     icon: "reading",
-    also: ["/daily-log", "/journey", "/stats", "/volumes", "/queue"],
+    pages: [
+      { key: "daily-log", label: "Daily Log", to: "/daily-log", icon: "calendar" },
+      { key: "volumes", label: "Volumes", to: "/volumes", icon: "reading" },
+      { key: "queue", label: "Reading Queue", short: "Queue", to: "/queue", icon: "list" },
+      { key: "journey", label: "Journey", to: "/journey", icon: "route" },
+      { key: "stats", label: "Stats", to: "/stats", icon: "bars" },
+    ],
   },
   { key: "log", label: "Log", to: "/log", icon: "log" },
   {
@@ -24,28 +35,77 @@ export const sections = [
     icon: "side-content",
     also: ["/rankings"],
   },
-  { key: "explore", label: "Explore", to: "/explore", icon: "explore" },
+  {
+    key: "explore",
+    label: "Explore",
+    to: "/explore",
+    icon: "explore",
+    pages: [
+      { key: "characters", label: "Characters", icon: "people" },
+      { key: "locations", label: "Locations", icon: "place" },
+      { key: "camps", label: "Camps", icon: "camp" },
+      { key: "rubric", label: "Rubric", icon: "sliders" },
+      { key: "calculated", label: "How it’s calculated", short: "Maths", icon: "calculator" },
+    ],
+  },
 ] as const satisfies readonly {
   key: string;
   label: string;
   to: string;
   icon: IconName;
-  /** Other pages that belong to this section. */
+  /** Other pages that belong to this section, where it has no menu. */
   also?: readonly string[];
+  /** The section's own pages, in the menu's and the tabs' order. */
+  pages?: readonly {
+    key: string;
+    label: string;
+    /** What its tab says on a phone, where the whole name doesn't fit. */
+    short?: string;
+    icon: IconName;
+    /** Its address, once it is built. */
+    to?: string;
+  }[];
 }[];
 
 export type Section = (typeof sections)[number];
 
+/** A section with a menu: Reading or Explore. */
+export type Door = Extract<Section, { pages: unknown }>;
+
+/** One page of a section, as the menu and the tabs read it. */
+export type SectionPage = Door["pages"][number];
+
+/** A page that is built: it has an address. */
+export type BuiltPage = Extract<SectionPage, { to: string }>;
+
+export const isBuilt = (page: SectionPage): page is BuiltPage => "to" in page;
+
+export const isDoor = (section: Section): section is Door => "pages" in section;
+
+/** The section of this name that has a menu. */
+export function door(key: Door["key"]): Door {
+  const found = sections.find((s): s is Door => s.key === key);
+  if (found === undefined) throw new Error("no such section");
+  return found;
+}
+
 /** The four that the top bar and the menu list (Log is the round button). */
 export const menuSections = sections.filter((s) => s.key !== "log");
 
+const under = (pathname: string, to: string) => pathname === to || pathname.startsWith(`${to}/`);
+
 /** How far along the bar's order an address is; anything else (Settings, Account…) comes after. */
 export function sectionIndex(pathname: string): number {
-  const under = (to: string) => pathname === to || pathname.startsWith(`${to}/`);
-  const found = sections.findIndex((s) =>
-    s.to === "/"
-      ? pathname === "/"
-      : under(s.to) || ("also" in s && s.also.some((to) => under(to))),
-  );
+  const found = sections.findIndex((s) => {
+    if (s.to === "/") return pathname === "/";
+    if (under(pathname, s.to)) return true;
+    const others: readonly string[] =
+      "pages" in s
+        ? (s.pages as readonly SectionPage[]).filter(isBuilt).map((p) => p.to)
+        : "also" in s
+          ? s.also
+          : [];
+    return others.some((to) => under(pathname, to));
+  });
   return found === -1 ? sections.length : found;
 }

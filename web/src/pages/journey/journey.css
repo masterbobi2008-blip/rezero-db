@@ -27,7 +27,7 @@
 }
 
 .jn-page.sl-page .lg-band {
-  height: calc(324px + var(--shell-top));
+  height: calc(364px + var(--shell-top));
 }
 
 .jn-wrap {
@@ -36,7 +36,7 @@
 
 .jn-offline {
   position: relative;
-  margin-top: 0.875rem;
+  margin-bottom: 1.5rem;
 }
 
 /* It stands on the scene, so its words get a ground of their own. */
@@ -51,10 +51,6 @@
 }
 
 /* --- The top ----------------------------------------------------------------------------- */
-
-.jn-top {
-  padding-top: 1.75rem;
-}
 
 .jn-big {
   display: flex;
@@ -1104,7 +1100,6 @@
 .jn-waiting {
   position: relative;
   display: grid;
-  padding-top: 1.75rem;
 }
 
 .jn-waiting-top {
@@ -1159,7 +1154,7 @@
   }
 
   .jn-page.sl-page .lg-band {
-    height: calc(304px + var(--shell-top));
+    height: calc(344px + var(--shell-top));
   }
 
   .jn-name {
@@ -1219,7 +1214,7 @@
   }
 
   .jn-page.sl-page .lg-band {
-    height: 300px;
+    height: 325px;
   }
 
   .jn-wrap {
@@ -1232,14 +1227,6 @@
 
   .jn-short {
     display: inline;
-  }
-
-  .jn-top {
-    padding-top: 1.625rem;
-  }
-
-  .sl-installed .jn-top {
-    padding-top: 3.25rem;
   }
 
   .jn-big {

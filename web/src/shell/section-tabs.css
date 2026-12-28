@@ -1,0 +1,113 @@
+/* The tabs of Reading and Explore on a page's painting (phase 52.1, Bobi's picks in
+   docs/design/section-pages-picks.md). Tokens only. */
+
+/* The first thing on a page's painting. They scroll away with it. The page's own title starts
+   right after them: `--tabs-under` is the room between. */
+.section-tabs {
+  --tabs-under: 26px;
+  position: relative;
+  z-index: 1;
+  margin-bottom: var(--tabs-under);
+  padding-top: 14px;
+  border-bottom: 1px solid color-mix(in srgb, var(--text) 22%, transparent);
+}
+
+.section-tabs ul {
+  position: relative;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 28px;
+  width: fit-content;
+  margin-bottom: -1px;
+}
+
+/* The soft shade behind them, as under every title on a scene. */
+.section-tabs ul::before {
+  content: "";
+  position: absolute;
+  inset: 0.25rem -0.75rem;
+  border-radius: 1rem;
+  background: var(--band-shade);
+  box-shadow: 0 0 2.5rem 1.25rem var(--band-shade);
+  pointer-events: none;
+}
+
+.section-tabs a {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 44px;
+  height: 46px;
+  color: var(--text-2);
+  font-size: 1.0625rem;
+  font-weight: 500;
+  white-space: nowrap;
+}
+
+.section-tabs a:hover,
+.section-tabs a[aria-current] {
+  color: var(--text);
+}
+
+.section-tabs a[aria-current]::after {
+  content: "";
+  position: absolute;
+  inset: auto 0 0;
+  height: 2px;
+  background: var(--action-ink);
+}
+
+.section-tabs a:focus-visible {
+  border-radius: 0.5rem;
+  outline-offset: -2px;
+}
+
+.section-tab-short {
+  display: none;
+}
+
+@media (max-width: 700px) {
+  .section-tabs {
+    --tabs-under: 22px;
+  }
+
+  .section-tabs ul {
+    gap: 0 24px;
+  }
+
+  /* Five of them share the whole width, so all five are always in view. */
+  .section-tabs ul:has(> :nth-child(5)) {
+    justify-content: space-between;
+    gap: 0 8px;
+    width: auto;
+  }
+
+  .section-tabs a {
+    font-size: 0.9375rem;
+  }
+
+  .section-tab-long {
+    display: none;
+  }
+
+  .section-tab-short {
+    display: inline;
+  }
+
+  /* The installed app has no top bar: 40 px from the edge, and never closer than 8 px to the
+     camera's cut-out. The Daily Log's page already keeps clear of the cut-out itself. */
+  .sl-installed .section-tabs {
+    padding-top: max(40px, calc(env(safe-area-inset-top, 0px) + 8px));
+  }
+
+  .lg-installed .section-tabs {
+    padding-top: max(40px - env(safe-area-inset-top, 0px), 8px);
+  }
+}
+
+@media (max-width: 340px) {
+  .section-tabs a {
+    font-size: 0.875rem;
+  }
+}

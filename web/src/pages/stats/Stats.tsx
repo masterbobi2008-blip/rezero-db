@@ -11,6 +11,7 @@ import type { SceneKey } from "../../scenes/scenes";
 import { useInstalledApp } from "../../shell/installed";
 import { OfflineBanner } from "../../shell/OfflineBanner";
 import { useEffectiveMotion } from "../../shell/prefs";
+import { SectionTabs } from "../../shell/SectionTabs";
 import { useMediaQuery } from "../../shell/useMediaQuery";
 import { Band } from "../log/Band";
 import "../log/log.css";
@@ -76,6 +77,7 @@ export function StatsPage(props: StatsProps) {
     >
       <Band scene={scene} />
       <div className="lg-wrap sl-wrap st-wrap">
+        <SectionTabs section="reading" />
         {offline && (
           <OfflineBanner force className="st-offline">
             You’re offline. This is the copy saved on this device.

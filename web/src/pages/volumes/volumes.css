@@ -31,11 +31,11 @@
 }
 
 .vl-page .lg-band {
-  height: calc(510px + var(--shell-top));
+  height: calc(550px + var(--shell-top));
 }
 
 .vl-page.vl-short .lg-band {
-  height: calc(330px + var(--shell-top));
+  height: calc(370px + var(--shell-top));
 }
 
 .vl-volume .lg-band {
@@ -46,8 +46,9 @@
   padding-bottom: 6.875rem;
 }
 
-.vl-head {
-  padding-top: 2.5rem;
+/* On a wide screen the offline line stands between the tabs and the title. */
+.section-tabs + .vl-banner {
+  margin: 0 0 1.5rem;
 }
 
 .vl-head-text {
@@ -1219,7 +1220,7 @@ a.vl-item:focus-visible,
   }
 
   .vl-overview .lg-band {
-    height: calc(460px + var(--shell-top));
+    height: calc(500px + var(--shell-top));
   }
 
   .vl-tile {
@@ -1263,19 +1264,11 @@ a.vl-item:focus-visible,
   }
 
   .vl-overview .lg-band {
-    height: calc(470px + var(--shell-top));
+    height: calc(495px + var(--shell-top));
   }
 
   .vl-volume .lg-band {
     height: calc(330px + var(--shell-top));
-  }
-
-  .vl-head {
-    padding-top: 1.75rem;
-  }
-
-  .sl-installed .vl-head {
-    padding-top: 3.25rem;
   }
 
   .vl-subtitle {

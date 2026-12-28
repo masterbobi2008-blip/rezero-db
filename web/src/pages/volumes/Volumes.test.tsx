@@ -113,7 +113,7 @@ describe("the overview", () => {
   it("opens only your arc, and folds everything ahead into one line of numbers", async () => {
     const { user } = open("/volumes");
     await heading("6 of 30 volumes read");
-    const arcs = screen.getAllByRole("button", { expanded: false });
+    const arcs = within(screen.getByRole("main")).getAllByRole("button", { expanded: false });
     expect(arcs.map((b) => b.textContent)).toEqual([
       "Arc 11 of 1 read · 198 pages · 9 days",
       "Arc 22 of 2 read · 460 pages · 21 days",
