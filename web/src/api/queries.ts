@@ -12,6 +12,7 @@ import {
   fetchReadingSession,
   fetchSession,
   fetchSideContent,
+  fetchStats,
   fetchNewStoryForm,
   fetchStory,
   fetchStoryForm,
@@ -70,6 +71,13 @@ const journeyKey = ["views", "journey"] as const;
 export const journeyQuery = queryOptions({
   queryKey: journeyKey,
   queryFn: () => kept(journeyKey, fetchJourney),
+  networkMode: "always",
+});
+// Stats (phase 52): one answer for the three charts, so every switch is instant and works offline.
+const statsKey = ["views", "stats"] as const;
+export const statsQuery = queryOptions({
+  queryKey: statsKey,
+  queryFn: () => kept(statsKey, fetchStats),
   networkMode: "always",
 });
 // The chapter map editor (phase 47): a volume's or a story's, with a copy to look at offline.

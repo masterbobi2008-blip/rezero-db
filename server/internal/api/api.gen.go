@@ -659,6 +659,72 @@ func (e ShiftDirection) Valid() bool {
 	}
 }
 
+// Defines values for StatsBestCoverKind.
+const (
+	StatsBestCoverKindComing StatsBestCoverKind = "coming"
+	StatsBestCoverKindHidden StatsBestCoverKind = "hidden"
+)
+
+// Valid indicates whether the value is a known member of the StatsBestCoverKind enum.
+func (e StatsBestCoverKind) Valid() bool {
+	switch e {
+	case StatsBestCoverKindComing:
+		return true
+	case StatsBestCoverKindHidden:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for StatsFactTo.
+const (
+	CompletedRanked StatsFactTo = "completedRanked"
+	Stories         StatsFactTo = "stories"
+	ToRead          StatsFactTo = "toRead"
+	ToReadRanked    StatsFactTo = "toReadRanked"
+	Volumes         StatsFactTo = "volumes"
+)
+
+// Valid indicates whether the value is a known member of the StatsFactTo enum.
+func (e StatsFactTo) Valid() bool {
+	switch e {
+	case CompletedRanked:
+		return true
+	case Stories:
+		return true
+	case ToRead:
+		return true
+	case ToReadRanked:
+		return true
+	case Volumes:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for StatsSourceKind.
+const (
+	StatsSourceKindOther  StatsSourceKind = "other"
+	StatsSourceKindSide   StatsSourceKind = "side"
+	StatsSourceKindVolume StatsSourceKind = "volume"
+)
+
+// Valid indicates whether the value is a known member of the StatsSourceKind enum.
+func (e StatsSourceKind) Valid() bool {
+	switch e {
+	case StatsSourceKindOther:
+		return true
+	case StatsSourceKindSide:
+		return true
+	case StatsSourceKindVolume:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for StoryChaptersState.
 const (
 	StoryChaptersStateComplete    StoryChaptersState = "complete"
@@ -3790,6 +3856,367 @@ type SpinesView struct {
 	Volumes []SpineSlot `json:"volumes"`
 }
 
+// StatsBar Pages, and how high they stand (in percent of the chart's height).
+type StatsBar struct {
+	// Height An exact decimal as text, such as "5.075" (D8). Never a JSON number.
+	//
+	// Examples: 5.075
+	Height Decimal `json:"height"`
+
+	// Pages "145"; "0" for none.
+	Pages string `json:"pages"`
+}
+
+// StatsBest defines model for StatsBest.
+type StatsBest struct {
+	// Cover Whether a cover may be shown (the cover rule, 03). When the rule hides it, only the placeholder is sent ("Vol. 12", "Not reached yet"); nothing says whose cover it would be. Neither set means there is no cover file. The file itself comes from the media service (phase 38).
+	Cover     Cover              `json:"cover"`
+	CoverKind StatsBestCoverKind `json:"coverKind"`
+	Id        string             `json:"id"`
+
+	// Score A score as the API sends every score (D7 R2) - exact, shown and band.
+	Score  Score       `json:"score"`
+	Status StoryStatus `json:"status"`
+	Title  string      `json:"title"`
+}
+
+// StatsBestCoverKind defines model for StatsBest.CoverKind.
+type StatsBestCoverKind string
+
+// StatsBook A finished volume, standing on the day it was finished.
+type StatsBook struct {
+	// All How high the line of everything stands there.
+	All Decimal `json:"all"`
+
+	// At An exact decimal as text, such as "5.075" (D8). Never a JSON number.
+	//
+	// Examples: 5.075
+	At Decimal `json:"at"`
+
+	// Image The real spine's address, when there is one.
+	Image *string `json:"image,omitempty"`
+
+	// Label The name of its button.
+	Label string `json:"label"`
+
+	// Link "Open Volume 4".
+	Link   string `json:"link"`
+	Name   string `json:"name"`
+	Number int    `json:"number"`
+
+	// Volumes How high the volumes' line stands there.
+	Volumes Decimal `json:"volumes"`
+
+	// Words "finished 1 Sep 2026, at 976 pages" (always of everything).
+	Words string `json:"words"`
+}
+
+// StatsFact defines model for StatsFact.
+type StatsFact struct {
+	// Label "side-story pages read, 58%".
+	Label string `json:"label"`
+
+	// To The list behind the number.
+	To    StatsFactTo `json:"to"`
+	Value string      `json:"value"`
+}
+
+// StatsFactTo The list behind the number.
+type StatsFactTo string
+
+// StatsFigure defines model for StatsFigure.
+type StatsFigure struct {
+	// Label "reading days, 55 rest days".
+	Label string `json:"label"`
+
+	// Value "170"; "–" when there is none.
+	Value string `json:"value"`
+}
+
+// StatsGroup The side stories of one score band.
+type StatsGroup struct {
+	Band int `json:"band"`
+
+	// Count How many stories; 0 can't be opened.
+	Count int `json:"count"`
+
+	// Heading "6 to 7.99".
+	Heading string `json:"heading"`
+
+	// Key Its name in the address, "6-7.99".
+	Key string `json:"key"`
+
+	// Label "6 to 7.99: 6 stories".
+	Label string `json:"label"`
+
+	// Link "Open in Rankings", or "All 19 in Rankings" when there are more than eight.
+	Link string `json:"link"`
+
+	// Range "6–7.99".
+	Range string `json:"range"`
+
+	// Share The bar, in percent of the longest one.
+	Share Decimal `json:"share"`
+
+	// Stories The first eight, best first.
+	Stories []StatsStory `json:"stories"`
+
+	// Words "6 stories".
+	Words string `json:"words"`
+}
+
+// StatsLine A line of a chart's scale.
+type StatsLine struct {
+	// At Its height, in percent of the chart's.
+	At    Decimal `json:"at"`
+	Label string  `json:"label"`
+}
+
+// StatsMonth defines model for StatsMonth.
+type StatsMonth struct {
+	All StatsMonthPages `json:"all"`
+
+	// At Its last day's place (today, for the last one), in percent of the width.
+	At Decimal `json:"at"`
+
+	// Id Its name in the address, "2026-08".
+	Id      string `json:"id"`
+	January bool   `json:"january"`
+
+	// Name "Aug".
+	Name string `json:"name"`
+
+	// ShortTitle The same for a narrow screen, "Aug 2026".
+	ShortTitle string          `json:"shortTitle"`
+	Side       StatsMonthPages `json:"side"`
+
+	// TableTitle "August 2026"; "December 2026, so far".
+	TableTitle string `json:"tableTitle"`
+
+	// Title "August"; "December so far" while it isn't over. With the year after 26 weeks.
+	Title   string          `json:"title"`
+	Volumes StatsMonthPages `json:"volumes"`
+	Year    string          `json:"year"`
+}
+
+// StatsMonthPages defines model for StatsMonthPages.
+type StatsMonthPages struct {
+	// Height An exact decimal as text, such as "5.075" (D8). Never a JSON number.
+	//
+	// Examples: 5.075
+	Height Decimal `json:"height"`
+
+	// Label The name of its button: "August: 477 pages, 946 in all".
+	Label string `json:"label"`
+
+	// Pages The month's own pages, "477".
+	Pages string `json:"pages"`
+
+	// Total Everything up to its end, "946".
+	Total string `json:"total"`
+
+	// Words "477 pages, 946 in all".
+	Words string `json:"words"`
+}
+
+// StatsMore defines model for StatsMore.
+type StatsMore struct {
+	// Best The best stories still to read, at most three.
+	Best []StatsBest `json:"best"`
+
+	// BestLink "All 11 in Rankings"; missing when there is no best story.
+	BestLink *string       `json:"bestLink,omitempty"`
+	Facts    []StatsFact   `json:"facts"`
+	Statuses []StatsStatus `json:"statuses"`
+}
+
+// StatsScores defines model for StatsScores.
+type StatsScores struct {
+	// Average "5.85".
+	Average *string `json:"average,omitempty"`
+
+	// Groups The seven score groups, the best first.
+	Groups []StatsGroup `json:"groups"`
+
+	// Scored "26 scored"; missing when no story has a score.
+	Scored *string `json:"scored,omitempty"`
+
+	// Unscored "1 story without a score"; missing when every story has one.
+	Unscored *string `json:"unscored,omitempty"`
+
+	// UnscoredCount The same as a number, for the table.
+	UnscoredCount *string `json:"unscoredCount,omitempty"`
+}
+
+// StatsSource defines model for StatsSource.
+type StatsSource struct {
+	Kind StatsSourceKind `json:"kind"`
+
+	// Name "Volume 4", "Side stories", "Something else".
+	Name string `json:"name"`
+
+	// Pages "59 pages".
+	Pages string `json:"pages"`
+}
+
+// StatsSourceKind defines model for StatsSource.Kind.
+type StatsSourceKind string
+
+// StatsStatus defines model for StatsStatus.
+type StatsStatus struct {
+	Count  string      `json:"count"`
+	Status StoryStatus `json:"status"`
+}
+
+// StatsStory defines model for StatsStory.
+type StatsStory struct {
+	Id string `json:"id"`
+
+	// Score A score as the API sends every score (D7 R2) - exact, shown and band.
+	Score Score  `json:"score"`
+	Title string `json:"title"`
+}
+
+// StatsTotal defines model for StatsTotal.
+type StatsTotal struct {
+	// All The line's points, "x,y x,y …", as an SVG polyline takes them: percents of the width, and of the height from the top.
+	All     string       `json:"all"`
+	Books   []StatsBook  `json:"books"`
+	Months  []StatsMonth `json:"months"`
+	Scale   []StatsLine  `json:"scale"`
+	Side    string       `json:"side"`
+	Volumes string       `json:"volumes"`
+}
+
+// StatsView defines model for StatsView.
+type StatsView struct {
+	// Best "145 best week".
+	Best *string `json:"best,omitempty"`
+
+	// Figures The four figures under the chart; they always count everything.
+	Figures []StatsFigure `json:"figures"`
+
+	// Line "13.0 pages a day, 19.3 per reading day"; on day 1 when the journey starts.
+	Line string `json:"line"`
+
+	// More More stats; missing before anything is logged.
+	More *StatsMore `json:"more,omitempty"`
+
+	// Pages The big number, "2,214".
+	Pages  string      `json:"pages"`
+	Scores StatsScores `json:"scores"`
+
+	// SoFar "2,214 so far".
+	SoFar *string `json:"soFar,omitempty"`
+
+	// Started Something was logged; without it the charts are empty.
+	Started bool `json:"started"`
+
+	// Title "2,214 pages read in 170 days".
+	Title string     `json:"title"`
+	Total StatsTotal `json:"total"`
+	Weeks StatsWeeks `json:"weeks"`
+
+	// Words The two lines beside it: "pages read", "in 170 days".
+	Words []string `json:"words"`
+}
+
+// StatsWeek defines model for StatsWeek.
+type StatsWeek struct {
+	// All A week's pages of everything, of volumes or of side stories.
+	All StatsWeekPages `json:"all"`
+
+	// Dates Its counted days: "3 Aug – 9 Aug 2026".
+	Dates string `json:"dates"`
+
+	// Days Monday to Sunday.
+	Days []StatsWeekDay `json:"days"`
+
+	// January That month is a January, so the year is written too.
+	January *bool `json:"january,omitempty"`
+
+	// LogDay Where the Daily Log opens for this week - its last reading day, else its last counted day.
+	LogDay Date `json:"logDay"`
+
+	// Monday The week's Monday, which is its name in the address.
+	Monday Date `json:"monday"`
+
+	// Month Written under the first week whose Monday is in a month: "Aug".
+	Month *string `json:"month,omitempty"`
+
+	// Part Fewer than seven counted days (the first week, the one he is in).
+	Part bool `json:"part"`
+
+	// ShortDates The same without the year.
+	ShortDates string `json:"shortDates"`
+
+	// Side A week's pages of everything, of volumes or of side stories.
+	Side StatsWeekPages `json:"side"`
+
+	// Sources What was read, volumes first.
+	Sources []StatsSource `json:"sources"`
+
+	// TipDates The dates, with ", so far" for the week he is in.
+	TipDates string `json:"tipDates"`
+
+	// Volumes A week's pages of everything, of volumes or of side stories.
+	Volumes StatsWeekPages `json:"volumes"`
+
+	// Window The dates of the 26 weeks that begin with this one, when there are that many.
+	Window *string `json:"window,omitempty"`
+
+	// Year The year of that month: "2026".
+	Year *string `json:"year,omitempty"`
+}
+
+// StatsWeekDay defines model for StatsWeekDay.
+type StatsWeekDay struct {
+	// All Pages, and how high they stand (in percent of the chart's height).
+	All StatsBar `json:"all"`
+
+	// Counted False before the first counted day and after today.
+	Counted bool `json:"counted"`
+
+	// Name "Mon".
+	Name string `json:"name"`
+
+	// Side Pages, and how high they stand (in percent of the chart's height).
+	Side StatsBar `json:"side"`
+
+	// Volumes Pages, and how high they stand (in percent of the chart's height).
+	Volumes StatsBar `json:"volumes"`
+}
+
+// StatsWeekPages A week's pages of everything, of volumes or of side stories.
+type StatsWeekPages struct {
+	// Best The week with the most pages, the earliest of a tie.
+	Best bool `json:"best"`
+
+	// DaysLabel The seven days in words: "Mon 33 pages, Tue rest day".
+	DaysLabel string `json:"daysLabel"`
+
+	// Height In percent of the weeks' chart; the scale is the same for all three.
+	Height Decimal `json:"height"`
+
+	// Label The name of its button: "3 Aug – 9 Aug 2026: 145 pages".
+	Label string `json:"label"`
+
+	// Line "145 pages, 6 reading days"; the week he is in says "so far".
+	Line  string `json:"line"`
+	Pages string `json:"pages"`
+
+	// Tip "145 pages", or "No pages".
+	Tip string `json:"tip"`
+}
+
+// StatsWeeks defines model for StatsWeeks.
+type StatsWeeks struct {
+	Scale []StatsLine `json:"scale"`
+
+	// Weeks Every week from the first counted day's to today's, without gaps.
+	Weeks []StatsWeek `json:"weeks"`
+}
+
 // StatusCount defines model for StatusCount.
 type StatusCount struct {
 	Count  int         `json:"count"`
@@ -5231,6 +5658,9 @@ type ServerInterface interface {
 	// GetSpinesView Which volumes have a spine picture
 	// (GET /views/spines)
 	GetSpinesView(w http.ResponseWriter, r *http.Request)
+	// GetStatsView The Stats page
+	// (GET /views/stats)
+	GetStatsView(w http.ResponseWriter, r *http.Request)
 	// GetStoryView One side story's page
 	// (GET /views/stories/{id})
 	GetStoryView(w http.ResponseWriter, r *http.Request, id StoryId)
@@ -6508,6 +6938,20 @@ func (siw *ServerInterfaceWrapper) GetSpinesView(w http.ResponseWriter, r *http.
 	handler.ServeHTTP(w, r)
 }
 
+// GetStatsView operation middleware
+func (siw *ServerInterfaceWrapper) GetStatsView(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.GetStatsView(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
 // GetStoryView operation middleware
 func (siw *ServerInterfaceWrapper) GetStoryView(w http.ResponseWriter, r *http.Request) {
 
@@ -6994,6 +7438,7 @@ func HandlerWithOptions(si ServerInterface, options StdHTTPServerOptions) http.H
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/views/side-content", wrapper.GetSideContentView)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/views/rankings", wrapper.GetRankingsView)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/views/journey", wrapper.GetJourneyView)
+	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/views/stats", wrapper.GetStatsView)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/views/volumes", wrapper.GetVolumesView)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/views/volumes/{number}", wrapper.GetVolumeView)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/views/volumes/{number}/chapters", wrapper.GetVolumeChapters)
@@ -11420,6 +11865,60 @@ func (response GetSpinesViewdefaultApplicationProblemPlusJSONResponse) VisitGetS
 	return err
 }
 
+type GetStatsViewRequestObject struct {
+}
+
+type GetStatsViewResponseObject interface {
+	VisitGetStatsViewResponse(w http.ResponseWriter) error
+}
+
+type GetStatsView200JSONResponse StatsView
+
+func (response GetStatsView200JSONResponse) VisitGetStatsViewResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetStatsView401ApplicationProblemPlusJSONResponse struct {
+	SignedOutApplicationProblemPlusJSONResponse
+}
+
+func (response GetStatsView401ApplicationProblemPlusJSONResponse) VisitGetStatsViewResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.SignedOutApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetStatsViewdefaultApplicationProblemPlusJSONResponse struct {
+	Body       Problem
+	StatusCode int
+}
+
+func (response GetStatsViewdefaultApplicationProblemPlusJSONResponse) VisitGetStatsViewResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(response.StatusCode)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type GetStoryViewRequestObject struct {
 	Id StoryId `json:"id"`
 }
@@ -12715,6 +13214,9 @@ type StrictServerInterface interface {
 	// GetSpinesView Which volumes have a spine picture
 	// (GET /views/spines)
 	GetSpinesView(ctx context.Context, request GetSpinesViewRequestObject) (GetSpinesViewResponseObject, error)
+	// GetStatsView The Stats page
+	// (GET /views/stats)
+	GetStatsView(ctx context.Context, request GetStatsViewRequestObject) (GetStatsViewResponseObject, error)
 	// GetStoryView One side story's page
 	// (GET /views/stories/{id})
 	GetStoryView(ctx context.Context, request GetStoryViewRequestObject) (GetStoryViewResponseObject, error)
@@ -14343,6 +14845,30 @@ func (sh *strictHandler) GetSpinesView(w http.ResponseWriter, r *http.Request) {
 		sh.options.ResponseErrorHandlerFunc(w, r, err)
 	} else if validResponse, ok := response.(GetSpinesViewResponseObject); ok {
 		if err := validResponse.VisitGetSpinesViewResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// GetStatsView operation middleware
+func (sh *strictHandler) GetStatsView(w http.ResponseWriter, r *http.Request) {
+	var request GetStatsViewRequestObject
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.GetStatsView(ctx, request.(GetStatsViewRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "GetStatsView")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(GetStatsViewResponseObject); ok {
+		if err := validResponse.VisitGetStatsViewResponse(w); err != nil {
 			sh.options.ResponseErrorHandlerFunc(w, r, err)
 		}
 	} else if response != nil {

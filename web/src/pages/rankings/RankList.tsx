@@ -8,6 +8,7 @@ import { CoverBox, TitleLink } from "../side-content/Rows";
 import { Overall, RankNumber, Uncapped } from "./Podium";
 import {
   detailOf,
+  groupKey,
   overallWords,
   type Entry,
   type Placed,
@@ -174,7 +175,9 @@ export function RankList({ groups, ...props }: ListProps) {
   return groups.map((group) => (
     <section key={group.band} aria-label={group.heading} className="rk-group">
       <div className="rk-heading" data-flip={`band-${formatWhole(group.band)}`} {...next()}>
-        <h2>{group.heading}</h2>
+        <h2 id={`rk-group-${groupKey(group.heading)}`} tabIndex={-1}>
+          {group.heading}
+        </h2>
         <span>{group.count}</span>
       </div>
       <ol>{group.entries.map(entryOf)}</ol>

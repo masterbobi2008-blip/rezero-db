@@ -39,6 +39,13 @@
   margin-top: 0.875rem;
 }
 
+/* It stands on the scene, so its words get a ground of their own. */
+.jn-wrap .sl-state {
+  position: relative;
+  border-radius: 1rem;
+  background: var(--sl-back);
+}
+
 .jn-short {
   display: none;
 }

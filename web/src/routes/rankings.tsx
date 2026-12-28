@@ -2,6 +2,7 @@ import { createFileRoute } from "@tanstack/react-router";
 import { requireSignIn } from "../auth/guard";
 import type { RankSearch } from "../pages/rankings/rank";
 import { RankingsLive } from "../pages/rankings/RankingsLive";
+import { groupKey } from "../pages/stats/address";
 import { readSearch } from "../pages/side-content/filter";
 import { defaultScene, sceneFrom } from "../scenes/scenes";
 
@@ -14,7 +15,9 @@ export const Route = createFileRoute("/rankings")({
   validateSearch: (search: Record<string, unknown>): RankSearch => {
     const { arc, status, camp } = readSearch(search);
     const scene = sceneFrom(search.scene);
-    return { arc, status, camp, scene: scene === defaultScene ? undefined : scene };
+    const group =
+      typeof search.group === "string" && groupKey.test(search.group) ? search.group : undefined;
+    return { arc, status, camp, group, scene: scene === defaultScene ? undefined : scene };
   },
   component: RankingsRoute,
 });

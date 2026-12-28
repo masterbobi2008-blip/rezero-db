@@ -209,6 +209,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/views/stats": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The Stats page
+         * @description Phase 52. How much and how well, in one answer: the headline, the pages of every week (with its seven days), the running total with the months and the finished volumes, the scores in their seven groups, the four figures and "More stats". Every number is worked out, rounded and worded here; a place or a height is a percent of its chart. A re-read counts with its own kind; "Something else" counts only under everything.
+         */
+        get: operations["getStatsView"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/views/volumes": {
         parameters: {
             query?: never;
@@ -2296,6 +2316,241 @@ export interface components {
             /** @description The picture as a table, each arc followed by its own total. */
             rows: components["schemas"]["JourneyRow"][];
         };
+        StatsFigure: {
+            /** @description "170"; "–" when there is none. */
+            value: string;
+            /** @description "reading days, 55 rest days". */
+            label: string;
+        };
+        /** @description A line of a chart's scale. */
+        StatsLine: {
+            label: string;
+            /** @description Its height, in percent of the chart's. */
+            at: components["schemas"]["Decimal"];
+        };
+        /** @description Pages, and how high they stand (in percent of the chart's height). */
+        StatsBar: {
+            /** @description "145"; "0" for none. */
+            pages: string;
+            height: components["schemas"]["Decimal"];
+        };
+        StatsWeekDay: {
+            /** @description "Mon". */
+            name: string;
+            /** @description False before the first counted day and after today. */
+            counted: boolean;
+            all: components["schemas"]["StatsBar"];
+            volumes: components["schemas"]["StatsBar"];
+            side: components["schemas"]["StatsBar"];
+        };
+        /** @description A week's pages of everything, of volumes or of side stories. */
+        StatsWeekPages: {
+            pages: string;
+            /** @description In percent of the weeks' chart; the scale is the same for all three. */
+            height: components["schemas"]["Decimal"];
+            /** @description The week with the most pages, the earliest of a tie. */
+            best: boolean;
+            /** @description The name of its button: "3 Aug – 9 Aug 2026: 145 pages". */
+            label: string;
+            /** @description "145 pages", or "No pages". */
+            tip: string;
+            /** @description "145 pages, 6 reading days"; the week he is in says "so far". */
+            line: string;
+            /** @description The seven days in words: "Mon 33 pages, Tue rest day". */
+            daysLabel: string;
+        };
+        StatsSource: {
+            /** @enum {string} */
+            kind: "volume" | "side" | "other";
+            /** @description "Volume 4", "Side stories", "Something else". */
+            name: string;
+            /** @description "59 pages". */
+            pages: string;
+        };
+        StatsWeek: {
+            /** @description The week's Monday, which is its name in the address. */
+            monday: components["schemas"]["Date"];
+            /** @description Its counted days: "3 Aug – 9 Aug 2026". */
+            dates: string;
+            /** @description The same without the year. */
+            shortDates: string;
+            /** @description The dates, with ", so far" for the week he is in. */
+            tipDates: string;
+            /** @description Written under the first week whose Monday is in a month: "Aug". */
+            month?: string;
+            /** @description The year of that month: "2026". */
+            year?: string;
+            /** @description That month is a January, so the year is written too. */
+            january?: boolean;
+            /** @description Fewer than seven counted days (the first week, the one he is in). */
+            part: boolean;
+            /** @description The dates of the 26 weeks that begin with this one, when there are that many. */
+            window?: string;
+            all: components["schemas"]["StatsWeekPages"];
+            volumes: components["schemas"]["StatsWeekPages"];
+            side: components["schemas"]["StatsWeekPages"];
+            /** @description Monday to Sunday. */
+            days: components["schemas"]["StatsWeekDay"][];
+            /** @description What was read, volumes first. */
+            sources: components["schemas"]["StatsSource"][];
+            /** @description Where the Daily Log opens for this week - its last reading day, else its last counted day. */
+            logDay: components["schemas"]["Date"];
+        };
+        StatsWeeks: {
+            scale: components["schemas"]["StatsLine"][];
+            /** @description Every week from the first counted day's to today's, without gaps. */
+            weeks: components["schemas"]["StatsWeek"][];
+        };
+        StatsMonthPages: {
+            /** @description The month's own pages, "477". */
+            pages: string;
+            /** @description Everything up to its end, "946". */
+            total: string;
+            height: components["schemas"]["Decimal"];
+            /** @description "477 pages, 946 in all". */
+            words: string;
+            /** @description The name of its button: "August: 477 pages, 946 in all". */
+            label: string;
+        };
+        StatsMonth: {
+            /** @description Its name in the address, "2026-08". */
+            id: string;
+            /** @description "Aug". */
+            name: string;
+            /** @description "August"; "December so far" while it isn't over. With the year after 26 weeks. */
+            title: string;
+            /** @description "August 2026"; "December 2026, so far". */
+            tableTitle: string;
+            /** @description The same for a narrow screen, "Aug 2026". */
+            shortTitle: string;
+            year: string;
+            january: boolean;
+            /** @description Its last day's place (today, for the last one), in percent of the width. */
+            at: components["schemas"]["Decimal"];
+            all: components["schemas"]["StatsMonthPages"];
+            volumes: components["schemas"]["StatsMonthPages"];
+            side: components["schemas"]["StatsMonthPages"];
+        };
+        /** @description A finished volume, standing on the day it was finished. */
+        StatsBook: {
+            number: number;
+            name: string;
+            at: components["schemas"]["Decimal"];
+            /** @description How high the line of everything stands there. */
+            all: components["schemas"]["Decimal"];
+            /** @description How high the volumes' line stands there. */
+            volumes: components["schemas"]["Decimal"];
+            /** @description "finished 1 Sep 2026, at 976 pages" (always of everything). */
+            words: string;
+            /** @description The name of its button. */
+            label: string;
+            /** @description "Open Volume 4". */
+            link: string;
+            /** @description The real spine's address, when there is one. */
+            image?: string;
+        };
+        StatsTotal: {
+            scale: components["schemas"]["StatsLine"][];
+            /** @description The line's points, "x,y x,y …", as an SVG polyline takes them: percents of the width, and of the height from the top. */
+            all: string;
+            volumes: string;
+            side: string;
+            months: components["schemas"]["StatsMonth"][];
+            books: components["schemas"]["StatsBook"][];
+        };
+        StatsStory: {
+            id: string;
+            title: string;
+            score: components["schemas"]["Score"];
+        };
+        /** @description The side stories of one score band. */
+        StatsGroup: {
+            /** @description Its name in the address, "6-7.99". */
+            key: string;
+            /** @description "6–7.99". */
+            range: string;
+            /** @description "6 to 7.99". */
+            heading: string;
+            band: number;
+            /** @description How many stories; 0 can't be opened. */
+            count: number;
+            /** @description The bar, in percent of the longest one. */
+            share: components["schemas"]["Decimal"];
+            /** @description "6 to 7.99: 6 stories". */
+            label: string;
+            /** @description "6 stories". */
+            words: string;
+            /** @description The first eight, best first. */
+            stories: components["schemas"]["StatsStory"][];
+            /** @description "Open in Rankings", or "All 19 in Rankings" when there are more than eight. */
+            link: string;
+        };
+        StatsScores: {
+            /** @description "26 scored"; missing when no story has a score. */
+            scored?: string;
+            /** @description "5.85". */
+            average?: string;
+            /** @description "1 story without a score"; missing when every story has one. */
+            unscored?: string;
+            /** @description The same as a number, for the table. */
+            unscoredCount?: string;
+            /** @description The seven score groups, the best first. */
+            groups: components["schemas"]["StatsGroup"][];
+        };
+        StatsFact: {
+            value: string;
+            /** @description "side-story pages read, 58%". */
+            label: string;
+            /**
+             * @description The list behind the number.
+             * @enum {string}
+             */
+            to: "toRead" | "stories" | "volumes" | "completedRanked" | "toReadRanked";
+        };
+        StatsStatus: {
+            status: components["schemas"]["StoryStatus"];
+            count: string;
+        };
+        StatsBest: {
+            id: string;
+            title: string;
+            status: components["schemas"]["StoryStatus"];
+            score: components["schemas"]["Score"];
+            cover: components["schemas"]["Cover"];
+            /** @enum {string} */
+            coverKind: "coming" | "hidden";
+        };
+        StatsMore: {
+            facts: components["schemas"]["StatsFact"][];
+            statuses: components["schemas"]["StatsStatus"][];
+            /** @description The best stories still to read, at most three. */
+            best: components["schemas"]["StatsBest"][];
+            /** @description "All 11 in Rankings"; missing when there is no best story. */
+            bestLink?: string;
+        };
+        StatsView: {
+            /** @description Something was logged; without it the charts are empty. */
+            started: boolean;
+            /** @description "2,214 pages read in 170 days". */
+            title: string;
+            /** @description The big number, "2,214". */
+            pages: string;
+            /** @description The two lines beside it: "pages read", "in 170 days". */
+            words: string[];
+            /** @description "13.0 pages a day, 19.3 per reading day"; on day 1 when the journey starts. */
+            line: string;
+            /** @description "145 best week". */
+            best?: string;
+            /** @description "2,214 so far". */
+            soFar?: string;
+            /** @description The four figures under the chart; they always count everything. */
+            figures: components["schemas"]["StatsFigure"][];
+            weeks: components["schemas"]["StatsWeeks"];
+            total: components["schemas"]["StatsTotal"];
+            scores: components["schemas"]["StatsScores"];
+            /** @description More stats; missing before anything is logged. */
+            more?: components["schemas"]["StatsMore"];
+        };
         VolumesView: {
             /** @description "6 of 30 volumes read". */
             title: string;
@@ -4153,6 +4408,28 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["JourneyView"];
+                };
+            };
+            401: components["responses"]["SignedOut"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    getStatsView: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The Stats page. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StatsView"];
                 };
             };
             401: components["responses"]["SignedOut"];

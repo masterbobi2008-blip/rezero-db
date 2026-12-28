@@ -29,6 +29,7 @@ import {
   Users,
   ChevronLeft,
   ChevronRight,
+  ChartColumn,
   Check,
   ChevronDown,
   CircleAlert,
@@ -143,6 +144,8 @@ const fromLucide = {
   link: Link2,
   file: File,
   more: EllipsisVertical,
+  // Stats (phase 52).
+  stats: ChartColumn,
   // The chapter map editor (phase 47): every number in one field.
   field: RectangleEllipsis,
 } as const satisfies Record<string, LucideIcon>;

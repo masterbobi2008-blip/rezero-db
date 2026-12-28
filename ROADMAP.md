@@ -402,6 +402,7 @@ Left over for phase 1.1: Vercel's function region (Frankfurt, next to Neon).
 **Phase 52 · Build: Stats** · Major · 7/10
 - Builds: the headline sentence, four figures, pages per week, total pages over time marked at volume finishes, the score distribution, "More stats"; every chart also as a table.
 - You check: the numbers match gen 1's Stats on the same day.
+- *Note (28 Dec 2026):* built in the run of phases 47, 49, 50 and 52, from the picks in `docs/design/stats-picks.md`. Rankings can now be opened at a score group (`/rankings?group=…`). Version 0.52.
 
 ## Block H: Explore, the Rubric, How it's calculated
 
