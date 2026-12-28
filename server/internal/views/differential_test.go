@@ -52,6 +52,37 @@ func everyAnswer(t *testing.T, d *Data, stories, askAlso []string) map[string]st
 		v, err := w.Volume(n)
 		put("volume "+strconv.Itoa(n), v, err)
 	}
+	// The chapter editor (phase 47): every volume's and story's, with its check.
+	// What a save would write isn't an answer: it holds the titles it keeps.
+	editor := func(key string, e ChaptersOf, err error) {
+		if err != nil {
+			put(key, nil, err)
+			return
+		}
+		page := e.Editor()
+		put(key, page, nil)
+		typed := make([]api.ChapterTyped, len(page.Parts))
+		for i, p := range page.Parts {
+			empty := ""
+			typed[i] = api.ChapterTyped{Id: p.Id, Kind: p.Kind, Number: p.Number, Title: &empty, Start: p.Start}
+		}
+		line := "1 20 30"
+		put(key+" line", e.Preview(api.ChapterPreview{Parts: typed, Line: &line}), nil)
+		track := false
+		_, refused := e.Plan("an old version", typed, &track)
+		var differ *ChaptersDiffer
+		if errors.As(refused, &differ) {
+			put(key+" changed elsewhere", differ, nil)
+		}
+	}
+	for n := range 48 {
+		e, err := w.VolumeChaptersOf(n)
+		editor("chapters of volume "+strconv.Itoa(n), e, err)
+	}
+	for _, id := range append(slices.Clone(stories), askAlso...) {
+		e, err := w.StoryChaptersOf(id)
+		editor("chapters of story "+id, e, err)
+	}
 	// The Reading Queue (phase 43): the page, a tried pace, the search and what
 	// each save would write or refuse.
 	put("queue", w.Queue(nil), nil)
@@ -157,6 +188,14 @@ func removeHidden(d *Data) {
 		}
 		d.Maps[work] = m
 	}
+	d.Parked = slices.DeleteFunc(d.Parked, func(m ParkedMap) bool { return hidden(m.Name) })
+	for _, m := range d.Parked {
+		for i, p := range m.Parts {
+			if hidden(p.Title) {
+				m.Parts[i].Title = ""
+			}
+		}
+	}
 	for i, a := range d.Arcs {
 		if hidden(a.Name) {
 			d.Arcs[i].Name = ""
@@ -206,6 +245,12 @@ func rewriteHidden(d *Data) {
 	for _, m := range d.Maps {
 		for i, p := range m.Parts {
 			m.Parts[i].Title = re(p.Title)
+		}
+	}
+	for i, m := range d.Parked {
+		d.Parked[i].Name = re(m.Name)
+		for j, p := range m.Parts {
+			m.Parts[j].Title = re(p.Title)
 		}
 	}
 	for i, a := range d.Arcs {

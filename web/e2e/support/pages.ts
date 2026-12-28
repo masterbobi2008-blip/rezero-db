@@ -2,6 +2,15 @@
 // phase adds its own lines here ("from here on, every page phase adds its own flow"): the address,
 // how to know it is drawn, and how to open each state worth checking (a picker, a dialog, a menu).
 import { expect, type Page } from "@playwright/test";
+import {
+  answerStoryChapters,
+  chaptersAreDrawn,
+  made as chaptersMade,
+  storyChapters,
+  typeProblems,
+  volumeChapters,
+  volumeChaptersView,
+} from "./chapters.ts";
 import { dailyLogIsDrawn, homeIsDrawn, logPage } from "./flows.ts";
 import { answerQueue, made as queueMade, queueIsDrawn, queueView } from "./queue.ts";
 import { longRankings, noScores } from "./rankings.ts";
@@ -248,6 +257,137 @@ async function openMenu(page: Page): Promise<void> {
 }
 
 const { readingVolumes, volume4, volume5, volume6, volume6Reading, volume7 } = volumesMade;
+
+/** The chapter map editor (phase 47). */
+const chapters: readonly PageState[] = [
+  { name: "Chapters of a volume", path: volumeChapters, drawn: chaptersAreDrawn },
+  {
+    name: "Chapters, installed app",
+    path: volumeChapters,
+    drawn: chaptersAreDrawn,
+    installed: true,
+    only: "phone",
+  },
+  {
+    name: "Chapters, two problems",
+    path: volumeChapters,
+    drawn: chaptersAreDrawn,
+    open: typeProblems,
+  },
+  {
+    name: "Chapters, all in one line",
+    path: volumeChapters,
+    drawn: chaptersAreDrawn,
+    open: async (page) => {
+      await page.getByRole("button", { name: "All in one line" }).click();
+      const line = page.getByRole("textbox", { name: "Start pages in order" });
+      await line.fill("1 2 3 4 5 6 7");
+      await line.press("Enter");
+      await expect(page.getByText(/^7 numbers for 5 parts/)).toBeVisible();
+    },
+  },
+  {
+    name: "Chapters, a part's menu",
+    path: volumeChapters,
+    drawn: chaptersAreDrawn,
+    open: async (page) => {
+      await page.getByRole("button", { name: "More for Chapter 1" }).click();
+      await expect(page.getByRole("button", { name: "Edit name" })).toBeVisible();
+    },
+  },
+  {
+    name: "Chapters, editing a name",
+    path: volumeChapters,
+    drawn: chaptersAreDrawn,
+    open: async (page) => {
+      await page.getByRole("button", { name: "More for Chapter 1" }).click();
+      await page.getByRole("button", { name: "Edit name" }).click();
+      await expect(page.getByLabel("Title")).toBeVisible();
+    },
+  },
+  {
+    name: "Chapters, leaving",
+    path: volumeChapters,
+    drawn: chaptersAreDrawn,
+    open: async (page) => {
+      await page.getByRole("textbox", { name: "Prologue starts on page" }).fill("1");
+      await page.getByRole("button", { name: "Cancel" }).click();
+      await expect(page.getByRole("alertdialog")).toBeVisible();
+    },
+  },
+  {
+    name: "Chapters, changed on the other device",
+    path: volumeChapters,
+    before: (page) =>
+      page.route("**/api/v1/volumes/5/chapters", (route) =>
+        route.fulfill({
+          status: 409,
+          contentType: "application/problem+json",
+          json: {
+            type: "urn:made-up",
+            title: "Changed",
+            status: 409,
+            version: "v2",
+            rows: chaptersMade.differences,
+          },
+        }),
+      ),
+    expects: /status of 409/,
+    drawn: chaptersAreDrawn,
+    open: async (page) => {
+      await page.getByRole("button", { name: "Save pages" }).click();
+      await dialogIsOpen(page);
+    },
+  },
+  { name: "Chapters, no parts yet", path: "/volumes/4/chapters", drawn: chaptersAreDrawn },
+  {
+    name: "Chapters of a story, tracking off",
+    path: storyChapters,
+    before: (page) => answerStoryChapters(page),
+    drawn: chaptersAreDrawn,
+  },
+  {
+    name: "Chapters of a story, choosing a book",
+    path: storyChapters,
+    before: (page) => answerStoryChapters(page),
+    drawn: chaptersAreDrawn,
+    open: async (page) => {
+      await page.getByRole("button", { name: "Use parts from a book" }).click();
+      await dialogIsOpen(page);
+    },
+  },
+  {
+    name: "Chapters, loading",
+    path: volumeChapters,
+    before: (page) => page.route(volumeChaptersView, () => new Promise<void>(() => undefined)),
+  },
+  {
+    name: "Chapters, failed",
+    path: volumeChapters,
+    before: (page) =>
+      page.route(volumeChaptersView, (route) =>
+        route.fulfill({
+          status: 400,
+          contentType: "application/problem+json",
+          json: { type: "urn:made-up", title: "Broken", status: 400, errorId: "E-4F9RTA" },
+        }),
+      ),
+    expects: /status of 400/,
+    drawn: async (page) => {
+      await expect(page.getByText("Couldn’t load these chapters")).toBeVisible();
+    },
+  },
+  {
+    name: "Chapters, offline",
+    path: volumeChapters,
+    drawn: chaptersAreDrawn,
+    offline: true,
+    open: async (page) => {
+      await page.context().setOffline(true);
+      await expect(page.getByText(/You’re offline/).first()).toBeVisible();
+    },
+  },
+];
 
 const volumes: readonly PageState[] = [
   { name: "Volumes", path: "/volumes", drawn: volumesAreDrawn },
@@ -856,6 +996,7 @@ export const pageStates: readonly PageState[] = [
   ...sideContent,
   ...rankings,
   ...volumes,
+  ...chapters,
   ...queue,
   ...story,
   ...storyForm,

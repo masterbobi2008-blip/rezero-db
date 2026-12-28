@@ -29,7 +29,7 @@
 openapi: 3.1.0
 info:
   title: Re:Zero DB API
-  version: "0.45.1"
+  version: "0.47"
   description: >-
     Bobi's reading journey and side-story ratings. Every answer is filtered
     to his reading position.
@@ -311,6 +311,46 @@ paths:
           content:
             application/json:
               schema: { $ref: "#/components/schemas/VolumeView" }
+        "401": { $ref: "#/components/responses/SignedOut" }
+        default: { $ref: "#/components/responses/Problem" }
+
+  /views/volumes/{number}/chapters:
+    get:
+      operationId: getVolumeChapters
+      summary: The chapter editor of a volume
+      description: >-
+        Phase 47. The parts with their start pages, the check of what is saved,
+        and the version a save starts from. A title he may not see yet is left
+        out without a word. One that has no editor (a volume not started, a
+        story whose chapters come from the library) gets the plain "not found".
+      parameters:
+        - { $ref: "#/components/parameters/VolumeInPath" }
+      responses:
+        "200":
+          description: The parts, ready to edit.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ChapterEditor" }
+        "401": { $ref: "#/components/responses/SignedOut" }
+        default: { $ref: "#/components/responses/Problem" }
+
+  /views/stories/{id}/chapters:
+    get:
+      operationId: getStoryChapters
+      summary: The chapter editor of a side story
+      description: >-
+        Phase 47. The parts with their start pages, the check of what is saved,
+        and the version a save starts from. A title he may not see yet is left
+        out without a word. One that has no editor (a volume not started, a
+        story whose chapters come from the library) gets the plain "not found".
+      parameters:
+        - { $ref: "#/components/parameters/StoryId" }
+      responses:
+        "200":
+          description: The parts, ready to edit.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ChapterEditor" }
         "401": { $ref: "#/components/responses/SignedOut" }
         default: { $ref: "#/components/responses/Problem" }
 
@@ -1094,6 +1134,58 @@ paths:
         "403": { $ref: "#/components/responses/CrossSite" }
         default: { $ref: "#/components/responses/Problem" }
 
+  /previews/volumes/{number}/chapters:
+    post:
+      operationId: previewVolumeChapters
+      summary: Check the start pages of a volume as they are typed
+      description: >-
+        Phase 47. Every length, bar, count and problem sentence for the parts as
+        they are on the page; nothing is saved. With `line`, the server splits
+        the text into start pages first, or says why it can't.
+      parameters:
+        - { $ref: "#/components/parameters/VolumeInPath" }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/ChapterPreview" }
+      responses:
+        "200":
+          description: The check.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ChapterPreviewed" }
+        "422": { $ref: "#/components/responses/Problem" }
+        "401": { $ref: "#/components/responses/SignedOut" }
+        "403": { $ref: "#/components/responses/CrossSite" }
+        default: { $ref: "#/components/responses/Problem" }
+
+  /previews/stories/{id}/chapters:
+    post:
+      operationId: previewStoryChapters
+      summary: Check the start pages of a side story as they are typed
+      description: >-
+        Phase 47. Every length, bar, count and problem sentence for the parts as
+        they are on the page; nothing is saved. With `line`, the server splits
+        the text into start pages first, or says why it can't.
+      parameters:
+        - { $ref: "#/components/parameters/StoryId" }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/ChapterPreview" }
+      responses:
+        "200":
+          description: The check.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ChapterPreviewed" }
+        "422": { $ref: "#/components/responses/Problem" }
+        "401": { $ref: "#/components/responses/SignedOut" }
+        "403": { $ref: "#/components/responses/CrossSite" }
+        default: { $ref: "#/components/responses/Problem" }
+
   /previews/queue-search:
     post:
       operationId: searchForQueue
@@ -1669,6 +1761,76 @@ paths:
           content:
             application/problem+json:
               schema: { $ref: "#/components/schemas/StoryFormRefused" }
+        "422": { $ref: "#/components/responses/Problem" }
+        "401": { $ref: "#/components/responses/SignedOut" }
+        "403": { $ref: "#/components/responses/CrossSite" }
+        default: { $ref: "#/components/responses/Problem" }
+
+  /volumes/{number}/chapters:
+    put:
+      operationId: saveVolumeChapters
+      summary: Save a volume's parts and start pages
+      description: >-
+        Phase 47. The whole list in its order. A part keeps its `id`; one
+        without it is new, and one left out is removed. A title or label left
+        out stays as it is stored. Refused with the page's own sentences while
+        a start page has a problem. 409 when the parts were changed elsewhere
+        since `version`, with each difference. Safe to repeat with the same opId.
+      parameters:
+        - { $ref: "#/components/parameters/VolumeInPath" }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/VolumeChaptersSave" }
+      responses:
+        "200":
+          description: Saved.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ChaptersSaved" }
+        "409":
+          description: >-
+            Nothing was saved: the parts were changed on another device (rows
+            and version are sent), or this opId was used for a different request.
+          content:
+            application/problem+json:
+              schema: { $ref: "#/components/schemas/ChaptersRefused" }
+        "422": { $ref: "#/components/responses/Problem" }
+        "401": { $ref: "#/components/responses/SignedOut" }
+        "403": { $ref: "#/components/responses/CrossSite" }
+        default: { $ref: "#/components/responses/Problem" }
+
+  /side-stories/{id}/chapters:
+    put:
+      operationId: saveStoryChapters
+      summary: Save a story's parts, start pages and switch
+      description: >-
+        Phase 47. The whole list in its order. A part keeps its `id`; one
+        without it is new, and one left out is removed. A title or label left
+        out stays as it is stored. Refused with the page's own sentences while
+        a start page has a problem. 409 when the parts were changed elsewhere
+        since `version`, with each difference. Safe to repeat with the same opId.
+      parameters:
+        - { $ref: "#/components/parameters/StoryId" }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/StoryChaptersSave" }
+      responses:
+        "200":
+          description: Saved.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ChaptersSaved" }
+        "409":
+          description: >-
+            Nothing was saved: the parts were changed on another device (rows
+            and version are sent), or this opId was used for a different request.
+          content:
+            application/problem+json:
+              schema: { $ref: "#/components/schemas/ChaptersRefused" }
         "422": { $ref: "#/components/responses/Problem" }
         "401": { $ref: "#/components/responses/SignedOut" }
         "403": { $ref: "#/components/responses/CrossSite" }
@@ -3165,8 +3327,14 @@ components:
 
     VolumeChapters:
       type: object
-      required: [state, note, parts, open]
+      required: [state, note, parts, open, canEdit, editPages]
       properties:
+        canEdit:
+          description: Whether it has a chapter editor (phase 47); not before its first session.
+          type: boolean
+        editPages:
+          description: Whether "Edit pages" shows, once a start page is saved.
+          type: boolean
         state: { type: string, enum: [empty, pagesToFill, complete] }
         note:
           description: '"6 parts".'
@@ -3311,6 +3479,228 @@ components:
         addable:
           type: array
           items: { $ref: "#/components/schemas/VolumeAddable" }
+
+    ChapterEditor:
+      description: The chapter editor as it opens (phase 47).
+      type: object
+      required: [title, back, bookLink, firstTextPage, lastPage, version, parts, check]
+      properties:
+        title:
+          description: '"Chapters of Volume 6".'
+          type: string
+        back:
+          description: '"Volume 6" or "Story".'
+          type: string
+        bookLink:
+          description: '"Change these on Volume 6" or "Change these on the story".'
+          type: string
+        firstTextPage: { type: string }
+        lastPage:
+          description: '"256", or "Not known".'
+          type: string
+        version:
+          description: What a save starts from; it says nothing about the parts.
+          type: string
+        parts: { type: array, items: { $ref: "#/components/schemas/ChapterEditorPart" } }
+        check: { $ref: "#/components/schemas/ChapterCheck" }
+        story: { $ref: "#/components/schemas/ChapterStory" }
+
+    ChapterStory:
+      description: What only a side story's editor has.
+      type: object
+      required: [track, books]
+      properties:
+        track:
+          description: Whether its chapters are shown and tracked.
+          type: boolean
+        books:
+          description: >-
+            Prepared books he can take the parts from, the one that matches the
+            story first. Empty when there is none he may know about.
+          type: array
+          items: { $ref: "#/components/schemas/ChapterBook" }
+
+    ChapterBook:
+      type: object
+      required: [id, name, words, matches, used, said, parts]
+      properties:
+        id: { type: string }
+        name: { type: string }
+        words:
+          description: '"Prologue and 3 chapters".'
+          type: string
+        matches: { type: boolean }
+        used:
+          description: Whether the parts on the page are this book's.
+          type: boolean
+        said:
+          description: 'What the snackbar says: "Parts from The Glass Orchard".'
+          type: string
+        parts: { type: array, items: { $ref: "#/components/schemas/ChapterEditorPart" } }
+
+    ChapterKind:
+      type: string
+      enum: [prologue, chapter, interlude, epilogue, other]
+
+    ChapterEditorPart:
+      type: object
+      required: [kind, start]
+      properties:
+        id:
+          description: Send it back with the part; missing when the part would be new.
+          type: string
+        kind: { $ref: "#/components/schemas/ChapterKind" }
+        number:
+          description: A chapter's number, as typed.
+          type: string
+        label:
+          description: What an Other part is called.
+          type: string
+        title:
+          description: Its title, only when it may be shown.
+          type: string
+        start:
+          description: The page it starts on; empty when not known.
+          type: string
+
+    ChapterTyped:
+      description: A part as it is on the page.
+      type: object
+      required: [kind, start]
+      properties:
+        id: { type: string, maxLength: 60, pattern: "^[^\\u0000]*$" }
+        kind: { $ref: "#/components/schemas/ChapterKind" }
+        number: { type: string, maxLength: 4, pattern: "^[0-9]*$" }
+        label:
+          description: Left out, the stored one stays.
+          type: string
+          maxLength: 200
+          pattern: "^[^\\u0000]*$"
+        title:
+          description: Left out, the stored one stays, shown or not.
+          type: string
+          maxLength: 300
+          pattern: "^[^\\u0000]*$"
+        start: { type: string, maxLength: 4, pattern: "^[0-9]*$" }
+
+    ChapterTypedParts:
+      type: array
+      maxItems: 200
+      items: { $ref: "#/components/schemas/ChapterTyped" }
+
+    ChapterRow:
+      type: object
+      required: [name, bar]
+      properties:
+        name:
+          description: '"Chapter 3", "Interlude 2".'
+          type: string
+        pages:
+          description: '"52 pages", once its length is known.'
+          type: string
+        bar:
+          description: Its length as a share of the longest part, 0 to 1.
+          $ref: "#/components/schemas/Decimal"
+        problem:
+          description: What is wrong with its start page, and what to type.
+          type: string
+
+    ChapterCheck:
+      type: object
+      required: [count, short, rows, canSave, leaving, next]
+      properties:
+        count:
+          description: '"4 of 6 start pages filled in", or "No parts yet".'
+          type: string
+        short:
+          description: '"4 of 6"; empty without parts.'
+          type: string
+        rows: { type: array, items: { $ref: "#/components/schemas/ChapterRow" } }
+        canSave: { type: boolean }
+        toFix:
+          description: '"Fix 2 problems to save".'
+          type: string
+        leaving:
+          description: 'What leaving loses: "You typed 4 start pages. They will be lost."'
+          type: string
+        next: { $ref: "#/components/schemas/ChapterNext" }
+
+    ChapterNext:
+      description: What "Add a part" adds, and before which part (an index).
+      type: object
+      required: [at, part]
+      properties:
+        at: { type: integer }
+        part: { $ref: "#/components/schemas/ChapterEditorPart" }
+
+    ChapterPreview:
+      type: object
+      required: [parts]
+      properties:
+        parts: { $ref: "#/components/schemas/ChapterTypedParts" }
+        line:
+          description: Every start page in one line, to be filled in.
+          type: string
+          maxLength: 2000
+          pattern: "^[^\\u0000]*$"
+
+    ChapterPreviewed:
+      type: object
+      required: [check]
+      properties:
+        check: { $ref: "#/components/schemas/ChapterCheck" }
+        starts:
+          description: The line's start pages, one per part; only when it fits.
+          type: array
+          items: { type: string }
+        lineProblem:
+          description: Why the line fills nothing in; the check is of the parts as sent.
+          type: string
+
+    VolumeChaptersSave:
+      type: object
+      required: [opId, version, parts]
+      properties:
+        opId: { $ref: "#/components/schemas/OpId" }
+        version: { type: string, maxLength: 60, pattern: "^[^\\u0000]*$" }
+        parts: { $ref: "#/components/schemas/ChapterTypedParts" }
+
+    StoryChaptersSave:
+      type: object
+      required: [opId, version, parts, track]
+      properties:
+        opId: { $ref: "#/components/schemas/OpId" }
+        version: { type: string, maxLength: 60, pattern: "^[^\\u0000]*$" }
+        parts: { $ref: "#/components/schemas/ChapterTypedParts" }
+        track: { type: boolean }
+
+    ChaptersSaved:
+      type: object
+      required: [message]
+      properties:
+        message:
+          description: What the snackbar says.
+          type: string
+
+    ChapterDifference:
+      description: A row of what differs between his parts and the ones saved elsewhere.
+      type: object
+      required: [part, yours, other]
+      properties:
+        part: { type: string }
+        yours: { type: string }
+        other: { type: string }
+
+    ChaptersRefused:
+      description: A chapter save refused with 409.
+      allOf:
+        - $ref: "#/components/schemas/Problem"
+        - type: object
+          properties:
+            rows: { type: array, items: { $ref: "#/components/schemas/ChapterDifference" } }
+            version:
+              description: The version now; a save that starts from it keeps his.
+              type: string
 
     VolumeSaved:
       type: object
@@ -3603,8 +3993,14 @@ components:
 
     PageChapters:
       type: object
-      required: [state, parts]
+      required: [state, parts, canEdit, editPages]
       properties:
+        canEdit:
+          description: Whether it has a chapter editor (phase 47); not with the library's chapters.
+          type: boolean
+        editPages:
+          description: Whether "Edit pages" shows, once a start page is saved.
+          type: boolean
         state:
           type: string
           enum: [empty, pages_to_fill, problems, complete]

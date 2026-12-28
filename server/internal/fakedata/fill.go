@@ -34,7 +34,7 @@ func (s Summary) String() string {
 
 // guard refuses a database with real data in it.
 func guard(ctx context.Context, q *store.Queries) error {
-	real, err := q.CountRealRows(ctx, Marker)
+	real, err := q.CountRealRows(ctx, store.CountRealRowsParams{Marker: Marker, ParkedKey: ParkedKey})
 	if err != nil {
 		return fmt.Errorf("look for real data: %w", err)
 	}
@@ -255,13 +255,17 @@ func Fill(ctx context.Context, db store.DBTX, d Data) (Summary, error) {
 	sum.Queue = len(d.Queue)
 
 	for _, m := range d.Maps {
-		work, err := workOf(m.Volume, m.Story)
-		if err != nil {
-			return sum, err
+		row := store.InsertChapterMapParams{TrackChapters: m.Track, ResearchKey: m.Key, ResearchName: marker}
+		if m.Name != "" {
+			row.ResearchName = &m.Name
+		} else {
+			work, err := workOf(m.Volume, m.Story)
+			if err != nil {
+				return sum, err
+			}
+			row.WorkID = &work
 		}
-		id, err := q.InsertChapterMap(ctx, store.InsertChapterMapParams{
-			WorkID: &work, TrackChapters: m.Track, ResearchKey: m.Key, ResearchName: marker,
-		})
+		id, err := q.InsertChapterMap(ctx, row)
 		if err != nil {
 			return sum, fmt.Errorf("add a chapter map: %w", err)
 		}
@@ -271,7 +275,7 @@ func Fill(ctx context.Context, db store.DBTX, d Data) (Summary, error) {
 				number = ptr(int32(p.Number))
 			}
 			err := q.InsertChapterPart(ctx, store.InsertChapterPartParams{
-				ChapterMapID: id, Position: int32(j), Kind: p.Kind, Number: number, Title: ptr(p.Title), StartPage: ptr(int32(p.Start)),
+				ChapterMapID: id, Position: int32(j), Kind: p.Kind, Number: number, Title: ptr(p.Title), StartPage: optional(int32(p.Start)),
 			})
 			if err != nil {
 				return sum, fmt.Errorf("add a chapter part: %w", err)
@@ -382,7 +386,9 @@ func Reset(ctx context.Context, db store.DBTX) error {
 	steps := []func(context.Context) error{
 		func(ctx context.Context) error { return q.DeleteMadeUpQueue(ctx, Marker) },
 		func(ctx context.Context) error { return q.DeleteMadeUpSessions(ctx, Marker) },
-		func(ctx context.Context) error { return q.DeleteMadeUpChapterMaps(ctx, Marker) },
+		func(ctx context.Context) error {
+			return q.DeleteMadeUpChapterMaps(ctx, store.DeleteMadeUpChapterMapsParams{Marker: Marker, ParkedKey: ParkedKey})
+		},
 		func(ctx context.Context) error { return q.DeleteMadeUpWorks(ctx, Marker) },
 		func(ctx context.Context) error {
 			return asSessionUser(ctx, db, func() error {

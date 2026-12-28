@@ -546,6 +546,47 @@ func everyCall(x ids) []call {
 			missing(api("SetVolumeQueued", http.MethodPut, "/volumes/"+n+"/queue", `{"opId":"`+op("90")+`","queued":true}`)),
 		)
 	}
+	// The chapter editor (phase 47): a volume with a first session has one, a
+	// later one doesn't, not even a sign that it could.
+	oneChapter := `[{"kind":"chapter","number":"1","start":"1"}]`
+	saveChapters := func(id, version, parts, more string) string {
+		return `{"opId":"` + op(id) + `","version":"` + version + `","parts":` + parts + more + `}`
+	}
+	for n := 1; n <= 30; n++ {
+		c := api("GetVolumeChapters", http.MethodGet, "/views/volumes/"+strconv.Itoa(n)+"/chapters", "")
+		if n > fakedata.Position {
+			c = missing(c)
+		}
+		add(c)
+	}
+	for _, n := range []string{"0", "7", "8", "46", "999", "x", "%27%3B--"} {
+		add(
+			missing(api("GetVolumeChapters", http.MethodGet, "/views/volumes/"+n+"/chapters", "")),
+			missing(api("PreviewVolumeChapters", http.MethodPost, "/previews/volumes/"+n+"/chapters", `{"parts":`+oneChapter+`}`)),
+			missing(api("SaveVolumeChapters", http.MethodPut, "/volumes/"+n+"/chapters", saveChapters("b0", "x", oneChapter, ""))),
+		)
+	}
+	add(
+		api("PreviewVolumeChapters", http.MethodPost, "/previews/volumes/6/chapters", `{"parts":`+oneChapter+`}`),
+		api("PreviewVolumeChapters", http.MethodPost, "/previews/volumes/6/chapters", `{"parts":`+oneChapter+`,"line":"1 2"}`),
+		api("PreviewVolumeChapters", http.MethodPost, "/previews/volumes/6/chapters", `{"parts":[{"kind":"verse","start":"1"}]}`),
+		api("PreviewVolumeChapters", http.MethodPost, "/previews/volumes/6/chapters", `{"parts":[{"kind":"chapter","start":"12x"}]}`),
+		api("SaveVolumeChapters", http.MethodPut, "/volumes/5/chapters", saveChapters("b1", "x", oneChapter, "")),
+		api("SaveVolumeChapters", http.MethodPut, "/volumes/6/chapters", saveChapters("b2", "x", `[{"kind":"chapter","number":"1","start":"9"}]`, "")),
+		api("SaveVolumeChapters", http.MethodPut, "/volumes/6/chapters", `{"opId":"`+op("b3")+`","version":"x"}`),
+	)
+	for _, id := range x.stories {
+		add(api("GetStoryChapters", http.MethodGet, "/views/stories/"+id+"/chapters", ""))
+		add(api("PreviewStoryChapters", http.MethodPost, "/previews/stories/"+id+"/chapters", `{"parts":`+oneChapter+`,"line":"x"}`))
+		add(api("SaveStoryChapters", http.MethodPut, "/side-stories/"+id+"/chapters", saveChapters("b4", "x", `[{"kind":"other","start":"7","label":"A made-up part"}]`, `,"track":true`)))
+	}
+	for _, id := range append(slices.Clone(x.hidden), notThere...) {
+		add(
+			missing(api("GetStoryChapters", http.MethodGet, "/views/stories/"+id+"/chapters", "")),
+			missing(api("PreviewStoryChapters", http.MethodPost, "/previews/stories/"+id+"/chapters", `{"parts":[]}`)),
+			missing(api("SaveStoryChapters", http.MethodPut, "/side-stories/"+id+"/chapters", saveChapters("b5", "x", `[]`, `,"track":true`))),
+		)
+	}
 	add(
 		api("ChangeVolume", http.MethodPatch, "/volumes/9", `{"opId":"`+op("91")+`","start":{"pages":"318"},"values":{"pages":"320"}}`),
 		api("ChangeVolume", http.MethodPatch, "/volumes/9", `{"opId":"`+op("92")+`","start":{"pages":"320","notes":""},"values":{"pages":"318","notes":"x"}}`),

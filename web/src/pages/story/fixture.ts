@@ -153,6 +153,8 @@ export const lantern: Story = {
   toConfirm: true,
   reading: lanternReading,
   chapters: {
+    canEdit: true,
+    editPages: true,
     state: "complete",
     lead: {
       name: "Chapter 1",
@@ -444,6 +446,8 @@ export const pagesToFill: Story = {
   ...lantern,
   reading: unfinished,
   chapters: {
+    canEdit: true,
+    editPages: false,
     state: "pages_to_fill",
     parts: chapterParts.map((p, i) =>
       i < 2
@@ -461,6 +465,8 @@ export const chapterProblem: Story = {
   ...lantern,
   reading: unfinished,
   chapters: {
+    canEdit: true,
+    editPages: true,
     state: "problems",
     parts: chapterParts.map((p) =>
       p.name === "Chapter 3"
@@ -479,7 +485,7 @@ export const chapterProblem: Story = {
 export const noChapters: Story = {
   ...lantern,
   reading: unfinished,
-  chapters: { state: "empty", parts: [] },
+  chapters: { canEdit: true, editPages: false, state: "empty", parts: [] },
 };
 
 export const partlyRated: Story = {

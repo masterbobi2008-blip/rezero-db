@@ -437,7 +437,8 @@ func (w *World) volumeQueue(c volumeCard) *api.VolumeQueue {
 func (w *World) volumeChapters(c volumeCard) *api.VolumeChapters {
 	book, _ := w.asWork(c.Work)
 	m, titles, ok := w.chapterMap(book)
-	out := &api.VolumeChapters{State: api.VolumeChaptersStateEmpty, Parts: []api.VolumePart{}}
+	out := &api.VolumeChapters{State: api.VolumeChaptersStateEmpty, Parts: []api.VolumePart{}, CanEdit: c.begun()}
+	out.EditPages = out.CanEdit && w.hasStart(c.Work)
 	if !ok || m.State == chapters.Empty {
 		return out
 	}

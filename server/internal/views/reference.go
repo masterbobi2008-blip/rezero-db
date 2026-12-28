@@ -164,6 +164,21 @@ func (w *World) EveryView() ([]ViewAnswer, error) {
 			return nil, err
 		}
 	}
+	// The chapter editor (phase 47), wherever there is one.
+	for _, v := range w.d.Volumes {
+		if e, err := w.VolumeChaptersOf(v.Number); err == nil {
+			if err := add("GET /views/volumes/{number}/chapters", e.Editor()); err != nil {
+				return nil, err
+			}
+		}
+	}
+	for _, s := range w.d.Stories {
+		if e, err := w.StoryChaptersOf(s.Work); err == nil {
+			if err := add("GET /views/stories/{id}/chapters", e.Editor()); err != nil {
+				return nil, err
+			}
+		}
+	}
 	// The Reading Queue (phase 43): the page, a tried pace, every item's places
 	// and what a search finds.
 	queued := w.Queue(nil)

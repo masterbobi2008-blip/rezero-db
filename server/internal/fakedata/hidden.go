@@ -14,14 +14,14 @@ import (
 // had never been stored (phase 10).
 var HiddenTables = []string{
 	"core.work_entity", "core.side_story", "core.entity_alias", "core.entity",
-	"core.chapter_part", "core.arc", "core.story_period",
+	"core.chapter_map", "core.chapter_part", "core.arc", "core.story_period",
 	"core.library_story", "core.library_chapter", "core.library_pdf", "core.library_text",
 }
 
 // RemoveHidden takes away everything the reveal rules hide at the made-up
 // position: people, places and camps met later or hidden by hand (with
 // their aliases, their links to stories and any story's camp), chapter
-// titles not reached, arc and story-period names past the position, and the
+// titles not reached, prepared books he can't know about, arc and story-period names past the position, and the
 // library's stories, chapters, PDFs and notes not unlocked (phase 39.2).
 // What's shown stays as it was. The made-up data marks each of those with a
 // canary, so the canary is what tells them apart (D8, phase 10: the
@@ -33,6 +33,7 @@ func RemoveHidden(ctx context.Context, db store.DBTX) error {
 		q.ClearHiddenCamps,
 		q.DeleteHiddenAliases,
 		q.DeleteHiddenEntities,
+		q.DeleteHiddenPreparedBooks,
 		q.ClearHiddenTitles,
 		q.ClearHiddenArcNames,
 		q.ClearHiddenPeriodNames,
@@ -58,6 +59,7 @@ func RewriteHidden(ctx context.Context, db store.DBTX) error {
 	steps := []func(context.Context, string) error{
 		q.RewriteHiddenNames,
 		q.RewriteHiddenAliases,
+		q.RewriteHiddenPreparedBooks,
 		q.RewriteHiddenTitles,
 		q.RewriteHiddenArcNames,
 		q.RewriteHiddenPeriodNames,

@@ -14,6 +14,7 @@ import { OfflineBanner } from "../../shell/OfflineBanner";
 import { useMediaQuery } from "../../shell/useMediaQuery";
 import { Band } from "../log/Band";
 import "../log/log.css";
+import { useReturnToChapters, type OpenedFor } from "../chapters/visit";
 import { useScrolledPast } from "../side-content/useScrolledPast";
 import { AboutPart, FilesPart, NotesPart, PeoplePart, TranslatorPart, type Media } from "./About";
 import type { Blocker, Story } from "./model";
@@ -50,6 +51,8 @@ export interface StoryPageProps {
   onList: () => void;
   onLog: () => void;
   onQueue: () => void;
+  /** Opens the chapter map editor (phase 47). */
+  onChapters: (openedFor: OpenedFor) => void;
   onEdit: () => void;
   media: Omit<Media, "offline">;
 }
@@ -251,6 +254,7 @@ export function StoryPage(props: StoryPageProps) {
   }, [tab]);
 
   const ready = status === "ready" && story !== undefined;
+  useReturnToChapters(ready, story?.chapters === undefined ? "st-reading" : "st-chapters");
   const read = ready && story.reading.sessions.length > 0;
   const rated = ready && (story.rating !== undefined || story.others.length > 0);
   const nothing = ready && !read && !rated;
@@ -274,10 +278,11 @@ export function StoryPage(props: StoryPageProps) {
         onQueue={
           story.status === "upcoming" || story.status === "reading" ? props.onQueue : undefined
         }
+        onChapters={props.onChapters}
       />
     );
     const chapters = read && story.chapters !== undefined && (
-      <ChaptersPart chapters={story.chapters} />
+      <ChaptersPart chapters={story.chapters} onChapters={props.onChapters} />
     );
     const sessions = read && <SessionsPart reading={story.reading} story={story.id} />;
     const rating = <RatingPart rating={story.rating} noteUnscored={story.noteUnscored} />;

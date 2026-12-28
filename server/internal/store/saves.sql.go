@@ -11,6 +11,60 @@ import (
 	"github.com/jackc/pgx/v5/pgtype"
 )
 
+const addChapterMap = `-- name: AddChapterMap :one
+
+INSERT INTO core.chapter_map (work_id, track_chapters, research_key)
+VALUES ($1::uuid, $2, 'own-' || $1::uuid)
+RETURNING id
+`
+
+type AddChapterMapParams struct {
+	WorkID        string
+	TrackChapters bool
+}
+
+// Phase 47: the chapter editor. Every one runs in a save's transaction, after
+// the volume's or story's own row is locked.
+// A map he made himself: its key can't be one of the research file's.
+func (q *Queries) AddChapterMap(ctx context.Context, arg AddChapterMapParams) (string, error) {
+	row := q.db.QueryRow(ctx, addChapterMap, arg.WorkID, arg.TrackChapters)
+	var id string
+	err := row.Scan(&id)
+	return id, err
+}
+
+const addChapterPart = `-- name: AddChapterPart :one
+INSERT INTO core.chapter_part (chapter_map_id, position, kind, number, label, title, start_page)
+VALUES ($1::uuid, $2, $3, $4, $5,
+        $6, $7)
+RETURNING id
+`
+
+type AddChapterPartParams struct {
+	ChapterMapID string
+	Position     int32
+	Kind         string
+	Number       *int32
+	Label        *string
+	Title        *string
+	StartPage    *int32
+}
+
+func (q *Queries) AddChapterPart(ctx context.Context, arg AddChapterPartParams) (string, error) {
+	row := q.db.QueryRow(ctx, addChapterPart,
+		arg.ChapterMapID,
+		arg.Position,
+		arg.Kind,
+		arg.Number,
+		arg.Label,
+		arg.Title,
+		arg.StartPage,
+	)
+	var id string
+	err := row.Scan(&id)
+	return id, err
+}
+
 const addQueueEntry = `-- name: AddQueueEntry :one
 INSERT INTO core.queue_entry (id, work_id, sort_key, pages_override)
 VALUES (coalesce($1::uuid, uuidv4()), $2::uuid, $3, $4)
@@ -74,6 +128,39 @@ func (q *Queries) AttachFile(ctx context.Context, arg AttachFileParams) (string,
 	var id string
 	err := row.Scan(&id)
 	return id, err
+}
+
+const changeChapterPart = `-- name: ChangeChapterPart :execrows
+UPDATE core.chapter_part
+   SET position = $1, kind = $2, number = $3, label = $4,
+       title = $5, start_page = $6
+ WHERE id = $7::uuid AND deleted_at IS NULL
+`
+
+type ChangeChapterPartParams struct {
+	Position  int32
+	Kind      string
+	Number    *int32
+	Label     *string
+	Title     *string
+	StartPage *int32
+	ID        string
+}
+
+func (q *Queries) ChangeChapterPart(ctx context.Context, arg ChangeChapterPartParams) (int64, error) {
+	result, err := q.db.Exec(ctx, changeChapterPart,
+		arg.Position,
+		arg.Kind,
+		arg.Number,
+		arg.Label,
+		arg.Title,
+		arg.StartPage,
+		arg.ID,
+	)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
 }
 
 const confirmSideStory = `-- name: ConfirmSideStory :one
@@ -958,6 +1045,19 @@ func (q *Queries) PutServiceKey(ctx context.Context, arg PutServiceKeyParams) er
 	return err
 }
 
+const removeChapterPart = `-- name: RemoveChapterPart :execrows
+UPDATE core.chapter_part SET deleted_at = now()
+ WHERE id = $1::uuid AND deleted_at IS NULL
+`
+
+func (q *Queries) RemoveChapterPart(ctx context.Context, id string) (int64, error) {
+	result, err := q.db.Exec(ctx, removeChapterPart, id)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
+}
+
 const removeQueueEntry = `-- name: RemoveQueueEntry :execrows
 UPDATE core.queue_entry
    SET deleted_at = now()
@@ -1197,6 +1297,24 @@ func (q *Queries) SetStoryPlace(ctx context.Context, arg SetStoryPlaceParams) er
 	return err
 }
 
+const setTrackChapters = `-- name: SetTrackChapters :execrows
+UPDATE core.chapter_map SET track_chapters = $1
+ WHERE id = $2::uuid AND deleted_at IS NULL
+`
+
+type SetTrackChaptersParams struct {
+	TrackChapters bool
+	ID            string
+}
+
+func (q *Queries) SetTrackChapters(ctx context.Context, arg SetTrackChaptersParams) (int64, error) {
+	result, err := q.db.Exec(ctx, setTrackChapters, arg.TrackChapters, arg.ID)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
+}
+
 const setWorkPages = `-- name: SetWorkPages :execrows
 UPDATE core.work
    SET pages = $1
@@ -1266,6 +1384,22 @@ UPDATE core.work
 
 func (q *Queries) SoftDeleteWork(ctx context.Context, workID string) error {
 	_, err := q.db.Exec(ctx, softDeleteWork, workID)
+	return err
+}
+
+const stepPartsAside = `-- name: StepPartsAside :exec
+UPDATE core.chapter_part SET position = position + $1::integer
+ WHERE chapter_map_id = $2::uuid AND deleted_at IS NULL
+`
+
+type StepPartsAsideParams struct {
+	By           int32
+	ChapterMapID string
+}
+
+// Two parts never stand in one place, not even while their order changes.
+func (q *Queries) StepPartsAside(ctx context.Context, arg StepPartsAsideParams) error {
+	_, err := q.db.Exec(ctx, stepPartsAside, arg.By, arg.ChapterMapID)
 	return err
 }
 

@@ -678,6 +678,11 @@ img.vl-spine {
 
 /* --- Chapters ----------------------------------------------------------------------------- */
 
+/* The quiet way back to the start pages (phase 47). */
+.vl-editpages {
+  margin: -0.625rem -0.5rem -0.625rem auto;
+}
+
 .vl-pieces {
   display: flex;
   gap: 4px;

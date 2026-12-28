@@ -260,14 +260,17 @@ describe("a volume read or being read", () => {
     expect(router.state.location.search).toMatchObject({ volume: "6" });
   });
 
-  it("says when the chapters have no pages, or there are none, and Fill in pages waits", async () => {
-    open("/volumes/5");
+  it("says when the chapters have no pages, or there are none, and Fill in pages opens them", async () => {
+    const { user, router } = open("/volumes/5");
     await heading("Volume 5");
     await drawn();
     expect(screen.getAllByText("page to fill in")).toHaveLength(3);
-    const fill = screen.getByRole("button", { name: "Fill in pages" });
-    expect(fill.getAttribute("aria-disabled")).toBe("true");
-    expect(screen.getByText("Comes later")).toBeTruthy();
+    // The editor (phase 47); with pages to fill in, the quiet Edit pages would say it twice.
+    expect(screen.queryByRole("button", { name: "Edit pages" })).toBeNull();
+    await user.click(screen.getByRole("button", { name: "Fill in pages" }));
+    await waitFor(() => {
+      expect(router.state.location.pathname).toBe("/volumes/5/chapters");
+    });
     cleanup();
     open("/volumes/4");
     await heading("Volume 4");

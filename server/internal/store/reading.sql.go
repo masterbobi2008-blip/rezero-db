@@ -173,7 +173,7 @@ func (q *Queries) ListChapterMaps(ctx context.Context) ([]ListChapterMapsRow, er
 }
 
 const listChapterParts = `-- name: ListChapterParts :many
-SELECT id, chapter_map_id, position, kind, number, label, title, start_page
+SELECT id, chapter_map_id, position, kind, number, label, title, start_page, version
   FROM core.chapter_part
  WHERE deleted_at IS NULL
  ORDER BY chapter_map_id, position
@@ -188,6 +188,7 @@ type ListChapterPartsRow struct {
 	Label        *string
 	Title        *string
 	StartPage    *int32
+	Version      int32
 }
 
 func (q *Queries) ListChapterParts(ctx context.Context) ([]ListChapterPartsRow, error) {
@@ -208,6 +209,7 @@ func (q *Queries) ListChapterParts(ctx context.Context) ([]ListChapterPartsRow, 
 			&i.Label,
 			&i.Title,
 			&i.StartPage,
+			&i.Version,
 		); err != nil {
 			return nil, err
 		}

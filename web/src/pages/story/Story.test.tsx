@@ -126,6 +126,33 @@ describe("the story page on a wide screen", () => {
     expect(h2s()).not.toContain("Translator’s notes");
   });
 
+  it("leads every chapter button to the editor, and none for the library's chapters", async () => {
+    const ways: [Story, string | RegExp, object][] = [
+      [made.pagesToFill, /^Add start page of /, { part: 0 }],
+      [made.noChapters, "Fill in pages", {}],
+      [made.lantern, "Edit pages", {}],
+    ];
+    for (const [story, name, chapters] of ways) {
+      const { user, router } = open(story);
+      const [button] = await screen.findAllByRole("button", { name });
+      if (button === undefined) throw new Error("no button");
+      await user.click(button);
+      await waitFor(() => {
+        expect(router.state.location.pathname).toBe(`/side-content/${story.id}/chapters`);
+      });
+      // The part's place depends on the made-up story; that one was sent is what counts.
+      expect(Object.keys(router.state.location.state.chapters ?? {})).toEqual(
+        Object.keys(chapters),
+      );
+      cleanup();
+    }
+    const { chapters } = made.lantern;
+    if (chapters === undefined) throw new Error("no chapters");
+    open({ ...made.lantern, chapters: { ...chapters, canEdit: false, editPages: false } });
+    await lantern();
+    expect(screen.queryByRole("button", { name: "Edit pages" })).toBeNull();
+  });
+
   it("opens Log reading on this story", async () => {
     const { user, router } = open();
     await lantern();

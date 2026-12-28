@@ -98,7 +98,9 @@ SELECT (
       WHERE p.edition IS DISTINCT FROM $1::text
         AND NOT EXISTS (SELECT FROM core.work w WHERE w.publication_id = p.id AND w.kind = 'main_volume'))
   + (SELECT count(*) FROM core.queue_entry q WHERE q.note IS DISTINCT FROM $1::text)
-  + (SELECT count(*) FROM core.chapter_map m WHERE m.research_name IS DISTINCT FROM $1::text)
+  + (SELECT count(*) FROM core.chapter_map m 
+      WHERE m.research_name IS DISTINCT FROM $1::text
+        AND NOT (m.work_id IS NULL AND starts_with(m.research_key, $2::text)))
   + (SELECT count(*) FROM core.entity e
       WHERE e.kind <> 'camp'
         AND NOT EXISTS (SELECT FROM core.work_entity we JOIN core.work w ON w.id = we.work_id
@@ -107,13 +109,19 @@ SELECT (
 )::bigint AS real_rows
 `
 
+type CountRealRowsParams struct {
+	Marker    string
+	ParkedKey string
+}
+
 // Rows the generator didn't make: works, sessions, books, queue entries and
-// chapter maps without its marker, and characters or places linked to no
+// chapter maps without its marker (a prepared book has the mark in its key,
+// because its name is what the app compares), and characters or places linked to no
 // marked work, and library stories numbered below the generator's (its own
 // start at 9001). Seeds don't count. The generator writes and resets only when
 // this is 0, so it can never touch Bobi's real data.
-func (q *Queries) CountRealRows(ctx context.Context, marker string) (int64, error) {
-	row := q.db.QueryRow(ctx, countRealRows, marker)
+func (q *Queries) CountRealRows(ctx context.Context, arg CountRealRowsParams) (int64, error) {
+	row := q.db.QueryRow(ctx, countRealRows, arg.Marker, arg.ParkedKey)
 	var real_rows int64
 	err := row.Scan(&real_rows)
 	return real_rows, err
@@ -192,6 +200,15 @@ func (q *Queries) DeleteHiddenLinks(ctx context.Context, canary string) error {
 	return err
 }
 
+const deleteHiddenPreparedBooks = `-- name: DeleteHiddenPreparedBooks :exec
+DELETE FROM core.chapter_map WHERE research_name LIKE '%' || $1::text || '%'
+`
+
+func (q *Queries) DeleteHiddenPreparedBooks(ctx context.Context, canary string) error {
+	_, err := q.db.Exec(ctx, deleteHiddenPreparedBooks, canary)
+	return err
+}
+
 const deleteMadeUpCamps = `-- name: DeleteMadeUpCamps :exec
 DELETE FROM core.entity WHERE kind = 'camp' AND name LIKE '%' || $1::text
 `
@@ -203,11 +220,18 @@ func (q *Queries) DeleteMadeUpCamps(ctx context.Context, suffix string) error {
 }
 
 const deleteMadeUpChapterMaps = `-- name: DeleteMadeUpChapterMaps :exec
-DELETE FROM core.chapter_map WHERE research_name = $1::text
+DELETE FROM core.chapter_map
+ WHERE research_name = $1::text
+    OR (work_id IS NULL AND starts_with(research_key, $2::text))
 `
 
-func (q *Queries) DeleteMadeUpChapterMaps(ctx context.Context, marker string) error {
-	_, err := q.db.Exec(ctx, deleteMadeUpChapterMaps, marker)
+type DeleteMadeUpChapterMapsParams struct {
+	Marker    string
+	ParkedKey string
+}
+
+func (q *Queries) DeleteMadeUpChapterMaps(ctx context.Context, arg DeleteMadeUpChapterMapsParams) error {
+	_, err := q.db.Exec(ctx, deleteMadeUpChapterMaps, arg.Marker, arg.ParkedKey)
 	return err
 }
 
@@ -687,6 +711,16 @@ UPDATE core.story_period SET name = 'AAA ' || md5(name) || ' ' || name || ' rewr
 
 func (q *Queries) RewriteHiddenPeriodNames(ctx context.Context, canary string) error {
 	_, err := q.db.Exec(ctx, rewriteHiddenPeriodNames, canary)
+	return err
+}
+
+const rewriteHiddenPreparedBooks = `-- name: RewriteHiddenPreparedBooks :exec
+UPDATE core.chapter_map SET research_name = 'AAA ' || md5(research_name) || ' ' || research_name || ' rewritten at length'
+ WHERE research_name LIKE '%' || $1::text || '%'
+`
+
+func (q *Queries) RewriteHiddenPreparedBooks(ctx context.Context, canary string) error {
+	_, err := q.db.Exec(ctx, rewriteHiddenPreparedBooks, canary)
 	return err
 }
 

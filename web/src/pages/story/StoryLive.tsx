@@ -208,6 +208,13 @@ export function StoryLive({ id, search }: { id: string; search: StorySearch }) {
       onLog={() =>
         void router.navigate({ to: "/log", search: { story: id, from: `/side-content/${id}` } })
       }
+      onChapters={(chapters) =>
+        void router.navigate({
+          to: "/side-content/$id/chapters",
+          params: { id },
+          state: { chapters },
+        })
+      }
       onEdit={() => void router.navigate({ to: "/side-content/$id/edit", params: { id } })}
       media={media}
     />

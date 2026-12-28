@@ -1,7 +1,8 @@
 import { useState, type CSSProperties } from "react";
 import type { Schemas } from "../../api/client";
 import { cx } from "../../components/cx";
-import { ComesLater, NotYet } from "../story/parts";
+import { Button } from "../../components/Button";
+import { Icon } from "../../components/icons";
 import { Dot } from "./parts";
 
 type Chapters = Schemas["VolumeChapters"];
@@ -14,14 +15,31 @@ const spirit = (i: number) => `var(--spirit-${String((i % 7) + 1)})`;
  * A volume's chapters (picks 8C): the ribbon, then a row for each part, one of them open with its
  * pages, its days and its pace.
  */
-export function VolumeChapters({ chapters }: { chapters: Chapters }) {
+export function VolumeChapters({
+  chapters,
+  onEdit,
+}: {
+  chapters: Chapters;
+  /** Opens the page where the start pages are filled in (phase 47). */
+  onEdit: () => void;
+}) {
   const [open, setOpen] = useState(chapters.open);
   const { state, parts } = chapters;
   return (
     <section aria-labelledby="vl-chapters" className="vl-part">
       <div className="vl-part-head">
-        <h2 id="vl-chapters">Chapters</h2>
+        <h2 id="vl-chapters" tabIndex={-1}>
+          Chapters
+        </h2>
         {chapters.note !== "" && <span className="vl-note">{chapters.note}</span>}
+        {chapters.editPages && (
+          <span className="vl-editpages">
+            <Button variant="quiet" onPress={onEdit}>
+              <Icon name="pencil" />
+              Edit pages
+            </Button>
+          </span>
+        )}
       </div>
 
       {state === "complete" && (
@@ -59,7 +77,7 @@ export function VolumeChapters({ chapters }: { chapters: Chapters }) {
           <p className="vl-later-text">
             Add the pages they start on to see your days and pace for each part.
           </p>
-          <FillIn />
+          {chapters.canEdit && <FillIn onPress={onEdit} />}
         </>
       )}
 
@@ -67,24 +85,20 @@ export function VolumeChapters({ chapters }: { chapters: Chapters }) {
         <div className="vl-nothing">
           <p className="vl-strong">No chapters yet</p>
           <p className="vl-later-text">Add the parts and the pages they start on.</p>
-          <FillIn />
+          {chapters.canEdit && <FillIn onPress={onEdit} />}
         </div>
       )}
     </section>
   );
 }
 
-/** The chapter map's editor is phase 47: the button waits for it. */
-function FillIn() {
+function FillIn({ onPress }: { onPress: () => void }) {
   return (
     <p className="vl-fillin">
-      <ComesLater>
-        {(why) => (
-          <NotYet describedBy={why} icon="ruler">
-            Fill in pages
-          </NotYet>
-        )}
-      </ComesLater>
+      <Button variant="secondary" onPress={onPress}>
+        <Icon name="ruler" />
+        Fill in pages
+      </Button>
     </p>
   );
 }
