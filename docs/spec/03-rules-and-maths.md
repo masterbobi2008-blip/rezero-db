@@ -148,6 +148,7 @@ Which side stories were read after each volume, **from the log, not the sheet's 
 - The story belongs to the **latest volume whose first session comes before the story's first session**. A story read between finishing Volume 5 and starting Volume 6 is "read after Volume 5"; one read while a volume is in progress belongs to that volume. Before any volume: none.
 - A manual choice (the story's read-around volume) always wins. Manual stories with no session come after the logged ones, in id order.
 - Volumes not started get nothing from the log.
+- **Gen 2 adds (phase 45):** the manual choice may also be "no volume" (`core.side_story.read_after_none`, migration 00019); choosing the volume the log already gives clears the manual choice. An **unread** story that stands in the Reading Queue follows the queue instead: it belongs to the volume whose group it stands in (the last volume before it), and anything before the queue's first volume belongs to the volume before that one.
 
 ### Reading position and reach — `Journey/ReadAround.cs` (`VolumeReach`)
 - **Reading position** = the highest volume whose last page is logged (Volume 6 today). Empty before any.

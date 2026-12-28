@@ -189,6 +189,46 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/views/volumes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The Volumes page
+         * @description Phase 45. The shelf of every volume out in English (Settings, 30), the arcs with their rows, and the line for the arcs ahead. A volume past the next one says only its number, that it isn't reached, and its place on the shelf. Every word and number is ready to show.
+         */
+        get: operations["getVolumesView"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/views/volumes/{number}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * One volume's page
+         * @description Phase 45. The facts, the chapters with their days, and everything read or planned after the volume, each story once. A volume that isn't out, and a malformed number, get the same "not found". A volume past the next one says only its number, its pages and its place in the queue.
+         */
+        get: operations["getVolumeView"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/views/stories/{id}": {
         parameters: {
             query?: never;
@@ -605,6 +645,86 @@ export interface paths {
          * @description Phase 39.1. The stored file is kept; the invented spine is back.
          */
         delete: operations["removeVolumeSpine"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/volumes/{number}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /**
+         * Change a volume's pages, first text page, edition or notes
+         * @description Phase 45. Only what is in `values` changes, and each must be in `start` too, as the page opened with it: a value that is something else by now answers 409 and nothing is saved. A page count that would make a finished volume unfinished, or that ends before a page already logged, is refused with the reason. A volume past the next one takes only its pages. Safe to repeat with the same opId.
+         */
+        patch: operations["changeVolume"];
+        trace?: never;
+    };
+    "/volumes/{number}/queue": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Add a volume to the queue, or take it out again
+         * @description Phase 45. `queued: true` puts the volume at the end of the queue (nothing changes when it is there already); `queued: false` is the Undo, and never takes out a finished volume, which is part of the history. Safe to repeat with the same opId.
+         */
+        put: operations["setVolumeQueued"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/volumes/{number}/stories": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Move a story to another volume, or add one here
+         * @description Phase 45. `number` is the volume whose page is open: its page comes back. `from` is where the page showed the story and `to` where it goes (null is no volume). A story that isn't read yet belongs to the queue, so it moves to the end of that volume's part of the queue, and is added there when it wasn't in the queue. Any other story is only placed. When the story is somewhere else than `from` by now, nothing is saved and the 409 says where it went. Safe to repeat with the same opId.
+         */
+        post: operations["placeStory"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/volumes/{number}/stories/undo": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Undo a story's move or add
+         * @description Phase 45. Send the `undo` that the move's answer gave: the story goes back to exactly where it was, in the queue too. When it changed again meanwhile, nothing is saved (409). Safe to repeat with the same opId.
+         */
+        post: operations["putStoryBack"];
+        delete?: never;
         options?: never;
         head?: never;
         patch?: never;
@@ -1326,6 +1446,244 @@ export interface components {
             status: components["schemas"]["StoryStatus"];
             arc: number;
             campId?: string;
+        };
+        /**
+         * @description How far a volume is: finished, being read, the next one, or not reached (nothing but its number, its pages and its place in the queue is sent).
+         * @enum {string}
+         */
+        VolumeState: "finished" | "reading" | "next" | "ahead";
+        /** @description A volume as it stands on the shelf. */
+        VolumeBook: {
+            number: number;
+            state: components["schemas"]["VolumeState"];
+            /** @description Its name for a screen reader: "Volume 5, finished". */
+            label: string;
+            /** @description How tall its book stands, from 86 to 100 percent, by its pages (95 without a page count). */
+            height: components["schemas"]["Decimal"];
+            /** @description The real spine's picture, when there is one and it may be shown. */
+            image?: string;
+        };
+        VolumeShelfArc: {
+            number: number;
+            label: string;
+            /** @description How much of the arc is read, from 0 to 1 (the phone's line). */
+            position: components["schemas"]["Decimal"];
+            books: components["schemas"]["VolumeBook"][];
+        };
+        VolumeRow: {
+            number: number;
+            name: string;
+            state: components["schemas"]["VolumeState"];
+            /** @description "Finished", "Reading now", "Next" or "Not reached yet". */
+            status: string;
+            /** @description The pages after it: "256 pages" or "142 of 256 pages"; empty when there is nothing to say. */
+            line: string;
+            /** @description The ribbon's share, from 0 to 1; only while it is being read. */
+            fill?: components["schemas"]["Decimal"];
+            cover: components["schemas"]["Cover"];
+        };
+        VolumeArc: {
+            number: number;
+            label: string;
+            /** @description "1 of 1 read · 198 pages · 9 days". */
+            line: string;
+            /** @description Whether it is his arc, which starts open. */
+            open: boolean;
+            volumes: components["schemas"]["VolumeRow"][];
+        };
+        /** @description The arcs not reached yet, as one line; it opens into numbers. */
+        VolumesAhead: {
+            label: string;
+            line: string;
+            arcs: {
+                label: string;
+                numbers: number[];
+            }[];
+        };
+        VolumesView: {
+            /** @description "6 of 30 volumes read". */
+            title: string;
+            /** @description "Volume 7 is next · 1,370 mainline pages read". */
+            line: string;
+            shelf: components["schemas"]["VolumeShelfArc"][];
+            /** @description The volume being read, or the next one; the phone's shelf opens there. */
+            at: number;
+            /** @description The arcs reached, in order. */
+            arcs: components["schemas"]["VolumeArc"][];
+            ahead?: components["schemas"]["VolumesAhead"];
+        };
+        VolumeDay: {
+            day: string;
+            /** @description "19 October, finished". */
+            said: string;
+            finished: boolean;
+            /** @description Written after the last day of a month: "Oct". */
+            month?: string;
+        };
+        VolumePart: {
+            name: string;
+            /** @description What its piece of the ribbon says ("P", "3", "E"). */
+            short: string;
+            /** @description Its title, once it is started. */
+            title?: string;
+            /** @enum {string} */
+            state: "finished" | "current" | "open";
+            /** @description Its pages, for its share of the ribbon; 0 when not known. */
+            size: number;
+            fill: components["schemas"]["Decimal"];
+            needsStart: boolean;
+            /** @description "p. 119–176". */
+            span?: string;
+            /** @description "58 pages". */
+            pages?: string;
+            /** @description '"58 pages in 3.2 days · 18.1 a day", "24 of 58 pages · 34 pages to its end", or "Not read yet".' */
+            line?: string;
+            days: components["schemas"]["VolumeDay"][];
+        };
+        VolumeChapters: {
+            /** @enum {string} */
+            state: "empty" | "pagesToFill" | "complete";
+            /** @description "6 parts". */
+            note: string;
+            parts: components["schemas"]["VolumePart"][];
+            /** @description The part that is open at first (an index). */
+            open: number;
+            /** @description "256 pages in 14 days · 18.3 a day"; finished volumes only. */
+            total?: string;
+        };
+        VolumeAfterItem: {
+            id: string;
+            /**
+             * @description finished, reading, queued, or placed here and not in the queue.
+             * @enum {string}
+             */
+            kind: "finished" | "reading" | "queued" | "placed";
+            title: string;
+            /** @description False for something typed by hand, which has no page and can't be moved here. */
+            story: boolean;
+            /** @description "Finished", "Reading", "In the queue"… */
+            word: string;
+            /** @description What follows the word: "11 pages", "8 pages · 2 Jan 2027". */
+            line: string;
+            score?: components["schemas"]["Score"];
+            inQueue: boolean;
+            /** @description The volume it stands after now. */
+            at?: number;
+            /** @description The volumes it can move to, by number. */
+            moveTo: number[];
+            canMoveToNone: boolean;
+        };
+        VolumeAfter: {
+            title: string;
+            /** @description "5 stories", or "3 in your queue" for a volume not started; empty for none. */
+            note: string;
+            items: components["schemas"]["VolumeAfterItem"][];
+            canAdd: boolean;
+        };
+        /** @description A story that can be added after this volume, with where it is now. */
+        VolumeAddable: {
+            id: string;
+            title: string;
+            /** @description "after Volume 4" or "no volume". */
+            place: string;
+            /** @description The volume it stands after now; not sent for none. */
+            at?: number;
+            /** @description What the search looks in, already simplified. */
+            search: string;
+        };
+        VolumeQueue: {
+            /** @description "#4 in your Reading Queue". */
+            words: string;
+            /** @description "planned until 21 Jan 2027"; only when the pages are known. */
+            planned?: string;
+        };
+        /** @description The values the form opens with. A volume past the next one has only its pages. */
+        VolumeEdit: {
+            pages: string;
+            firstTextPage: string;
+            edition: string;
+            notes: string;
+        };
+        VolumeView: {
+            number: number;
+            name: string;
+            /** @description The page's heading, "Volume 6" or "Volume 7 is next". */
+            title: string;
+            state: components["schemas"]["VolumeState"];
+            /** @description "Finished", "Reading now · 142 of 256 pages", "Not reached yet". */
+            status: string;
+            /** @description The volume's work, for Log reading. */
+            work: string;
+            before?: number;
+            after?: number;
+            shelf: components["schemas"]["VolumeShelfArc"][];
+            cover: components["schemas"]["Cover"];
+            canLog: boolean;
+            /** @description The ribbon's share, from 0 to 1; only while it is being read. */
+            fill?: components["schemas"]["Decimal"];
+            facts: components["schemas"]["PageFact"][];
+            /** @description Its place in the queue; not sent when it isn't there or is finished. */
+            queue?: components["schemas"]["VolumeQueue"];
+            /** @description "250 pages", when known. */
+            pages?: string;
+            chapters?: components["schemas"]["VolumeChapters"];
+            stories?: components["schemas"]["VolumeAfter"];
+            /** @description More details; a missing fact is left out. */
+            details: components["schemas"]["PageFact"][];
+            edit: components["schemas"]["VolumeEdit"];
+            /** @description Whether the first text page, edition and notes can be changed too. */
+            moreEdit: boolean;
+            addable: components["schemas"]["VolumeAddable"][];
+        };
+        VolumeSaved: {
+            /** @description What the snackbar says: "Moved after Volume 5". */
+            message: string;
+            /** @description What to send back to undo a story's move; not sent when there is nothing to undo. */
+            undo?: components["schemas"]["StoryUndo"];
+            volume: components["schemas"]["VolumeView"];
+        };
+        /** @description Some of a volume's own values. One left out is not changed. */
+        VolumeFields: {
+            /** @description The page it ends on, as typed; empty for "not known". */
+            pages?: string;
+            /** @description The page the text starts on, as typed. */
+            firstTextPage?: string;
+            edition?: string;
+            notes?: string;
+        };
+        VolumeChange: {
+            opId: components["schemas"]["OpId"];
+            start: components["schemas"]["VolumeFields"];
+            values: components["schemas"]["VolumeFields"];
+        };
+        VolumeQueued: {
+            opId: components["schemas"]["OpId"];
+            queued: boolean;
+        };
+        StoryMove: {
+            opId: components["schemas"]["OpId"];
+            /** @description The story's ID. */
+            story: string;
+            /** @description The volume the page showed it after; null for none. */
+            from: number | null;
+            /** @description The volume it goes after; null for none. */
+            to: number | null;
+        };
+        /** @description Exactly where a story is kept: a volume chosen by hand, "none" chosen by hand, or neither (the log decides), and its place in the queue. */
+        StoryPlace: {
+            volume: number | null;
+            none: boolean;
+            /** @description Its place in the queue, as exact text; null when it isn't there. */
+            queueKey: string | null;
+        };
+        StoryUndo: {
+            story: string;
+            now: components["schemas"]["StoryPlace"];
+            back: components["schemas"]["StoryPlace"];
+        };
+        StoryPutBack: {
+            opId: components["schemas"]["OpId"];
+            undo: components["schemas"]["StoryUndo"];
         };
         StoryView: {
             page: components["schemas"]["StoryPage"];
@@ -2502,6 +2860,15 @@ export interface components {
                 "application/problem+json": components["schemas"]["Problem"];
             };
         };
+        /** @description Changed on another device since the page was read (the title says what), or this opId was used for a different request. Nothing was saved. */
+        VolumeConflict: {
+            headers: {
+                [name: string]: unknown;
+            };
+            content: {
+                "application/problem+json": components["schemas"]["Problem"];
+            };
+        };
         /** @description Too many failed tries: wait, then try again. The passphrase wasn't checked and the try wasn't counted. The detail says how long, in words Go has already rounded. */
         TooManyTries: {
             headers: {
@@ -2810,6 +3177,53 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["RankingsView"];
+                };
+            };
+            401: components["responses"]["SignedOut"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    getVolumesView: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The Volumes page. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VolumesView"];
+                };
+            };
+            401: components["responses"]["SignedOut"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    getVolumeView: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The volume's number. A malformed one gets the same "not found". */
+                number: components["parameters"]["VolumeInPath"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The volume's page. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VolumeView"];
                 };
             };
             401: components["responses"]["SignedOut"];
@@ -3618,6 +4032,134 @@ export interface operations {
             };
             401: components["responses"]["SignedOut"];
             403: components["responses"]["CrossSite"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    changeVolume: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The volume's number. A malformed one gets the same "not found". */
+                number: components["parameters"]["VolumeInPath"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["VolumeChange"];
+            };
+        };
+        responses: {
+            /** @description Saved; the volume's page as it is now. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VolumeSaved"];
+                };
+            };
+            401: components["responses"]["SignedOut"];
+            403: components["responses"]["CrossSite"];
+            409: components["responses"]["VolumeConflict"];
+            422: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    setVolumeQueued: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The volume's number. A malformed one gets the same "not found". */
+                number: components["parameters"]["VolumeInPath"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["VolumeQueued"];
+            };
+        };
+        responses: {
+            /** @description Done; the volume's page as it is now. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VolumeSaved"];
+                };
+            };
+            401: components["responses"]["SignedOut"];
+            403: components["responses"]["CrossSite"];
+            409: components["responses"]["VolumeConflict"];
+            422: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    placeStory: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The volume's number. A malformed one gets the same "not found". */
+                number: components["parameters"]["VolumeInPath"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StoryMove"];
+            };
+        };
+        responses: {
+            /** @description Moved or added; the open volume's page as it is now, with what Undo sends. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VolumeSaved"];
+                };
+            };
+            401: components["responses"]["SignedOut"];
+            403: components["responses"]["CrossSite"];
+            409: components["responses"]["VolumeConflict"];
+            422: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    putStoryBack: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The volume's number. A malformed one gets the same "not found". */
+                number: components["parameters"]["VolumeInPath"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StoryPutBack"];
+            };
+        };
+        responses: {
+            /** @description Put back; the open volume's page as it is now. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VolumeSaved"];
+                };
+            };
+            401: components["responses"]["SignedOut"];
+            403: components["responses"]["CrossSite"];
+            409: components["responses"]["VolumeConflict"];
+            422: components["responses"]["Problem"];
             default: components["responses"]["Problem"];
         };
     };

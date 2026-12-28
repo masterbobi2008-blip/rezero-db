@@ -6,6 +6,7 @@ import { dailyLogIsDrawn, homeIsDrawn, logPage } from "./flows.ts";
 import { longRankings, noScores } from "./rankings.ts";
 import { answerStory, made, storyPath, storyView } from "./story.ts";
 import { answerForm, editPath, formView } from "./story-form.ts";
+import { answerVolume, made as volumesMade, volumesView } from "./volumes.ts";
 
 export interface PageState {
   /** Said in a failure, so it names the page and the state. */
@@ -227,6 +228,162 @@ const rankings: readonly PageState[] = [
     name: "Rankings, offline",
     path: "/rankings",
     drawn: rankingsAreDrawn,
+    offline: true,
+    open: async (page) => {
+      await page.context().setOffline(true);
+      await expect(page.getByText(/You’re offline/).first()).toBeVisible();
+    },
+  },
+];
+
+// The Volumes pages (phase 45), on the made-up data; the states it can't show are stood in for.
+async function volumesAreDrawn(page: Page): Promise<void> {
+  await expect(page.getByRole("navigation", { name: "The shelf" })).toBeVisible();
+}
+
+async function openMenu(page: Page): Promise<void> {
+  await page.locator(".vl-more").first().click();
+  await expect(page.getByRole("button", { name: "Move", exact: true })).toBeVisible();
+}
+
+const { readingVolumes, volume4, volume5, volume6, volume6Reading, volume7 } = volumesMade;
+
+const volumes: readonly PageState[] = [
+  { name: "Volumes", path: "/volumes", drawn: volumesAreDrawn },
+  {
+    name: "Volumes, installed app",
+    path: "/volumes",
+    drawn: volumesAreDrawn,
+    installed: true,
+    only: "phone",
+  },
+  {
+    name: "Volumes, one being read, every arc open",
+    path: "/volumes",
+    before: (page) => page.route(volumesView, (route) => route.fulfill({ json: readingVolumes })),
+    drawn: volumesAreDrawn,
+    open: async (page) => {
+      await page.getByRole("button", { name: /^Arc 2/ }).click();
+      await page.getByRole("button", { name: /^Arcs 4 to 7/ }).click();
+      await expect(page.getByRole("list", { name: "Arc 5" }).last()).toBeVisible();
+    },
+  },
+  {
+    name: "Volumes, loading",
+    path: "/volumes",
+    before: (page) => page.route(volumesView, () => new Promise<void>(() => undefined)),
+  },
+  {
+    name: "Volumes, failed",
+    path: "/volumes",
+    before: (page) => page.route(volumesView, (route) => route.fulfill({ status: 404 })),
+    expects: /status of 404/,
+    drawn: async (page) => {
+      await expect(page.getByText("Couldn't load your volumes")).toBeVisible({ timeout: 30_000 });
+    },
+  },
+  {
+    name: "Volumes, offline",
+    path: "/volumes",
+    drawn: volumesAreDrawn,
+    offline: true,
+    open: async (page) => {
+      await page.context().setOffline(true);
+      await expect(page.getByText(/You’re offline/).first()).toBeVisible();
+    },
+  },
+  { name: "A finished volume", path: "/volumes/6", drawn: volumesAreDrawn },
+  {
+    name: "A finished volume, more details",
+    path: "/volumes/6",
+    before: (page) => answerVolume(page, volume6),
+    drawn: volumesAreDrawn,
+    open: async (page) => {
+      await page.getByRole("button", { name: /^More details/ }).click();
+      await expect(page.getByRole("button", { name: "Edit", exact: true })).toBeVisible();
+    },
+  },
+  {
+    name: "A volume's form",
+    path: "/volumes/6",
+    before: (page) => answerVolume(page, volume6),
+    drawn: volumesAreDrawn,
+    open: async (page) => {
+      await page.getByRole("button", { name: /^More details/ }).click();
+      await page.getByRole("button", { name: "Edit", exact: true }).click();
+      await dialogIsOpen(page);
+    },
+  },
+  {
+    name: "A volume, a story's menu",
+    path: "/volumes/6",
+    before: (page) => answerVolume(page, volume6),
+    drawn: volumesAreDrawn,
+    open: openMenu,
+  },
+  {
+    name: "A volume, moving a story",
+    path: "/volumes/6",
+    before: (page) => answerVolume(page, volume6),
+    drawn: volumesAreDrawn,
+    open: async (page) => {
+      await openMenu(page);
+      await page.getByRole("button", { name: "Move", exact: true }).click();
+      await expect(page.getByRole("button", { name: "After Volume 1", exact: true })).toBeVisible();
+    },
+  },
+  {
+    name: "A volume, adding a story",
+    path: "/volumes/6",
+    before: (page) => answerVolume(page, volume6),
+    drawn: volumesAreDrawn,
+    open: async (page) => {
+      await page.getByRole("button", { name: "Add a story" }).click();
+      await page.getByRole("searchbox", { name: "Search your stories" }).fill("the");
+      await expect(page.locator(".vl-found").first()).toBeVisible();
+    },
+  },
+  {
+    name: "The volume being read",
+    path: "/volumes/6",
+    before: (page) => answerVolume(page, volume6Reading),
+    drawn: volumesAreDrawn,
+  },
+  {
+    name: "A volume, scrolled",
+    path: "/volumes/6",
+    before: (page) => answerVolume(page, volume6Reading),
+    drawn: volumesAreDrawn,
+    open: async (page) => {
+      await page.evaluate(() => {
+        document.querySelector(".vl-columns")?.scrollIntoView();
+      });
+      await expect(page.locator(".vl-slim")).toBeVisible();
+    },
+  },
+  {
+    name: "A volume, no chapter pages",
+    path: "/volumes/5",
+    before: (page) => answerVolume(page, volume5),
+    drawn: volumesAreDrawn,
+  },
+  {
+    name: "A volume, no chapters and no stories",
+    path: "/volumes/4",
+    before: (page) => answerVolume(page, volume4),
+    drawn: volumesAreDrawn,
+  },
+  {
+    name: "The next volume",
+    path: "/volumes/7",
+    before: (page) => answerVolume(page, volume7),
+    drawn: volumesAreDrawn,
+  },
+  { name: "A volume not reached", path: "/volumes/19", drawn: volumesAreDrawn },
+  {
+    name: "A volume, offline",
+    path: "/volumes/6",
+    drawn: volumesAreDrawn,
     offline: true,
     open: async (page) => {
       await page.context().setOffline(true);
@@ -547,11 +704,11 @@ export const pageStates: readonly PageState[] = [
   { name: "Reading (stand-in)", path: "/reading" },
   ...sideContent,
   ...rankings,
+  ...volumes,
   ...story,
   ...storyForm,
   { name: "Explore (stand-in)", path: "/explore" },
   { name: "Journey (stand-in)", path: "/journey" },
-  { name: "Volume (stand-in)", path: "/volumes/7" },
   { name: "Page not found", path: "/no-such-page" },
   { name: "The crash panel", path: "/dev/crash", crash: true },
   {

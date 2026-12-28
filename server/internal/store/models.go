@@ -324,6 +324,7 @@ type CoreSideStory struct {
 	ChangeSeq         int64
 	LibraryStory      *int32
 	LibraryPages      bool
+	ReadAfterNone     bool
 }
 
 type CoreSourceType struct {

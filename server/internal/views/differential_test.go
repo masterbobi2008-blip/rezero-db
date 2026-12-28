@@ -46,6 +46,12 @@ func everyAnswer(t *testing.T, d *Data, stories, askAlso []string) map[string]st
 	put("home", w.Home(), nil)
 	put("side content", w.SideContent(), nil)
 	put("rankings", w.Rankings(), nil)
+	// The volumes (phase 45): the shelf and every page, one past the last too.
+	put("volumes", w.Volumes(), nil)
+	for n := range 48 {
+		v, err := w.Volume(n)
+		put("volume "+strconv.Itoa(n), v, err)
+	}
 	// The Daily Log (phase 28): the view and every month's first diary page.
 	daily := w.DailyLog()
 	put("daily log", daily, nil)
@@ -139,6 +145,17 @@ func removeHidden(d *Data) {
 		if hidden(p.Name) {
 			p.Name = ""
 			d.Periods[id] = p
+		}
+	}
+	for i, v := range d.Volumes {
+		if hidden(v.Notes) {
+			d.Volumes[i].Notes = ""
+		}
+	}
+	for id, b := range d.Books {
+		if hidden(b.Edition) {
+			b.Edition = ""
+			d.Books[id] = b
 		}
 	}
 	d.Library = slices.DeleteFunc(d.Library, func(l LibraryStory) bool { return hidden(l.Title) })

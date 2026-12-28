@@ -12,10 +12,27 @@ export function titleFor(page: string | undefined): string {
   return page === undefined || page === "" ? appName : `${page} · ${appName}`;
 }
 
-/** Sets the tab's title now (used by a page that no route names, such as "not found"). */
+/** What the route says, and what a page says instead of it (a volume's number, "not found"). */
+let ofRoute: string | undefined;
+let ofPage: string | undefined;
+
+function write(): void {
+  const page = ofPage ?? ofRoute;
+  if (page !== undefined) document.title = titleFor(page);
+}
+
+/**
+ * Sets the tab's title now, over the route's own, while the page is shown: one no route names
+ * ("not found"), or one that says which it is ("Volume 6").
+ */
 export function useDocumentTitle(page: string): void {
   useEffect(() => {
-    document.title = titleFor(page);
+    ofPage = page;
+    write();
+    return () => {
+      ofPage = undefined;
+      write();
+    };
   }, [page]);
 }
 
@@ -26,6 +43,7 @@ export function useRouteTitle(): void {
       matches.findLast((m) => m.staticData.title !== undefined)?.staticData.title,
   });
   useEffect(() => {
-    if (page !== undefined) document.title = titleFor(page);
+    ofRoute = page;
+    write();
   }, [page]);
 }

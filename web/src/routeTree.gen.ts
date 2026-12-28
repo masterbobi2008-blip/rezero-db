@@ -20,6 +20,7 @@ import { Route as ReadingRouteImport } from './routes/reading'
 import { Route as SettingsRouteImport } from './routes/settings'
 import { Route as SideContentRouteImport } from './routes/side-content'
 import { Route as SignInRouteImport } from './routes/sign-in'
+import { Route as VolumesRouteImport } from './routes/volumes'
 import { Route as WaitingRouteImport } from './routes/waiting'
 import { Route as WhatsNewRouteImport } from './routes/whats-new'
 import { Route as ConceptSplatRouteImport } from './routes/concept.$'
@@ -28,7 +29,7 @@ import { Route as DevCrashRouteImport } from './routes/dev.crash'
 import { Route as DevTokensRouteImport } from './routes/dev.tokens'
 import { Route as SideContentIdRouteImport } from './routes/side-content_.$id'
 import { Route as SideContentNewRouteImport } from './routes/side-content_.new'
-import { Route as VolumesNumberRouteImport } from './routes/volumes.$number'
+import { Route as VolumesNumberRouteImport } from './routes/volumes_.$number'
 import { Route as LogIdEditRouteImport } from './routes/log_.$id.edit'
 import { Route as SideContentIdEditRouteImport } from './routes/side-content_.$id_.edit'
 
@@ -87,6 +88,11 @@ const SignInRoute = SignInRouteImport.update({
   path: '/sign-in',
   getParentRoute: () => rootRouteImport,
 } as any)
+const VolumesRoute = VolumesRouteImport.update({
+  id: '/volumes',
+  path: '/volumes',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const WaitingRoute = WaitingRouteImport.update({
   id: '/waiting',
   path: '/waiting',
@@ -128,7 +134,7 @@ const SideContentNewRoute = SideContentNewRouteImport.update({
   getParentRoute: () => rootRouteImport,
 } as any)
 const VolumesNumberRoute = VolumesNumberRouteImport.update({
-  id: '/volumes/$number',
+  id: '/volumes_/$number',
   path: '/volumes/$number',
   getParentRoute: () => rootRouteImport,
 } as any)
@@ -155,6 +161,7 @@ export interface FileRoutesByFullPath {
   '/settings': typeof SettingsRoute
   '/side-content': typeof SideContentRoute
   '/sign-in': typeof SignInRoute
+  '/volumes': typeof VolumesRoute
   '/waiting': typeof WaitingRoute
   '/whats-new': typeof WhatsNewRoute
   '/concept/$': typeof ConceptSplatRoute
@@ -179,6 +186,7 @@ export interface FileRoutesByTo {
   '/settings': typeof SettingsRoute
   '/side-content': typeof SideContentRoute
   '/sign-in': typeof SignInRoute
+  '/volumes': typeof VolumesRoute
   '/waiting': typeof WaitingRoute
   '/whats-new': typeof WhatsNewRoute
   '/concept/$': typeof ConceptSplatRoute
@@ -204,6 +212,7 @@ export interface FileRoutesById {
   '/settings': typeof SettingsRoute
   '/side-content': typeof SideContentRoute
   '/sign-in': typeof SignInRoute
+  '/volumes': typeof VolumesRoute
   '/waiting': typeof WaitingRoute
   '/whats-new': typeof WhatsNewRoute
   '/concept/$': typeof ConceptSplatRoute
@@ -212,7 +221,7 @@ export interface FileRoutesById {
   '/dev/tokens': typeof DevTokensRoute
   '/side-content_/$id': typeof SideContentIdRoute
   '/side-content_/new': typeof SideContentNewRoute
-  '/volumes/$number': typeof VolumesNumberRoute
+  '/volumes_/$number': typeof VolumesNumberRoute
   '/log_/$id/edit': typeof LogIdEditRoute
   '/side-content_/$id_/edit': typeof SideContentIdEditRoute
 }
@@ -230,6 +239,7 @@ export interface FileRouteTypes {
     | '/settings'
     | '/side-content'
     | '/sign-in'
+    | '/volumes'
     | '/waiting'
     | '/whats-new'
     | '/concept/$'
@@ -254,6 +264,7 @@ export interface FileRouteTypes {
     | '/settings'
     | '/side-content'
     | '/sign-in'
+    | '/volumes'
     | '/waiting'
     | '/whats-new'
     | '/concept/$'
@@ -278,6 +289,7 @@ export interface FileRouteTypes {
     | '/settings'
     | '/side-content'
     | '/sign-in'
+    | '/volumes'
     | '/waiting'
     | '/whats-new'
     | '/concept/$'
@@ -286,7 +298,7 @@ export interface FileRouteTypes {
     | '/dev/tokens'
     | '/side-content_/$id'
     | '/side-content_/new'
-    | '/volumes/$number'
+    | '/volumes_/$number'
     | '/log_/$id/edit'
     | '/side-content_/$id_/edit'
   fileRoutesById: FileRoutesById
@@ -303,6 +315,7 @@ export interface RootRouteChildren {
   SettingsRoute: typeof SettingsRoute
   SideContentRoute: typeof SideContentRoute
   SignInRoute: typeof SignInRoute
+  VolumesRoute: typeof VolumesRoute
   WaitingRoute: typeof WaitingRoute
   WhatsNewRoute: typeof WhatsNewRoute
   ConceptSplatRoute: typeof ConceptSplatRoute
@@ -395,6 +408,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof SignInRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/volumes': {
+      id: '/volumes'
+      path: '/volumes'
+      fullPath: '/volumes'
+      preLoaderRoute: typeof VolumesRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/waiting': {
       id: '/waiting'
       path: '/waiting'
@@ -451,8 +471,8 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof SideContentNewRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/volumes/$number': {
-      id: '/volumes/$number'
+    '/volumes_/$number': {
+      id: '/volumes_/$number'
       path: '/volumes/$number'
       fullPath: '/volumes/$number'
       preLoaderRoute: typeof VolumesNumberRouteImport
@@ -487,6 +507,7 @@ const rootRouteChildren: RootRouteChildren = {
   SettingsRoute: SettingsRoute,
   SideContentRoute: SideContentRoute,
   SignInRoute: SignInRoute,
+  VolumesRoute: VolumesRoute,
   WaitingRoute: WaitingRoute,
   WhatsNewRoute: WhatsNewRoute,
   ConceptSplatRoute: ConceptSplatRoute,

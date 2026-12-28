@@ -11,6 +11,24 @@ import (
 	"github.com/jackc/pgx/v5/pgtype"
 )
 
+const addQueueEntry = `-- name: AddQueueEntry :one
+INSERT INTO core.queue_entry (work_id, sort_key)
+VALUES ($1::uuid, $2)
+RETURNING id
+`
+
+type AddQueueEntryParams struct {
+	WorkID  string
+	SortKey pgtype.Numeric
+}
+
+func (q *Queries) AddQueueEntry(ctx context.Context, arg AddQueueEntryParams) (string, error) {
+	row := q.db.QueryRow(ctx, addQueueEntry, arg.WorkID, arg.SortKey)
+	var id string
+	err := row.Scan(&id)
+	return id, err
+}
+
 const addSpine = `-- name: AddSpine :one
 INSERT INTO core.volume_spine (volume_number, file_id)
 VALUES ($1::smallint, $2::uuid)
@@ -604,6 +622,19 @@ func (q *Queries) LockOperation(ctx context.Context, opID string) error {
 	return err
 }
 
+const lockQueue = `-- name: LockQueue :exec
+
+SELECT pg_advisory_xact_lock(hashtextextended('core.queue_entry', 0))
+`
+
+// Phase 45: the volumes' saves (docs/design/volumes-picks.md).
+// Every save that moves, adds or removes a queue item waits here for the one
+// before it, so two never work out the same place.
+func (q *Queries) LockQueue(ctx context.Context) error {
+	_, err := q.db.Exec(ctx, lockQueue)
+	return err
+}
+
 const lockSettings = `-- name: LockSettings :one
 SELECT id, version, planning_pace, list_density, show_all_covers
   FROM core.settings
@@ -729,6 +760,27 @@ func (q *Queries) LockStoryForMedia(ctx context.Context, workID string) (LockSto
 	return i, err
 }
 
+const lockStoryPlace = `-- name: LockStoryPlace :one
+SELECT s.work_id, s.read_after_override, s.read_after_none
+  FROM core.side_story s
+  JOIN core.work w ON w.id = s.work_id
+ WHERE s.work_id = $1::uuid AND s.deleted_at IS NULL AND w.deleted_at IS NULL
+   FOR UPDATE OF s
+`
+
+type LockStoryPlaceRow struct {
+	WorkID            string
+	ReadAfterOverride *int16
+	ReadAfterNone     bool
+}
+
+func (q *Queries) LockStoryPlace(ctx context.Context, workID string) (LockStoryPlaceRow, error) {
+	row := q.db.QueryRow(ctx, lockStoryPlace, workID)
+	var i LockStoryPlaceRow
+	err := row.Scan(&i.WorkID, &i.ReadAfterOverride, &i.ReadAfterNone)
+	return i, err
+}
+
 const lockVolume = `-- name: LockVolume :one
 SELECT number
   FROM core.main_volume
@@ -741,6 +793,35 @@ func (q *Queries) LockVolume(ctx context.Context, number int16) (int16, error) {
 	var number_2 int16
 	err := row.Scan(&number_2)
 	return number_2, err
+}
+
+const lockVolumeFacts = `-- name: LockVolumeFacts :one
+SELECT w.id AS work_id, w.pages, w.first_text_page, w.notes, w.publication_id
+  FROM core.main_volume mv
+  JOIN core.work w ON w.id = mv.work_id
+ WHERE mv.number = $1 AND mv.deleted_at IS NULL AND w.deleted_at IS NULL
+   FOR UPDATE OF w
+`
+
+type LockVolumeFactsRow struct {
+	WorkID        string
+	Pages         *int32
+	FirstTextPage int32
+	Notes         *string
+	PublicationID *string
+}
+
+func (q *Queries) LockVolumeFacts(ctx context.Context, number int16) (LockVolumeFactsRow, error) {
+	row := q.db.QueryRow(ctx, lockVolumeFacts, number)
+	var i LockVolumeFactsRow
+	err := row.Scan(
+		&i.WorkID,
+		&i.Pages,
+		&i.FirstTextPage,
+		&i.Notes,
+		&i.PublicationID,
+	)
+	return i, err
 }
 
 const logChange = `-- name: LogChange :exec
@@ -790,6 +871,25 @@ func (q *Queries) MeetEntity(ctx context.Context, arg MeetEntityParams) error {
 	return err
 }
 
+const moveQueueEntry = `-- name: MoveQueueEntry :execrows
+UPDATE core.queue_entry
+   SET sort_key = $1
+ WHERE id = $2::uuid AND deleted_at IS NULL
+`
+
+type MoveQueueEntryParams struct {
+	SortKey pgtype.Numeric
+	ID      string
+}
+
+func (q *Queries) MoveQueueEntry(ctx context.Context, arg MoveQueueEntryParams) (int64, error) {
+	result, err := q.db.Exec(ctx, moveQueueEntry, arg.SortKey, arg.ID)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
+}
+
 const newSaveID = `-- name: NewSaveID :one
 
 SELECT uuidv7()::text AS save_id
@@ -835,6 +935,20 @@ type PutServiceKeyParams struct {
 func (q *Queries) PutServiceKey(ctx context.Context, arg PutServiceKeyParams) error {
 	_, err := q.db.Exec(ctx, putServiceKey, arg.Part, arg.KeySha256)
 	return err
+}
+
+const removeQueueEntry = `-- name: RemoveQueueEntry :execrows
+UPDATE core.queue_entry
+   SET deleted_at = now()
+ WHERE id = $1::uuid AND deleted_at IS NULL
+`
+
+func (q *Queries) RemoveQueueEntry(ctx context.Context, id string) (int64, error) {
+	result, err := q.db.Exec(ctx, removeQueueEntry, id)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
 }
 
 const removeSpine = `-- name: RemoveSpine :exec
@@ -900,6 +1014,22 @@ func (q *Queries) RestoreWork(ctx context.Context, workID string) error {
 	return err
 }
 
+const setEdition = `-- name: SetEdition :exec
+UPDATE core.publication
+   SET edition = $1
+ WHERE id = $2::uuid
+`
+
+type SetEditionParams struct {
+	Edition *string
+	ID      string
+}
+
+func (q *Queries) SetEdition(ctx context.Context, arg SetEditionParams) error {
+	_, err := q.db.Exec(ctx, setEdition, arg.Edition, arg.ID)
+	return err
+}
+
 const setPublicationCover = `-- name: SetPublicationCover :execrows
 UPDATE core.publication
    SET cover_file_id = $1::uuid
@@ -954,6 +1084,23 @@ func (q *Queries) SetStoryOwnCover(ctx context.Context, arg SetStoryOwnCoverPara
 		return 0, err
 	}
 	return result.RowsAffected(), nil
+}
+
+const setStoryPlace = `-- name: SetStoryPlace :exec
+UPDATE core.side_story
+   SET read_after_override = $1, read_after_none = $2
+ WHERE work_id = $3::uuid
+`
+
+type SetStoryPlaceParams struct {
+	Volume *int16
+	None   bool
+	WorkID string
+}
+
+func (q *Queries) SetStoryPlace(ctx context.Context, arg SetStoryPlaceParams) error {
+	_, err := q.db.Exec(ctx, setStoryPlace, arg.Volume, arg.None, arg.WorkID)
+	return err
 }
 
 const softDeleteSideStory = `-- name: SoftDeleteSideStory :one
@@ -1188,6 +1335,29 @@ func (q *Queries) UpdateStoryWork(ctx context.Context, arg UpdateStoryWorkParams
 		arg.PublicationID,
 		arg.Notes,
 		arg.WorkID,
+	)
+	return err
+}
+
+const updateVolumeWork = `-- name: UpdateVolumeWork :exec
+UPDATE core.work
+   SET pages = $1, first_text_page = $2, notes = $3
+ WHERE id = $4::uuid
+`
+
+type UpdateVolumeWorkParams struct {
+	Pages         *int32
+	FirstTextPage int32
+	Notes         *string
+	ID            string
+}
+
+func (q *Queries) UpdateVolumeWork(ctx context.Context, arg UpdateVolumeWorkParams) error {
+	_, err := q.db.Exec(ctx, updateVolumeWork,
+		arg.Pages,
+		arg.FirstTextPage,
+		arg.Notes,
+		arg.ID,
 	)
 	return err
 }

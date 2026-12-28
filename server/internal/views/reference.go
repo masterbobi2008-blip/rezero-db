@@ -149,6 +149,21 @@ func (w *World) EveryView() ([]ViewAnswer, error) {
 			return nil, err
 		}
 	}
+	if err := add("GET /views/volumes", w.Volumes()); err != nil {
+		return nil, err
+	}
+	for _, v := range w.d.Volumes {
+		page, err := w.Volume(v.Number)
+		if errors.Is(err, ErrNotFound) {
+			continue // not out in English
+		}
+		if err != nil {
+			return nil, fmt.Errorf("views.volume: %w", err)
+		}
+		if err := add("GET /views/volumes/{number}", page); err != nil {
+			return nil, err
+		}
+	}
 	works := make([]string, 0, len(w.d.Volumes)+len(side.Stories))
 	for _, v := range w.d.Volumes {
 		works = append(works, v.Work)

@@ -2,6 +2,7 @@ package views
 
 import (
 	"fmt"
+	"strconv"
 
 	"github.com/shopspring/decimal"
 
@@ -20,7 +21,7 @@ import (
 func MadeUp() *Data {
 	g := fakedata.Generate()
 	d := &Data{
-		Settings: Settings{ID: "settings", Version: 1, JourneyStart: fakedata.JourneyStart, StatsFromDay: 1, ListDensity: "comfortable"},
+		Settings: Settings{ID: "settings", Version: 1, JourneyStart: fakedata.JourneyStart, StatsFromDay: 1, ListDensity: "comfortable", EnglishVolumes: 30},
 		Periods:  map[string]Period{}, SourceTypes: map[string]string{}, Books: map[string]Book{},
 		Works: map[string]Work{}, Links: map[string][]Link{}, Files: map[string][]File{},
 		Maps: map[string]Map{}, Ratings: map[string][]Rating{},
@@ -39,10 +40,15 @@ func MadeUp() *Data {
 	}
 	for n := 1; n <= 46; n++ {
 		book := fmt.Sprintf("volume-book-%d", n)
-		d.Books[book] = Book{ID: book, Name: fmt.Sprintf("Sample Volume %d", n), SourceType: "type-volume"}
+		// A volume past the next one shows neither its notes nor its edition.
+		note := "Made-up words about the volume"
+		if n > fakedata.Position+1 {
+			note = fakedata.Canary + "volume " + strconv.Itoa(n)
+		}
+		d.Books[book] = Book{ID: book, Name: fmt.Sprintf("Sample Volume %d", n), SourceType: "type-volume", Edition: note}
 		d.Volumes = append(d.Volumes, Volume{
 			Number: n, Arc: arcOf(n), Work: fmt.Sprintf("volume-%d", n),
-			Pages: g.VolumePages[n], FirstTextPage: fakedata.FirstTextPage(n), Book: book,
+			Pages: g.VolumePages[n], FirstTextPage: fakedata.FirstTextPage(n), Book: book, Notes: note,
 		})
 	}
 	for _, t := range []string{"Tanpenshuu", "Web novel", "EX volume", "Shop special"} {
@@ -152,8 +158,8 @@ func MadeUp() *Data {
 		id := workOf(0, i)
 		d.Ratings[id] = append(d.Ratings[id], Rating{Rubric: "v3", RatedOn: fakedata.JourneyStart.AddDays(lastDay[i]), Values: values})
 	}
-	for _, it := range g.Queue {
-		d.Queue = append(d.Queue, QueueEntry{Work: workOf(it.Volume, it.Story), Heading: it.Heading})
+	for i, it := range g.Queue {
+		d.Queue = append(d.Queue, QueueEntry{ID: fmt.Sprintf("entry-%d", i), Key: decimal.NewFromInt(int64(10 * (i + 1))), Work: workOf(it.Volume, it.Story), Heading: it.Heading})
 	}
 	for _, m := range g.Maps {
 		mp := Map{Track: m.Track}

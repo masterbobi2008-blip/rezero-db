@@ -18,13 +18,14 @@ test("Home draws every part from the API's words, and its links lead somewhere",
   await expect(page.locator('li.hm-weekday[aria-current="date"]')).toHaveCount(1);
   await guard.scan("Home");
 
-  // "165" and the like lead to the Journey stand-in; a spine to its volume's stand-in.
+  // "165" and the like lead to the Journey stand-in; a spine to its volume's page.
   await day.click();
   await expect(page).toHaveURL(/\/journey$/);
   await page.goBack();
   await homeIsDrawn(page);
   await page.getByRole("region", { name: "Your shelf" }).getByRole("link").first().click();
   await expect(page).toHaveURL(/\/volumes\/\d+$/);
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText(/^Volume \d+$/);
 });
 
 test("Home follows the device's appearance, and ?scene= still picks a painting", async ({

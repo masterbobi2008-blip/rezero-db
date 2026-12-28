@@ -29,7 +29,7 @@
 openapi: 3.1.0
 info:
   title: Re:Zero DB API
-  version: "0.41"
+  version: "0.45"
   description: >-
     Bobi's reading journey and side-story ratings. Every answer is filtered
     to his reading position.
@@ -273,6 +273,44 @@ paths:
           content:
             application/json:
               schema: { $ref: "#/components/schemas/RankingsView" }
+        "401": { $ref: "#/components/responses/SignedOut" }
+        default: { $ref: "#/components/responses/Problem" }
+
+  /views/volumes:
+    get:
+      operationId: getVolumesView
+      summary: The Volumes page
+      description: >-
+        Phase 45. The shelf of every volume out in English (Settings, 30), the
+        arcs with their rows, and the line for the arcs ahead. A volume past
+        the next one says only its number, that it isn't reached, and its
+        place on the shelf. Every word and number is ready to show.
+      responses:
+        "200":
+          description: The Volumes page.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/VolumesView" }
+        "401": { $ref: "#/components/responses/SignedOut" }
+        default: { $ref: "#/components/responses/Problem" }
+
+  /views/volumes/{number}:
+    get:
+      operationId: getVolumeView
+      summary: One volume's page
+      description: >-
+        Phase 45. The facts, the chapters with their days, and everything read
+        or planned after the volume, each story once. A volume that isn't out,
+        and a malformed number, get the same "not found". A volume past the
+        next one says only its number, its pages and its place in the queue.
+      parameters:
+        - { $ref: "#/components/parameters/VolumeInPath" }
+      responses:
+        "200":
+          description: The volume's page.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/VolumeView" }
         "401": { $ref: "#/components/responses/SignedOut" }
         default: { $ref: "#/components/responses/Problem" }
 
@@ -986,6 +1024,122 @@ paths:
         "403": { $ref: "#/components/responses/CrossSite" }
         default: { $ref: "#/components/responses/Problem" }
 
+  /volumes/{number}:
+    patch:
+      operationId: changeVolume
+      summary: Change a volume's pages, first text page, edition or notes
+      description: >-
+        Phase 45. Only what is in `values` changes, and each must be in `start`
+        too, as the page opened with it: a value that is something else by now
+        answers 409 and nothing is saved. A page count that would make a
+        finished volume unfinished, or that ends before a page already logged,
+        is refused with the reason. A volume past the next one takes only its
+        pages. Safe to repeat with the same opId.
+      parameters:
+        - { $ref: "#/components/parameters/VolumeInPath" }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/VolumeChange" }
+      responses:
+        "200":
+          description: Saved; the volume's page as it is now.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/VolumeSaved" }
+        "409": { $ref: "#/components/responses/VolumeConflict" }
+        "422": { $ref: "#/components/responses/Problem" }
+        "401": { $ref: "#/components/responses/SignedOut" }
+        "403": { $ref: "#/components/responses/CrossSite" }
+        default: { $ref: "#/components/responses/Problem" }
+
+  /volumes/{number}/queue:
+    put:
+      operationId: setVolumeQueued
+      summary: Add a volume to the queue, or take it out again
+      description: >-
+        Phase 45. `queued: true` puts the volume at the end of the queue (nothing
+        changes when it is there already); `queued: false` is the Undo, and never
+        takes out a finished volume, which is part of the history. Safe to
+        repeat with the same opId.
+      parameters:
+        - { $ref: "#/components/parameters/VolumeInPath" }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/VolumeQueued" }
+      responses:
+        "200":
+          description: Done; the volume's page as it is now.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/VolumeSaved" }
+        "409": { $ref: "#/components/responses/VolumeConflict" }
+        "422": { $ref: "#/components/responses/Problem" }
+        "401": { $ref: "#/components/responses/SignedOut" }
+        "403": { $ref: "#/components/responses/CrossSite" }
+        default: { $ref: "#/components/responses/Problem" }
+
+  /volumes/{number}/stories:
+    post:
+      operationId: placeStory
+      summary: Move a story to another volume, or add one here
+      description: >-
+        Phase 45. `number` is the volume whose page is open: its page comes back.
+        `from` is where the page showed the story and `to` where it goes (null
+        is no volume). A story that isn't read yet belongs to the queue, so it
+        moves to the end of that volume's part of the queue, and is added there
+        when it wasn't in the queue. Any other story is only placed. When the
+        story is somewhere else than `from` by now, nothing is saved and the 409
+        says where it went. Safe to repeat with the same opId.
+      parameters:
+        - { $ref: "#/components/parameters/VolumeInPath" }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/StoryMove" }
+      responses:
+        "200":
+          description: Moved or added; the open volume's page as it is now, with what Undo sends.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/VolumeSaved" }
+        "409": { $ref: "#/components/responses/VolumeConflict" }
+        "422": { $ref: "#/components/responses/Problem" }
+        "401": { $ref: "#/components/responses/SignedOut" }
+        "403": { $ref: "#/components/responses/CrossSite" }
+        default: { $ref: "#/components/responses/Problem" }
+
+  /volumes/{number}/stories/undo:
+    post:
+      operationId: putStoryBack
+      summary: Undo a story's move or add
+      description: >-
+        Phase 45. Send the `undo` that the move's answer gave: the story goes back
+        to exactly where it was, in the queue too. When it changed again
+        meanwhile, nothing is saved (409). Safe to repeat with the same opId.
+      parameters:
+        - { $ref: "#/components/parameters/VolumeInPath" }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/StoryPutBack" }
+      responses:
+        "200":
+          description: Put back; the open volume's page as it is now.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/VolumeSaved" }
+        "409": { $ref: "#/components/responses/VolumeConflict" }
+        "422": { $ref: "#/components/responses/Problem" }
+        "401": { $ref: "#/components/responses/SignedOut" }
+        "403": { $ref: "#/components/responses/CrossSite" }
+        default: { $ref: "#/components/responses/Problem" }
+
   /media-access/{id}:
     get:
       operationId: checkMediaAccess
@@ -1349,6 +1503,13 @@ components:
       description: >-
         A write that came from another site (the browser's Sec-Fetch-Site or
         Origin says so), refused before anything is read or written.
+      content:
+        application/problem+json:
+          schema: { $ref: "#/components/schemas/Problem" }
+    VolumeConflict:
+      description: >-
+        Changed on another device since the page was read (the title says what),
+        or this opId was used for a different request. Nothing was saved.
       content:
         application/problem+json:
           schema: { $ref: "#/components/schemas/Problem" }
@@ -2179,6 +2340,404 @@ components:
         status: { $ref: "#/components/schemas/StoryStatus" }
         arc: { type: integer }
         campId: { type: string }
+
+    # --- Phase 45: the volumes -------------------------------------------------
+
+    VolumeState:
+      description: >-
+        How far a volume is: finished, being read, the next one, or not reached
+        (nothing but its number, its pages and its place in the queue is sent).
+      type: string
+      enum: [finished, reading, next, ahead]
+
+    VolumeBook:
+      description: A volume as it stands on the shelf.
+      type: object
+      required: [number, state, label, height]
+      properties:
+        number: { type: integer, minimum: 1 }
+        state: { $ref: "#/components/schemas/VolumeState" }
+        label:
+          description: 'Its name for a screen reader: "Volume 5, finished".'
+          type: string
+        height:
+          description: How tall its book stands, from 86 to 100 percent, by its pages (95 without a page count).
+          $ref: "#/components/schemas/Decimal"
+        image:
+          description: The real spine's picture, when there is one and it may be shown.
+          type: string
+
+    VolumeShelfArc:
+      type: object
+      required: [number, label, position, books]
+      properties:
+        number: { type: integer }
+        label: { type: string }
+        position:
+          description: How much of the arc is read, from 0 to 1 (the phone's line).
+          $ref: "#/components/schemas/Decimal"
+        books:
+          type: array
+          items: { $ref: "#/components/schemas/VolumeBook" }
+
+    VolumeRow:
+      type: object
+      required: [number, name, state, status, line, cover]
+      properties:
+        number: { type: integer }
+        name: { type: string }
+        state: { $ref: "#/components/schemas/VolumeState" }
+        status:
+          description: '"Finished", "Reading now", "Next" or "Not reached yet".'
+          type: string
+        line:
+          description: 'The pages after it: "256 pages" or "142 of 256 pages"; empty when there is nothing to say.'
+          type: string
+        fill:
+          description: The ribbon's share, from 0 to 1; only while it is being read.
+          $ref: "#/components/schemas/Decimal"
+        cover: { $ref: "#/components/schemas/Cover" }
+
+    VolumeArc:
+      type: object
+      required: [number, label, line, open, volumes]
+      properties:
+        number: { type: integer }
+        label: { type: string }
+        line:
+          description: '"1 of 1 read · 198 pages · 9 days".'
+          type: string
+        open:
+          description: Whether it is his arc, which starts open.
+          type: boolean
+        volumes:
+          type: array
+          items: { $ref: "#/components/schemas/VolumeRow" }
+
+    VolumesAhead:
+      description: The arcs not reached yet, as one line; it opens into numbers.
+      type: object
+      required: [label, line, arcs]
+      properties:
+        label: { type: string }
+        line: { type: string }
+        arcs:
+          type: array
+          items:
+            type: object
+            required: [label, numbers]
+            properties:
+              label: { type: string }
+              numbers: { type: array, items: { type: integer } }
+
+    VolumesView:
+      type: object
+      required: [title, line, shelf, at, arcs]
+      properties:
+        title:
+          description: '"6 of 30 volumes read".'
+          type: string
+        line:
+          description: '"Volume 7 is next · 1,370 mainline pages read".'
+          type: string
+        shelf:
+          type: array
+          items: { $ref: "#/components/schemas/VolumeShelfArc" }
+        at:
+          description: The volume being read, or the next one; the phone's shelf opens there.
+          type: integer
+        arcs:
+          description: The arcs reached, in order.
+          type: array
+          items: { $ref: "#/components/schemas/VolumeArc" }
+        ahead: { $ref: "#/components/schemas/VolumesAhead" }
+
+    VolumeDay:
+      type: object
+      required: [day, said, finished]
+      properties:
+        day: { type: string }
+        said:
+          description: '"19 October, finished".'
+          type: string
+        finished: { type: boolean }
+        month:
+          description: 'Written after the last day of a month: "Oct".'
+          type: string
+
+    VolumePart:
+      type: object
+      required: [name, short, state, size, fill, needsStart, days]
+      properties:
+        name: { type: string }
+        short:
+          description: What its piece of the ribbon says ("P", "3", "E").
+          type: string
+        title:
+          description: Its title, once it is started.
+          type: string
+        state: { type: string, enum: [finished, current, open] }
+        size:
+          description: Its pages, for its share of the ribbon; 0 when not known.
+          type: integer
+        fill: { $ref: "#/components/schemas/Decimal" }
+        needsStart: { type: boolean }
+        span:
+          description: '"p. 119–176".'
+          type: string
+        pages:
+          description: '"58 pages".'
+          type: string
+        line:
+          description: >-
+            '"58 pages in 3.2 days · 18.1 a day", "24 of 58 pages · 34 pages to
+            its end", or "Not read yet".'
+          type: string
+        days:
+          type: array
+          items: { $ref: "#/components/schemas/VolumeDay" }
+
+    VolumeChapters:
+      type: object
+      required: [state, note, parts, open]
+      properties:
+        state: { type: string, enum: [empty, pagesToFill, complete] }
+        note:
+          description: '"6 parts".'
+          type: string
+        parts:
+          type: array
+          items: { $ref: "#/components/schemas/VolumePart" }
+        open:
+          description: The part that is open at first (an index).
+          type: integer
+        total:
+          description: '"256 pages in 14 days · 18.3 a day"; finished volumes only.'
+          type: string
+
+    VolumeAfterItem:
+      type: object
+      required: [id, kind, title, story, word, line, inQueue, moveTo, canMoveToNone]
+      properties:
+        id: { type: string }
+        kind:
+          description: >-
+            finished, reading, queued, or placed here and not in the queue.
+          type: string
+          enum: [finished, reading, queued, placed]
+        title: { type: string }
+        story:
+          description: False for something typed by hand, which has no page and can't be moved here.
+          type: boolean
+        word:
+          description: '"Finished", "Reading", "In the queue"…'
+          type: string
+        line:
+          description: 'What follows the word: "11 pages", "8 pages · 2 Jan 2027".'
+          type: string
+        score: { $ref: "#/components/schemas/Score" }
+        inQueue: { type: boolean }
+        at:
+          description: The volume it stands after now.
+          type: integer
+        moveTo:
+          description: The volumes it can move to, by number.
+          type: array
+          items: { type: integer }
+        canMoveToNone: { type: boolean }
+
+    VolumeAfter:
+      type: object
+      required: [title, note, items, canAdd]
+      properties:
+        title: { type: string }
+        note:
+          description: '"5 stories", or "3 in your queue" for a volume not started; empty for none.'
+          type: string
+        items:
+          type: array
+          items: { $ref: "#/components/schemas/VolumeAfterItem" }
+        canAdd: { type: boolean }
+
+    VolumeAddable:
+      description: A story that can be added after this volume, with where it is now.
+      type: object
+      required: [id, title, place, search]
+      properties:
+        id: { type: string }
+        title: { type: string }
+        place:
+          description: '"after Volume 4" or "no volume".'
+          type: string
+        at:
+          description: The volume it stands after now; not sent for none.
+          type: integer
+        search:
+          description: What the search looks in, already simplified.
+          type: string
+
+    VolumeQueue:
+      type: object
+      required: [words]
+      properties:
+        words:
+          description: '"#4 in your Reading Queue".'
+          type: string
+        planned:
+          description: '"planned until 21 Jan 2027"; only when the pages are known.'
+          type: string
+
+    VolumeEdit:
+      description: The values the form opens with. A volume past the next one has only its pages.
+      type: object
+      required: [pages, firstTextPage, edition, notes]
+      properties:
+        pages: { type: string }
+        firstTextPage: { type: string }
+        edition: { type: string }
+        notes: { type: string }
+
+    VolumeView:
+      type: object
+      required: [number, name, title, state, status, work, shelf, cover, canLog, facts, details, edit, moreEdit, addable]
+      properties:
+        number: { type: integer }
+        name: { type: string }
+        title:
+          description: The page's heading, "Volume 6" or "Volume 7 is next".
+          type: string
+        state: { $ref: "#/components/schemas/VolumeState" }
+        status:
+          description: '"Finished", "Reading now · 142 of 256 pages", "Not reached yet".'
+          type: string
+        work:
+          description: The volume's work, for Log reading.
+          type: string
+        before: { type: integer }
+        after: { type: integer }
+        shelf:
+          type: array
+          items: { $ref: "#/components/schemas/VolumeShelfArc" }
+        cover: { $ref: "#/components/schemas/Cover" }
+        canLog: { type: boolean }
+        fill:
+          description: The ribbon's share, from 0 to 1; only while it is being read.
+          $ref: "#/components/schemas/Decimal"
+        facts:
+          type: array
+          items: { $ref: "#/components/schemas/PageFact" }
+        queue:
+          description: Its place in the queue; not sent when it isn't there or is finished.
+          $ref: "#/components/schemas/VolumeQueue"
+        pages:
+          description: '"250 pages", when known.'
+          type: string
+        chapters: { $ref: "#/components/schemas/VolumeChapters" }
+        stories: { $ref: "#/components/schemas/VolumeAfter" }
+        details:
+          description: More details; a missing fact is left out.
+          type: array
+          items: { $ref: "#/components/schemas/PageFact" }
+        edit: { $ref: "#/components/schemas/VolumeEdit" }
+        moreEdit:
+          description: Whether the first text page, edition and notes can be changed too.
+          type: boolean
+        addable:
+          type: array
+          items: { $ref: "#/components/schemas/VolumeAddable" }
+
+    VolumeSaved:
+      type: object
+      required: [message, volume]
+      properties:
+        message:
+          description: 'What the snackbar says: "Moved after Volume 5".'
+          type: string
+        undo:
+          description: What to send back to undo a story's move; not sent when there is nothing to undo.
+          $ref: "#/components/schemas/StoryUndo"
+        volume: { $ref: "#/components/schemas/VolumeView" }
+
+    VolumeFields:
+      description: Some of a volume's own values. One left out is not changed.
+      type: object
+      properties:
+        pages:
+          description: The page it ends on, as typed; empty for "not known".
+          type: string
+          maxLength: 10
+          pattern: "^[^\u0000]*$"
+        firstTextPage:
+          description: The page the text starts on, as typed.
+          type: string
+          maxLength: 10
+          pattern: "^[^\u0000]*$"
+        edition: { type: string, maxLength: 200, pattern: "^[^\\u0000]*$" }
+        notes: { type: string, maxLength: 5000, pattern: "^[^\\u0000]*$" }
+
+    VolumeChange:
+      type: object
+      required: [opId, start, values]
+      properties:
+        opId: { $ref: "#/components/schemas/OpId" }
+        start: { $ref: "#/components/schemas/VolumeFields" }
+        values: { $ref: "#/components/schemas/VolumeFields" }
+
+    VolumeQueued:
+      type: object
+      required: [opId, queued]
+      properties:
+        opId: { $ref: "#/components/schemas/OpId" }
+        queued: { type: boolean }
+
+    StoryMove:
+      type: object
+      required: [opId, story, from, to]
+      properties:
+        opId: { $ref: "#/components/schemas/OpId" }
+        story:
+          description: The story's ID.
+          type: string
+          maxLength: 64
+        from:
+          description: The volume the page showed it after; null for none.
+          type: ["integer", "null"]
+          minimum: 1
+          maximum: 1000
+        to:
+          description: The volume it goes after; null for none.
+          type: ["integer", "null"]
+          minimum: 1
+          maximum: 1000
+
+    StoryPlace:
+      description: >-
+        Exactly where a story is kept: a volume chosen by hand, "none" chosen by
+        hand, or neither (the log decides), and its place in the queue.
+      type: object
+      required: [volume, none, queueKey]
+      properties:
+        volume: { type: ["integer", "null"], minimum: 1, maximum: 1000 }
+        none: { type: boolean }
+        queueKey:
+          description: Its place in the queue, as exact text; null when it isn't there.
+          type: ["string", "null"]
+          maxLength: 60
+
+    StoryUndo:
+      type: object
+      required: [story, now, back]
+      properties:
+        story: { type: string, maxLength: 64 }
+        now: { $ref: "#/components/schemas/StoryPlace" }
+        back: { $ref: "#/components/schemas/StoryPlace" }
+
+    StoryPutBack:
+      type: object
+      required: [opId, undo]
+      properties:
+        opId: { $ref: "#/components/schemas/OpId" }
+        undo: { $ref: "#/components/schemas/StoryUndo" }
 
     # --- Phase 9: a story's page ----------------------------------------------
 

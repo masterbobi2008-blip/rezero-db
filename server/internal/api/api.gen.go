@@ -703,25 +703,115 @@ func (e StoryRowCoverKind) Valid() bool {
 
 // Defines values for StoryStatus.
 const (
-	Bypassed  StoryStatus = "bypassed"
-	Completed StoryStatus = "completed"
-	Dropped   StoryStatus = "dropped"
-	Reading   StoryStatus = "reading"
-	Upcoming  StoryStatus = "upcoming"
+	StoryStatusBypassed  StoryStatus = "bypassed"
+	StoryStatusCompleted StoryStatus = "completed"
+	StoryStatusDropped   StoryStatus = "dropped"
+	StoryStatusReading   StoryStatus = "reading"
+	StoryStatusUpcoming  StoryStatus = "upcoming"
 )
 
 // Valid indicates whether the value is a known member of the StoryStatus enum.
 func (e StoryStatus) Valid() bool {
 	switch e {
-	case Bypassed:
+	case StoryStatusBypassed:
 		return true
-	case Completed:
+	case StoryStatusCompleted:
 		return true
-	case Dropped:
+	case StoryStatusDropped:
 		return true
-	case Reading:
+	case StoryStatusReading:
 		return true
-	case Upcoming:
+	case StoryStatusUpcoming:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for VolumeAfterItemKind.
+const (
+	VolumeAfterItemKindFinished VolumeAfterItemKind = "finished"
+	VolumeAfterItemKindPlaced   VolumeAfterItemKind = "placed"
+	VolumeAfterItemKindQueued   VolumeAfterItemKind = "queued"
+	VolumeAfterItemKindReading  VolumeAfterItemKind = "reading"
+)
+
+// Valid indicates whether the value is a known member of the VolumeAfterItemKind enum.
+func (e VolumeAfterItemKind) Valid() bool {
+	switch e {
+	case VolumeAfterItemKindFinished:
+		return true
+	case VolumeAfterItemKindPlaced:
+		return true
+	case VolumeAfterItemKindQueued:
+		return true
+	case VolumeAfterItemKindReading:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for VolumeChaptersState.
+const (
+	VolumeChaptersStateComplete    VolumeChaptersState = "complete"
+	VolumeChaptersStateEmpty       VolumeChaptersState = "empty"
+	VolumeChaptersStatePagesToFill VolumeChaptersState = "pagesToFill"
+)
+
+// Valid indicates whether the value is a known member of the VolumeChaptersState enum.
+func (e VolumeChaptersState) Valid() bool {
+	switch e {
+	case VolumeChaptersStateComplete:
+		return true
+	case VolumeChaptersStateEmpty:
+		return true
+	case VolumeChaptersStatePagesToFill:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for VolumePartState.
+const (
+	VolumePartStateCurrent  VolumePartState = "current"
+	VolumePartStateFinished VolumePartState = "finished"
+	VolumePartStateOpen     VolumePartState = "open"
+)
+
+// Valid indicates whether the value is a known member of the VolumePartState enum.
+func (e VolumePartState) Valid() bool {
+	switch e {
+	case VolumePartStateCurrent:
+		return true
+	case VolumePartStateFinished:
+		return true
+	case VolumePartStateOpen:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for VolumeState.
+const (
+	VolumeStateAhead    VolumeState = "ahead"
+	VolumeStateFinished VolumeState = "finished"
+	VolumeStateNext     VolumeState = "next"
+	VolumeStateReading  VolumeState = "reading"
+)
+
+// Valid indicates whether the value is a known member of the VolumeState enum.
+func (e VolumeState) Valid() bool {
+	switch e {
+	case VolumeStateAhead:
+		return true
+	case VolumeStateFinished:
+		return true
+	case VolumeStateNext:
+		return true
+	case VolumeStateReading:
 		return true
 	default:
 		return false
@@ -3058,6 +3148,23 @@ type StoryFormValues struct {
 	Status StoryStatus      `json:"status"`
 }
 
+// StoryMove defines model for StoryMove.
+type StoryMove struct {
+	// From The volume the page showed it after; null for none.
+	From *int `json:"from"`
+
+	// OpId An operation's ID, made on the device (UUIDv7, D6 and D15): a save sent twice counts once.
+	//
+	// Examples: 0192f3a8-5b1c-7c3e-9a4d-2f6e8b1d0c57
+	OpId OpId `json:"opId"`
+
+	// Story The story's ID.
+	Story string `json:"story"`
+
+	// To The volume it goes after; null for none.
+	To *int `json:"to"`
+}
+
 // StoryNotes defines model for StoryNotes.
 type StoryNotes struct {
 	FocusNote  *string `json:"focusNote,omitempty"`
@@ -3140,6 +3247,24 @@ type StoryPage struct {
 
 	// Uncapped "10.43 uncapped", only when the score is capped.
 	Uncapped *string `json:"uncapped,omitempty"`
+}
+
+// StoryPlace Exactly where a story is kept: a volume chosen by hand, "none" chosen by hand, or neither (the log decides), and its place in the queue.
+type StoryPlace struct {
+	None bool `json:"none"`
+
+	// QueueKey Its place in the queue, as exact text; null when it isn't there.
+	QueueKey *string `json:"queueKey"`
+	Volume   *int    `json:"volume"`
+}
+
+// StoryPutBack defines model for StoryPutBack.
+type StoryPutBack struct {
+	// OpId An operation's ID, made on the device (UUIDv7, D6 and D15): a save sent twice counts once.
+	//
+	// Examples: 0192f3a8-5b1c-7c3e-9a4d-2f6e8b1d0c57
+	OpId OpId      `json:"opId"`
+	Undo StoryUndo `json:"undo"`
 }
 
 // StoryRating defines model for StoryRating.
@@ -3248,6 +3373,16 @@ type StoryTexts struct {
 	RatingNote *string `json:"ratingNote,omitempty"`
 }
 
+// StoryUndo defines model for StoryUndo.
+type StoryUndo struct {
+	// Back Exactly where a story is kept: a volume chosen by hand, "none" chosen by hand, or neither (the log decides), and its place in the queue.
+	Back StoryPlace `json:"back"`
+
+	// Now Exactly where a story is kept: a volume chosen by hand, "none" chosen by hand, or neither (the log decides), and its place in the queue.
+	Now   StoryPlace `json:"now"`
+	Story string     `json:"story"`
+}
+
 // StoryView defines model for StoryView.
 type StoryView struct {
 	Arc ArcRef `json:"arc"`
@@ -3295,6 +3430,332 @@ type UnrankedStory struct {
 	Id     string      `json:"id"`
 	Status StoryStatus `json:"status"`
 	Title  string      `json:"title"`
+}
+
+// VolumeAddable A story that can be added after this volume, with where it is now.
+type VolumeAddable struct {
+	// At The volume it stands after now; not sent for none.
+	At *int   `json:"at,omitempty"`
+	Id string `json:"id"`
+
+	// Place "after Volume 4" or "no volume".
+	Place string `json:"place"`
+
+	// Search What the search looks in, already simplified.
+	Search string `json:"search"`
+	Title  string `json:"title"`
+}
+
+// VolumeAfter defines model for VolumeAfter.
+type VolumeAfter struct {
+	CanAdd bool              `json:"canAdd"`
+	Items  []VolumeAfterItem `json:"items"`
+
+	// Note "5 stories", or "3 in your queue" for a volume not started; empty for none.
+	Note  string `json:"note"`
+	Title string `json:"title"`
+}
+
+// VolumeAfterItem defines model for VolumeAfterItem.
+type VolumeAfterItem struct {
+	// At The volume it stands after now.
+	At            *int   `json:"at,omitempty"`
+	CanMoveToNone bool   `json:"canMoveToNone"`
+	Id            string `json:"id"`
+	InQueue       bool   `json:"inQueue"`
+
+	// Kind finished, reading, queued, or placed here and not in the queue.
+	Kind VolumeAfterItemKind `json:"kind"`
+
+	// Line What follows the word: "11 pages", "8 pages · 2 Jan 2027".
+	Line string `json:"line"`
+
+	// MoveTo The volumes it can move to, by number.
+	MoveTo []int `json:"moveTo"`
+
+	// Score A score as the API sends every score (D7 R2) - exact, shown and band.
+	Score *Score `json:"score,omitempty"`
+
+	// Story False for something typed by hand, which has no page and can't be moved here.
+	Story bool   `json:"story"`
+	Title string `json:"title"`
+
+	// Word "Finished", "Reading", "In the queue"…
+	Word string `json:"word"`
+}
+
+// VolumeAfterItemKind finished, reading, queued, or placed here and not in the queue.
+type VolumeAfterItemKind string
+
+// VolumeArc defines model for VolumeArc.
+type VolumeArc struct {
+	Label string `json:"label"`
+
+	// Line "1 of 1 read · 198 pages · 9 days".
+	Line   string `json:"line"`
+	Number int    `json:"number"`
+
+	// Open Whether it is his arc, which starts open.
+	Open    bool        `json:"open"`
+	Volumes []VolumeRow `json:"volumes"`
+}
+
+// VolumeBook A volume as it stands on the shelf.
+type VolumeBook struct {
+	// Height How tall its book stands, from 86 to 100 percent, by its pages (95 without a page count).
+	//
+	// Examples: 5.075
+	Height Decimal `json:"height"`
+
+	// Image The real spine's picture, when there is one and it may be shown.
+	Image *string `json:"image,omitempty"`
+
+	// Label Its name for a screen reader: "Volume 5, finished".
+	Label  string `json:"label"`
+	Number int    `json:"number"`
+
+	// State How far a volume is: finished, being read, the next one, or not reached (nothing but its number, its pages and its place in the queue is sent).
+	State VolumeState `json:"state"`
+}
+
+// VolumeChange defines model for VolumeChange.
+type VolumeChange struct {
+	// OpId An operation's ID, made on the device (UUIDv7, D6 and D15): a save sent twice counts once.
+	//
+	// Examples: 0192f3a8-5b1c-7c3e-9a4d-2f6e8b1d0c57
+	OpId OpId `json:"opId"`
+
+	// Start Some of a volume's own values. One left out is not changed.
+	Start VolumeFields `json:"start"`
+
+	// Values Some of a volume's own values. One left out is not changed.
+	Values VolumeFields `json:"values"`
+}
+
+// VolumeChapters defines model for VolumeChapters.
+type VolumeChapters struct {
+	// Note "6 parts".
+	Note string `json:"note"`
+
+	// Open The part that is open at first (an index).
+	Open  int                 `json:"open"`
+	Parts []VolumePart        `json:"parts"`
+	State VolumeChaptersState `json:"state"`
+
+	// Total "256 pages in 14 days · 18.3 a day"; finished volumes only.
+	Total *string `json:"total,omitempty"`
+}
+
+// VolumeChaptersState defines model for VolumeChapters.State.
+type VolumeChaptersState string
+
+// VolumeDay defines model for VolumeDay.
+type VolumeDay struct {
+	Day      string `json:"day"`
+	Finished bool   `json:"finished"`
+
+	// Month Written after the last day of a month: "Oct".
+	Month *string `json:"month,omitempty"`
+
+	// Said "19 October, finished".
+	Said string `json:"said"`
+}
+
+// VolumeEdit The values the form opens with. A volume past the next one has only its pages.
+type VolumeEdit struct {
+	Edition       string `json:"edition"`
+	FirstTextPage string `json:"firstTextPage"`
+	Notes         string `json:"notes"`
+	Pages         string `json:"pages"`
+}
+
+// VolumeFields Some of a volume's own values. One left out is not changed.
+type VolumeFields struct {
+	Edition *string `json:"edition,omitempty"`
+
+	// FirstTextPage The page the text starts on, as typed.
+	FirstTextPage *string `json:"firstTextPage,omitempty"`
+	Notes         *string `json:"notes,omitempty"`
+
+	// Pages The page it ends on, as typed; empty for "not known".
+	Pages *string `json:"pages,omitempty"`
+}
+
+// VolumePart defines model for VolumePart.
+type VolumePart struct {
+	Days []VolumeDay `json:"days"`
+
+	// Fill An exact decimal as text, such as "5.075" (D8). Never a JSON number.
+	//
+	// Examples: 5.075
+	Fill Decimal `json:"fill"`
+
+	// Line '"58 pages in 3.2 days · 18.1 a day", "24 of 58 pages · 34 pages to its end", or "Not read yet".'
+	Line       *string `json:"line,omitempty"`
+	Name       string  `json:"name"`
+	NeedsStart bool    `json:"needsStart"`
+
+	// Pages "58 pages".
+	Pages *string `json:"pages,omitempty"`
+
+	// Short What its piece of the ribbon says ("P", "3", "E").
+	Short string `json:"short"`
+
+	// Size Its pages, for its share of the ribbon; 0 when not known.
+	Size int `json:"size"`
+
+	// Span "p. 119–176".
+	Span  *string         `json:"span,omitempty"`
+	State VolumePartState `json:"state"`
+
+	// Title Its title, once it is started.
+	Title *string `json:"title,omitempty"`
+}
+
+// VolumePartState defines model for VolumePart.State.
+type VolumePartState string
+
+// VolumeQueue defines model for VolumeQueue.
+type VolumeQueue struct {
+	// Planned "planned until 21 Jan 2027"; only when the pages are known.
+	Planned *string `json:"planned,omitempty"`
+
+	// Words "#4 in your Reading Queue".
+	Words string `json:"words"`
+}
+
+// VolumeQueued defines model for VolumeQueued.
+type VolumeQueued struct {
+	// OpId An operation's ID, made on the device (UUIDv7, D6 and D15): a save sent twice counts once.
+	//
+	// Examples: 0192f3a8-5b1c-7c3e-9a4d-2f6e8b1d0c57
+	OpId   OpId `json:"opId"`
+	Queued bool `json:"queued"`
+}
+
+// VolumeRow defines model for VolumeRow.
+type VolumeRow struct {
+	// Cover Whether a cover may be shown (the cover rule, 03). When the rule hides it, only the placeholder is sent ("Vol. 12", "Not reached yet"); nothing says whose cover it would be. Neither set means there is no cover file. The file itself comes from the media service (phase 38).
+	Cover Cover `json:"cover"`
+
+	// Fill The ribbon's share, from 0 to 1; only while it is being read.
+	//
+	// Examples: 5.075
+	Fill *Decimal `json:"fill,omitempty"`
+
+	// Line The pages after it: "256 pages" or "142 of 256 pages"; empty when there is nothing to say.
+	Line   string `json:"line"`
+	Name   string `json:"name"`
+	Number int    `json:"number"`
+
+	// State How far a volume is: finished, being read, the next one, or not reached (nothing but its number, its pages and its place in the queue is sent).
+	State VolumeState `json:"state"`
+
+	// Status "Finished", "Reading now", "Next" or "Not reached yet".
+	Status string `json:"status"`
+}
+
+// VolumeSaved defines model for VolumeSaved.
+type VolumeSaved struct {
+	// Message What the snackbar says: "Moved after Volume 5".
+	Message string `json:"message"`
+
+	// Undo What to send back to undo a story's move; not sent when there is nothing to undo.
+	Undo   *StoryUndo `json:"undo,omitempty"`
+	Volume VolumeView `json:"volume"`
+}
+
+// VolumeShelfArc defines model for VolumeShelfArc.
+type VolumeShelfArc struct {
+	Books  []VolumeBook `json:"books"`
+	Label  string       `json:"label"`
+	Number int          `json:"number"`
+
+	// Position How much of the arc is read, from 0 to 1 (the phone's line).
+	//
+	// Examples: 5.075
+	Position Decimal `json:"position"`
+}
+
+// VolumeState How far a volume is: finished, being read, the next one, or not reached (nothing but its number, its pages and its place in the queue is sent).
+type VolumeState string
+
+// VolumeView defines model for VolumeView.
+type VolumeView struct {
+	Addable  []VolumeAddable `json:"addable"`
+	After    *int            `json:"after,omitempty"`
+	Before   *int            `json:"before,omitempty"`
+	CanLog   bool            `json:"canLog"`
+	Chapters *VolumeChapters `json:"chapters,omitempty"`
+
+	// Cover Whether a cover may be shown (the cover rule, 03). When the rule hides it, only the placeholder is sent ("Vol. 12", "Not reached yet"); nothing says whose cover it would be. Neither set means there is no cover file. The file itself comes from the media service (phase 38).
+	Cover Cover `json:"cover"`
+
+	// Details More details; a missing fact is left out.
+	Details []PageFact `json:"details"`
+
+	// Edit The values the form opens with. A volume past the next one has only its pages.
+	Edit  VolumeEdit `json:"edit"`
+	Facts []PageFact `json:"facts"`
+
+	// Fill The ribbon's share, from 0 to 1; only while it is being read.
+	//
+	// Examples: 5.075
+	Fill *Decimal `json:"fill,omitempty"`
+
+	// MoreEdit Whether the first text page, edition and notes can be changed too.
+	MoreEdit bool   `json:"moreEdit"`
+	Name     string `json:"name"`
+	Number   int    `json:"number"`
+
+	// Pages "250 pages", when known.
+	Pages *string `json:"pages,omitempty"`
+
+	// Queue Its place in the queue; not sent when it isn't there or is finished.
+	Queue *VolumeQueue     `json:"queue,omitempty"`
+	Shelf []VolumeShelfArc `json:"shelf"`
+
+	// State How far a volume is: finished, being read, the next one, or not reached (nothing but its number, its pages and its place in the queue is sent).
+	State VolumeState `json:"state"`
+
+	// Status "Finished", "Reading now · 142 of 256 pages", "Not reached yet".
+	Status  string       `json:"status"`
+	Stories *VolumeAfter `json:"stories,omitempty"`
+
+	// Title The page's heading, "Volume 6" or "Volume 7 is next".
+	Title string `json:"title"`
+
+	// Work The volume's work, for Log reading.
+	Work string `json:"work"`
+}
+
+// VolumesAhead The arcs not reached yet, as one line; it opens into numbers.
+type VolumesAhead struct {
+	Arcs []struct {
+		Label   string `json:"label"`
+		Numbers []int  `json:"numbers"`
+	} `json:"arcs"`
+	Label string `json:"label"`
+	Line  string `json:"line"`
+}
+
+// VolumesView defines model for VolumesView.
+type VolumesView struct {
+	// Ahead The arcs not reached yet, as one line; it opens into numbers.
+	Ahead *VolumesAhead `json:"ahead,omitempty"`
+
+	// Arcs The arcs reached, in order.
+	Arcs []VolumeArc `json:"arcs"`
+
+	// At The volume being read, or the next one; the phone's shelf opens there.
+	At int `json:"at"`
+
+	// Line "Volume 7 is next · 1,370 mainline pages read".
+	Line  string           `json:"line"`
+	Shelf []VolumeShelfArc `json:"shelf"`
+
+	// Title "6 of 30 volumes read".
+	Title string `json:"title"`
 }
 
 // Week Monday to Sunday of today's week (03, "Weeks").
@@ -3408,6 +3869,9 @@ type SignedOut = Problem
 // TooManyTries One error format for every route: RFC 9457 problem details, plus gen 1's error ID and, for forms, the fields to fix (D8). Not-found and wrong-method answers carry no error ID and write no log line (phase 8, pick 3a), so a hidden item's answer is byte-identical to a missing one's (phase 10).
 type TooManyTries = Problem
 
+// VolumeConflict One error format for every route: RFC 9457 problem details, plus gen 1's error ID and, for forms, the fields to fix (D8). Not-found and wrong-method answers carry no error ID and write no log line (phase 8, pick 3a), so a hidden item's answer is byte-identical to a missing one's (phase 10).
+type VolumeConflict = Problem
+
 // CheckMediaAccessParams defines parameters for CheckMediaAccess.
 type CheckMediaAccessParams struct {
 	XMediaKey *string `json:"X-Media-Key,omitempty"`
@@ -3502,8 +3966,20 @@ type RestoreSideStoryJSONRequestBody = StoryRestore
 // ChangeSideStoryStatusJSONRequestBody defines body for ChangeSideStoryStatus for application/json ContentType.
 type ChangeSideStoryStatusJSONRequestBody = StoryStatusChange
 
+// ChangeVolumeJSONRequestBody defines body for ChangeVolume for application/json ContentType.
+type ChangeVolumeJSONRequestBody = VolumeChange
+
+// SetVolumeQueuedJSONRequestBody defines body for SetVolumeQueued for application/json ContentType.
+type SetVolumeQueuedJSONRequestBody = VolumeQueued
+
 // SetVolumeSpineJSONRequestBody defines body for SetVolumeSpine for application/json ContentType.
 type SetVolumeSpineJSONRequestBody = StoryFileRef
+
+// PlaceStoryJSONRequestBody defines body for PlaceStory for application/json ContentType.
+type PlaceStoryJSONRequestBody = StoryMove
+
+// PutStoryBackJSONRequestBody defines body for PutStoryBack for application/json ContentType.
+type PutStoryBackJSONRequestBody = StoryPutBack
 
 // ServerInterface represents all server handlers.
 type ServerInterface interface {
@@ -3630,12 +4106,30 @@ type ServerInterface interface {
 	// GetStoryForm Edit story, opened
 	// (GET /views/story-form/{id})
 	GetStoryForm(w http.ResponseWriter, r *http.Request, id StoryId)
+	// GetVolumesView The Volumes page
+	// (GET /views/volumes)
+	GetVolumesView(w http.ResponseWriter, r *http.Request)
+	// GetVolumeView One volume's page
+	// (GET /views/volumes/{number})
+	GetVolumeView(w http.ResponseWriter, r *http.Request, number VolumeInPath)
+	// ChangeVolume Change a volume's pages, first text page, edition or notes
+	// (PATCH /volumes/{number})
+	ChangeVolume(w http.ResponseWriter, r *http.Request, number VolumeInPath)
+	// SetVolumeQueued Add a volume to the queue, or take it out again
+	// (PUT /volumes/{number}/queue)
+	SetVolumeQueued(w http.ResponseWriter, r *http.Request, number VolumeInPath)
 	// RemoveVolumeSpine Remove a volume's spine picture
 	// (DELETE /volumes/{number}/spine)
 	RemoveVolumeSpine(w http.ResponseWriter, r *http.Request, number VolumeInPath)
 	// SetVolumeSpine Set a volume's spine picture
 	// (PUT /volumes/{number}/spine)
 	SetVolumeSpine(w http.ResponseWriter, r *http.Request, number VolumeInPath)
+	// PlaceStory Move a story to another volume, or add one here
+	// (POST /volumes/{number}/stories)
+	PlaceStory(w http.ResponseWriter, r *http.Request, number VolumeInPath)
+	// PutStoryBack Undo a story's move or add
+	// (POST /volumes/{number}/stories/undo)
+	PutStoryBack(w http.ResponseWriter, r *http.Request, number VolumeInPath)
 	// GetWhatsNew What's new
 	// (GET /whats-new)
 	GetWhatsNew(w http.ResponseWriter, r *http.Request)
@@ -4596,6 +5090,98 @@ func (siw *ServerInterfaceWrapper) GetStoryForm(w http.ResponseWriter, r *http.R
 	handler.ServeHTTP(w, r)
 }
 
+// GetVolumesView operation middleware
+func (siw *ServerInterfaceWrapper) GetVolumesView(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.GetVolumesView(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// GetVolumeView operation middleware
+func (siw *ServerInterfaceWrapper) GetVolumeView(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "number" -------------
+	var number VolumeInPath
+
+	err = runtime.BindStyledParameterWithOptions("simple", "number", r.PathValue("number"), &number, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "number", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.GetVolumeView(w, r, number)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// ChangeVolume operation middleware
+func (siw *ServerInterfaceWrapper) ChangeVolume(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "number" -------------
+	var number VolumeInPath
+
+	err = runtime.BindStyledParameterWithOptions("simple", "number", r.PathValue("number"), &number, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "number", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ChangeVolume(w, r, number)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// SetVolumeQueued operation middleware
+func (siw *ServerInterfaceWrapper) SetVolumeQueued(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "number" -------------
+	var number VolumeInPath
+
+	err = runtime.BindStyledParameterWithOptions("simple", "number", r.PathValue("number"), &number, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "number", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.SetVolumeQueued(w, r, number)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
 // RemoveVolumeSpine operation middleware
 func (siw *ServerInterfaceWrapper) RemoveVolumeSpine(w http.ResponseWriter, r *http.Request) {
 
@@ -4639,6 +5225,58 @@ func (siw *ServerInterfaceWrapper) SetVolumeSpine(w http.ResponseWriter, r *http
 
 	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		siw.Handler.SetVolumeSpine(w, r, number)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// PlaceStory operation middleware
+func (siw *ServerInterfaceWrapper) PlaceStory(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "number" -------------
+	var number VolumeInPath
+
+	err = runtime.BindStyledParameterWithOptions("simple", "number", r.PathValue("number"), &number, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "number", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.PlaceStory(w, r, number)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// PutStoryBack operation middleware
+func (siw *ServerInterfaceWrapper) PutStoryBack(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "number" -------------
+	var number VolumeInPath
+
+	err = runtime.BindStyledParameterWithOptions("simple", "number", r.PathValue("number"), &number, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "number", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.PutStoryBack(w, r, number)
 	}))
 
 	for _, middleware := range siw.HandlerMiddlewares {
@@ -4793,6 +5431,8 @@ func HandlerWithOptions(si ServerInterface, options StdHTTPServerOptions) http.H
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/views/home", wrapper.GetHomeView)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/views/side-content", wrapper.GetSideContentView)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/views/rankings", wrapper.GetRankingsView)
+	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/views/volumes", wrapper.GetVolumesView)
+	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/views/volumes/{number}", wrapper.GetVolumeView)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/views/stories/{id}", wrapper.GetStoryView)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/views/log", wrapper.GetLogView)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/views/daily-log", wrapper.GetDailyLogView)
@@ -4819,6 +5459,10 @@ func HandlerWithOptions(si ServerInterface, options StdHTTPServerOptions) http.H
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/views/spines", wrapper.GetSpinesView)
 	m.HandleFunc(http.MethodDelete+" "+options.BaseURL+"/volumes/{number}/spine", wrapper.RemoveVolumeSpine)
 	m.HandleFunc(http.MethodPut+" "+options.BaseURL+"/volumes/{number}/spine", wrapper.SetVolumeSpine)
+	m.HandleFunc(http.MethodPatch+" "+options.BaseURL+"/volumes/{number}", wrapper.ChangeVolume)
+	m.HandleFunc(http.MethodPut+" "+options.BaseURL+"/volumes/{number}/queue", wrapper.SetVolumeQueued)
+	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/volumes/{number}/stories", wrapper.PlaceStory)
+	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/volumes/{number}/stories/undo", wrapper.PutStoryBack)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/media-access/{id}", wrapper.CheckMediaAccess)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/views/story-form", wrapper.GetNewStoryForm)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/views/story-form/{id}", wrapper.GetStoryForm)
@@ -4844,6 +5488,8 @@ type TooManyTriesApplicationProblemPlusJSONResponse struct {
 
 	Headers TooManyTriesResponseHeaders
 }
+
+type VolumeConflictApplicationProblemPlusJSONResponse Problem
 
 type ReportCrashRequestObject struct {
 	Body *ReportCrashJSONRequestBody
@@ -8045,6 +8691,323 @@ func (response GetStoryFormdefaultApplicationProblemPlusJSONResponse) VisitGetSt
 	return err
 }
 
+type GetVolumesViewRequestObject struct {
+}
+
+type GetVolumesViewResponseObject interface {
+	VisitGetVolumesViewResponse(w http.ResponseWriter) error
+}
+
+type GetVolumesView200JSONResponse VolumesView
+
+func (response GetVolumesView200JSONResponse) VisitGetVolumesViewResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetVolumesView401ApplicationProblemPlusJSONResponse struct {
+	SignedOutApplicationProblemPlusJSONResponse
+}
+
+func (response GetVolumesView401ApplicationProblemPlusJSONResponse) VisitGetVolumesViewResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.SignedOutApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetVolumesViewdefaultApplicationProblemPlusJSONResponse struct {
+	Body       Problem
+	StatusCode int
+}
+
+func (response GetVolumesViewdefaultApplicationProblemPlusJSONResponse) VisitGetVolumesViewResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(response.StatusCode)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetVolumeViewRequestObject struct {
+	Number VolumeInPath `json:"number"`
+}
+
+type GetVolumeViewResponseObject interface {
+	VisitGetVolumeViewResponse(w http.ResponseWriter) error
+}
+
+type GetVolumeView200JSONResponse VolumeView
+
+func (response GetVolumeView200JSONResponse) VisitGetVolumeViewResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetVolumeView401ApplicationProblemPlusJSONResponse struct {
+	SignedOutApplicationProblemPlusJSONResponse
+}
+
+func (response GetVolumeView401ApplicationProblemPlusJSONResponse) VisitGetVolumeViewResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.SignedOutApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetVolumeViewdefaultApplicationProblemPlusJSONResponse struct {
+	Body       Problem
+	StatusCode int
+}
+
+func (response GetVolumeViewdefaultApplicationProblemPlusJSONResponse) VisitGetVolumeViewResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(response.StatusCode)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ChangeVolumeRequestObject struct {
+	Number VolumeInPath `json:"number"`
+	Body   *ChangeVolumeJSONRequestBody
+}
+
+type ChangeVolumeResponseObject interface {
+	VisitChangeVolumeResponse(w http.ResponseWriter) error
+}
+
+type ChangeVolume200JSONResponse VolumeSaved
+
+func (response ChangeVolume200JSONResponse) VisitChangeVolumeResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ChangeVolume401ApplicationProblemPlusJSONResponse struct {
+	SignedOutApplicationProblemPlusJSONResponse
+}
+
+func (response ChangeVolume401ApplicationProblemPlusJSONResponse) VisitChangeVolumeResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.SignedOutApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ChangeVolume403ApplicationProblemPlusJSONResponse struct {
+	CrossSiteApplicationProblemPlusJSONResponse
+}
+
+func (response ChangeVolume403ApplicationProblemPlusJSONResponse) VisitChangeVolumeResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.CrossSiteApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ChangeVolume409ApplicationProblemPlusJSONResponse struct {
+	VolumeConflictApplicationProblemPlusJSONResponse
+}
+
+func (response ChangeVolume409ApplicationProblemPlusJSONResponse) VisitChangeVolumeResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.VolumeConflictApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(409)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ChangeVolume422ApplicationProblemPlusJSONResponse struct {
+	ProblemApplicationProblemPlusJSONResponse
+}
+
+func (response ChangeVolume422ApplicationProblemPlusJSONResponse) VisitChangeVolumeResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.ProblemApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(422)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ChangeVolumedefaultApplicationProblemPlusJSONResponse struct {
+	Body       Problem
+	StatusCode int
+}
+
+func (response ChangeVolumedefaultApplicationProblemPlusJSONResponse) VisitChangeVolumeResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(response.StatusCode)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type SetVolumeQueuedRequestObject struct {
+	Number VolumeInPath `json:"number"`
+	Body   *SetVolumeQueuedJSONRequestBody
+}
+
+type SetVolumeQueuedResponseObject interface {
+	VisitSetVolumeQueuedResponse(w http.ResponseWriter) error
+}
+
+type SetVolumeQueued200JSONResponse VolumeSaved
+
+func (response SetVolumeQueued200JSONResponse) VisitSetVolumeQueuedResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type SetVolumeQueued401ApplicationProblemPlusJSONResponse struct {
+	SignedOutApplicationProblemPlusJSONResponse
+}
+
+func (response SetVolumeQueued401ApplicationProblemPlusJSONResponse) VisitSetVolumeQueuedResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.SignedOutApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type SetVolumeQueued403ApplicationProblemPlusJSONResponse struct {
+	CrossSiteApplicationProblemPlusJSONResponse
+}
+
+func (response SetVolumeQueued403ApplicationProblemPlusJSONResponse) VisitSetVolumeQueuedResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.CrossSiteApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type SetVolumeQueued409ApplicationProblemPlusJSONResponse struct {
+	VolumeConflictApplicationProblemPlusJSONResponse
+}
+
+func (response SetVolumeQueued409ApplicationProblemPlusJSONResponse) VisitSetVolumeQueuedResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.VolumeConflictApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(409)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type SetVolumeQueued422ApplicationProblemPlusJSONResponse struct {
+	ProblemApplicationProblemPlusJSONResponse
+}
+
+func (response SetVolumeQueued422ApplicationProblemPlusJSONResponse) VisitSetVolumeQueuedResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.ProblemApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(422)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type SetVolumeQueueddefaultApplicationProblemPlusJSONResponse struct {
+	Body       Problem
+	StatusCode int
+}
+
+func (response SetVolumeQueueddefaultApplicationProblemPlusJSONResponse) VisitSetVolumeQueuedResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(response.StatusCode)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type RemoveVolumeSpineRequestObject struct {
 	Number VolumeInPath `json:"number"`
 }
@@ -8181,6 +9144,214 @@ type SetVolumeSpinedefaultApplicationProblemPlusJSONResponse struct {
 }
 
 func (response SetVolumeSpinedefaultApplicationProblemPlusJSONResponse) VisitSetVolumeSpineResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(response.StatusCode)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type PlaceStoryRequestObject struct {
+	Number VolumeInPath `json:"number"`
+	Body   *PlaceStoryJSONRequestBody
+}
+
+type PlaceStoryResponseObject interface {
+	VisitPlaceStoryResponse(w http.ResponseWriter) error
+}
+
+type PlaceStory200JSONResponse VolumeSaved
+
+func (response PlaceStory200JSONResponse) VisitPlaceStoryResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type PlaceStory401ApplicationProblemPlusJSONResponse struct {
+	SignedOutApplicationProblemPlusJSONResponse
+}
+
+func (response PlaceStory401ApplicationProblemPlusJSONResponse) VisitPlaceStoryResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.SignedOutApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type PlaceStory403ApplicationProblemPlusJSONResponse struct {
+	CrossSiteApplicationProblemPlusJSONResponse
+}
+
+func (response PlaceStory403ApplicationProblemPlusJSONResponse) VisitPlaceStoryResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.CrossSiteApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type PlaceStory409ApplicationProblemPlusJSONResponse struct {
+	VolumeConflictApplicationProblemPlusJSONResponse
+}
+
+func (response PlaceStory409ApplicationProblemPlusJSONResponse) VisitPlaceStoryResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.VolumeConflictApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(409)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type PlaceStory422ApplicationProblemPlusJSONResponse struct {
+	ProblemApplicationProblemPlusJSONResponse
+}
+
+func (response PlaceStory422ApplicationProblemPlusJSONResponse) VisitPlaceStoryResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.ProblemApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(422)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type PlaceStorydefaultApplicationProblemPlusJSONResponse struct {
+	Body       Problem
+	StatusCode int
+}
+
+func (response PlaceStorydefaultApplicationProblemPlusJSONResponse) VisitPlaceStoryResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(response.StatusCode)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type PutStoryBackRequestObject struct {
+	Number VolumeInPath `json:"number"`
+	Body   *PutStoryBackJSONRequestBody
+}
+
+type PutStoryBackResponseObject interface {
+	VisitPutStoryBackResponse(w http.ResponseWriter) error
+}
+
+type PutStoryBack200JSONResponse VolumeSaved
+
+func (response PutStoryBack200JSONResponse) VisitPutStoryBackResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type PutStoryBack401ApplicationProblemPlusJSONResponse struct {
+	SignedOutApplicationProblemPlusJSONResponse
+}
+
+func (response PutStoryBack401ApplicationProblemPlusJSONResponse) VisitPutStoryBackResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.SignedOutApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type PutStoryBack403ApplicationProblemPlusJSONResponse struct {
+	CrossSiteApplicationProblemPlusJSONResponse
+}
+
+func (response PutStoryBack403ApplicationProblemPlusJSONResponse) VisitPutStoryBackResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.CrossSiteApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type PutStoryBack409ApplicationProblemPlusJSONResponse struct {
+	VolumeConflictApplicationProblemPlusJSONResponse
+}
+
+func (response PutStoryBack409ApplicationProblemPlusJSONResponse) VisitPutStoryBackResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.VolumeConflictApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(409)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type PutStoryBack422ApplicationProblemPlusJSONResponse struct {
+	ProblemApplicationProblemPlusJSONResponse
+}
+
+func (response PutStoryBack422ApplicationProblemPlusJSONResponse) VisitPutStoryBackResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.ProblemApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(422)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type PutStoryBackdefaultApplicationProblemPlusJSONResponse struct {
+	Body       Problem
+	StatusCode int
+}
+
+func (response PutStoryBackdefaultApplicationProblemPlusJSONResponse) VisitPutStoryBackResponse(w http.ResponseWriter) error {
 
 	var buf bytes.Buffer
 	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
@@ -8371,12 +9542,30 @@ type StrictServerInterface interface {
 	// GetStoryForm Edit story, opened
 	// (GET /views/story-form/{id})
 	GetStoryForm(ctx context.Context, request GetStoryFormRequestObject) (GetStoryFormResponseObject, error)
+	// GetVolumesView The Volumes page
+	// (GET /views/volumes)
+	GetVolumesView(ctx context.Context, request GetVolumesViewRequestObject) (GetVolumesViewResponseObject, error)
+	// GetVolumeView One volume's page
+	// (GET /views/volumes/{number})
+	GetVolumeView(ctx context.Context, request GetVolumeViewRequestObject) (GetVolumeViewResponseObject, error)
+	// ChangeVolume Change a volume's pages, first text page, edition or notes
+	// (PATCH /volumes/{number})
+	ChangeVolume(ctx context.Context, request ChangeVolumeRequestObject) (ChangeVolumeResponseObject, error)
+	// SetVolumeQueued Add a volume to the queue, or take it out again
+	// (PUT /volumes/{number}/queue)
+	SetVolumeQueued(ctx context.Context, request SetVolumeQueuedRequestObject) (SetVolumeQueuedResponseObject, error)
 	// RemoveVolumeSpine Remove a volume's spine picture
 	// (DELETE /volumes/{number}/spine)
 	RemoveVolumeSpine(ctx context.Context, request RemoveVolumeSpineRequestObject) (RemoveVolumeSpineResponseObject, error)
 	// SetVolumeSpine Set a volume's spine picture
 	// (PUT /volumes/{number}/spine)
 	SetVolumeSpine(ctx context.Context, request SetVolumeSpineRequestObject) (SetVolumeSpineResponseObject, error)
+	// PlaceStory Move a story to another volume, or add one here
+	// (POST /volumes/{number}/stories)
+	PlaceStory(ctx context.Context, request PlaceStoryRequestObject) (PlaceStoryResponseObject, error)
+	// PutStoryBack Undo a story's move or add
+	// (POST /volumes/{number}/stories/undo)
+	PutStoryBack(ctx context.Context, request PutStoryBackRequestObject) (PutStoryBackResponseObject, error)
 	// GetWhatsNew What's new
 	// (GET /whats-new)
 	GetWhatsNew(ctx context.Context, request GetWhatsNewRequestObject) (GetWhatsNewResponseObject, error)
@@ -9590,6 +10779,122 @@ func (sh *strictHandler) GetStoryForm(w http.ResponseWriter, r *http.Request, id
 	}
 }
 
+// GetVolumesView operation middleware
+func (sh *strictHandler) GetVolumesView(w http.ResponseWriter, r *http.Request) {
+	var request GetVolumesViewRequestObject
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.GetVolumesView(ctx, request.(GetVolumesViewRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "GetVolumesView")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(GetVolumesViewResponseObject); ok {
+		if err := validResponse.VisitGetVolumesViewResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// GetVolumeView operation middleware
+func (sh *strictHandler) GetVolumeView(w http.ResponseWriter, r *http.Request, number VolumeInPath) {
+	var request GetVolumeViewRequestObject
+
+	request.Number = number
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.GetVolumeView(ctx, request.(GetVolumeViewRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "GetVolumeView")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(GetVolumeViewResponseObject); ok {
+		if err := validResponse.VisitGetVolumeViewResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// ChangeVolume operation middleware
+func (sh *strictHandler) ChangeVolume(w http.ResponseWriter, r *http.Request, number VolumeInPath) {
+	var request ChangeVolumeRequestObject
+
+	request.Number = number
+
+	var body ChangeVolumeJSONRequestBody
+	if err := runtime.BindJSONBody(r, &body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.ChangeVolume(ctx, request.(ChangeVolumeRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "ChangeVolume")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(ChangeVolumeResponseObject); ok {
+		if err := validResponse.VisitChangeVolumeResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// SetVolumeQueued operation middleware
+func (sh *strictHandler) SetVolumeQueued(w http.ResponseWriter, r *http.Request, number VolumeInPath) {
+	var request SetVolumeQueuedRequestObject
+
+	request.Number = number
+
+	var body SetVolumeQueuedJSONRequestBody
+	if err := runtime.BindJSONBody(r, &body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.SetVolumeQueued(ctx, request.(SetVolumeQueuedRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "SetVolumeQueued")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(SetVolumeQueuedResponseObject); ok {
+		if err := validResponse.VisitSetVolumeQueuedResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
 // RemoveVolumeSpine operation middleware
 func (sh *strictHandler) RemoveVolumeSpine(w http.ResponseWriter, r *http.Request, number VolumeInPath) {
 	var request RemoveVolumeSpineRequestObject
@@ -9642,6 +10947,72 @@ func (sh *strictHandler) SetVolumeSpine(w http.ResponseWriter, r *http.Request, 
 		sh.options.ResponseErrorHandlerFunc(w, r, err)
 	} else if validResponse, ok := response.(SetVolumeSpineResponseObject); ok {
 		if err := validResponse.VisitSetVolumeSpineResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// PlaceStory operation middleware
+func (sh *strictHandler) PlaceStory(w http.ResponseWriter, r *http.Request, number VolumeInPath) {
+	var request PlaceStoryRequestObject
+
+	request.Number = number
+
+	var body PlaceStoryJSONRequestBody
+	if err := runtime.BindJSONBody(r, &body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.PlaceStory(ctx, request.(PlaceStoryRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "PlaceStory")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(PlaceStoryResponseObject); ok {
+		if err := validResponse.VisitPlaceStoryResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// PutStoryBack operation middleware
+func (sh *strictHandler) PutStoryBack(w http.ResponseWriter, r *http.Request, number VolumeInPath) {
+	var request PutStoryBackRequestObject
+
+	request.Number = number
+
+	var body PutStoryBackJSONRequestBody
+	if err := runtime.BindJSONBody(r, &body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.PutStoryBack(ctx, request.(PutStoryBackRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "PutStoryBack")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(PutStoryBackResponseObject); ok {
+		if err := validResponse.VisitPutStoryBackResponse(w); err != nil {
 			sh.options.ResponseErrorHandlerFunc(w, r, err)
 		}
 	} else if response != nil {
