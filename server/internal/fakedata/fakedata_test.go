@@ -213,3 +213,21 @@ func TestTheCanariesAreExactlyTheHiddenValues(t *testing.T) {
 		}
 	}
 }
+
+// TestEverybodyIsInAStory: the generator knows its own people by the made-up
+// stories they are in, so one in no story would count as real data, and fill
+// and reset would refuse (CountRealRows).
+func TestEverybodyIsInAStory(t *testing.T) {
+	d := Generate()
+	in := map[int]bool{}
+	for _, s := range d.Stories {
+		for _, l := range s.Cast {
+			in[l.Person] = true
+		}
+	}
+	for i, p := range d.People {
+		if p.Kind != "camp" && !in[i] {
+			t.Errorf("person %d (%s) is in no story", i, p.Kind)
+		}
+	}
+}
