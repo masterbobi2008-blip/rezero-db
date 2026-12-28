@@ -269,6 +269,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/views/camps": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The Camps page
+         * @description Phase 58. Every camp as a shelf and every side story as one book on exactly one of them, in one answer with each camp opened. A story whose camp isn't met yet, or hidden, stands with the ones without a camp, and such a camp leaves no trace. How many books fit on a plank is the page's own business; everything else is made here.
+         */
+        get: operations["getCampsView"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/views/volumes": {
         parameters: {
             query?: never;
@@ -2811,6 +2831,57 @@ export interface components {
             /** @description Everyone but the leads. */
             groups: components["schemas"]["NameGroup"][];
         };
+        /** @description The Camps page. */
+        CampsView: {
+            /** @description "106 stories, 99 of them in a camp"; "" without a story. */
+            line: string;
+            /** @description The shelves of their own, in order; none without a story. */
+            shelves: components["schemas"]["CampShelf"][];
+            together?: components["schemas"]["CampsTogether"];
+            /** @description Only while no story has a camp, how to set one. */
+            note?: string;
+            /** @description Every side story once, best score first. */
+            stories: components["schemas"]["NameStory"][];
+        };
+        /** @description "Everything else", the shelf the small ones share. */
+        CampsTogether: {
+            /** @description "4 camps of your own". */
+            words: string;
+            shelves: components["schemas"]["CampShelf"][];
+        };
+        /** @description One camp, on its shelf and opened. */
+        CampShelf: {
+            /** @description The camp's ID, or "none" for the stories without a camp. */
+            id: string;
+            name: string;
+            /** @description "64 stories", or "no story". */
+            words: string;
+            left?: components["schemas"]["CampLeft"];
+            /** @description The whole shelf as a button, "Harbour, 64 stories, 34 to read"; an empty shelf has none. */
+            label?: string;
+            /** @description Read, still to read, left out; inside each in story order. */
+            books: components["schemas"]["CampBook"][];
+            /** @description The ribbon, the read stories in percent of all. */
+            share?: components["schemas"]["Decimal"];
+            average?: components["schemas"]["Score"];
+            opened?: components["schemas"]["NameOpened"];
+        };
+        /** @description What stands at the end of the shelf. */
+        CampLeft: {
+            /**
+             * @description Some are still to read, all are read, or the rest is left out.
+             * @enum {string}
+             */
+            state: "some" | "all_read" | "nothing";
+            /** @description "34 to read", "All read" or "Nothing left". */
+            words: string;
+        };
+        CampBook: {
+            /** @description Its place in the view's stories. */
+            story: number;
+            /** @description In pixels, by its pages; a left-out one is always low. */
+            height: number;
+        };
         /** @description A name he has met and hid himself. */
         NameHidden: {
             id: string;
@@ -4863,6 +4934,28 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["NamesView"];
+                };
+            };
+            401: components["responses"]["SignedOut"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    getCampsView: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The Camps page. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CampsView"];
                 };
             };
             401: components["responses"]["SignedOut"];

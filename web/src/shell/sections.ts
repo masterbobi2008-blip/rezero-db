@@ -43,7 +43,7 @@ export const sections = [
     pages: [
       { key: "characters", label: "Characters", to: "/characters", icon: "people" },
       { key: "locations", label: "Locations", to: "/locations", icon: "place" },
-      { key: "camps", label: "Camps", icon: "camp" },
+      { key: "camps", label: "Camps", to: "/camps", icon: "camp" },
       { key: "rubric", label: "Rubric", icon: "sliders" },
       { key: "calculated", label: "How it’s calculated", short: "Maths", icon: "calculator" },
     ],

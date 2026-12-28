@@ -29,7 +29,7 @@
 openapi: 3.1.0
 info:
   title: Re:Zero DB API
-  version: "0.56"
+  version: "0.58"
   description: >-
     Bobi's reading journey and side-story ratings. Every answer is filtered
     to his reading position.
@@ -349,6 +349,25 @@ paths:
           content:
             application/json:
               schema: { $ref: "#/components/schemas/NamesView" }
+        "401": { $ref: "#/components/responses/SignedOut" }
+        default: { $ref: "#/components/responses/Problem" }
+
+  /views/camps:
+    get:
+      operationId: getCampsView
+      summary: The Camps page
+      description: >-
+        Phase 58. Every camp as a shelf and every side story as one book on
+        exactly one of them, in one answer with each camp opened. A story whose
+        camp isn't met yet, or hidden, stands with the ones without a camp, and
+        such a camp leaves no trace. How many books fit on a plank is the
+        page's own business; everything else is made here.
+      responses:
+        "200":
+          description: The Camps page.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/CampsView" }
         "401": { $ref: "#/components/responses/SignedOut" }
         default: { $ref: "#/components/responses/Problem" }
 
@@ -4403,6 +4422,91 @@ components:
           description: Everyone but the leads.
           type: array
           items: { $ref: "#/components/schemas/NameGroup" }
+
+    CampsView:
+      description: The Camps page.
+      type: object
+      required: [line, shelves, stories]
+      properties:
+        line:
+          description: '"106 stories, 99 of them in a camp"; "" without a story.'
+          type: string
+        shelves:
+          description: The shelves of their own, in order; none without a story.
+          type: array
+          items: { $ref: "#/components/schemas/CampShelf" }
+        together: { $ref: "#/components/schemas/CampsTogether" }
+        note:
+          description: Only while no story has a camp, how to set one.
+          type: string
+        stories:
+          description: Every side story once, best score first.
+          type: array
+          items: { $ref: "#/components/schemas/NameStory" }
+
+    CampsTogether:
+      description: '"Everything else", the shelf the small ones share.'
+      type: object
+      required: [words, shelves]
+      properties:
+        words:
+          description: '"4 camps of your own".'
+          type: string
+        shelves:
+          type: array
+          items: { $ref: "#/components/schemas/CampShelf" }
+
+    CampShelf:
+      description: One camp, on its shelf and opened.
+      type: object
+      required: [id, name, words, books]
+      properties:
+        id:
+          description: 'The camp''s ID, or "none" for the stories without a camp.'
+          type: string
+        name: { type: string }
+        words:
+          description: '"64 stories", or "no story".'
+          type: string
+        left: { $ref: "#/components/schemas/CampLeft" }
+        label:
+          description: 'The whole shelf as a button, "Harbour, 64 stories, 34 to read"; an empty shelf has none.'
+          type: string
+        books:
+          description: Read, still to read, left out; inside each in story order.
+          type: array
+          items: { $ref: "#/components/schemas/CampBook" }
+        share:
+          description: The ribbon, the read stories in percent of all.
+          $ref: "#/components/schemas/Decimal"
+        average: { $ref: "#/components/schemas/Score" }
+        opened: { $ref: "#/components/schemas/NameOpened" }
+
+    CampLeft:
+      description: What stands at the end of the shelf.
+      type: object
+      required: [state, words]
+      properties:
+        state:
+          description: Some are still to read, all are read, or the rest is left out.
+          type: string
+          enum: [some, all_read, nothing]
+        words:
+          description: '"34 to read", "All read" or "Nothing left".'
+          type: string
+
+    CampBook:
+      type: object
+      required: [story, height]
+      properties:
+        story:
+          description: Its place in the view's stories.
+          type: integer
+          minimum: 0
+        height:
+          description: In pixels, by its pages; a left-out one is always low.
+          type: integer
+          minimum: 1
 
     NameHidden:
       description: A name he has met and hid himself.

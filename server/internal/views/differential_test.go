@@ -49,6 +49,7 @@ func everyAnswer(t *testing.T, d *Data, stories, askAlso []string) map[string]st
 	// The Characters page (phase 54), and what each save would refuse.
 	characters := w.Characters()
 	put("characters", characters, nil)
+	put("camps", w.Camps(), nil)
 	locations := w.Locations()
 	put("locations", locations, nil)
 	for _, e := range locations.Names {

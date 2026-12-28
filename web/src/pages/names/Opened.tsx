@@ -29,8 +29,12 @@ const emptyWords: Record<Part, string> = {
   all: "",
 };
 
+/** A name, or a camp: a camp has no other names and no "First seen". */
+export type OpenedCard = Pick<Card, "id" | "name" | "share" | "average" | "opened"> &
+  Partial<Pick<Card, "also" | "met">>;
+
 export interface OpenedProps {
-  card: Card;
+  card: OpenedCard;
   stories: readonly Schemas["NameStory"][];
   /** A pin before the name, for a place. */
   pin?: boolean;
@@ -42,8 +46,9 @@ export interface OpenedProps {
   part: Part | undefined;
   onPart: (part: Part) => void;
   onClose: () => void;
-  menu: readonly DotsItem[];
-  onMenu: (id: string) => void;
+  /** "Tidy up"; nothing is tidied up on a camp. */
+  menu?: readonly DotsItem[];
+  onMenu?: (id: string) => void;
   headingId?: string;
 }
 
@@ -70,9 +75,11 @@ export function Opened({
             {pin && <Pin />}
             {card.name}
           </h2>
-          {card.also.length > 0 && <p>also {card.also.join(", ")}</p>}
+          {card.also !== undefined && card.also.length > 0 && <p>also {card.also.join(", ")}</p>}
         </div>
-        <Dots label={`Tidy up ${card.name}`} items={menu} onAction={onMenu} quiet />
+        {menu !== undefined && onMenu !== undefined && (
+          <Dots label={`Tidy up ${card.name}`} items={menu} onAction={onMenu} quiet />
+        )}
         <IconButton icon="close" label="Close" onPress={onClose} />
       </div>
       {opened === undefined ? (
@@ -138,7 +145,7 @@ function List({
   stories,
   total,
 }: {
-  card: Card;
+  card: OpenedCard;
   after: boolean;
   filter: OpenedProps["filter"];
   part: Part;

@@ -77,7 +77,7 @@ func MadeUp() *Data {
 	}
 	camps := []string{"camp-a", "camp-b", "camp-c", "camp-d", "camp-e"}
 	for i, c := range camps {
-		d.Entities = append(d.Entities, Entity{ID: c, Kind: "camp", Name: "Camp " + string(rune('A'+i)), Visibility: "met"})
+		d.Entities = append(d.Entities, Entity{ID: c, Kind: "camp", Name: "Camp " + string(rune('A'+i)), Visibility: "met", Seeded: true})
 	}
 	for i, p := range g.People {
 		d.Entities = append(d.Entities, Entity{

@@ -18,7 +18,10 @@ SELECT work_id, status, banner_arc, banner_sort_key, story_period_id,
  ORDER BY banner_arc, banner_sort_key;
 
 -- name: ListEntities :many
-SELECT id, kind, name, first_volume, visibility, from_master_list
+-- seeded marks the five camps the seeds made (migration 00010), as SeedCounts
+-- counts them: they always have a shelf, the camps he typed don't (phase 58).
+SELECT id, kind, name, first_volume, visibility, from_master_list,
+       (kind = 'camp' AND name IN ('Emilia', 'Crusch', 'Felt', 'Priscilla', 'Anastasia'))::boolean AS seeded
   FROM core.entity
  WHERE deleted_at IS NULL
  ORDER BY kind, lower(name);

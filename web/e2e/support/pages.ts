@@ -18,6 +18,7 @@ import { answerStory, made, storyPath, storyView } from "./story.ts";
 import { answerForm, editPath, formView } from "./story-form.ts";
 import { journeyView, made as journeyMade } from "./journey.ts";
 import { aMerge, charactersView, locationsView, made as namesMade, mergePreview } from "./names.ts";
+import { campsView, made as campsMade } from "./camps.ts";
 import { made as statsMade, statsView } from "./stats.ts";
 import { answerVolume, made as volumesMade, volumesView } from "./volumes.ts";
 
@@ -878,6 +879,107 @@ const locations: readonly PageState[] = [
   },
 ];
 
+/** Camps (phase 58): the shelves, one opened, and the rare shapes. */
+async function campsAreDrawn(page: Page): Promise<void> {
+  await expect(page.getByRole("heading", { level: 1, name: "Camps" })).toBeVisible();
+  await expect(page.locator(".cm-shelf").first()).toBeVisible();
+}
+const campsShow =
+  (view: ReturnType<typeof campsMade.campsView>) =>
+  async (page: Page): Promise<void> => {
+    await page.route(campsView, (route) => route.fulfill({ json: view }));
+  };
+const openCamp = async (page: Page, name: string): Promise<void> => {
+  await page.getByRole("button", { name: new RegExp(`^${name}, `) }).click();
+  await expect(
+    page.getByRole("region", { name }).or(page.getByRole("dialog", { name })),
+  ).toBeVisible();
+};
+
+const camps: readonly PageState[] = [
+  { name: "Camps", path: "/camps", drawn: campsAreDrawn },
+  {
+    name: "Camps, all of them",
+    path: "/camps",
+    before: campsShow(campsMade.campsView()),
+    drawn: campsAreDrawn,
+  },
+  {
+    name: "Camps, installed app",
+    path: "/camps",
+    before: campsShow(campsMade.campsView()),
+    drawn: campsAreDrawn,
+    installed: true,
+    only: "phone",
+  },
+  {
+    name: "Camps, one open",
+    path: "/camps",
+    before: campsShow(campsMade.campsView()),
+    drawn: campsAreDrawn,
+    open: (page) => openCamp(page, "Camp Lantern"),
+  },
+  {
+    name: "Camps, without a camp open",
+    path: "/camps?stories=all",
+    before: campsShow(campsMade.campsView()),
+    drawn: campsAreDrawn,
+    open: (page) => openCamp(page, "No camp yet"),
+  },
+  {
+    name: "Camps, one without stories",
+    path: "/camps",
+    before: campsShow(
+      campsMade.campsView(
+        [
+          ["Camp Lantern", 3, 2, 1],
+          ["Camp Heron", 0, 0, 0],
+        ],
+        [],
+      ),
+    ),
+    drawn: campsAreDrawn,
+  },
+  {
+    name: "Camps, none set",
+    path: "/camps",
+    before: campsShow(campsMade.noCampsView()),
+    drawn: campsAreDrawn,
+  },
+  {
+    name: "Camps, no stories",
+    path: "/camps",
+    before: campsShow(campsMade.nothingYet),
+    drawn: async (page) => {
+      await expect(page.getByRole("heading", { name: "No side stories yet" })).toBeVisible();
+    },
+  },
+  {
+    name: "Camps, loading",
+    path: "/camps",
+    before: (page) => page.route(campsView, () => new Promise<void>(() => undefined)),
+  },
+  {
+    name: "Camps, failed",
+    path: "/camps",
+    before: (page) => page.route(campsView, (route) => route.fulfill({ status: 404 })),
+    expects: /status of 404/,
+    drawn: async (page) => {
+      await expect(page.getByText("Couldn't load your camps")).toBeVisible({ timeout: 30_000 });
+    },
+  },
+  {
+    name: "Camps, offline",
+    path: "/camps",
+    drawn: campsAreDrawn,
+    offline: true,
+    open: async (page) => {
+      await goOffline(page);
+      await expect(page.getByText(/You’re offline/).first()).toBeVisible();
+    },
+  },
+];
+
 const volumes: readonly PageState[] = [
   { name: "Volumes", path: "/volumes", drawn: volumesAreDrawn },
   {
@@ -1492,6 +1594,7 @@ export const pageStates: readonly PageState[] = [
   ...storyForm,
   ...characters,
   ...locations,
+  ...camps,
   { name: "Page not found", path: "/no-such-page" },
   { name: "The crash panel", path: "/dev/crash", crash: true },
   {

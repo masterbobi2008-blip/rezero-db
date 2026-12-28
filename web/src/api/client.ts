@@ -520,6 +520,15 @@ export async function fetchCharacters(): Promise<NamesView> {
   throw problemFrom(response.status, error);
 }
 
+export type CampsView = Schemas["CampsView"];
+
+/** The Camps page (phase 58). */
+export async function fetchCamps(): Promise<CampsView> {
+  const { data, error, response } = await api.GET("/views/camps");
+  if (data !== undefined) return data;
+  throw problemFrom(response.status, error);
+}
+
 export async function fetchLocations(): Promise<NamesView> {
   const { data, error, response } = await api.GET("/views/locations");
   if (data !== undefined) return data;

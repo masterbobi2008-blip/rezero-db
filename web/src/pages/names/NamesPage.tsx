@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { useMemo, useRef, useState } from "react";
 import type { NamesView, Schemas } from "../../api/client";
 import { Button } from "../../components/Button";
 import { cx } from "../../components/cx";
@@ -16,19 +16,20 @@ import { useEffectiveMotion } from "../../shell/prefs";
 import { SectionTabs } from "../../shell/SectionTabs";
 import { useMediaQuery } from "../../shell/useMediaQuery";
 import { Band } from "../log/Band";
-import { Sheet } from "../log/Sheet";
 import "../log/log.css";
 import { Announce } from "../side-content/Announce";
 import { Flip } from "../side-content/Flip";
 import "../side-content/side-content.css";
 import { useScrolledPast } from "../side-content/useScrolledPast";
 import { inAddress, partOf, type Change, type NamesSearch, type Sort } from "./address";
+import { NameSheet, Panel } from "./Beside";
 import { find, inOrder, openingTimes, type Card } from "./find";
 import { Dots, SortMenu, type DotsItem } from "./Menus";
 import "./names.css";
 import { Opened } from "./Opened";
 import { Plates } from "./Plates";
-import { hasOpened, lastOpened, markOpened, rememberOpened } from "./visit";
+import { useOpened } from "./useOpened";
+import { useOpening } from "./useOpening";
 import { Windows, type Window } from "./Windows";
 import type { NamesWords } from "./words";
 
@@ -62,25 +63,8 @@ export function NamesPage(props: NamesPageProps) {
   const narrow = useMediaQuery("(max-width: 1000px)");
   const installed = useInstalledApp() && phone;
   const motion = useEffectiveMotion();
-  const [opening, setOpening] = useState<"full" | "quick" | "done">(() =>
-    hasOpened(words.kind) ? "quick" : "full",
-  );
   const ready = status === "ready" && view !== undefined;
-
-  useEffect(() => {
-    if (!ready || opening === "done") return;
-    markOpened(words.kind);
-    const end = () => {
-      setOpening("done");
-    };
-    const timer = window.setTimeout(end, words.opening.end);
-    const ends = ["wheel", "touchmove", "pointerdown", "keydown"] as const;
-    for (const e of ends) window.addEventListener(e, end, { passive: true });
-    return () => {
-      window.clearTimeout(timer);
-      for (const e of ends) window.removeEventListener(e, end);
-    };
-  }, [ready, opening, words.kind, words.opening.end]);
+  const opening = useOpening(words.kind, ready, words.opening.end);
 
   return (
     <div
@@ -155,13 +139,18 @@ function Ready({
   const past = useScrolledPast(tools);
   const searchBox = useRef<HTMLDivElement>(null);
 
-  // On the laptop the one looked at last is open on arrival, until another is opened or it is closed:
-  // then the address alone says who is open, so Back closes.
-  const [last, setLast] = useState(() => lastOpened(words.kind));
-  const openId = search.open ?? (laptop ? last : undefined);
-  const open = view.names.find((c) => c.id === openId);
-  // Opened by a press on this page: the step can be taken back.
-  const stepped = useRef(false);
+  const { open, show, close, press } = useOpened({
+    kind: words.kind,
+    list: view.names,
+    openId: search.open,
+    laptop,
+    busy: win !== undefined,
+    onChange,
+    onClosed,
+    onFocus: (id) => {
+      focusPlate(id, searchBox.current);
+    },
+  });
 
   const [typed, setTyped] = useState({ text: search.q ?? "", from: search.q ?? "" });
   if (typed.from !== (search.q ?? "")) setTyped({ text: search.q ?? "", from: search.q ?? "" });
@@ -179,44 +168,6 @@ function Ready({
     () => (arriving ? openingTimes(view.names, view.steps, words.opening) : undefined),
     [arriving, view, words.opening],
   );
-
-  const show = (id: string, step: boolean) => {
-    rememberOpened(words.kind, id);
-    setLast(undefined);
-    onChange({ open: id, stories: undefined }, step);
-  };
-  const close = () => {
-    const id = openId;
-    setLast(undefined);
-    onClosed(!laptop && stepped.current);
-    stepped.current = false;
-    if (laptop && id !== undefined) focusPlate(id, searchBox.current);
-  };
-  const press = (id: string) => {
-    if (open?.id === id) {
-      close();
-      return;
-    }
-    if (open === undefined) stepped.current = true;
-    show(id, open === undefined);
-  };
-
-  // Escape closes the panel, unless something nearer takes the key (a menu, a window, the search).
-  const closing = useRef(close);
-  useEffect(() => {
-    closing.current = close;
-  });
-  const escapes = laptop && open !== undefined && win === undefined;
-  useEffect(() => {
-    if (!escapes) return;
-    const key = (e: KeyboardEvent) => {
-      if (e.key === "Escape" && !e.defaultPrevented) closing.current();
-    };
-    window.addEventListener("keydown", key);
-    return () => {
-      window.removeEventListener("keydown", key);
-    };
-  }, [escapes]);
 
   const saved = async (data: Schemas["NameSaved"], opens?: string) => {
     // Named first: after a merge the open sheet goes on to the one that stays, without closing.
@@ -447,58 +398,6 @@ function focusPlate(id: string, box: HTMLElement | null) {
     const plate = document.querySelector<HTMLElement>(`[data-name="${CSS.escape(id)}"]`);
     (plate ?? box?.querySelector("input"))?.focus({ preventScroll: true });
   });
-}
-
-/** The panel beside the plates: as tall as fits on the screen, so its foot is always in view. */
-function Panel({ children }: { children: ReactNode }) {
-  const [el, setEl] = useState<HTMLElement | null>(null);
-  useEffect(() => {
-    if (el === null) return;
-    const fit = () => {
-      const left = window.innerHeight - el.getBoundingClientRect().top - 20;
-      el.style.setProperty("--nm-tall", `${String(left)}px`);
-    };
-    fit();
-    window.addEventListener("scroll", fit, { passive: true });
-    window.addEventListener("resize", fit);
-    return () => {
-      window.removeEventListener("scroll", fit);
-      window.removeEventListener("resize", fit);
-    };
-  }, [el]);
-  return (
-    <section ref={setEl} aria-labelledby="nm-open-name" className="nm-panel">
-      {children}
-    </section>
-  );
-}
-
-/** The same as a sheet, on the phone and the tablet. It keeps its words while it slides away. */
-function NameSheet({
-  card,
-  onClose,
-  content,
-}: {
-  card: Card | undefined;
-  onClose: () => void;
-  content: (card: Card) => ReactNode;
-}) {
-  const [shown, setShown] = useState(card);
-  if (card !== undefined && card !== shown) setShown(card);
-  return (
-    <Sheet
-      isOpen={card !== undefined}
-      onOpenChange={(isOpen) => {
-        if (!isOpen) onClose();
-      }}
-      title={shown?.name ?? ""}
-      heading={false}
-      short
-      className="nm-sheet"
-    >
-      {shown !== undefined && content(shown)}
-    </Sheet>
-  );
 }
 
 /** What is coming, in its own shape. */

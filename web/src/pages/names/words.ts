@@ -4,7 +4,7 @@ import type { Schemas } from "../../api/client";
 // rest, and every number, is the same on both or comes from the server.
 
 /** Which of its filters Side content opens with. */
-export type InSideContent = { character: string } | { place: string };
+export type InSideContent = { character: string } | { place: string } | { camp: string };
 
 export interface NamesWords {
   kind: Schemas["NameKind"];

@@ -440,6 +440,7 @@ Left over for phase 1.1: Vercel's function region (Frankfurt, next to Neon).
 **Phase 58 · Build: Camps** · Notable · 5/10
 - Builds: a shelf per camp with a book for every story (read ones solid, the others hollow, as tall as the story is long); his own camps and `No camp yet` on one shared shelf; a camp opens beside them.
 - You check: the camps against gen 1.
+- *Note (28 Dec 2026):* built in the run of phases 52.1, 54, 56 and 58, from the picks in `docs/design/camps-picks.md`. Version 0.58.
 
 **Phase 59 · Design: Rubric** · Notable · 6/10
 - Builds: the design hand-off, your picks in the desktop app, then one prototype with made-up data; no app code (see "How a phase works").

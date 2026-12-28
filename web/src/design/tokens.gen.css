@@ -223,6 +223,9 @@
   --role-main-edge: #ffdc5e;
   --role-main-glow: #ffd84d;
   --role-supporting: #a6eaa4;
+  --book-fill: #4b65a8;
+  --book-line: #7f9ad8;
+  --book-hollow: #97a6b5;
   --spirit-1: #4f7cff;
   --spirit-2: #bfddf7;
   --spirit-3: #9aa8ff;
@@ -294,6 +297,9 @@
   --role-main-edge: #7a5a00;
   --role-main-glow: rgb(255 207 51 / 0.45);
   --role-supporting: #2e8b3a;
+  --book-fill: #4b65a8;
+  --book-line: #2f457f;
+  --book-hollow: #66727f;
   --spirit-1: #4f7cff;
   --spirit-2: #bfddf7;
   --spirit-3: #9aa8ff;
@@ -364,6 +370,9 @@
   --role-main-edge: #ffdc5e;
   --role-main-glow: transparent;
   --role-supporting: #a6eaa4;
+  --book-fill: #4b65a8;
+  --book-line: #ffffff;
+  --book-hollow: #cfcfcf;
   --spirit-1: #4f7cff;
   --spirit-2: #bfddf7;
   --spirit-3: #9aa8ff;
@@ -429,6 +438,9 @@
   --role-main-edge: #f2f2f2;
   --role-main-glow: transparent;
   --role-supporting: #b4b4b4;
+  --book-fill: #8a8a8a;
+  --book-line: #f2f2f2;
+  --book-hollow: #9a9a9a;
   --spirit-1: #858585;
   --spirit-2: #d9d9d9;
   --spirit-3: #aeaeae;
@@ -497,6 +509,9 @@
     --role-main-edge: #7a5a00;
     --role-main-glow: rgb(255 207 51 / 0.45);
     --role-supporting: #2e8b3a;
+    --book-fill: #4b65a8;
+    --book-line: #2f457f;
+    --book-hollow: #66727f;
     --spirit-1: #4f7cff;
     --spirit-2: #bfddf7;
     --spirit-3: #9aa8ff;

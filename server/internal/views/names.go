@@ -197,11 +197,44 @@ func (w *World) nameFacts(k nameKind, e reveal.Entity, in []inStory, stories []a
 	if len(in) == 0 {
 		return f
 	}
-	slices.SortFunc(in, func(a, b inStory) int {
-		return cmp.Or(
-			cmp.Compare(leftOutLast(stories[order[a.work]]), leftOutLast(stories[order[b.work]])),
-			cmp.Compare(order[a.work], order[b.work]))
-	})
+	bestFirst(in, stories, order)
+	o := w.openedName(in, order)
+	f.average, f.scored = o.average, o.scored
+	switch {
+	case o.left > 0:
+		f.card.Left = some(whole(o.left) + " still to read")
+	case o.done == len(in):
+		f.card.Left = some("all read")
+	default:
+		f.card.Left = some("nothing left")
+	}
+	f.card.Words, f.card.Count, f.card.Share = storiesText(len(in)), some(whole(len(in))), &o.share
+	f.card.Average, f.card.Opened = o.shown, &o.opened
+	if k.places {
+		f.card.WordsMet = some(f.card.Words)
+		if f.first > 0 {
+			f.card.WordsMet = some(f.card.Words + ", Volume " + strconv.Itoa(f.first))
+		} else if f.side {
+			f.card.WordsMet = some(f.card.Words + ", Side stories")
+		}
+	}
+	return f
+}
+
+// openedStories is what the stories of one name, or one camp, add up to.
+type openedStories struct {
+	opened     api.NameOpened
+	share      wire.Decimal
+	done, left int
+	average    decimal.Decimal // of the scored ones, exact
+	shown      *api.Score      // the same, as it shows; nil without a score
+	scored     int
+}
+
+// openedName is one name opened: its stories (in the order given), and what
+// is above them. There is at least one.
+func (w *World) openedName(in []inStory, order map[string]int) openedStories {
+	o := openedStories{average: decimal.Zero}
 	var (
 		opened           = api.NameOpened{Facts: []string{}, Stories: []api.NameEntry{}, OpensOn: api.NameOpenedOpensOnAll}
 		counts           = map[string]int{}
@@ -228,10 +261,10 @@ func (w *World) nameFacts(k nameKind, e reveal.Entity, in []inStory, stories []a
 			read, pages = read+p.PagesRead, pages+p.TextPages
 		}
 		if r, ok := w.currentScore(x.work); ok {
-			if f.scored == 0 || r.Score.GreaterThan(best) {
+			if o.scored == 0 || r.Score.GreaterThan(best) {
 				best = r.Score
 			}
-			f.scored++
+			o.scored++
 			sum = sum.Add(r.Score)
 		}
 	}
@@ -240,13 +273,7 @@ func (w *World) nameFacts(k nameKind, e reveal.Entity, in []inStory, stories []a
 	switch {
 	case left > 0:
 		opened.OpensOn = api.NameOpenedOpensOnToRead
-		f.card.Left = some(whole(left) + " still to read")
-	case done == len(in):
-		f.card.Left = some("all read")
-	default:
-		f.card.Left = some("nothing left")
-	}
-	if left == 0 && done > 0 {
+	case done > 0:
 		opened.OpensOn = api.NameOpenedOpensOnRead
 	}
 	opened.Facts = append(opened.Facts, parts(
@@ -257,22 +284,24 @@ func (w *World) nameFacts(k nameKind, e reveal.Entity, in []inStory, stories []a
 	if roles := roleWords(main, supporting); roles != "" {
 		opened.Facts = append(opened.Facts, roles)
 	}
-	if f.scored > 0 {
-		f.average = rounding.Div(sum, decimal.NewFromInt(int64(f.scored)))
-		average, top := score(f.average, nameScoreDecimals), score(best, nameScoreDecimals)
-		f.card.Average, opened.Best = &average, &top
+	if o.scored > 0 {
+		o.average = rounding.Div(sum, decimal.NewFromInt(int64(o.scored)))
+		average, top := score(o.average, nameScoreDecimals), score(best, nameScoreDecimals)
+		o.shown, opened.Best = &average, &top
 	}
-	share := wire.NewDecimal(journey.Share(decimal.NewFromInt(int64(done)), decimal.NewFromInt(int64(len(in)))))
-	f.card.Words, f.card.Count, f.card.Share, f.card.Opened = storiesText(len(in)), some(whole(len(in))), &share, &opened
-	if k.places {
-		f.card.WordsMet = some(f.card.Words)
-		if f.first > 0 {
-			f.card.WordsMet = some(f.card.Words + ", Volume " + strconv.Itoa(f.first))
-		} else if f.side {
-			f.card.WordsMet = some(f.card.Words + ", Side stories")
-		}
-	}
-	return f
+	o.share = wire.NewDecimal(journey.Share(decimal.NewFromInt(int64(done)), decimal.NewFromInt(int64(len(in)))))
+	o.opened, o.done, o.left = opened, done, left
+	return o
+}
+
+// bestFirst is the order of an opened name's stories: best score first, and
+// the ones left out after all others.
+func bestFirst(in []inStory, stories []api.NameStory, order map[string]int) {
+	slices.SortFunc(in, func(a, b inStory) int {
+		return cmp.Or(
+			cmp.Compare(leftOutLast(stories[order[a.work]]), leftOutLast(stories[order[b.work]])),
+			cmp.Compare(order[a.work], order[b.work]))
+	})
 }
 
 func leftOutLast(s api.NameStory) int {
