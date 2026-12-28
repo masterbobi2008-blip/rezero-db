@@ -63,6 +63,8 @@ test("a volume not reached says only its number, and one that isn't there is not
   await expect(page.getByRole("heading", { level: 1, name: "Volume 19" })).toBeVisible();
   await expect(page.getByRole("heading", { level: 2 })).toHaveCount(0);
   await guard.scan("A volume not reached");
+  // Asking for a volume that isn't there is a 404, which the browser writes in the console.
+  guard.allowConsole(/status of 404/);
   await page.goto("/volumes/31");
   await expect(page.getByRole("heading", { level: 1, name: "Page not found" })).toBeVisible();
 });

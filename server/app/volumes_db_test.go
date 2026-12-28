@@ -84,8 +84,20 @@ func TestTheVolumesSaves(t *testing.T) {
 		}
 		move = api.StoryMove{OpId: opID(7), Story: unread.Id, From: ptr(7), To: ptr(9)}
 		later, _ := ask[api.VolumeSaved](t, http.MethodPost, "/volumes/7/stories", move, 200)
-		if got := names(page("9")); got[len(got)-1] != unread.Title {
-			t.Errorf("after Volume 9: %v", got)
+		// Volume 9 isn't reached, so its page says nothing of it: the queue does.
+		if page("9").Stories != nil {
+			t.Error("Volume 9 says what comes after it")
+		}
+		order := column(ctx, t, tx, `SELECT coalesce(mv.number::text, q.work_id::text) FROM core.queue_entry q
+			LEFT JOIN core.main_volume mv ON mv.work_id = q.work_id WHERE q.deleted_at IS NULL ORDER BY q.sort_key`)
+		last := ""
+		for _, item := range order[:slices.Index(order, unread.Id)] {
+			if len(item) < 4 { // a volume's number, not an ID
+				last = item
+			}
+		}
+		if last != "9" {
+			t.Errorf("in the queue it stands after Volume %q", last)
 		}
 		ask[api.VolumeSaved](t, http.MethodPost, "/volumes/7/stories/undo", api.StoryPutBack{OpId: opID(8), Undo: *later.Undo}, 200)
 		if !slices.Equal(rows(), queue) {

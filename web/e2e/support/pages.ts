@@ -356,7 +356,7 @@ const volumes: readonly PageState[] = [
     drawn: volumesAreDrawn,
     open: async (page) => {
       await page.evaluate(() => {
-        document.querySelector(".vl-columns")?.scrollIntoView();
+        window.scrollTo(0, 1000);
       });
       await expect(page.locator(".vl-slim")).toBeVisible();
     },

@@ -1148,6 +1148,12 @@ a.vl-item:focus-visible,
   color: var(--danger-ink);
 }
 
+/* Once this has gone under the top bar, the slim bar stands in for it (useScrolledPast). */
+.vl-top,
+.vl-invite {
+  scroll-margin-top: var(--shell-top);
+}
+
 /* --- Loading and the slim bar -------------------------------------------------------------------- */
 
 .vl-shelf-loading {
