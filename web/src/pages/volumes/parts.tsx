@@ -1,8 +1,9 @@
-import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
+import { useEffect, useRef, type CSSProperties, type ReactNode } from "react";
 import type { Schemas } from "../../api/client";
 import { CoverPicture } from "../../components/CoverPicture";
 import { cx } from "../../components/cx";
 import { Icon, type IconName } from "../../components/icons";
+import { Picture } from "../../components/Picture";
 import { formatWhole } from "../../format/format";
 
 type State = Schemas["VolumeState"];
@@ -21,21 +22,8 @@ export function look(volume: number): CSSProperties {
  * be loaded) an invented one. The next volume is a plain book.
  */
 export function Book({ volume, state, image }: { volume: number; state: State; image?: string }) {
-  const [broken, setBroken] = useState<string>();
   const plain = state === "next";
-  if (!plain && image !== undefined && image !== broken) {
-    return (
-      <img
-        className="vl-spine"
-        src={image}
-        alt=""
-        onError={() => {
-          setBroken(image);
-        }}
-      />
-    );
-  }
-  return (
+  const drawn = (
     <span
       className={cx("vl-spine", plain ? "vl-spine-plain" : "vl-spine-made")}
       style={plain ? undefined : look(volume)}
@@ -43,6 +31,7 @@ export function Book({ volume, state, image }: { volume: number; state: State; i
       <span className="vl-no">{formatWhole(volume)}</span>
     </span>
   );
+  return <Picture className="vl-spine" src={plain ? undefined : image} fallback={drawn} />;
 }
 
 /** A volume's cover: its picture, or a plain face in its spine's colour. Decoration only. */

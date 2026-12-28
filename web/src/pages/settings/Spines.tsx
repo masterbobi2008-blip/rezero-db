@@ -4,6 +4,7 @@ import { FileTrigger } from "react-aria-components/FileTrigger";
 import { api, fetchSpines } from "../../api/client";
 import { Button } from "../../components/Button";
 import { Panel } from "../../components/Panel";
+import { Picture } from "../../components/Picture";
 import { Select } from "../../components/Select";
 import { snackbar } from "../../components/Snackbar";
 import { formatWhole } from "../../format/format";
@@ -40,8 +41,6 @@ export function Spines() {
   const online = useOnline();
   const { data, isError } = useQuery(spinesQuery);
   const [number, setNumber] = useState<string | null>(null);
-  // The picture that failed to load: a new one gets its own try.
-  const [broken, setBroken] = useState<string>();
   const save = useMutation({
     mutationFn: async ({ volume, file }: { volume: string; file?: File }) => {
       if (file === undefined) await removeSpine(volume);
@@ -61,7 +60,6 @@ export function Spines() {
   });
   const volumes = data?.volumes ?? [];
   const chosen = volumes.find((v) => String(v.number) === number);
-  const image = chosen?.image;
   return (
     <Panel heading="Spines">
       <p className="text-label text-muted">
@@ -83,16 +81,11 @@ export function Spines() {
       {chosen !== undefined && (
         <>
           <div className="mt-4 flex items-end gap-4">
-            {image !== undefined && image !== broken && (
-              <img
-                src={image}
-                alt={`The spine of Volume ${formatWhole(chosen.number)}`}
-                className="h-40 w-auto max-w-16 rounded-sm object-contain"
-                onError={() => {
-                  setBroken(image);
-                }}
-              />
-            )}
+            <Picture
+              src={chosen.image}
+              alt={`The spine of Volume ${formatWhole(chosen.number)}`}
+              className="h-40 w-auto max-w-16 rounded-sm object-contain"
+            />
             <p>{chosen.stored ? "A spine is stored." : "No spine yet."}</p>
           </div>
           <div className="mt-4 flex flex-wrap gap-3">

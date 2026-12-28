@@ -522,6 +522,7 @@ A spine is a picture of a volume's back, for the shelf on Home. One at a time: *
 
 It prints a line per volume (`added`, `replaced`, `same`, or why a picture was refused) and changes nothing in the folder. Run it again whenever there are new pictures. It uses `MEDIA_DATABASE_URL`, `MEDIA_API_KEY`, `BLOB_READ_WRITE_TOKEN` and `DATABASE_URL` from `.env`.
 
+- **`the file store couldn't be reached`:** the connection to the file store hung. The script goes on with the others and tries again at the end; if some are still left, run it again and it carries on with those.
 - **`spines.two_databases`:** `DATABASE_URL` and `MEDIA_DATABASE_URL` open different databases. Both must be `dev`'s.
 - **`spines.UndefinedTable`:** step 1 hasn't been done on this database.
 - **`spines.number_twice_or_zero`:** two pictures have the same number (`1.jpg` and `01.png`).
