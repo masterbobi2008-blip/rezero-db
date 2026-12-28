@@ -510,6 +510,70 @@ export async function putStoryBack(
   );
 }
 
+// --- Characters (phase 54) and Locations (phase 56) -----------------------------------------------
+
+export type NamesView = Schemas["NamesView"];
+
+export async function fetchCharacters(): Promise<NamesView> {
+  const { data, error, response } = await api.GET("/views/characters");
+  if (data !== undefined) return data;
+  throw problemFrom(response.status, error);
+}
+
+/**
+ * What became of a save on a name. `refused`: nothing was saved, because the name belongs to
+ * `other` (taken: offer the merge; hidden: he hid that one himself) or because another device
+ * changed it. `invalid`: the server's reason for each field.
+ */
+export type NameResult =
+  | { kind: "saved"; data: Schemas["NameSaved"] }
+  | {
+      kind: "refused";
+      reason: "taken" | "hidden" | "changed";
+      words: string;
+      other?: Schemas["NameTaker"];
+    }
+  | { kind: "invalid"; problems: Record<string, string> };
+
+function nameResult(answer: Answer<Schemas["NameSaved"]>): NameResult {
+  const result = savedOrWhy(answer);
+  if (result.kind !== "meanwhile") return result;
+  const { reason, other } = answer.error as Schemas["NameRefused"];
+  return { kind: "refused", reason: reason ?? "changed", words: result.words, other };
+}
+
+const nameAt = (id: string) => ({ params: { path: { id } } });
+
+export async function addName(body: Schemas["NameAdd"]): Promise<NameResult> {
+  return nameResult(await api.POST("/names", { body }));
+}
+
+export async function renameName(id: string, body: Schemas["NameRename"]): Promise<NameResult> {
+  return nameResult(await api.PUT("/names/{id}/name", { ...nameAt(id), body }));
+}
+
+export async function setOtherNames(id: string, body: Schemas["NameOthers"]): Promise<NameResult> {
+  return nameResult(await api.PUT("/names/{id}/other-names", { ...nameAt(id), body }));
+}
+
+/** Hides a name, or shows it again. */
+export async function hideName(id: string, body: Schemas["NameHide"]): Promise<NameResult> {
+  return nameResult(await api.PUT("/names/{id}/hidden", { ...nameAt(id), body }));
+}
+
+export async function mergeName(id: string, body: Schemas["NameMergeInto"]): Promise<NameResult> {
+  return nameResult(await api.POST("/names/{id}/merge", { ...nameAt(id), body }));
+}
+
+/** What a merge would make of the two, before anything changes. */
+export async function previewMerge(from: string, into: string): Promise<Schemas["NameMerge"]> {
+  const { data, error, response } = await api.POST("/previews/name-merge", {
+    body: { from, into },
+  });
+  if (data !== undefined) return data;
+  throw problemFrom(response.status, error);
+}
+
 // --- The chapter map editor (phase 47) -----------------------------------------------------------
 
 export type ChapterEditor = Schemas["ChapterEditor"];

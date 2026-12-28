@@ -19,6 +19,8 @@ export interface ScoreChipProps {
   /** The score exactly as the API sends it: the shown text and its band. React never works out a band (D7). */
   score: Schemas["Score"];
   size?: "regular" | "compact";
+  /** False inside a button whose own name already says the band (a name plate). */
+  hint?: boolean;
 }
 
 /**
@@ -26,23 +28,20 @@ export interface ScoreChipProps {
  * 5–5.99", the API's own label, never a colour word) is its screen-reader name
  * and its hover label (A11Y-3). A filled pill is for scores only.
  */
-export function ScoreChip({ score, size = "regular" }: ScoreChipProps) {
+export function ScoreChip({ score, size = "regular", hint = true }: ScoreChipProps) {
   const { shown, band } = score;
-  return (
-    <HoverLabel text={band.label}>
-      <span
-        role="img"
-        aria-label={`Score ${shown}, ${band.label}`}
-        className={cx(
-          "inline-flex items-center justify-center rounded-full border-2 border-band-outline font-medium tabular-nums",
-          bandClass[band.number] ?? "bg-raised text-text",
-          size === "regular"
-            ? "min-h-8 min-w-14 px-3 text-body"
-            : "min-h-6 min-w-11 px-2 text-label",
-        )}
-      >
-        <span aria-hidden="true">{shown}</span>
-      </span>
-    </HoverLabel>
+  const chip = (
+    <span
+      role="img"
+      aria-label={`Score ${shown}, ${band.label}`}
+      className={cx(
+        "inline-flex items-center justify-center rounded-full border-2 border-band-outline font-medium tabular-nums",
+        bandClass[band.number] ?? "bg-raised text-text",
+        size === "regular" ? "min-h-8 min-w-14 px-3 text-body" : "min-h-6 min-w-11 px-2 text-label",
+      )}
+    >
+      <span aria-hidden="true">{shown}</span>
+    </span>
   );
+  return hint ? <HoverLabel text={band.label}>{chip}</HoverLabel> : chip;
 }

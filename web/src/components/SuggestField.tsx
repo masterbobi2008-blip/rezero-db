@@ -11,8 +11,14 @@ export interface SuggestFieldProps {
   hideLabel?: boolean;
   placeholder?: string;
   /** What can still be picked. */
-  options: readonly SelectOption[];
+  options: readonly (SelectOption & {
+    /** Other names that find it too. */
+    also?: readonly string[];
+  })[];
   onPick: (id: string) => void;
+  /** What is typed so far, also when picking one empties the box. */
+  onText?: (text: string) => void;
+  autoFocus?: boolean;
   /** Said when nothing matches what is typed. */
   emptyText: string;
 }
@@ -34,11 +40,19 @@ export function SuggestField({
   placeholder,
   options,
   onPick,
+  onText,
+  autoFocus,
   emptyText,
 }: SuggestFieldProps) {
   const [text, setText] = useState("");
+  const type = (next: string) => {
+    setText(next);
+    onText?.(next);
+  };
   const typed = plain(text.trim());
-  const found = options.filter((o) => plain(o.label).includes(typed));
+  const found = options.filter((o) =>
+    [o.label, ...(o.also ?? [])].some((name) => plain(name).includes(typed)),
+  );
   return (
     <div
       className="flex w-full flex-col gap-1"
@@ -53,13 +67,14 @@ export function SuggestField({
         });
       }}
     >
-      <Autocomplete inputValue={text} onInputChange={setText}>
+      <Autocomplete inputValue={text} onInputChange={type}>
         <SearchField
           label={label}
           hideLabel={hideLabel}
           placeholder={placeholder}
           value={text}
-          onChange={setText}
+          onChange={type}
+          autoFocus={autoFocus}
         />
         {text.trim() !== "" && (
           <ListBox<SelectOption>
@@ -67,7 +82,7 @@ export function SuggestField({
             items={found.slice(0, shown)}
             onAction={(key) => {
               if (typeof key !== "string") return;
-              setText("");
+              type("");
               onPick(key);
             }}
             renderEmptyState={() => <div className="px-3 py-2 text-muted">{emptyText}</div>}

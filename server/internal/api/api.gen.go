@@ -368,6 +368,129 @@ func (e LogWarningKind) Valid() bool {
 	}
 }
 
+// Defines values for NameEntryRole.
+const (
+	NameEntryRoleMain       NameEntryRole = "main"
+	NameEntryRoleSupporting NameEntryRole = "supporting"
+)
+
+// Valid indicates whether the value is a known member of the NameEntryRole enum.
+func (e NameEntryRole) Valid() bool {
+	switch e {
+	case NameEntryRoleMain:
+		return true
+	case NameEntryRoleSupporting:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for NameKind.
+const (
+	Character NameKind = "character"
+	Location  NameKind = "location"
+)
+
+// Valid indicates whether the value is a known member of the NameKind enum.
+func (e NameKind) Valid() bool {
+	switch e {
+	case Character:
+		return true
+	case Location:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for NameOpenedOpensOn.
+const (
+	NameOpenedOpensOnAll    NameOpenedOpensOn = "all"
+	NameOpenedOpensOnRead   NameOpenedOpensOn = "read"
+	NameOpenedOpensOnToRead NameOpenedOpensOn = "to_read"
+)
+
+// Valid indicates whether the value is a known member of the NameOpenedOpensOn enum.
+func (e NameOpenedOpensOn) Valid() bool {
+	switch e {
+	case NameOpenedOpensOnAll:
+		return true
+	case NameOpenedOpensOnRead:
+		return true
+	case NameOpenedOpensOnToRead:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for NameRefusedReason.
+const (
+	NameRefusedReasonChanged NameRefusedReason = "changed"
+	NameRefusedReasonHidden  NameRefusedReason = "hidden"
+	NameRefusedReasonTaken   NameRefusedReason = "taken"
+)
+
+// Valid indicates whether the value is a known member of the NameRefusedReason enum.
+func (e NameRefusedReason) Valid() bool {
+	switch e {
+	case NameRefusedReasonChanged:
+		return true
+	case NameRefusedReasonHidden:
+		return true
+	case NameRefusedReasonTaken:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for NameSortKey.
+const (
+	NameSortKeyAverage NameSortKey = "average"
+	NameSortKeyMet     NameSortKey = "met"
+	NameSortKeyName    NameSortKey = "name"
+	NameSortKeyStories NameSortKey = "stories"
+)
+
+// Valid indicates whether the value is a known member of the NameSortKey enum.
+func (e NameSortKey) Valid() bool {
+	switch e {
+	case NameSortKeyAverage:
+		return true
+	case NameSortKeyMet:
+		return true
+	case NameSortKeyName:
+		return true
+	case NameSortKeyStories:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for NameStoryPart.
+const (
+	NameStoryPartLeftOut NameStoryPart = "left_out"
+	NameStoryPartRead    NameStoryPart = "read"
+	NameStoryPartToRead  NameStoryPart = "to_read"
+)
+
+// Valid indicates whether the value is a known member of the NameStoryPart enum.
+func (e NameStoryPart) Valid() bool {
+	switch e {
+	case NameStoryPartLeftOut:
+		return true
+	case NameStoryPartRead:
+		return true
+	case NameStoryPartToRead:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for PageBlockerKind.
 const (
 	Files    PageBlockerKind = "files"
@@ -679,25 +802,25 @@ func (e StatsBestCoverKind) Valid() bool {
 
 // Defines values for StatsFactTo.
 const (
-	CompletedRanked StatsFactTo = "completedRanked"
-	Stories         StatsFactTo = "stories"
-	ToRead          StatsFactTo = "toRead"
-	ToReadRanked    StatsFactTo = "toReadRanked"
-	Volumes         StatsFactTo = "volumes"
+	StatsFactToCompletedRanked StatsFactTo = "completedRanked"
+	StatsFactToStories         StatsFactTo = "stories"
+	StatsFactToToRead          StatsFactTo = "toRead"
+	StatsFactToToReadRanked    StatsFactTo = "toReadRanked"
+	StatsFactToVolumes         StatsFactTo = "volumes"
 )
 
 // Valid indicates whether the value is a known member of the StatsFactTo enum.
 func (e StatsFactTo) Valid() bool {
 	switch e {
-	case CompletedRanked:
+	case StatsFactToCompletedRanked:
 		return true
-	case Stories:
+	case StatsFactToStories:
 		return true
-	case ToRead:
+	case StatsFactToToRead:
 		return true
-	case ToReadRanked:
+	case StatsFactToToReadRanked:
 		return true
-	case Volumes:
+	case StatsFactToVolumes:
 		return true
 	default:
 		return false
@@ -2527,6 +2650,350 @@ type LogWarning struct {
 
 // LogWarningKind defines model for LogWarning.Kind.
 type LogWarningKind string
+
+// NameAdd defines model for NameAdd.
+type NameAdd struct {
+	// Also Other names, separated by commas; "" for none.
+	Also string `json:"also"`
+
+	// First A value of the view's firsts.
+	First string   `json:"first"`
+	Kind  NameKind `json:"kind"`
+
+	// Name The name.
+	Name string `json:"name"`
+
+	// OpId An operation's ID, made on the device (UUIDv7, D6 and D15): a save sent twice counts once.
+	//
+	// Examples: 0192f3a8-5b1c-7c3e-9a4d-2f6e8b1d0c57
+	OpId OpId `json:"opId"`
+}
+
+// NameCard One character or place he has met, on its plate and opened.
+type NameCard struct {
+	// Also Its other names; the search finds them too.
+	Also []string `json:"also"`
+
+	// Average A score as the API sends every score (D7 R2) - exact, shown and band.
+	Average *Score `json:"average,omitempty"`
+
+	// Count "48"; left out where it is in no side story.
+	Count *string `json:"count,omitempty"`
+	Id    string  `json:"id"`
+
+	// Left "27 still to read", "all read" or "nothing left".
+	Left *string `json:"left,omitempty"`
+
+	// Met Where he first met a name; left out where it isn't known.
+	Met  *NameMet `json:"met,omitempty"`
+	Name string   `json:"name"`
+
+	// Opened What the panel says about one that is in at least one side story.
+	Opened *NameOpened `json:"opened,omitempty"`
+
+	// Share The ribbon, the read stories in percent of all.
+	//
+	// Examples: 5.075
+	Share *Decimal `json:"share,omitempty"`
+
+	// Stamp What it looked like in this answer; a save sends it back.
+	Stamp string `json:"stamp"`
+
+	// Step When it comes in the opening, from 0, in the order he met them.
+	Step int `json:"step"`
+
+	// Words "48 stories", or "no side story".
+	Words string `json:"words"`
+}
+
+// NameCounts The numbers on the switch.
+type NameCounts struct {
+	All    string `json:"all"`
+	Read   string `json:"read"`
+	ToRead string `json:"toRead"`
+}
+
+// NameEntry One story of a character or a place.
+type NameEntry struct {
+	// Role Characters only.
+	Role *NameEntryRole `json:"role,omitempty"`
+
+	// Story Its place in the view's stories, from 0.
+	Story int `json:"story"`
+}
+
+// NameEntryRole Characters only.
+type NameEntryRole string
+
+// NameFirst A choice of "First met in".
+type NameFirst struct {
+	// Label "Volume 6" or "Side stories".
+	Label string `json:"label"`
+
+	// Value What a save sends, "6", or "" for the side stories.
+	Value string `json:"value"`
+}
+
+// NameGroup Plates that stand together.
+type NameGroup struct {
+	// Heading "In several stories", "Everyone else".
+	Heading *string `json:"heading,omitempty"`
+
+	// Names Their IDs, in order.
+	Names []string `json:"names"`
+
+	// Words "45 characters", or how they are sorted, "A to Z".
+	Words *string `json:"words,omitempty"`
+}
+
+// NameHidden A name he has met and hid himself.
+type NameHidden struct {
+	Id    string `json:"id"`
+	Name  string `json:"name"`
+	Stamp string `json:"stamp"`
+
+	// Words "3 stories", or "in no side story".
+	Words string `json:"words"`
+}
+
+// NameHide defines model for NameHide.
+type NameHide struct {
+	Hidden bool `json:"hidden"`
+
+	// OpId An operation's ID, made on the device (UUIDv7, D6 and D15): a save sent twice counts once.
+	//
+	// Examples: 0192f3a8-5b1c-7c3e-9a4d-2f6e8b1d0c57
+	OpId OpId `json:"opId"`
+
+	// Stamp The stamp the page read; another one means it changed elsewhere.
+	Stamp NameStamp `json:"stamp"`
+}
+
+// NameKind defines model for NameKind.
+type NameKind string
+
+// NameMerge defines model for NameMerge.
+type NameMerge struct {
+	// Also The other names it will have.
+	Also []string `json:"also"`
+
+	// Button "Merge into Alder".
+	Button string    `json:"button"`
+	From   NamePlate `json:"from"`
+	Into   NamePlate `json:"into"`
+
+	// Name The name that stays.
+	Name string `json:"name"`
+
+	// Words "49 stories": a story of both counts once.
+	Words string `json:"words"`
+}
+
+// NameMergeAsk defines model for NameMergeAsk.
+type NameMergeAsk struct {
+	From string `json:"from"`
+	Into string `json:"into"`
+}
+
+// NameMergeInto defines model for NameMergeInto.
+type NameMergeInto struct {
+	// Into The ID of the one that stays.
+	Into string `json:"into"`
+
+	// IntoStamp The stamp the page read; another one means it changed elsewhere.
+	IntoStamp NameStamp `json:"intoStamp"`
+
+	// OpId An operation's ID, made on the device (UUIDv7, D6 and D15): a save sent twice counts once.
+	//
+	// Examples: 0192f3a8-5b1c-7c3e-9a4d-2f6e8b1d0c57
+	OpId OpId `json:"opId"`
+
+	// Stamp The stamp the page read; another one means it changed elsewhere.
+	Stamp NameStamp `json:"stamp"`
+}
+
+// NameMet Where he first met a name; left out where it isn't known.
+type NameMet struct {
+	// Short "Vol. 1" or "Side".
+	Short string `json:"short"`
+
+	// Words "First met in Volume 1" or "First met in the side stories".
+	Words string `json:"words"`
+}
+
+// NameOpened What the panel says about one that is in at least one side story.
+type NameOpened struct {
+	// Best A score as the API sends every score (D7 R2) - exact, shown and band.
+	Best *Score `json:"best,omitempty"`
+
+	// Counts The numbers on the switch.
+	Counts NameCounts `json:"counts"`
+
+	// Facts In order: "18 read, 27 still to read", "634 of 1,962 pages read", "Main in 33, supporting in 15".
+	Facts   []string          `json:"facts"`
+	OpensOn NameOpenedOpensOn `json:"opensOn"`
+
+	// Stories In order, the bypassed and dropped ones last.
+	Stories []NameEntry `json:"stories"`
+}
+
+// NameOpenedOpensOn defines model for NameOpened.OpensOn.
+type NameOpenedOpensOn string
+
+// NameOthers defines model for NameOthers.
+type NameOthers struct {
+	// Also Every other name, separated by commas; "" for none.
+	Also string `json:"also"`
+
+	// OpId An operation's ID, made on the device (UUIDv7, D6 and D15): a save sent twice counts once.
+	//
+	// Examples: 0192f3a8-5b1c-7c3e-9a4d-2f6e8b1d0c57
+	OpId OpId `json:"opId"`
+
+	// Stamp The stamp the page read; another one means it changed elsewhere.
+	Stamp NameStamp `json:"stamp"`
+}
+
+// NamePlate defines model for NamePlate.
+type NamePlate struct {
+	Id    string `json:"id"`
+	Name  string `json:"name"`
+	Stamp string `json:"stamp"`
+
+	// Words "48 stories", or "no side story".
+	Words string `json:"words"`
+}
+
+// NameRefused Why nothing was saved. taken: the name belongs to `other` (offer the merge); hidden: it belongs to `other`, which he hid himself; changed: it changed on another device.
+type NameRefused struct {
+	Detail *string `json:"detail,omitempty"`
+
+	// ErrorId Gen 1's error ID (E- and six characters), the same as in the log.
+	//
+	// Examples: E-7K2QXM
+	ErrorId *string `json:"errorId,omitempty"`
+
+	// Errors The fields to fix, for forms.
+	Errors *[]FieldError `json:"errors,omitempty"`
+
+	// Other The one a typed name belongs to.
+	Other  *NameTaker         `json:"other,omitempty"`
+	Reason *NameRefusedReason `json:"reason,omitempty"`
+
+	// Status The HTTP status code.
+	Status int `json:"status"`
+
+	// Title A short sentence for people.
+	Title string `json:"title"`
+
+	// Type What kind of problem, as a URN ("urn:rezero-db:problem:invalid-fields").
+	Type string `json:"type"`
+}
+
+// NameRefusedReason defines model for NameRefused.Reason.
+type NameRefusedReason string
+
+// NameRename defines model for NameRename.
+type NameRename struct {
+	// Name The new name.
+	Name string `json:"name"`
+
+	// OpId An operation's ID, made on the device (UUIDv7, D6 and D15): a save sent twice counts once.
+	//
+	// Examples: 0192f3a8-5b1c-7c3e-9a4d-2f6e8b1d0c57
+	OpId OpId `json:"opId"`
+
+	// Stamp The stamp the page read; another one means it changed elsewhere.
+	Stamp NameStamp `json:"stamp"`
+}
+
+// NameSaved defines model for NameSaved.
+type NameSaved struct {
+	// Id The one the save was about; after a merge, the one that stays.
+	Id string `json:"id"`
+
+	// Message What the snackbar says: "Orla added", "Merged into Alder".
+	Message string `json:"message"`
+	Stamp   string `json:"stamp"`
+}
+
+// NameSort defines model for NameSort.
+type NameSort struct {
+	// Groups Everyone but the leads.
+	Groups []NameGroup `json:"groups"`
+	Key    NameSortKey `json:"key"`
+
+	// Label "Most stories".
+	Label string `json:"label"`
+}
+
+// NameSortKey defines model for NameSort.Key.
+type NameSortKey string
+
+// NameStamp The stamp the page read; another one means it changed elsewhere.
+type NameStamp = string
+
+// NameStory A side story, once for everyone who is in it. The list is best score first.
+type NameStory struct {
+	// After "After Volume 6", where the story has a place.
+	After *string `json:"after,omitempty"`
+	Id    string  `json:"id"`
+
+	// Part Which part of the switch it is in; left_out is only under "All".
+	Part NameStoryPart `json:"part"`
+
+	// Score A score as the API sends every score (D7 R2) - exact, shown and band.
+	Score  *Score      `json:"score,omitempty"`
+	Status StoryStatus `json:"status"`
+	Title  string      `json:"title"`
+
+	// Words "Reading now", "Upcoming", "Completed", "Bypassed" or "Dropped".
+	Words string `json:"words"`
+}
+
+// NameStoryPart Which part of the switch it is in; left_out is only under "All".
+type NameStoryPart string
+
+// NameTaker The one a typed name belongs to.
+type NameTaker struct {
+	Id    string `json:"id"`
+	Name  string `json:"name"`
+	Stamp string `json:"stamp"`
+}
+
+// NamesView The Characters page.
+type NamesView struct {
+	// Count How many he has met, "82".
+	Count string `json:"count"`
+
+	// First The choice of "First met in" that a new name starts with.
+	First  string       `json:"first"`
+	Firsts []NameFirst  `json:"firsts"`
+	Hidden []NameHidden `json:"hidden"`
+
+	// Leads The IDs of the ones on the larger plates, most stories first; the same in every order.
+	Leads []string `json:"leads"`
+
+	// Names Everyone he has met and not hidden, most stories first.
+	Names []NameCard `json:"names"`
+
+	// Noun "characters", or "character" for one.
+	Noun string `json:"noun"`
+
+	// Short "82 characters".
+	Short string     `json:"short"`
+	Sorts []NameSort `json:"sorts"`
+
+	// Steps How many steps the opening has.
+	Steps   int         `json:"steps"`
+	Stories []NameStory `json:"stories"`
+
+	// Tail "met so far".
+	Tail string `json:"tail"`
+
+	// Title "82 characters met so far".
+	Title string `json:"title"`
+}
 
 // NullableDecimal A decimal as text, or null to clear it. Left out means "not changed".
 type NullableDecimal = wire.Decimal
@@ -5313,6 +5780,9 @@ type WorkKind string
 // WorkRef What `work` holds in the log's requests: a volume's or story's work ID, or the one word "other" for something typed ("Something else").
 type WorkRef = string
 
+// NameInPath defines model for NameInPath.
+type NameInPath = string
+
 // QueueItemInPath defines model for QueueItemInPath.
 type QueueItemInPath = string
 
@@ -5327,6 +5797,9 @@ type VolumeInPath = string
 
 // CrossSite One error format for every route: RFC 9457 problem details, plus gen 1's error ID and, for forms, the fields to fix (D8). Not-found and wrong-method answers carry no error ID and write no log line (phase 8, pick 3a), so a hidden item's answer is byte-identical to a missing one's (phase 10).
 type CrossSite = Problem
+
+// NameConflict Why nothing was saved. taken: the name belongs to `other` (offer the merge); hidden: it belongs to `other`, which he hid himself; changed: it changed on another device.
+type NameConflict = NameRefused
 
 // QueueConflict One error format for every route: RFC 9457 problem details, plus gen 1's error ID and, for forms, the fields to fix (D8). Not-found and wrong-method answers carry no error ID and write no log line (phase 8, pick 3a), so a hidden item's answer is byte-identical to a missing one's (phase 10).
 type QueueConflict = Problem
@@ -5392,11 +5865,29 @@ type ReportCrashJSONRequestBody = CrashReport
 // CheckFormJSONRequestBody defines body for CheckForm for application/json ContentType.
 type CheckFormJSONRequestBody = FormCheck
 
+// AddNameJSONRequestBody defines body for AddName for application/json ContentType.
+type AddNameJSONRequestBody = NameAdd
+
+// HideNameJSONRequestBody defines body for HideName for application/json ContentType.
+type HideNameJSONRequestBody = NameHide
+
+// MergeNameJSONRequestBody defines body for MergeName for application/json ContentType.
+type MergeNameJSONRequestBody = NameMergeInto
+
+// RenameNameJSONRequestBody defines body for RenameName for application/json ContentType.
+type RenameNameJSONRequestBody = NameRename
+
+// SetOtherNamesJSONRequestBody defines body for SetOtherNames for application/json ContentType.
+type SetOtherNamesJSONRequestBody = NameOthers
+
 // SuggestFromLibraryJSONRequestBody defines body for SuggestFromLibrary for application/json ContentType.
 type SuggestFromLibraryJSONRequestBody = LibrarySearch
 
 // PreviewLogJSONRequestBody defines body for PreviewLog for application/json ContentType.
 type PreviewLogJSONRequestBody = LogPreviewRequest
+
+// PreviewNameMergeJSONRequestBody defines body for PreviewNameMerge for application/json ContentType.
+type PreviewNameMergeJSONRequestBody = NameMergeAsk
 
 // PreviewPagesJSONRequestBody defines body for PreviewPages for application/json ContentType.
 type PreviewPagesJSONRequestBody = PagesPreviewRequest
@@ -5511,12 +6002,30 @@ type ServerInterface interface {
 	// CheckMediaAccess May this file be shown? (asked by the media service)
 	// (GET /media-access/{id})
 	CheckMediaAccess(w http.ResponseWriter, r *http.Request, id string, params CheckMediaAccessParams)
+	// AddName Add a character or a place
+	// (POST /names)
+	AddName(w http.ResponseWriter, r *http.Request)
+	// HideName Hide a character or a place, or show one again
+	// (PUT /names/{id}/hidden)
+	HideName(w http.ResponseWriter, r *http.Request, id NameInPath)
+	// MergeName Merge a character into another one, or a place into another one
+	// (POST /names/{id}/merge)
+	MergeName(w http.ResponseWriter, r *http.Request, id NameInPath)
+	// RenameName Rename a character or a place
+	// (PUT /names/{id}/name)
+	RenameName(w http.ResponseWriter, r *http.Request, id NameInPath)
+	// SetOtherNames Set the other names of a character or a place
+	// (PUT /names/{id}/other-names)
+	SetOtherNames(w http.ResponseWriter, r *http.Request, id NameInPath)
 	// SuggestFromLibrary Library stories whose title has the typed words
 	// (POST /previews/library)
 	SuggestFromLibrary(w http.ResponseWriter, r *http.Request)
 	// PreviewLog Log reading's answer to the form as it stands
 	// (POST /previews/log)
 	PreviewLog(w http.ResponseWriter, r *http.Request)
+	// PreviewNameMerge What a merge would make
+	// (POST /previews/name-merge)
+	PreviewNameMerge(w http.ResponseWriter, r *http.Request)
 	// PreviewPages The live "N pages read · pages a–b · 24 / 197 after this" line
 	// (POST /previews/pages)
 	PreviewPages(w http.ResponseWriter, r *http.Request)
@@ -5628,6 +6137,9 @@ type ServerInterface interface {
 	// ChangeSideStoryStatus Change a story's status
 	// (PATCH /side-stories/{id}/status)
 	ChangeSideStoryStatus(w http.ResponseWriter, r *http.Request, id StoryId)
+	// GetCharactersView The Characters page
+	// (GET /views/characters)
+	GetCharactersView(w http.ResponseWriter, r *http.Request)
 	// GetDailyLogView The Daily Log, opened
 	// (GET /views/daily-log)
 	GetDailyLogView(w http.ResponseWriter, r *http.Request)
@@ -5809,6 +6321,124 @@ func (siw *ServerInterfaceWrapper) CheckMediaAccess(w http.ResponseWriter, r *ht
 	handler.ServeHTTP(w, r)
 }
 
+// AddName operation middleware
+func (siw *ServerInterfaceWrapper) AddName(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.AddName(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// HideName operation middleware
+func (siw *ServerInterfaceWrapper) HideName(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "id" -------------
+	var id NameInPath
+
+	err = runtime.BindStyledParameterWithOptions("simple", "id", r.PathValue("id"), &id, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "id", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.HideName(w, r, id)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// MergeName operation middleware
+func (siw *ServerInterfaceWrapper) MergeName(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "id" -------------
+	var id NameInPath
+
+	err = runtime.BindStyledParameterWithOptions("simple", "id", r.PathValue("id"), &id, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "id", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.MergeName(w, r, id)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// RenameName operation middleware
+func (siw *ServerInterfaceWrapper) RenameName(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "id" -------------
+	var id NameInPath
+
+	err = runtime.BindStyledParameterWithOptions("simple", "id", r.PathValue("id"), &id, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "id", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.RenameName(w, r, id)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// SetOtherNames operation middleware
+func (siw *ServerInterfaceWrapper) SetOtherNames(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "id" -------------
+	var id NameInPath
+
+	err = runtime.BindStyledParameterWithOptions("simple", "id", r.PathValue("id"), &id, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "id", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.SetOtherNames(w, r, id)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
 // SuggestFromLibrary operation middleware
 func (siw *ServerInterfaceWrapper) SuggestFromLibrary(w http.ResponseWriter, r *http.Request) {
 
@@ -5828,6 +6458,20 @@ func (siw *ServerInterfaceWrapper) PreviewLog(w http.ResponseWriter, r *http.Req
 
 	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		siw.Handler.PreviewLog(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// PreviewNameMerge operation middleware
+func (siw *ServerInterfaceWrapper) PreviewNameMerge(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.PreviewNameMerge(w, r)
 	}))
 
 	for _, middleware := range siw.HandlerMiddlewares {
@@ -6690,6 +7334,20 @@ func (siw *ServerInterfaceWrapper) ChangeSideStoryStatus(w http.ResponseWriter, 
 	handler.ServeHTTP(w, r)
 }
 
+// GetCharactersView operation middleware
+func (siw *ServerInterfaceWrapper) GetCharactersView(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.GetCharactersView(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
 // GetDailyLogView operation middleware
 func (siw *ServerInterfaceWrapper) GetDailyLogView(w http.ResponseWriter, r *http.Request) {
 
@@ -7439,6 +8097,7 @@ func HandlerWithOptions(si ServerInterface, options StdHTTPServerOptions) http.H
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/views/rankings", wrapper.GetRankingsView)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/views/journey", wrapper.GetJourneyView)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/views/stats", wrapper.GetStatsView)
+	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/views/characters", wrapper.GetCharactersView)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/views/volumes", wrapper.GetVolumesView)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/views/volumes/{number}", wrapper.GetVolumeView)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/views/volumes/{number}/chapters", wrapper.GetVolumeChapters)
@@ -7489,6 +8148,12 @@ func HandlerWithOptions(si ServerInterface, options StdHTTPServerOptions) http.H
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/media-access/{id}", wrapper.CheckMediaAccess)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/views/story-form", wrapper.GetNewStoryForm)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/views/story-form/{id}", wrapper.GetStoryForm)
+	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/previews/name-merge", wrapper.PreviewNameMerge)
+	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/names", wrapper.AddName)
+	m.HandleFunc(http.MethodPut+" "+options.BaseURL+"/names/{id}/name", wrapper.RenameName)
+	m.HandleFunc(http.MethodPut+" "+options.BaseURL+"/names/{id}/other-names", wrapper.SetOtherNames)
+	m.HandleFunc(http.MethodPut+" "+options.BaseURL+"/names/{id}/hidden", wrapper.HideName)
+	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/names/{id}/merge", wrapper.MergeName)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/previews/story", wrapper.PreviewStory)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/previews/library", wrapper.SuggestFromLibrary)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/side-stories", wrapper.AddSideStory)
@@ -7500,6 +8165,8 @@ func HandlerWithOptions(si ServerInterface, options StdHTTPServerOptions) http.H
 }
 
 type CrossSiteApplicationProblemPlusJSONResponse Problem
+
+type NameConflictApplicationProblemPlusJSONResponse NameRefused
 
 type ProblemApplicationProblemPlusJSONResponse Problem
 
@@ -7796,6 +8463,525 @@ func (response CheckMediaAccessdefaultApplicationProblemPlusJSONResponse) VisitC
 	return err
 }
 
+type AddNameRequestObject struct {
+	Body *AddNameJSONRequestBody
+}
+
+type AddNameResponseObject interface {
+	VisitAddNameResponse(w http.ResponseWriter) error
+}
+
+type AddName200JSONResponse NameSaved
+
+func (response AddName200JSONResponse) VisitAddNameResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type AddName401ApplicationProblemPlusJSONResponse struct {
+	SignedOutApplicationProblemPlusJSONResponse
+}
+
+func (response AddName401ApplicationProblemPlusJSONResponse) VisitAddNameResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.SignedOutApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type AddName403ApplicationProblemPlusJSONResponse struct {
+	CrossSiteApplicationProblemPlusJSONResponse
+}
+
+func (response AddName403ApplicationProblemPlusJSONResponse) VisitAddNameResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.CrossSiteApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type AddName409ApplicationProblemPlusJSONResponse struct {
+	NameConflictApplicationProblemPlusJSONResponse
+}
+
+func (response AddName409ApplicationProblemPlusJSONResponse) VisitAddNameResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.NameConflictApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(409)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type AddName422ApplicationProblemPlusJSONResponse struct {
+	ProblemApplicationProblemPlusJSONResponse
+}
+
+func (response AddName422ApplicationProblemPlusJSONResponse) VisitAddNameResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.ProblemApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(422)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type AddNamedefaultApplicationProblemPlusJSONResponse struct {
+	Body       Problem
+	StatusCode int
+}
+
+func (response AddNamedefaultApplicationProblemPlusJSONResponse) VisitAddNameResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(response.StatusCode)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type HideNameRequestObject struct {
+	Id   NameInPath `json:"id"`
+	Body *HideNameJSONRequestBody
+}
+
+type HideNameResponseObject interface {
+	VisitHideNameResponse(w http.ResponseWriter) error
+}
+
+type HideName200JSONResponse NameSaved
+
+func (response HideName200JSONResponse) VisitHideNameResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type HideName401ApplicationProblemPlusJSONResponse struct {
+	SignedOutApplicationProblemPlusJSONResponse
+}
+
+func (response HideName401ApplicationProblemPlusJSONResponse) VisitHideNameResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.SignedOutApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type HideName403ApplicationProblemPlusJSONResponse struct {
+	CrossSiteApplicationProblemPlusJSONResponse
+}
+
+func (response HideName403ApplicationProblemPlusJSONResponse) VisitHideNameResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.CrossSiteApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type HideName409ApplicationProblemPlusJSONResponse struct {
+	NameConflictApplicationProblemPlusJSONResponse
+}
+
+func (response HideName409ApplicationProblemPlusJSONResponse) VisitHideNameResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.NameConflictApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(409)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type HideName422ApplicationProblemPlusJSONResponse struct {
+	ProblemApplicationProblemPlusJSONResponse
+}
+
+func (response HideName422ApplicationProblemPlusJSONResponse) VisitHideNameResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.ProblemApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(422)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type HideNamedefaultApplicationProblemPlusJSONResponse struct {
+	Body       Problem
+	StatusCode int
+}
+
+func (response HideNamedefaultApplicationProblemPlusJSONResponse) VisitHideNameResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(response.StatusCode)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type MergeNameRequestObject struct {
+	Id   NameInPath `json:"id"`
+	Body *MergeNameJSONRequestBody
+}
+
+type MergeNameResponseObject interface {
+	VisitMergeNameResponse(w http.ResponseWriter) error
+}
+
+type MergeName200JSONResponse NameSaved
+
+func (response MergeName200JSONResponse) VisitMergeNameResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type MergeName401ApplicationProblemPlusJSONResponse struct {
+	SignedOutApplicationProblemPlusJSONResponse
+}
+
+func (response MergeName401ApplicationProblemPlusJSONResponse) VisitMergeNameResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.SignedOutApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type MergeName403ApplicationProblemPlusJSONResponse struct {
+	CrossSiteApplicationProblemPlusJSONResponse
+}
+
+func (response MergeName403ApplicationProblemPlusJSONResponse) VisitMergeNameResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.CrossSiteApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type MergeName409ApplicationProblemPlusJSONResponse struct {
+	NameConflictApplicationProblemPlusJSONResponse
+}
+
+func (response MergeName409ApplicationProblemPlusJSONResponse) VisitMergeNameResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.NameConflictApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(409)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type MergeName422ApplicationProblemPlusJSONResponse struct {
+	ProblemApplicationProblemPlusJSONResponse
+}
+
+func (response MergeName422ApplicationProblemPlusJSONResponse) VisitMergeNameResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.ProblemApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(422)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type MergeNamedefaultApplicationProblemPlusJSONResponse struct {
+	Body       Problem
+	StatusCode int
+}
+
+func (response MergeNamedefaultApplicationProblemPlusJSONResponse) VisitMergeNameResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(response.StatusCode)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type RenameNameRequestObject struct {
+	Id   NameInPath `json:"id"`
+	Body *RenameNameJSONRequestBody
+}
+
+type RenameNameResponseObject interface {
+	VisitRenameNameResponse(w http.ResponseWriter) error
+}
+
+type RenameName200JSONResponse NameSaved
+
+func (response RenameName200JSONResponse) VisitRenameNameResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type RenameName401ApplicationProblemPlusJSONResponse struct {
+	SignedOutApplicationProblemPlusJSONResponse
+}
+
+func (response RenameName401ApplicationProblemPlusJSONResponse) VisitRenameNameResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.SignedOutApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type RenameName403ApplicationProblemPlusJSONResponse struct {
+	CrossSiteApplicationProblemPlusJSONResponse
+}
+
+func (response RenameName403ApplicationProblemPlusJSONResponse) VisitRenameNameResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.CrossSiteApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type RenameName409ApplicationProblemPlusJSONResponse struct {
+	NameConflictApplicationProblemPlusJSONResponse
+}
+
+func (response RenameName409ApplicationProblemPlusJSONResponse) VisitRenameNameResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.NameConflictApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(409)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type RenameName422ApplicationProblemPlusJSONResponse struct {
+	ProblemApplicationProblemPlusJSONResponse
+}
+
+func (response RenameName422ApplicationProblemPlusJSONResponse) VisitRenameNameResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.ProblemApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(422)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type RenameNamedefaultApplicationProblemPlusJSONResponse struct {
+	Body       Problem
+	StatusCode int
+}
+
+func (response RenameNamedefaultApplicationProblemPlusJSONResponse) VisitRenameNameResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(response.StatusCode)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type SetOtherNamesRequestObject struct {
+	Id   NameInPath `json:"id"`
+	Body *SetOtherNamesJSONRequestBody
+}
+
+type SetOtherNamesResponseObject interface {
+	VisitSetOtherNamesResponse(w http.ResponseWriter) error
+}
+
+type SetOtherNames200JSONResponse NameSaved
+
+func (response SetOtherNames200JSONResponse) VisitSetOtherNamesResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type SetOtherNames401ApplicationProblemPlusJSONResponse struct {
+	SignedOutApplicationProblemPlusJSONResponse
+}
+
+func (response SetOtherNames401ApplicationProblemPlusJSONResponse) VisitSetOtherNamesResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.SignedOutApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type SetOtherNames403ApplicationProblemPlusJSONResponse struct {
+	CrossSiteApplicationProblemPlusJSONResponse
+}
+
+func (response SetOtherNames403ApplicationProblemPlusJSONResponse) VisitSetOtherNamesResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.CrossSiteApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type SetOtherNames409ApplicationProblemPlusJSONResponse struct {
+	NameConflictApplicationProblemPlusJSONResponse
+}
+
+func (response SetOtherNames409ApplicationProblemPlusJSONResponse) VisitSetOtherNamesResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.NameConflictApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(409)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type SetOtherNames422ApplicationProblemPlusJSONResponse struct {
+	ProblemApplicationProblemPlusJSONResponse
+}
+
+func (response SetOtherNames422ApplicationProblemPlusJSONResponse) VisitSetOtherNamesResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.ProblemApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(422)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type SetOtherNamesdefaultApplicationProblemPlusJSONResponse struct {
+	Body       Problem
+	StatusCode int
+}
+
+func (response SetOtherNamesdefaultApplicationProblemPlusJSONResponse) VisitSetOtherNamesResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(response.StatusCode)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type SuggestFromLibraryRequestObject struct {
 	Body *SuggestFromLibraryJSONRequestBody
 }
@@ -7959,6 +9145,93 @@ type PreviewLogdefaultApplicationProblemPlusJSONResponse struct {
 }
 
 func (response PreviewLogdefaultApplicationProblemPlusJSONResponse) VisitPreviewLogResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(response.StatusCode)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type PreviewNameMergeRequestObject struct {
+	Body *PreviewNameMergeJSONRequestBody
+}
+
+type PreviewNameMergeResponseObject interface {
+	VisitPreviewNameMergeResponse(w http.ResponseWriter) error
+}
+
+type PreviewNameMerge200JSONResponse NameMerge
+
+func (response PreviewNameMerge200JSONResponse) VisitPreviewNameMergeResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type PreviewNameMerge401ApplicationProblemPlusJSONResponse struct {
+	SignedOutApplicationProblemPlusJSONResponse
+}
+
+func (response PreviewNameMerge401ApplicationProblemPlusJSONResponse) VisitPreviewNameMergeResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.SignedOutApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type PreviewNameMerge403ApplicationProblemPlusJSONResponse struct {
+	CrossSiteApplicationProblemPlusJSONResponse
+}
+
+func (response PreviewNameMerge403ApplicationProblemPlusJSONResponse) VisitPreviewNameMergeResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.CrossSiteApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type PreviewNameMerge422ApplicationProblemPlusJSONResponse struct {
+	ProblemApplicationProblemPlusJSONResponse
+}
+
+func (response PreviewNameMerge422ApplicationProblemPlusJSONResponse) VisitPreviewNameMergeResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.ProblemApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(422)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type PreviewNameMergedefaultApplicationProblemPlusJSONResponse struct {
+	Body       Problem
+	StatusCode int
+}
+
+func (response PreviewNameMergedefaultApplicationProblemPlusJSONResponse) VisitPreviewNameMergeResponse(w http.ResponseWriter) error {
 
 	var buf bytes.Buffer
 	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
@@ -11321,6 +12594,60 @@ func (response ChangeSideStoryStatusdefaultApplicationProblemPlusJSONResponse) V
 	return err
 }
 
+type GetCharactersViewRequestObject struct {
+}
+
+type GetCharactersViewResponseObject interface {
+	VisitGetCharactersViewResponse(w http.ResponseWriter) error
+}
+
+type GetCharactersView200JSONResponse NamesView
+
+func (response GetCharactersView200JSONResponse) VisitGetCharactersViewResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetCharactersView401ApplicationProblemPlusJSONResponse struct {
+	SignedOutApplicationProblemPlusJSONResponse
+}
+
+func (response GetCharactersView401ApplicationProblemPlusJSONResponse) VisitGetCharactersViewResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.SignedOutApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetCharactersViewdefaultApplicationProblemPlusJSONResponse struct {
+	Body       Problem
+	StatusCode int
+}
+
+func (response GetCharactersViewdefaultApplicationProblemPlusJSONResponse) VisitGetCharactersViewResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(response.StatusCode)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type GetDailyLogViewRequestObject struct {
 }
 
@@ -13067,12 +14394,30 @@ type StrictServerInterface interface {
 	// CheckMediaAccess May this file be shown? (asked by the media service)
 	// (GET /media-access/{id})
 	CheckMediaAccess(ctx context.Context, request CheckMediaAccessRequestObject) (CheckMediaAccessResponseObject, error)
+	// AddName Add a character or a place
+	// (POST /names)
+	AddName(ctx context.Context, request AddNameRequestObject) (AddNameResponseObject, error)
+	// HideName Hide a character or a place, or show one again
+	// (PUT /names/{id}/hidden)
+	HideName(ctx context.Context, request HideNameRequestObject) (HideNameResponseObject, error)
+	// MergeName Merge a character into another one, or a place into another one
+	// (POST /names/{id}/merge)
+	MergeName(ctx context.Context, request MergeNameRequestObject) (MergeNameResponseObject, error)
+	// RenameName Rename a character or a place
+	// (PUT /names/{id}/name)
+	RenameName(ctx context.Context, request RenameNameRequestObject) (RenameNameResponseObject, error)
+	// SetOtherNames Set the other names of a character or a place
+	// (PUT /names/{id}/other-names)
+	SetOtherNames(ctx context.Context, request SetOtherNamesRequestObject) (SetOtherNamesResponseObject, error)
 	// SuggestFromLibrary Library stories whose title has the typed words
 	// (POST /previews/library)
 	SuggestFromLibrary(ctx context.Context, request SuggestFromLibraryRequestObject) (SuggestFromLibraryResponseObject, error)
 	// PreviewLog Log reading's answer to the form as it stands
 	// (POST /previews/log)
 	PreviewLog(ctx context.Context, request PreviewLogRequestObject) (PreviewLogResponseObject, error)
+	// PreviewNameMerge What a merge would make
+	// (POST /previews/name-merge)
+	PreviewNameMerge(ctx context.Context, request PreviewNameMergeRequestObject) (PreviewNameMergeResponseObject, error)
 	// PreviewPages The live "N pages read · pages a–b · 24 / 197 after this" line
 	// (POST /previews/pages)
 	PreviewPages(ctx context.Context, request PreviewPagesRequestObject) (PreviewPagesResponseObject, error)
@@ -13184,6 +14529,9 @@ type StrictServerInterface interface {
 	// ChangeSideStoryStatus Change a story's status
 	// (PATCH /side-stories/{id}/status)
 	ChangeSideStoryStatus(ctx context.Context, request ChangeSideStoryStatusRequestObject) (ChangeSideStoryStatusResponseObject, error)
+	// GetCharactersView The Characters page
+	// (GET /views/characters)
+	GetCharactersView(ctx context.Context, request GetCharactersViewRequestObject) (GetCharactersViewResponseObject, error)
 	// GetDailyLogView The Daily Log, opened
 	// (GET /views/daily-log)
 	GetDailyLogView(ctx context.Context, request GetDailyLogViewRequestObject) (GetDailyLogViewResponseObject, error)
@@ -13419,6 +14767,169 @@ func (sh *strictHandler) CheckMediaAccess(w http.ResponseWriter, r *http.Request
 	}
 }
 
+// AddName operation middleware
+func (sh *strictHandler) AddName(w http.ResponseWriter, r *http.Request) {
+	var request AddNameRequestObject
+
+	var body AddNameJSONRequestBody
+	if err := runtime.BindJSONBody(r, &body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.AddName(ctx, request.(AddNameRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "AddName")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(AddNameResponseObject); ok {
+		if err := validResponse.VisitAddNameResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// HideName operation middleware
+func (sh *strictHandler) HideName(w http.ResponseWriter, r *http.Request, id NameInPath) {
+	var request HideNameRequestObject
+
+	request.Id = id
+
+	var body HideNameJSONRequestBody
+	if err := runtime.BindJSONBody(r, &body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.HideName(ctx, request.(HideNameRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "HideName")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(HideNameResponseObject); ok {
+		if err := validResponse.VisitHideNameResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// MergeName operation middleware
+func (sh *strictHandler) MergeName(w http.ResponseWriter, r *http.Request, id NameInPath) {
+	var request MergeNameRequestObject
+
+	request.Id = id
+
+	var body MergeNameJSONRequestBody
+	if err := runtime.BindJSONBody(r, &body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.MergeName(ctx, request.(MergeNameRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "MergeName")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(MergeNameResponseObject); ok {
+		if err := validResponse.VisitMergeNameResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// RenameName operation middleware
+func (sh *strictHandler) RenameName(w http.ResponseWriter, r *http.Request, id NameInPath) {
+	var request RenameNameRequestObject
+
+	request.Id = id
+
+	var body RenameNameJSONRequestBody
+	if err := runtime.BindJSONBody(r, &body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.RenameName(ctx, request.(RenameNameRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "RenameName")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(RenameNameResponseObject); ok {
+		if err := validResponse.VisitRenameNameResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// SetOtherNames operation middleware
+func (sh *strictHandler) SetOtherNames(w http.ResponseWriter, r *http.Request, id NameInPath) {
+	var request SetOtherNamesRequestObject
+
+	request.Id = id
+
+	var body SetOtherNamesJSONRequestBody
+	if err := runtime.BindJSONBody(r, &body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.SetOtherNames(ctx, request.(SetOtherNamesRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "SetOtherNames")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(SetOtherNamesResponseObject); ok {
+		if err := validResponse.VisitSetOtherNamesResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
 // SuggestFromLibrary operation middleware
 func (sh *strictHandler) SuggestFromLibrary(w http.ResponseWriter, r *http.Request) {
 	var request SuggestFromLibraryRequestObject
@@ -13474,6 +14985,37 @@ func (sh *strictHandler) PreviewLog(w http.ResponseWriter, r *http.Request) {
 		sh.options.ResponseErrorHandlerFunc(w, r, err)
 	} else if validResponse, ok := response.(PreviewLogResponseObject); ok {
 		if err := validResponse.VisitPreviewLogResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// PreviewNameMerge operation middleware
+func (sh *strictHandler) PreviewNameMerge(w http.ResponseWriter, r *http.Request) {
+	var request PreviewNameMergeRequestObject
+
+	var body PreviewNameMergeJSONRequestBody
+	if err := runtime.BindJSONBody(r, &body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.PreviewNameMerge(ctx, request.(PreviewNameMergeRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "PreviewNameMerge")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(PreviewNameMergeResponseObject); ok {
+		if err := validResponse.VisitPreviewNameMergeResponse(w); err != nil {
 			sh.options.ResponseErrorHandlerFunc(w, r, err)
 		}
 	} else if response != nil {
@@ -14597,6 +16139,30 @@ func (sh *strictHandler) ChangeSideStoryStatus(w http.ResponseWriter, r *http.Re
 		sh.options.ResponseErrorHandlerFunc(w, r, err)
 	} else if validResponse, ok := response.(ChangeSideStoryStatusResponseObject); ok {
 		if err := validResponse.VisitChangeSideStoryStatusResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// GetCharactersView operation middleware
+func (sh *strictHandler) GetCharactersView(w http.ResponseWriter, r *http.Request) {
+	var request GetCharactersViewRequestObject
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.GetCharactersView(ctx, request.(GetCharactersViewRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "GetCharactersView")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(GetCharactersViewResponseObject); ok {
+		if err := validResponse.VisitGetCharactersViewResponse(w); err != nil {
 			sh.options.ResponseErrorHandlerFunc(w, r, err)
 		}
 	} else if response != nil {

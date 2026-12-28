@@ -154,6 +154,7 @@ type Gate struct {
 	entities  map[string]Entity
 	arcs      map[int]Arc
 	met       map[string]bool
+	byRule    map[string]bool   // met without a choice by hand
 	lookup    map[string]string // lower-case name or alias → listed entity ID
 }
 
@@ -169,6 +170,7 @@ func New(w World) *Gate {
 		entities:  map[string]Entity{},
 		arcs:      map[int]Arc{},
 		met:       map[string]bool{},
+		byRule:    map[string]bool{},
 		lookup:    map[string]string{},
 	}
 	for _, v := range w.Volumes {
@@ -193,18 +195,19 @@ func New(w World) *Gate {
 	// is linked to a started story.
 	for _, e := range w.Entities {
 		g.entities[e.ID] = e
-		if e.Visibility == Met || (e.FirstVolume > 0 && e.FirstVolume <= w.Position) {
-			g.met[e.ID] = true
-		}
+		g.byRule[e.ID] = e.FirstVolume > 0 && e.FirstVolume <= w.Position
 	}
 	for _, s := range w.Stories {
 		if Started(s.Status) {
 			for _, id := range s.Entities {
 				if _, ok := g.entities[id]; ok {
-					g.met[id] = true
+					g.byRule[id] = true
 				}
 			}
 		}
+	}
+	for _, e := range w.Entities {
+		g.met[e.ID] = e.Visibility == Met || g.byRule[e.ID]
 	}
 	// The alias map holds only listed names (03, 08: an alias of an unmet
 	// name could reveal who it is). Names win over aliases; otherwise the
@@ -258,6 +261,19 @@ func (g *Gate) Met(id string) bool { return g.met[id] }
 func (g *Gate) Listed(id string) bool {
 	e, ok := g.entities[id]
 	return ok && g.met[id] && e.Visibility != Hidden
+}
+
+// MetByRule says whether an entity would be met without Bobi's own choice: its
+// first volume is finished, or a story it is in is started.
+func (g *Gate) MetByRule(id string) bool { return g.byRule[id] }
+
+// HiddenByHim says whether a hidden name is one Bobi knows: he met it, or
+// typed it, and hid it himself (phase 54, "Hidden by you"). A hidden name of
+// the master lists whose volume he hasn't finished is not: it is as unmet as
+// any other and leaves no trace.
+func (g *Gate) HiddenByHim(id string) bool {
+	e, ok := g.entities[id]
+	return ok && e.Visibility == Hidden && (g.byRule[id] || e.FirstVolume == 0 || !e.FromMasterList)
 }
 
 // ListedEntities is the listed entities of a kind, in the World's order.

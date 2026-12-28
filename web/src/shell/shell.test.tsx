@@ -99,7 +99,7 @@ describe("the app shell on a laptop", () => {
 
   it("has the Settings gear and the round Log button", async () => {
     fakeServer(signedIn);
-    open("/explore");
+    open("/whats-new");
     const gear = await screen.findByRole("link", { name: "Settings" });
     expect(gear.getAttribute("href")).toBe("/settings");
     const log = screen.getByRole("link", { name: "Log" });
@@ -134,17 +134,18 @@ describe("the app shell on a laptop", () => {
     });
   });
 
-  it("leads each section's stand-in to Home", async () => {
+  it("leads each section's own address on to its first page", async () => {
     fakeServer(signedIn);
-    const router = open("/explore");
-    const user = userEvent.setup();
-    expect(
-      await screen.findByRole("heading", { name: "Explore arrives in a later phase" }),
-    ).toBeTruthy();
-    await user.click(screen.getByRole("button", { name: "Go to Home" }));
-    await waitFor(() => {
-      expect(router.state.location.pathname).toBe("/");
-    });
+    for (const [from, to] of [
+      ["/explore", "/characters"],
+      ["/reading", "/daily-log"],
+    ] as const) {
+      const router = open(from);
+      await waitFor(() => {
+        expect(router.state.location.pathname).toBe(to);
+      });
+      cleanup();
+    }
   });
 });
 
@@ -317,7 +318,8 @@ describe("page titles (NAV-8)", () => {
       "/account": "Account",
       "/daily-log": "Daily Log",
       "/concept/$": "Home",
-      "/explore": "Explore",
+      "/characters": "Characters",
+      "/explore": "Characters",
       "/journey": "Journey",
       "/log": "Log reading",
       "/log_/$id/edit": "Edit session",

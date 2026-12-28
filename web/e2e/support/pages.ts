@@ -17,6 +17,7 @@ import { longRankings, noScores } from "./rankings.ts";
 import { answerStory, made, storyPath, storyView } from "./story.ts";
 import { answerForm, editPath, formView } from "./story-form.ts";
 import { journeyView, made as journeyMade } from "./journey.ts";
+import { aMerge, charactersView, made as namesMade, mergePreview } from "./names.ts";
 import { made as statsMade, statsView } from "./stats.ts";
 import { answerVolume, made as volumesMade, volumesView } from "./volumes.ts";
 
@@ -628,6 +629,153 @@ const stats: readonly PageState[] = [
     name: "Stats, offline",
     path: "/stats",
     drawn: statsAreDrawn,
+    offline: true,
+    open: async (page) => {
+      await page.context().setOffline(true);
+      await expect(page.getByText(/You’re offline/).first()).toBeVisible();
+    },
+  },
+];
+
+/** Characters (phase 54), on the made-up data; the full size and the states are stood in for. */
+async function charactersAreDrawn(page: Page): Promise<void> {
+  await expect(page.getByRole("heading", { level: 1 })).toContainText(/met so far$/);
+}
+const charactersShow =
+  (view: ReturnType<typeof namesMade.namesView>) =>
+  async (page: Page): Promise<void> => {
+    await page.route(charactersView, (route) => route.fulfill({ json: view }));
+  };
+const wholeCrowd = charactersShow(namesMade.namesView());
+/** Opens one from its plate: the panel, or the sheet. */
+async function openCharacter(page: Page, name: string): Promise<void> {
+  await page.getByRole("button", { name: new RegExp(`^${name}, `) }).click();
+  await expect(page.getByRole("button", { name: `Tidy up ${name}`, exact: true })).toBeVisible();
+}
+async function tidy(page: Page, button: string, item: string | RegExp): Promise<void> {
+  await page.getByRole("button", { name: button, exact: true }).click();
+  await page.getByRole("menuitem", { name: item }).click();
+  await dialogIsOpen(page);
+}
+
+const characters: readonly PageState[] = [
+  { name: "Characters", path: "/characters", drawn: charactersAreDrawn },
+  {
+    name: "Characters, installed app",
+    path: "/characters",
+    before: wholeCrowd,
+    drawn: charactersAreDrawn,
+    installed: true,
+    only: "phone",
+  },
+  {
+    name: "Characters, one open",
+    path: "/characters",
+    before: wholeCrowd,
+    drawn: charactersAreDrawn,
+    open: (page) => openCharacter(page, "Alder"),
+  },
+  {
+    name: "Characters, one in no side story",
+    path: "/characters",
+    before: wholeCrowd,
+    drawn: charactersAreDrawn,
+    open: (page) => openCharacter(page, "Maren"),
+  },
+  {
+    name: "Characters, found by another name",
+    path: "/characters?q=wren",
+    before: wholeCrowd,
+    drawn: charactersAreDrawn,
+  },
+  {
+    name: "Characters, no match",
+    path: "/characters?q=zzz",
+    drawn: async (page) => {
+      await expect(page.getByRole("heading", { name: "No characters match" })).toBeVisible();
+    },
+  },
+  {
+    name: "Characters, by average",
+    path: "/characters?sort=average",
+    before: wholeCrowd,
+    drawn: charactersAreDrawn,
+  },
+  {
+    name: "Characters, the sort menu",
+    path: "/characters",
+    drawn: charactersAreDrawn,
+    open: async (page) => {
+      await page.getByRole("button", { name: /^Sorted by/ }).click();
+      await expect(page.getByRole("menu")).toBeVisible();
+    },
+  },
+  {
+    name: "Characters, renaming",
+    path: "/characters",
+    before: wholeCrowd,
+    drawn: charactersAreDrawn,
+    open: async (page) => {
+      await openCharacter(page, "Alder");
+      await tidy(page, "Tidy up Alder", "Rename");
+    },
+  },
+  {
+    name: "Characters, a merge shown",
+    path: "/characters",
+    before: async (page) => {
+      await charactersShow(namesMade.namesView(namesMade.withMistake))(page);
+      await page.route(mergePreview, (route) => route.fulfill({ json: aMerge }));
+    },
+    drawn: charactersAreDrawn,
+    open: async (page) => {
+      await openCharacter(page, "Alder Wrenn");
+      await tidy(page, "Tidy up Alder Wrenn", "Merge with someone");
+      await page.getByRole("searchbox", { name: "Who are they really?" }).fill("Alder");
+      await page.getByRole("option", { name: "Alder", exact: true }).click();
+      await page.getByRole("button", { name: "Show the merge" }).click();
+      await expect(page.getByText("This can’t be undone.")).toBeVisible();
+    },
+  },
+  {
+    name: "Characters, adding",
+    path: "/characters",
+    drawn: charactersAreDrawn,
+    open: (page) => tidy(page, "Tidy up", "Add character"),
+  },
+  {
+    name: "Characters, hidden by him",
+    path: "/characters",
+    before: wholeCrowd,
+    drawn: charactersAreDrawn,
+    open: (page) => tidy(page, "Tidy up", /^Hidden by you/),
+  },
+  {
+    name: "Characters, day 1",
+    path: "/characters",
+    before: charactersShow(namesMade.namesView(namesMade.dayOne)),
+    drawn: charactersAreDrawn,
+  },
+  {
+    name: "Characters, loading",
+    path: "/characters",
+    before: (page) => page.route(charactersView, () => new Promise<void>(() => undefined)),
+  },
+  {
+    name: "Characters, failed",
+    path: "/characters",
+    before: (page) => page.route(charactersView, (route) => route.fulfill({ status: 404 })),
+    expects: /status of 404/,
+    drawn: async (page) => {
+      await expect(page.getByText("Couldn't load your characters")).toBeVisible({
+        timeout: 30_000,
+      });
+    },
+  },
+  {
+    name: "Characters, offline",
+    path: "/characters",
+    drawn: charactersAreDrawn,
     offline: true,
     open: async (page) => {
       await page.context().setOffline(true);
@@ -1248,7 +1396,7 @@ export const pageStates: readonly PageState[] = [
   ...queue,
   ...story,
   ...storyForm,
-  { name: "Explore (stand-in)", path: "/explore" },
+  ...characters,
   { name: "Page not found", path: "/no-such-page" },
   { name: "The crash panel", path: "/dev/crash", crash: true },
   {

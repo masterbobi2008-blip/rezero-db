@@ -53,7 +53,7 @@ func world(d Data) reveal.World {
 	}
 	for i, p := range d.People {
 		e := reveal.Entity{ID: "p" + strconv.Itoa(i), Name: p.Name, Aliases: p.Aliases, FirstVolume: p.FirstVolume,
-			Kind: reveal.Character, Visibility: reveal.Auto}
+			Kind: reveal.Character, Visibility: reveal.Auto, FromMasterList: p.FromMasterList}
 		switch p.Kind {
 		case "location":
 			e.Kind = reveal.Location
@@ -137,8 +137,14 @@ func TestTheCanariesAreExactlyTheHiddenValues(t *testing.T) {
 		if marked != p.Hidden {
 			t.Errorf("%q: hidden %v but canary %v", p.Name, p.Hidden, marked)
 		}
-		if g.Listed(id) == p.Hidden {
+		// A name he hid himself isn't listed either, and only that kind may
+		// show under "Hidden by you" (phase 54).
+		byHand := p.Visibility == "hidden" && !p.Hidden
+		if g.Listed(id) == (p.Hidden || byHand) {
 			t.Errorf("%q: listed %v, hidden %v", p.Name, g.Listed(id), p.Hidden)
+		}
+		if g.HiddenByHim(id) != byHand {
+			t.Errorf("%q: hidden by him %v, want %v", p.Name, g.HiddenByHim(id), byHand)
 		}
 		for _, a := range p.Aliases {
 			if strings.Contains(a, Canary) != p.Hidden {

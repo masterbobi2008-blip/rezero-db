@@ -422,6 +422,7 @@ Left over for phase 1.1: Vercel's function region (Frankfurt, next to Neon).
 **Phase 54 · Build: Characters** · Major · 7/10
 - Builds: name plates in three sizes, with stories, what is left and the average; a character opens beside them (a sheet on the phone) with the stories to read, read and all; search and four sorts; add, rename, other names, merge as a picture, hide with Undo.
 - You check: Subaru in 45 entries; merge two test names, **on the preview** (a merge can't be undone).
+- *Note (28 Dec 2026):* built in the run of phases 52.1, 54, 56 and 58, from the picks in `docs/design/characters-picks.md`. Version 0.54.
 
 **Phase 55 · Design: Locations** · Notable · 5/10
 - Builds: the design hand-off, your picks in the desktop app, then one prototype with made-up data; no app code (see "How a phase works").

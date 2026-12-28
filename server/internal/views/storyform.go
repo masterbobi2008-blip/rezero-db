@@ -593,6 +593,8 @@ type PlanName struct {
 	// Meet: it isn't listed yet, so it is marked met and takes the typed
 	// spelling, which makes it look like any new name.
 	Meet bool
+	// Unmet: he has never met it, so its other names stay behind.
+	Unmet bool
 }
 
 // PlanBook is the story's book: an existing one by ID, or a new one.
@@ -629,7 +631,8 @@ func (w *World) resolve(kind string, typed string) PlanName {
 	name := strings.TrimSpace(typed)
 	for _, e := range w.d.Entities {
 		if e.Kind == kind && lower(e.Name) == lower(name) {
-			return PlanName{ID: e.ID, Name: name, Meet: !w.gate.Listed(e.ID)}
+			meet := !w.gate.Listed(e.ID)
+			return PlanName{ID: e.ID, Name: name, Meet: meet, Unmet: meet && !w.gate.HiddenByHim(e.ID)}
 		}
 	}
 	for _, e := range w.d.Entities {

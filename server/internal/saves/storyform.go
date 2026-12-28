@@ -103,7 +103,14 @@ func (s *Save) entity(ctx context.Context, kind string, p views.PlanName) (strin
 	if err := s.q.MeetEntity(ctx, store.MeetEntityParams{Name: p.Name, ID: p.ID}); err != nil {
 		return "", nameError("entity.meet", err)
 	}
-	return p.ID, s.Log(ctx, "core.entity", p.ID, changed)
+	if err := s.Log(ctx, "core.entity", p.ID, changed); err != nil {
+		return "", err
+	}
+	if p.Unmet {
+		// Its other names are names he hasn't met either (phase 54).
+		return p.ID, s.otherNames(ctx, p.ID, nil)
+	}
+	return p.ID, nil
 }
 
 // links makes a story's people or places those of the plan. A link the form

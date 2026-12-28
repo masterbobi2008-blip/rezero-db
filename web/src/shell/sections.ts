@@ -41,7 +41,7 @@ export const sections = [
     to: "/explore",
     icon: "explore",
     pages: [
-      { key: "characters", label: "Characters", icon: "people" },
+      { key: "characters", label: "Characters", to: "/characters", icon: "people" },
       { key: "locations", label: "Locations", icon: "place" },
       { key: "camps", label: "Camps", icon: "camp" },
       { key: "rubric", label: "Rubric", icon: "sliders" },

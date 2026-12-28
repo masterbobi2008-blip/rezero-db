@@ -166,6 +166,11 @@ export interface Theme {
    * tall), so High contrast and Black and white take the steps of `heat`.
    */
   heatSide: { steps: readonly [string, string, string, string] };
+  /**
+   * The two roles of a character (phase 54, Bobi's picks): a star for main, a dot for supporting.
+   * Marks beside their word, never a filled shape with text; they differ in shape too.
+   */
+  role: { main: string; mainEdge: string; mainGlow: string; supporting: string };
   /** The seven score bands, 0–1.99 up to 9–10 (03): red, orange, yellow, green, teal, ocean, sapphire. */
   bands: readonly [
     BandColour,
@@ -246,6 +251,7 @@ export const themes: Record<ThemeName, Theme> = {
     bands: colourBands,
     heat: { steps: ["#1d5566", "#1d8c9e", "#22c3d3", "#2ef2ff"], core: "#f4feff" },
     heatSide: { steps: ["#574f86", "#7d6fb4", "#9f8bd8", "#b9a0f0"] },
+    role: { main: "#ffdc5e", mainEdge: "#ffdc5e", mainGlow: "#ffd84d", supporting: "#a6eaa4" },
     bandOutline: null,
     bandBacking: "87%",
     bandShade: "rgb(6 5 18 / 0.7)",
@@ -276,6 +282,12 @@ export const themes: Record<ThemeName, Theme> = {
     bands: colourBands,
     heat: { steps: ["#9fdbe2", "#3fb6c4", "#0a8796", "#00606b"], core: "#0aa3b3" },
     heatSide: { steps: ["#cfc4ec", "#a896da", "#7f69bd", "#5b459c"] },
+    role: {
+      main: "#ffcf33",
+      mainEdge: "#7a5a00",
+      mainGlow: "rgb(255 207 51 / 0.45)",
+      supporting: "#2e8b3a",
+    },
     bandOutline: "#4a5662",
     bandBacking: "90%",
     bandShade: "rgb(255 255 255 / 0.74)",
@@ -315,6 +327,7 @@ export const themes: Record<ThemeName, Theme> = {
     ],
     heat: { steps: ["#2f6f7d", "#45b3c4", "#86e8f2", "#d9fbff"], core: "#ffffff" },
     heatSide: { steps: ["#2f6f7d", "#45b3c4", "#86e8f2", "#d9fbff"] },
+    role: { main: "#ffdc5e", mainEdge: "#ffdc5e", mainGlow: "transparent", supporting: "#a6eaa4" },
     bandOutline: null,
     bandBacking: "96%",
     bandShade: "rgb(6 5 18 / 0.7)",
@@ -357,6 +370,7 @@ export const themes: Record<ThemeName, Theme> = {
     ],
     heat: { steps: ["#4d4d4d", "#7d7d7d", "#b3b3b3", "#e6e6e6"], core: "#ffffff" },
     heatSide: { steps: ["#4d4d4d", "#7d7d7d", "#b3b3b3", "#e6e6e6"] },
+    role: { main: "#f2f2f2", mainEdge: "#f2f2f2", mainGlow: "transparent", supporting: "#b4b4b4" },
     bandOutline: null,
     bandBacking: "96%",
     bandShade: "rgb(6 5 18 / 0.7)",

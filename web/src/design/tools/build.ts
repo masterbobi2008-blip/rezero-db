@@ -153,6 +153,8 @@ function checksFor(theme: ThemeName, scene: string | null): Check[] {
     add("Outlines", `edge on ${surfaceName}`, t.edge, bg, nonTextNeed, true);
     add("Outlines", `focus ring on ${surfaceName}`, t.focus, bg, nonTextNeed, true);
     add("Outlines", `reading now outline on ${surfaceName}`, t.readingEdge, bg, nonTextNeed, true);
+    add("Roles", `main's star outline on ${surfaceName}`, t.role.mainEdge, bg, nonTextNeed, true);
+    add("Roles", `supporting's dot on ${surfaceName}`, t.role.supporting, bg, nonTextNeed, true);
     add("Danger", `danger text on ${surfaceName}`, t.dangerInk, bg, textNeed(theme), true);
     add("Danger", `danger outline on ${surfaceName}`, t.danger, bg, nonTextNeed, true);
     // The primary button's fill is deep on purpose; its outline (gated above) carries the 3:1.
@@ -330,6 +332,10 @@ function themeVars(t: Theme): string[] {
     ["--band-backing", t.bandBacking],
     ["--band-shade", t.bandShade],
     ["--pop-shadow", t.popShadow],
+    ["--role-main", t.role.main],
+    ["--role-main-edge", t.role.mainEdge],
+    ["--role-main-glow", t.role.mainGlow],
+    ["--role-supporting", t.role.supporting],
   ];
   t.spirits.forEach((c, i) => v.push([`--spirit-${String(i + 1)}`, c]));
   t.heat.steps.forEach((c, i) => v.push([`--heat-${String(i + 1)}`, c]));

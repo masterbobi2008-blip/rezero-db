@@ -29,7 +29,7 @@
 openapi: 3.1.0
 info:
   title: Re:Zero DB API
-  version: "0.52.1"
+  version: "0.54"
   description: >-
     Bobi's reading journey and side-story ratings. Every answer is filtered
     to his reading position.
@@ -312,6 +312,25 @@ paths:
           content:
             application/json:
               schema: { $ref: "#/components/schemas/StatsView" }
+        "401": { $ref: "#/components/responses/SignedOut" }
+        default: { $ref: "#/components/responses/Problem" }
+
+  /views/characters:
+    get:
+      operationId: getCharactersView
+      summary: The Characters page
+      description: >-
+        Phase 54. Everyone he has met and not hidden, in one answer: the number
+        at the top, the plates with their groups in all four orders, and each
+        character opened, with their stories. A name not met yet leaves no
+        trace: no count, no gap. "Hidden by you" holds only names he has met and
+        hid himself. Every number, share and sentence is made here.
+      responses:
+        "200":
+          description: The Characters page.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/NamesView" }
         "401": { $ref: "#/components/responses/SignedOut" }
         default: { $ref: "#/components/responses/Problem" }
 
@@ -1724,6 +1743,164 @@ paths:
         "403": { $ref: "#/components/responses/CrossSite" }
         default: { $ref: "#/components/responses/Problem" }
 
+  /previews/name-merge:
+    post:
+      operationId: previewNameMerge
+      summary: What a merge would make
+      description: >-
+        Phase 54. The two characters (or places) as they are and the one that
+        comes out: a story linked to both counts once and keeps Main, and the
+        name merged away and its other names become other names of the one that
+        stays. Nothing is saved.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/NameMergeAsk" }
+      responses:
+        "200":
+          description: The picture of the merge.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/NameMerge" }
+        "422": { $ref: "#/components/responses/Problem" }
+        "401": { $ref: "#/components/responses/SignedOut" }
+        "403": { $ref: "#/components/responses/CrossSite" }
+        default: { $ref: "#/components/responses/Problem" }
+
+  /names:
+    post:
+      operationId: addName
+      summary: Add a character or a place
+      description: >-
+        Phase 54. A typed name is met. A name he already has, or hid himself, is
+        refused (409). Safe to repeat with the same opId.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/NameAdd" }
+      responses:
+        "200":
+          description: Done (or done before, and then the first answer again).
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/NameSaved" }
+        "409": { $ref: "#/components/responses/NameConflict" }
+        "422": { $ref: "#/components/responses/Problem" }
+        "401": { $ref: "#/components/responses/SignedOut" }
+        "403": { $ref: "#/components/responses/CrossSite" }
+        default: { $ref: "#/components/responses/Problem" }
+
+  /names/{id}/name:
+    put:
+      operationId: renameName
+      summary: Rename a character or a place
+      description: >-
+        Phase 54. A taken name (case ignored, other names count) is refused with
+        the one it belongs to, so the page can offer the merge. A name from the
+        master lists keeps its old name as one of its other names. Safe to
+        repeat with the same opId.
+      parameters:
+        - { $ref: "#/components/parameters/NameInPath" }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/NameRename" }
+      responses:
+        "200":
+          description: Done (or done before, and then the first answer again).
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/NameSaved" }
+        "409": { $ref: "#/components/responses/NameConflict" }
+        "422": { $ref: "#/components/responses/Problem" }
+        "401": { $ref: "#/components/responses/SignedOut" }
+        "403": { $ref: "#/components/responses/CrossSite" }
+        default: { $ref: "#/components/responses/Problem" }
+
+  /names/{id}/other-names:
+    put:
+      operationId: setOtherNames
+      summary: Set the other names of a character or a place
+      description: >-
+        Phase 54. The whole list, separated by commas. Repeats and the name
+        itself are left out; one that somebody else goes by is refused. Safe to
+        repeat with the same opId.
+      parameters:
+        - { $ref: "#/components/parameters/NameInPath" }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/NameOthers" }
+      responses:
+        "200":
+          description: Done (or done before, and then the first answer again).
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/NameSaved" }
+        "409": { $ref: "#/components/responses/NameConflict" }
+        "422": { $ref: "#/components/responses/Problem" }
+        "401": { $ref: "#/components/responses/SignedOut" }
+        "403": { $ref: "#/components/responses/CrossSite" }
+        default: { $ref: "#/components/responses/Problem" }
+
+  /names/{id}/hidden:
+    put:
+      operationId: hideName
+      summary: Hide a character or a place, or show one again
+      description: >-
+        Phase 54. A hidden name is in no list, no search and no suggestion, only
+        under "Hidden by you". The answer's stamp is the Undo's. Safe to repeat
+        with the same opId.
+      parameters:
+        - { $ref: "#/components/parameters/NameInPath" }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/NameHide" }
+      responses:
+        "200":
+          description: Done (or done before, and then the first answer again).
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/NameSaved" }
+        "409": { $ref: "#/components/responses/NameConflict" }
+        "422": { $ref: "#/components/responses/Problem" }
+        "401": { $ref: "#/components/responses/SignedOut" }
+        "403": { $ref: "#/components/responses/CrossSite" }
+        default: { $ref: "#/components/responses/Problem" }
+
+  /names/{id}/merge:
+    post:
+      operationId: mergeName
+      summary: Merge a character into another one, or a place into another one
+      description: >-
+        Phase 54. This can't be undone. Every story of the one in the address
+        goes to the other (a story of both keeps Main), and its names become the
+        other's other names. Safe to repeat with the same opId.
+      parameters:
+        - { $ref: "#/components/parameters/NameInPath" }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/NameMergeInto" }
+      responses:
+        "200":
+          description: Done (or done before, and then the first answer again).
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/NameSaved" }
+        "409": { $ref: "#/components/responses/NameConflict" }
+        "422": { $ref: "#/components/responses/Problem" }
+        "401": { $ref: "#/components/responses/SignedOut" }
+        "403": { $ref: "#/components/responses/CrossSite" }
+        default: { $ref: "#/components/responses/Problem" }
+
   /previews/story:
     post:
       operationId: previewStory
@@ -1945,6 +2122,15 @@ components:
       description: A queue item's ID. A malformed one gets the same "not found".
       schema:
         type: string
+    NameInPath:
+      name: id
+      in: path
+      required: true
+      description: >-
+        The ID of a character or a place he has met. Any other one, a malformed
+        one too, gets the same "not found".
+      schema:
+        type: string
     ReadingSessionId:
       name: id
       in: path
@@ -1989,6 +2175,13 @@ components:
       content:
         application/problem+json:
           schema: { $ref: "#/components/schemas/Problem" }
+    NameConflict:
+      description: >-
+        Nothing was saved: the name is taken or hidden by him, the row changed
+        on another device, or this opId was used for a different request.
+      content:
+        application/problem+json:
+          schema: { $ref: "#/components/schemas/NameRefused" }
     TooManyTries:
       description: >-
         Too many failed tries: wait, then try again. The passphrase wasn't
@@ -4036,6 +4229,365 @@ components:
         more:
           description: More stats; missing before anything is logged.
           allOf: [{ $ref: "#/components/schemas/StatsMore" }]
+
+    NameKind:
+      type: string
+      enum: [character, location]
+
+    NameStory:
+      description: A side story, once for everyone who is in it. The list is best score first.
+      type: object
+      required: [id, title, part, status, words]
+      properties:
+        id: { type: string }
+        title: { type: string }
+        score: { $ref: "#/components/schemas/Score" }
+        part:
+          description: Which part of the switch it is in; left_out is only under "All".
+          type: string
+          enum: [to_read, read, left_out]
+        status: { $ref: "#/components/schemas/StoryStatus" }
+        words:
+          description: '"Reading now", "Upcoming", "Completed", "Bypassed" or "Dropped".'
+          type: string
+        after:
+          description: '"After Volume 6", where the story has a place.'
+          type: string
+
+    NameEntry:
+      description: One story of a character or a place.
+      type: object
+      required: [story]
+      properties:
+        story:
+          description: Its place in the view's stories, from 0.
+          type: integer
+          minimum: 0
+        role:
+          description: Characters only.
+          type: string
+          enum: [main, supporting]
+
+    NameMet:
+      description: Where he first met a name; left out where it isn't known.
+      type: object
+      required: [words, short]
+      properties:
+        words:
+          description: '"First met in Volume 1" or "First met in the side stories".'
+          type: string
+        short:
+          description: '"Vol. 1" or "Side".'
+          type: string
+
+    NameCounts:
+      description: The numbers on the switch.
+      type: object
+      required: [toRead, read, all]
+      properties:
+        toRead: { type: string }
+        read: { type: string }
+        all: { type: string }
+
+    NameOpened:
+      description: What the panel says about one that is in at least one side story.
+      type: object
+      required: [facts, counts, opensOn, stories]
+      properties:
+        facts:
+          description: 'In order: "18 read, 27 still to read", "634 of 1,962 pages read", "Main in 33, supporting in 15".'
+          type: array
+          items: { type: string }
+        best: { $ref: "#/components/schemas/Score" }
+        counts: { $ref: "#/components/schemas/NameCounts" }
+        opensOn:
+          type: string
+          enum: [to_read, read, all]
+        stories:
+          description: In order, the bypassed and dropped ones last.
+          type: array
+          items: { $ref: "#/components/schemas/NameEntry" }
+
+    NameCard:
+      description: One character or place he has met, on its plate and opened.
+      type: object
+      required: [id, stamp, name, also, words, step]
+      properties:
+        id: { type: string }
+        stamp:
+          description: What it looked like in this answer; a save sends it back.
+          type: string
+        name: { type: string }
+        also:
+          description: Its other names; the search finds them too.
+          type: array
+          items: { type: string }
+        words:
+          description: '"48 stories", or "no side story".'
+          type: string
+        count:
+          description: '"48"; left out where it is in no side story.'
+          type: string
+        share:
+          description: The ribbon, the read stories in percent of all.
+          $ref: "#/components/schemas/Decimal"
+        left:
+          description: '"27 still to read", "all read" or "nothing left".'
+          type: string
+        average: { $ref: "#/components/schemas/Score" }
+        met: { $ref: "#/components/schemas/NameMet" }
+        step:
+          description: When it comes in the opening, from 0, in the order he met them.
+          type: integer
+          minimum: 0
+        opened: { $ref: "#/components/schemas/NameOpened" }
+
+    NameGroup:
+      description: Plates that stand together.
+      type: object
+      required: [names]
+      properties:
+        heading:
+          description: '"In several stories", "Everyone else".'
+          type: string
+        words:
+          description: '"45 characters", or how they are sorted, "A to Z".'
+          type: string
+        names:
+          description: Their IDs, in order.
+          type: array
+          items: { type: string }
+
+    NameSort:
+      type: object
+      required: [key, label, groups]
+      properties:
+        key:
+          type: string
+          enum: [stories, name, met, average]
+        label:
+          description: '"Most stories".'
+          type: string
+        groups:
+          description: Everyone but the leads.
+          type: array
+          items: { $ref: "#/components/schemas/NameGroup" }
+
+    NameHidden:
+      description: A name he has met and hid himself.
+      type: object
+      required: [id, stamp, name, words]
+      properties:
+        id: { type: string }
+        stamp: { type: string }
+        name: { type: string }
+        words:
+          description: '"3 stories", or "in no side story".'
+          type: string
+
+    NameFirst:
+      description: A choice of "First met in".
+      type: object
+      required: [value, label]
+      properties:
+        value:
+          description: What a save sends, "6", or "" for the side stories.
+          type: string
+        label:
+          description: '"Volume 6" or "Side stories".'
+          type: string
+
+    NamesView:
+      description: The Characters page.
+      type: object
+      required: [count, noun, tail, title, short, leads, sorts, names, stories, steps, hidden, firsts, first]
+      properties:
+        count:
+          description: How many he has met, "82".
+          type: string
+        noun:
+          description: '"characters", or "character" for one.'
+          type: string
+        tail:
+          description: '"met so far".'
+          type: string
+        title:
+          description: '"82 characters met so far".'
+          type: string
+        short:
+          description: '"82 characters".'
+          type: string
+        leads:
+          description: The IDs of the ones on the larger plates, most stories first; the same in every order.
+          type: array
+          items: { type: string }
+        sorts:
+          type: array
+          items: { $ref: "#/components/schemas/NameSort" }
+        names:
+          description: Everyone he has met and not hidden, most stories first.
+          type: array
+          items: { $ref: "#/components/schemas/NameCard" }
+        stories:
+          type: array
+          items: { $ref: "#/components/schemas/NameStory" }
+        steps:
+          description: How many steps the opening has.
+          type: integer
+          minimum: 0
+        hidden:
+          type: array
+          items: { $ref: "#/components/schemas/NameHidden" }
+        firsts:
+          type: array
+          items: { $ref: "#/components/schemas/NameFirst" }
+        first:
+          description: The choice of "First met in" that a new name starts with.
+          type: string
+
+    NameStamp:
+      description: The stamp the page read; another one means it changed elsewhere.
+      type: string
+      maxLength: 64
+      pattern: "^[^\\u0000]*$"
+
+    NameAdd:
+      type: object
+      required: [opId, kind, name, also, first]
+      properties:
+        opId: { $ref: "#/components/schemas/OpId" }
+        kind: { $ref: "#/components/schemas/NameKind" }
+        name:
+          description: The name.
+          type: string
+          maxLength: 200
+          pattern: "^[^\\u0000]*$"
+        also:
+          description: Other names, separated by commas; "" for none.
+          type: string
+          maxLength: 2000
+          pattern: "^[^\\u0000]*$"
+        first:
+          description: A value of the view's firsts.
+          type: string
+          maxLength: 64
+
+    NameRename:
+      type: object
+      required: [opId, stamp, name]
+      properties:
+        opId: { $ref: "#/components/schemas/OpId" }
+        stamp: { $ref: "#/components/schemas/NameStamp" }
+        name:
+          description: The new name.
+          type: string
+          maxLength: 200
+          pattern: "^[^\\u0000]*$"
+
+    NameOthers:
+      type: object
+      required: [opId, stamp, also]
+      properties:
+        opId: { $ref: "#/components/schemas/OpId" }
+        stamp: { $ref: "#/components/schemas/NameStamp" }
+        also:
+          description: Every other name, separated by commas; "" for none.
+          type: string
+          maxLength: 2000
+          pattern: "^[^\\u0000]*$"
+
+    NameHide:
+      type: object
+      required: [opId, stamp, hidden]
+      properties:
+        opId: { $ref: "#/components/schemas/OpId" }
+        stamp: { $ref: "#/components/schemas/NameStamp" }
+        hidden: { type: boolean }
+
+    NameMergeInto:
+      type: object
+      required: [opId, stamp, into, intoStamp]
+      properties:
+        opId: { $ref: "#/components/schemas/OpId" }
+        stamp: { $ref: "#/components/schemas/NameStamp" }
+        into:
+          description: The ID of the one that stays.
+          type: string
+          maxLength: 64
+        intoStamp: { $ref: "#/components/schemas/NameStamp" }
+
+    NameSaved:
+      type: object
+      required: [id, stamp, message]
+      properties:
+        id:
+          description: The one the save was about; after a merge, the one that stays.
+          type: string
+        stamp: { type: string }
+        message:
+          description: 'What the snackbar says: "Orla added", "Merged into Alder".'
+          type: string
+
+    NameTaker:
+      description: The one a typed name belongs to.
+      type: object
+      required: [id, stamp, name]
+      properties:
+        id: { type: string }
+        stamp: { type: string }
+        name: { type: string }
+
+    NameRefused:
+      description: >-
+        Why nothing was saved. taken: the name belongs to `other` (offer the
+        merge); hidden: it belongs to `other`, which he hid himself; changed: it
+        changed on another device.
+      allOf:
+        - $ref: "#/components/schemas/Problem"
+        - type: object
+          properties:
+            reason:
+              type: string
+              enum: [taken, hidden, changed]
+            other: { $ref: "#/components/schemas/NameTaker" }
+
+    NameMergeAsk:
+      type: object
+      required: [from, into]
+      properties:
+        from: { type: string, maxLength: 64 }
+        into: { type: string, maxLength: 64 }
+
+    NamePlate:
+      type: object
+      required: [id, stamp, name, words]
+      properties:
+        id: { type: string }
+        stamp: { type: string }
+        name: { type: string }
+        words:
+          description: '"48 stories", or "no side story".'
+          type: string
+
+    NameMerge:
+      type: object
+      required: [from, into, name, words, also, button]
+      properties:
+        from: { $ref: "#/components/schemas/NamePlate" }
+        into: { $ref: "#/components/schemas/NamePlate" }
+        name:
+          description: The name that stays.
+          type: string
+        words:
+          description: '"49 stories": a story of both counts once.'
+          type: string
+        also:
+          description: The other names it will have.
+          type: array
+          items: { type: string }
+        button:
+          description: '"Merge into Alder".'
+          type: string
 
     VolumesView:
       type: object

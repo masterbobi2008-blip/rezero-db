@@ -1,0 +1,1092 @@
+/* Characters and Locations (phase 54, Bobi's picks in docs/design/characters-picks.md). The page
+   borrows its band, its column, its title shade and its slim bar from the pages before it. Tokens
+   only; the two role colours are tokens of their own. Only transform and opacity move. */
+
+.nm-page.sl-page .lg-band {
+  height: 380px;
+}
+
+.nm-wrap {
+  padding-bottom: 6.875rem;
+}
+
+.nm-offline {
+  position: relative;
+  margin-bottom: 1.5rem;
+}
+
+.nm-wrap .sl-state {
+  position: relative;
+  border-radius: 1rem;
+  background: var(--sl-back);
+}
+
+/* --- The top ----------------------------------------------------------------------------- */
+
+.nm-top {
+  position: relative;
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 1.25rem;
+  margin-bottom: 1.875rem;
+}
+
+.nm-big {
+  width: fit-content;
+}
+
+.nm-big h1 {
+  display: flex;
+  align-items: flex-end;
+  gap: 1.125rem;
+  font-family: var(--font-serif);
+  font-size: 1.75rem;
+  font-weight: 500;
+  line-height: 1.15;
+}
+
+.nm-number {
+  font-family: var(--font-display);
+  font-size: 7.5rem;
+  font-variant-numeric: lining-nums;
+  line-height: 0.8;
+}
+
+.nm-number-words > span {
+  display: block;
+}
+
+.nm-big .sl-asof {
+  margin-top: 0.75rem;
+  font-size: 0.9375rem;
+}
+
+.nm-tools {
+  display: flex;
+  flex: none;
+  align-items: flex-end;
+  gap: 0.625rem;
+  scroll-margin-top: var(--sl-top);
+}
+
+.nm-tools > :only-child {
+  margin-left: auto;
+}
+
+.nm-search {
+  width: 19.375rem;
+}
+
+.nm-tools :is(input, button[aria-haspopup]) {
+  height: 2.875rem;
+  background: var(--sl-back);
+}
+
+.nm-tools > button {
+  min-width: 2.875rem;
+  padding-inline: 1rem;
+}
+
+.nm-tools > button[aria-label="Tidy up"] {
+  padding-inline: 0;
+}
+
+/* --- The plates ----------------------------------------------------------------------------- */
+
+.nm-columns {
+  display: grid;
+  gap: 1.5rem;
+  align-items: start;
+}
+
+.nm-beside {
+  grid-template-columns: minmax(0, 1fr) 400px;
+}
+
+.nm-plates {
+  position: relative;
+  min-width: 0;
+}
+
+.nm-grid {
+  display: grid;
+  gap: 14px;
+  margin-bottom: 14px;
+}
+
+.nm-grid-large {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.nm-grid-medium {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+
+.nm-grid-small {
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.nm-beside .nm-grid-small {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+
+.nm-plate {
+  display: flex;
+  width: 100%;
+  height: 100%;
+  border: 1px solid var(--line);
+  border-radius: 0.75rem;
+  background: var(--raised);
+  color: var(--text);
+  text-align: left;
+  transition: background-color var(--dur-hover);
+}
+
+.nm-plate:hover {
+  background: color-mix(in srgb, var(--raised) 96%, var(--text));
+}
+
+.nm-plate[aria-expanded="true"] {
+  border-color: var(--action-ink);
+  box-shadow: inset 0 0 0 1px var(--action-ink);
+}
+
+.nm-lead {
+  flex-direction: column;
+  padding: 16px 22px 17px;
+}
+
+.nm-lead b {
+  font-family: var(--font-serif);
+  font-size: 1.5625rem;
+  font-weight: 500;
+  line-height: 1.15;
+  overflow-wrap: anywhere;
+}
+
+.nm-grid-large .nm-lead b {
+  font-size: 2.375rem;
+  line-height: 1.1;
+}
+
+.nm-plate-count {
+  color: var(--text-2);
+  font-variant-numeric: lining-nums;
+}
+
+/* The ribbon and its line stand at the foot, so a name on two lines doesn't push them away. */
+.nm-plate-foot {
+  margin-top: auto;
+}
+
+.nm-plate-line {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px 8px;
+  color: var(--muted);
+  font-size: 0.875rem;
+  font-variant-numeric: lining-nums;
+}
+
+.nm-plate-average {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+}
+
+.nm-ribbon {
+  display: block;
+  height: 6px;
+  margin: 10px 0 7px;
+  overflow: hidden;
+  border-radius: 999px;
+  background: var(--ground);
+  box-shadow: inset 0 0 0 1px var(--line);
+}
+
+.nm-ribbon i {
+  display: block;
+  height: 100%;
+  border-radius: 999px;
+  background: linear-gradient(
+    90deg,
+    var(--spirit-1),
+    var(--spirit-3),
+    var(--spirit-5),
+    var(--spirit-7)
+  );
+  transform-origin: left;
+}
+
+.nm-small {
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-height: 2.75rem;
+  padding: 8px 14px;
+  line-height: 1.2;
+}
+
+.nm-small-name {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.nm-small-name small {
+  display: block;
+  margin-top: 2px;
+  color: var(--muted);
+  font-size: 0.8125rem;
+}
+
+.nm-small-value {
+  flex: none;
+  color: var(--muted);
+  font-size: 0.875rem;
+  font-variant-numeric: lining-nums;
+}
+
+.nm-group-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0 0.625rem;
+  padding: 18px 0 10px;
+}
+
+.nm-group-head h2 {
+  font-family: var(--font-serif);
+  font-size: 1.25rem;
+  font-weight: 500;
+  line-height: 1.25;
+}
+
+.nm-group-head span {
+  color: var(--muted);
+  font-size: 0.875rem;
+  font-variant-numeric: lining-nums;
+}
+
+/* A heading that stands first is high on the page, where the painting still shows: it gets a
+   ground of its own, and so does the word that nobody is there. */
+.nm-plates > .nm-group-head:first-child,
+.nm-plates > section:first-child > .nm-group-head {
+  width: fit-content;
+  max-width: 100%;
+  margin: 0 0 10px -0.625rem;
+  padding: 0.125rem 0.625rem;
+  border-radius: 0.5rem;
+  background: var(--sl-back);
+}
+
+.nm-plates > .nm-nomatch,
+.nm-plates > section:only-of-type:not(:has(.nm-grid)) {
+  border-radius: 1rem;
+  background: var(--sl-back);
+}
+
+.nm-found span {
+  color: var(--text-2);
+  overflow-wrap: anywhere;
+}
+
+.nm-nomatch {
+  padding: 2.5rem 0;
+  text-align: center;
+}
+
+.nm-nomatch h2 {
+  font-family: var(--font-serif);
+  font-size: 1.5rem;
+  font-weight: 500;
+}
+
+.nm-nomatch p {
+  margin: 0.375rem 0 1.125rem;
+  color: var(--text-2);
+  overflow-wrap: anywhere;
+}
+
+/* --- The opened one -------------------------------------------------------------------------- */
+
+.nm-panel {
+  position: sticky;
+  top: calc(var(--sl-stick) + 0.75rem);
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  max-height: max(var(--nm-tall, 40rem), 30rem);
+  border: 1px solid var(--line);
+  border-radius: 1rem;
+  background: var(--raised);
+}
+
+.nm-open-head {
+  display: flex;
+  flex: none;
+  align-items: flex-start;
+  padding: 16px 12px 0 24px;
+}
+
+.nm-open-head > div {
+  flex: 1;
+  min-width: 0;
+  padding-top: 4px;
+}
+
+.nm-open-head h2 {
+  font-family: var(--font-serif);
+  font-size: 1.875rem;
+  font-weight: 500;
+  line-height: 1.15;
+  overflow-wrap: anywhere;
+}
+
+.nm-open-head p {
+  color: var(--text-2);
+  overflow-wrap: anywhere;
+}
+
+.nm-open-head button {
+  padding-inline: 0;
+  color: var(--text-2);
+}
+
+.nm-open-facts {
+  flex: none;
+  padding: 0 24px;
+  color: var(--text-2);
+  font-variant-numeric: lining-nums;
+}
+
+.nm-open-facts > .nm-ribbon {
+  margin: 12px 0 8px;
+}
+
+.nm-open-facts > .nm-ribbon + p {
+  color: var(--text);
+}
+
+.nm-open-none {
+  padding-block: 8px 24px;
+}
+
+.nm-open-scores {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 2px 12px;
+  margin-top: 7px;
+}
+
+.nm-open-scores > :last-child:not(:first-child) {
+  margin-left: auto;
+}
+
+.nm-open-met {
+  color: var(--muted);
+  font-size: 0.875rem;
+}
+
+.nm-switch {
+  display: flex;
+  flex: none;
+  margin: 14px 24px 10px;
+  overflow: hidden;
+  border: 1px solid var(--edge);
+  border-radius: 0.75rem;
+  font-size: 0.9375rem;
+}
+
+.nm-switch button {
+  flex: 1;
+  min-height: 2.75rem;
+  color: var(--text-2);
+  font-weight: 500;
+  font-variant-numeric: lining-nums;
+}
+
+.nm-switch button[aria-pressed="true"] {
+  background: var(--action-deep);
+  color: var(--on-action-deep);
+}
+
+.nm-switch button:focus-visible {
+  border-radius: 0.6875rem;
+  outline-offset: -3px;
+}
+
+.nm-open-list {
+  flex: 1 1 auto;
+  min-height: 7.5rem;
+  overflow: hidden auto;
+  padding: 0 24px;
+  overscroll-behavior: contain;
+  scrollbar-color: var(--line) transparent;
+  scrollbar-width: thin;
+}
+
+.nm-open-empty {
+  flex: 1 1 auto;
+  padding: 10px 24px 24px;
+  color: var(--text-2);
+}
+
+.nm-story {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  min-height: 3.875rem;
+  padding: 10px 0;
+  border-top: 1px solid var(--line);
+  color: var(--text);
+}
+
+.nm-story:hover .nm-story-title {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.nm-story:focus-visible {
+  border-radius: 0.5rem;
+  outline-offset: -3px;
+}
+
+.nm-story [role="img"] {
+  width: 60px;
+  font-size: 0.9375rem;
+}
+
+/* A chip at the left edge: its hover label starts there too, so the list never cuts it off. */
+:is(.nm-story, .nm-open-scores) [role="img"] + span {
+  left: 0;
+  translate: none;
+}
+
+.nm-story-none {
+  flex: none;
+  width: 60px;
+  padding-top: 3px;
+  color: var(--muted);
+  font-size: 0.875rem;
+  text-align: center;
+}
+
+.nm-story-in {
+  flex: 1;
+  min-width: 0;
+  padding-top: 2px;
+  line-height: 1.2;
+}
+
+.nm-story-title {
+  display: block;
+  font-weight: 500;
+  overflow-wrap: anywhere;
+}
+
+.nm-story-line {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 3px 16px;
+  color: var(--text-2);
+  font-size: 0.875rem;
+}
+
+.nm-story-line > span {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  margin-top: 6px;
+}
+
+.nm-story-line .nm-role-main {
+  color: var(--text);
+  font-weight: 500;
+}
+
+.nm-story-status svg {
+  width: 15px;
+  height: 15px;
+}
+
+.nm-star {
+  width: 17px;
+  height: 17px;
+  overflow: visible;
+  fill: var(--role-main);
+  stroke: var(--role-main-edge);
+  stroke-linejoin: round;
+  stroke-width: 1.5;
+  filter: drop-shadow(0 0 3px var(--role-main-glow))
+    drop-shadow(0 0 7px color-mix(in srgb, var(--role-main-glow) 60%, transparent));
+}
+
+.nm-dot {
+  width: 9px;
+  height: 9px;
+  margin: 0 4px;
+  border-radius: 999px;
+  background: var(--role-supporting);
+}
+
+.nm-ember {
+  width: 8px;
+  height: 8px;
+  border-radius: 999px;
+  background: var(--reading-edge);
+}
+
+.nm-open-foot {
+  display: flex;
+  flex: none;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 0 16px;
+  padding: 6px 24px 12px;
+  border-top: 1px solid var(--line);
+  color: var(--action-ink);
+  font-weight: 500;
+}
+
+.nm-open-foot > * {
+  display: inline-flex;
+  align-items: center;
+  min-height: 2.75rem;
+}
+
+.nm-open-foot > :only-child {
+  margin-left: auto;
+}
+
+.nm-open-foot > *:hover {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+/* --- The sheet ------------------------------------------------------------------------------- */
+
+.nm-sheet {
+  max-width: 600px;
+  max-height: 88dvh;
+  margin-inline: auto;
+  padding-inline: 0;
+}
+
+/* On a very low screen (200% zoom) the whole sheet scrolls; elsewhere only its list. */
+.nm-sheet > [role="dialog"] {
+  overflow: hidden auto;
+}
+
+.nm-sheet > [role="dialog"]:focus-visible {
+  outline: none;
+}
+
+.nm-sheet .nm-open-head {
+  padding: 0 8px 0 20px;
+}
+
+.nm-sheet .nm-open-head h2 {
+  font-size: 1.625rem;
+}
+
+.nm-sheet :is(.nm-open-facts, .nm-open-list, .nm-open-empty, .nm-open-foot) {
+  padding-inline: 20px;
+}
+
+.nm-sheet .nm-switch {
+  margin-inline: 20px;
+}
+
+.nm-sheet .nm-open-foot {
+  padding-bottom: 0;
+}
+
+/* --- Menus ------------------------------------------------------------------------------------- */
+
+.nm-menu {
+  width: 236px;
+  overflow: auto;
+  border: 1px solid var(--line);
+  border-radius: 0.75rem;
+  background: color-mix(in srgb, var(--raised) 92%, var(--text));
+  padding: 6px;
+  color: var(--text);
+  box-shadow: 0 18px 40px color-mix(in srgb, black 45%, transparent);
+  transition: opacity var(--dur-hover);
+}
+
+.nm-menu:is([data-entering], [data-exiting]) {
+  opacity: 0;
+}
+
+.nm-menu-item {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 2.75rem;
+  padding: 0 12px;
+  border-radius: 0.5rem;
+  cursor: default;
+}
+
+.nm-menu-item > svg {
+  flex: none;
+  color: var(--text-2);
+}
+
+.nm-menu-end {
+  margin-left: auto;
+  color: var(--text-2);
+  font-variant-numeric: lining-nums;
+}
+
+/* --- Windows ------------------------------------------------------------------------------------ */
+
+.nm-win {
+  max-height: 88dvh;
+  overflow: auto;
+}
+
+/* A window or a menu takes the focus on opening; what is in it shows its own ring. */
+.nm-win > [role="dialog"]:focus-visible,
+.nm-menu [role="menu"]:focus-visible {
+  outline: none;
+}
+
+.nm-win-head button {
+  color: var(--text-2);
+}
+
+.lg-dialog.nm-win {
+  width: min(560px, calc(100vw - 2.5rem));
+  border-radius: 1rem;
+  padding: 24px 26px;
+}
+
+.lg-sheet.nm-win-phone {
+  padding: 24px 20px calc(30px + env(safe-area-inset-bottom, 0px));
+}
+
+.nm-win-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+
+.nm-win-head h2 {
+  font-family: var(--font-serif);
+  font-size: 1.75rem;
+  font-weight: 500;
+  line-height: 1.15;
+  overflow-wrap: anywhere;
+}
+
+.nm-win-phone .nm-win-head h2 {
+  font-size: 1.5rem;
+}
+
+.nm-win form {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+  margin-top: 1rem;
+}
+
+.nm-win :is(input, button[aria-haspopup="listbox"]) {
+  min-height: 3rem;
+}
+
+.nm-win-hint {
+  color: var(--text-2);
+}
+
+.nm-win-picked {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-weight: 500;
+}
+
+.nm-win-note {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.25rem 0.5rem;
+  color: var(--danger-ink);
+}
+
+.nm-win-note > svg {
+  flex: none;
+}
+
+.nm-win-note > span {
+  flex: 1;
+  min-width: 10rem;
+}
+
+.nm-win-said:empty {
+  position: absolute;
+}
+
+.nm-win-buttons {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 0.625rem;
+  margin-top: 0.375rem;
+}
+
+.nm-win-phone .nm-win-buttons {
+  flex-direction: column;
+}
+
+.nm-win-off button[aria-disabled="true"] {
+  cursor: not-allowed;
+  opacity: 0.6;
+}
+
+.nm-win-warning {
+  font-weight: 500;
+}
+
+.nm-win-waiting {
+  height: 15rem;
+  margin-top: 1rem;
+}
+
+.nm-merge {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.75rem;
+  color: var(--text-2);
+}
+
+.nm-merge-two {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  width: 100%;
+}
+
+.nm-merge svg {
+  flex: none;
+}
+
+.nm-merge-plate {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  align-self: stretch;
+  min-width: 0;
+  border: 1px solid var(--edge);
+  border-radius: 0.75rem;
+  background: var(--ground);
+  padding: 12px 16px;
+  font-variant-numeric: lining-nums;
+}
+
+.nm-merge-plate b {
+  color: var(--text);
+  font-family: var(--font-serif);
+  font-size: 1.4375rem;
+  font-weight: 500;
+  line-height: 1.15;
+}
+
+.nm-merge-plate > * {
+  overflow-wrap: anywhere;
+}
+
+.nm-merge-result {
+  border: 1.5px solid var(--action-ink);
+}
+
+.nm-hidden {
+  margin-top: 0.75rem;
+}
+
+.nm-hidden li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.625rem;
+  min-height: 3.5rem;
+  padding-block: 6px;
+  border-top: 1px solid var(--line);
+}
+
+.nm-hidden li:first-child {
+  border-top: 0;
+}
+
+.nm-hidden li > span:first-child {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.nm-hidden b {
+  display: block;
+  font-weight: 500;
+}
+
+.nm-hidden small {
+  color: var(--text-2);
+  font-size: 0.875rem;
+}
+
+.nm-hidden button {
+  white-space: nowrap;
+}
+
+/* --- Loading ------------------------------------------------------------------------------------- */
+
+.nm-waiting-top {
+  display: flex;
+  align-items: flex-end;
+  gap: 1.125rem;
+}
+
+.nm-waiting-number {
+  width: 8.5rem;
+  height: 6rem;
+}
+
+.nm-waiting-words {
+  width: 9.5rem;
+  height: 4rem;
+}
+
+.nm-waiting-tools {
+  width: min(33rem, 45%);
+  height: 2.875rem;
+}
+
+.nm-waiting-large {
+  height: 9rem;
+  background: var(--raised);
+}
+
+.nm-waiting-medium {
+  height: 8.25rem;
+  background: var(--raised);
+}
+
+.nm-waiting-small {
+  height: 2.75rem;
+  background: var(--raised);
+}
+
+/* --- A tablet ------------------------------------------------------------------------------------- */
+
+@media (max-width: 1000px) {
+  .nm-top {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 1.375rem;
+    margin-bottom: 1.375rem;
+  }
+
+  .nm-search {
+    flex: 1;
+    width: auto;
+    min-width: 0;
+  }
+
+  .nm-tools {
+    flex: 1 1 auto;
+  }
+
+  .nm-grid-small {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+
+  .nm-grid-medium .nm-lead {
+    padding-inline: 16px;
+  }
+
+  .nm-waiting-tools {
+    width: 100%;
+  }
+}
+
+/* --- The phone ------------------------------------------------------------------------------------- */
+
+@media (max-width: 700px) {
+  .nm-page.sl-page .lg-band {
+    height: calc(320px + env(safe-area-inset-top, 0px));
+  }
+
+  .nm-wrap {
+    padding-bottom: calc(10rem + env(safe-area-inset-bottom, 0px));
+  }
+
+  .nm-big h1 {
+    gap: 0.75rem;
+    font-size: 1.375rem;
+  }
+
+  .nm-number {
+    font-size: 5rem;
+  }
+
+  .nm-tools > button {
+    padding-inline: 0;
+  }
+
+  .nm-grid {
+    gap: 8px;
+    margin-bottom: 8px;
+  }
+
+  .nm-grid-large {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .nm-grid-medium,
+  .nm-grid-small {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .nm-lead,
+  .nm-grid-medium .nm-lead {
+    padding: 12px 14px 13px;
+  }
+
+  .nm-lead b {
+    font-size: 1.375rem;
+  }
+
+  .nm-grid-large .nm-lead b {
+    font-size: 2.25rem;
+  }
+
+  .nm-small {
+    padding-inline: 12px;
+  }
+
+  .nm-waiting-number {
+    width: 5.75rem;
+    height: 4rem;
+  }
+
+  .nm-waiting-words {
+    height: 3.25rem;
+  }
+
+  .nm-waiting .nm-waiting-large:nth-child(n + 2),
+  .nm-waiting-small:nth-child(n + 7) {
+    display: none;
+  }
+}
+
+@media (max-width: 340px) {
+  .nm-big h1 {
+    font-size: 1.1875rem;
+  }
+
+  .nm-number {
+    font-size: 4rem;
+  }
+
+  .nm-grid-large .nm-lead b {
+    font-size: 2rem;
+  }
+
+  .nm-merge-plate {
+    padding: 10px;
+  }
+
+  .nm-merge-plate b {
+    font-size: 1.25rem;
+  }
+}
+
+/* --- Motion ------------------------------------------------------------------------------------------- */
+
+@keyframes nm-fade {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes nm-rise {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+}
+
+@keyframes nm-pop {
+  from {
+    opacity: 0;
+    transform: scale(0.88);
+  }
+}
+
+@keyframes nm-fill {
+  from {
+    transform: scaleX(0);
+  }
+}
+
+@keyframes nm-side {
+  from {
+    opacity: 0;
+    transform: translateX(24px);
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  :root:not([data-motion="reduced"], [data-motion="off"]) {
+    & .nm-plate:active {
+      transform: scale(0.98);
+    }
+
+    & .nm-panel {
+      animation: nm-side 420ms var(--ease-glide) backwards;
+    }
+
+    /* The first time in a visit: the number, then the plates in the order he met them. */
+    & .nm-opening-full {
+      & .nm-big {
+        animation: nm-rise 450ms var(--ease-glide) backwards;
+      }
+
+      & :is(.nm-tools, .nm-group-head) {
+        animation: nm-fade 400ms 120ms ease backwards;
+      }
+
+      & .nm-plate {
+        animation: nm-pop 500ms var(--nm-at, 250ms) var(--ease-spring) backwards;
+      }
+
+      & .nm-plate .nm-ribbon i {
+        animation: nm-fill 700ms min(var(--nm-at, 250ms) + 250ms, 1800ms) var(--ease-glide)
+          backwards;
+      }
+
+      & .nm-panel {
+        animation-delay: 1900ms;
+      }
+    }
+
+    & .nm-opening-quick .nm-wrap {
+      animation: nm-rise 650ms var(--ease-glide) backwards;
+    }
+  }
+
+  :root[data-motion="reduced"] {
+    & :is(.nm-opening-full, .nm-opening-quick) .nm-wrap,
+    & .nm-panel {
+      animation: nm-fade 300ms ease backwards;
+    }
+  }
+}

@@ -229,6 +229,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/views/characters": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The Characters page
+         * @description Phase 54. Everyone he has met and not hidden, in one answer: the number at the top, the plates with their groups in all four orders, and each character opened, with their stories. A name not met yet leaves no trace: no count, no gap. "Hidden by you" holds only names he has met and hid himself. Every number, share and sentence is made here.
+         */
+        get: operations["getCharactersView"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/views/volumes": {
         parameters: {
             query?: never;
@@ -1235,6 +1255,126 @@ export interface paths {
         get: operations["getStoryForm"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/previews/name-merge": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * What a merge would make
+         * @description Phase 54. The two characters (or places) as they are and the one that comes out: a story linked to both counts once and keeps Main, and the name merged away and its other names become other names of the one that stays. Nothing is saved.
+         */
+        post: operations["previewNameMerge"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/names": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Add a character or a place
+         * @description Phase 54. A typed name is met. A name he already has, or hid himself, is refused (409). Safe to repeat with the same opId.
+         */
+        post: operations["addName"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/names/{id}/name": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Rename a character or a place
+         * @description Phase 54. A taken name (case ignored, other names count) is refused with the one it belongs to, so the page can offer the merge. A name from the master lists keeps its old name as one of its other names. Safe to repeat with the same opId.
+         */
+        put: operations["renameName"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/names/{id}/other-names": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Set the other names of a character or a place
+         * @description Phase 54. The whole list, separated by commas. Repeats and the name itself are left out; one that somebody else goes by is refused. Safe to repeat with the same opId.
+         */
+        put: operations["setOtherNames"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/names/{id}/hidden": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Hide a character or a place, or show one again
+         * @description Phase 54. A hidden name is in no list, no search and no suggestion, only under "Hidden by you". The answer's stamp is the Undo's. Safe to repeat with the same opId.
+         */
+        put: operations["hideName"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/names/{id}/merge": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Merge a character into another one, or a place into another one
+         * @description Phase 54. This can't be undone. Every story of the one in the address goes to the other (a story of both keeps Main), and its names become the other's other names. Safe to repeat with the same opId.
+         */
+        post: operations["mergeName"];
         delete?: never;
         options?: never;
         head?: never;
@@ -2550,6 +2690,215 @@ export interface components {
             scores: components["schemas"]["StatsScores"];
             /** @description More stats; missing before anything is logged. */
             more?: components["schemas"]["StatsMore"];
+        };
+        /** @enum {string} */
+        NameKind: "character" | "location";
+        /** @description A side story, once for everyone who is in it. The list is best score first. */
+        NameStory: {
+            id: string;
+            title: string;
+            score?: components["schemas"]["Score"];
+            /**
+             * @description Which part of the switch it is in; left_out is only under "All".
+             * @enum {string}
+             */
+            part: "to_read" | "read" | "left_out";
+            status: components["schemas"]["StoryStatus"];
+            /** @description "Reading now", "Upcoming", "Completed", "Bypassed" or "Dropped". */
+            words: string;
+            /** @description "After Volume 6", where the story has a place. */
+            after?: string;
+        };
+        /** @description One story of a character or a place. */
+        NameEntry: {
+            /** @description Its place in the view's stories, from 0. */
+            story: number;
+            /**
+             * @description Characters only.
+             * @enum {string}
+             */
+            role?: "main" | "supporting";
+        };
+        /** @description Where he first met a name; left out where it isn't known. */
+        NameMet: {
+            /** @description "First met in Volume 1" or "First met in the side stories". */
+            words: string;
+            /** @description "Vol. 1" or "Side". */
+            short: string;
+        };
+        /** @description The numbers on the switch. */
+        NameCounts: {
+            toRead: string;
+            read: string;
+            all: string;
+        };
+        /** @description What the panel says about one that is in at least one side story. */
+        NameOpened: {
+            /** @description In order: "18 read, 27 still to read", "634 of 1,962 pages read", "Main in 33, supporting in 15". */
+            facts: string[];
+            best?: components["schemas"]["Score"];
+            counts: components["schemas"]["NameCounts"];
+            /** @enum {string} */
+            opensOn: "to_read" | "read" | "all";
+            /** @description In order, the bypassed and dropped ones last. */
+            stories: components["schemas"]["NameEntry"][];
+        };
+        /** @description One character or place he has met, on its plate and opened. */
+        NameCard: {
+            id: string;
+            /** @description What it looked like in this answer; a save sends it back. */
+            stamp: string;
+            name: string;
+            /** @description Its other names; the search finds them too. */
+            also: string[];
+            /** @description "48 stories", or "no side story". */
+            words: string;
+            /** @description "48"; left out where it is in no side story. */
+            count?: string;
+            /** @description The ribbon, the read stories in percent of all. */
+            share?: components["schemas"]["Decimal"];
+            /** @description "27 still to read", "all read" or "nothing left". */
+            left?: string;
+            average?: components["schemas"]["Score"];
+            met?: components["schemas"]["NameMet"];
+            /** @description When it comes in the opening, from 0, in the order he met them. */
+            step: number;
+            opened?: components["schemas"]["NameOpened"];
+        };
+        /** @description Plates that stand together. */
+        NameGroup: {
+            /** @description "In several stories", "Everyone else". */
+            heading?: string;
+            /** @description "45 characters", or how they are sorted, "A to Z". */
+            words?: string;
+            /** @description Their IDs, in order. */
+            names: string[];
+        };
+        NameSort: {
+            /** @enum {string} */
+            key: "stories" | "name" | "met" | "average";
+            /** @description "Most stories". */
+            label: string;
+            /** @description Everyone but the leads. */
+            groups: components["schemas"]["NameGroup"][];
+        };
+        /** @description A name he has met and hid himself. */
+        NameHidden: {
+            id: string;
+            stamp: string;
+            name: string;
+            /** @description "3 stories", or "in no side story". */
+            words: string;
+        };
+        /** @description A choice of "First met in". */
+        NameFirst: {
+            /** @description What a save sends, "6", or "" for the side stories. */
+            value: string;
+            /** @description "Volume 6" or "Side stories". */
+            label: string;
+        };
+        /** @description The Characters page. */
+        NamesView: {
+            /** @description How many he has met, "82". */
+            count: string;
+            /** @description "characters", or "character" for one. */
+            noun: string;
+            /** @description "met so far". */
+            tail: string;
+            /** @description "82 characters met so far". */
+            title: string;
+            /** @description "82 characters". */
+            short: string;
+            /** @description The IDs of the ones on the larger plates, most stories first; the same in every order. */
+            leads: string[];
+            sorts: components["schemas"]["NameSort"][];
+            /** @description Everyone he has met and not hidden, most stories first. */
+            names: components["schemas"]["NameCard"][];
+            stories: components["schemas"]["NameStory"][];
+            /** @description How many steps the opening has. */
+            steps: number;
+            hidden: components["schemas"]["NameHidden"][];
+            firsts: components["schemas"]["NameFirst"][];
+            /** @description The choice of "First met in" that a new name starts with. */
+            first: string;
+        };
+        /** @description The stamp the page read; another one means it changed elsewhere. */
+        NameStamp: string;
+        NameAdd: {
+            opId: components["schemas"]["OpId"];
+            kind: components["schemas"]["NameKind"];
+            /** @description The name. */
+            name: string;
+            /** @description Other names, separated by commas; "" for none. */
+            also: string;
+            /** @description A value of the view's firsts. */
+            first: string;
+        };
+        NameRename: {
+            opId: components["schemas"]["OpId"];
+            stamp: components["schemas"]["NameStamp"];
+            /** @description The new name. */
+            name: string;
+        };
+        NameOthers: {
+            opId: components["schemas"]["OpId"];
+            stamp: components["schemas"]["NameStamp"];
+            /** @description Every other name, separated by commas; "" for none. */
+            also: string;
+        };
+        NameHide: {
+            opId: components["schemas"]["OpId"];
+            stamp: components["schemas"]["NameStamp"];
+            hidden: boolean;
+        };
+        NameMergeInto: {
+            opId: components["schemas"]["OpId"];
+            stamp: components["schemas"]["NameStamp"];
+            /** @description The ID of the one that stays. */
+            into: string;
+            intoStamp: components["schemas"]["NameStamp"];
+        };
+        NameSaved: {
+            /** @description The one the save was about; after a merge, the one that stays. */
+            id: string;
+            stamp: string;
+            /** @description What the snackbar says: "Orla added", "Merged into Alder". */
+            message: string;
+        };
+        /** @description The one a typed name belongs to. */
+        NameTaker: {
+            id: string;
+            stamp: string;
+            name: string;
+        };
+        /** @description Why nothing was saved. taken: the name belongs to `other` (offer the merge); hidden: it belongs to `other`, which he hid himself; changed: it changed on another device. */
+        NameRefused: components["schemas"]["Problem"] & {
+            /** @enum {string} */
+            reason?: "taken" | "hidden" | "changed";
+            other?: components["schemas"]["NameTaker"];
+        };
+        NameMergeAsk: {
+            from: string;
+            into: string;
+        };
+        NamePlate: {
+            id: string;
+            stamp: string;
+            name: string;
+            /** @description "48 stories", or "no side story". */
+            words: string;
+        };
+        NameMerge: {
+            from: components["schemas"]["NamePlate"];
+            into: components["schemas"]["NamePlate"];
+            /** @description The name that stays. */
+            name: string;
+            /** @description "49 stories": a story of both counts once. */
+            words: string;
+            /** @description The other names it will have. */
+            also: string[];
+            /** @description "Merge into Alder". */
+            button: string;
         };
         VolumesView: {
             /** @description "6 of 30 volumes read". */
@@ -4076,6 +4425,15 @@ export interface components {
                 "application/problem+json": components["schemas"]["Problem"];
             };
         };
+        /** @description Nothing was saved: the name is taken or hidden by him, the row changed on another device, or this opId was used for a different request. */
+        NameConflict: {
+            headers: {
+                [name: string]: unknown;
+            };
+            content: {
+                "application/problem+json": components["schemas"]["NameRefused"];
+            };
+        };
         /** @description Too many failed tries: wait, then try again. The passphrase wasn't checked and the try wasn't counted. The detail says how long, in words Go has already rounded. */
         TooManyTries: {
             headers: {
@@ -4104,6 +4462,8 @@ export interface components {
         VolumeInPath: string;
         /** @description A queue item's ID. A malformed one gets the same "not found". */
         QueueItemInPath: string;
+        /** @description The ID of a character or a place he has met. Any other one, a malformed one too, gets the same "not found". */
+        NameInPath: string;
         /** @description A logged session's ID. Plain text on purpose: a malformed ID gets the same "not found" as a missing session. */
         ReadingSessionId: string;
     };
@@ -4430,6 +4790,28 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["StatsView"];
+                };
+            };
+            401: components["responses"]["SignedOut"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    getCharactersView: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The Characters page. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["NamesView"];
                 };
             };
             401: components["responses"]["SignedOut"];
@@ -6020,6 +6402,191 @@ export interface operations {
             };
             401: components["responses"]["SignedOut"];
             403: components["responses"]["CrossSite"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    previewNameMerge: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NameMergeAsk"];
+            };
+        };
+        responses: {
+            /** @description The picture of the merge. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["NameMerge"];
+                };
+            };
+            401: components["responses"]["SignedOut"];
+            403: components["responses"]["CrossSite"];
+            422: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    addName: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NameAdd"];
+            };
+        };
+        responses: {
+            /** @description Done (or done before, and then the first answer again). */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["NameSaved"];
+                };
+            };
+            401: components["responses"]["SignedOut"];
+            403: components["responses"]["CrossSite"];
+            409: components["responses"]["NameConflict"];
+            422: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    renameName: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The ID of a character or a place he has met. Any other one, a malformed one too, gets the same "not found". */
+                id: components["parameters"]["NameInPath"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NameRename"];
+            };
+        };
+        responses: {
+            /** @description Done (or done before, and then the first answer again). */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["NameSaved"];
+                };
+            };
+            401: components["responses"]["SignedOut"];
+            403: components["responses"]["CrossSite"];
+            409: components["responses"]["NameConflict"];
+            422: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    setOtherNames: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The ID of a character or a place he has met. Any other one, a malformed one too, gets the same "not found". */
+                id: components["parameters"]["NameInPath"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NameOthers"];
+            };
+        };
+        responses: {
+            /** @description Done (or done before, and then the first answer again). */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["NameSaved"];
+                };
+            };
+            401: components["responses"]["SignedOut"];
+            403: components["responses"]["CrossSite"];
+            409: components["responses"]["NameConflict"];
+            422: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    hideName: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The ID of a character or a place he has met. Any other one, a malformed one too, gets the same "not found". */
+                id: components["parameters"]["NameInPath"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NameHide"];
+            };
+        };
+        responses: {
+            /** @description Done (or done before, and then the first answer again). */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["NameSaved"];
+                };
+            };
+            401: components["responses"]["SignedOut"];
+            403: components["responses"]["CrossSite"];
+            409: components["responses"]["NameConflict"];
+            422: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    mergeName: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The ID of a character or a place he has met. Any other one, a malformed one too, gets the same "not found". */
+                id: components["parameters"]["NameInPath"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NameMergeInto"];
+            };
+        };
+        responses: {
+            /** @description Done (or done before, and then the first answer again). */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["NameSaved"];
+                };
+            };
+            401: components["responses"]["SignedOut"];
+            403: components["responses"]["CrossSite"];
+            409: components["responses"]["NameConflict"];
+            422: components["responses"]["Problem"];
             default: components["responses"]["Problem"];
         };
     };

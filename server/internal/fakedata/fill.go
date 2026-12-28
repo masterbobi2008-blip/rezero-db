@@ -111,6 +111,7 @@ func Fill(ctx context.Context, db store.DBTX, d Data) (Summary, error) {
 	for i, p := range d.People {
 		people[i], err = q.InsertEntity(ctx, store.InsertEntityParams{
 			Kind: p.Kind, Name: p.Name, FirstVolume: optional(int16(p.FirstVolume)), Visibility: p.Visibility,
+			FromMasterList: p.FromMasterList,
 		})
 		if err != nil {
 			return sum, fmt.Errorf("add a person or place: %w", err)
