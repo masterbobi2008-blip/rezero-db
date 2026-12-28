@@ -25,6 +25,8 @@ export interface TextFieldProps {
   placeholder?: string;
   isDisabled?: boolean;
   isRequired?: boolean;
+  /** A window's first field takes the cursor when the window opens. */
+  autoFocus?: boolean;
   /** A text area instead of one line. */
   multiline?: boolean;
   rows?: number;
@@ -49,6 +51,7 @@ export function TextField({
   placeholder,
   isDisabled,
   isRequired,
+  autoFocus,
   multiline = false,
   rows = 4,
   trailing,
@@ -74,6 +77,7 @@ export function TextField({
       autoComplete={autoComplete}
       isDisabled={isDisabled}
       isRequired={isRequired}
+      autoFocus={autoFocus}
       isInvalid={error !== undefined}
       validationBehavior="aria"
       className="flex flex-col gap-1"

@@ -67,12 +67,13 @@ type Book struct {
 
 // Person is a made-up character, location or camp.
 type Person struct {
-	Kind        string // "character", "location" or "camp"
-	Name        string
-	Aliases     []string
-	FirstVolume int    // 0 for none
-	Visibility  string // "auto", "met" or "hidden" (hidden by Bobi)
-	Hidden      bool   // must stay hidden at Position (its values carry canaries)
+	Kind           string // "character", "location" or "camp"
+	Name           string
+	Aliases        []string
+	FirstVolume    int    // 0 for none
+	Visibility     string // "auto", "met" or "hidden" (hidden by Bobi)
+	FromMasterList bool   // loaded, not typed by him
+	Hidden         bool   // must stay hidden at Position (its values carry canaries)
 }
 
 // Story is a made-up side story.
@@ -199,6 +200,13 @@ func (c *canaries) next(text string) string {
 	return fmt.Sprintf("%s%d %s", Canary, c.n, text)
 }
 
+// The two names hidden by hand: he knows them, so they carry no canary, but
+// only "Hidden by you" may show them.
+const (
+	HiddenByHand      = "Wynn Harrowgate"
+	PlaceHiddenByHand = "Tidewater Mill"
+)
+
 // Generate builds the made-up journey. It is the same on every call.
 func Generate() Data {
 	var c canaries
@@ -225,8 +233,9 @@ func Generate() Data {
 
 	// People. Indexes: 0–11 visible characters, 12–13 met by hand, 14–19
 	// hidden characters, 20–23 visible locations, 24–25 hidden locations,
-	// 26 a character hidden by hand (met in Volume 3, but Bobi chose to hide
-	// the name), 27 a camp met only in Volume 15.
+	// 26 a character he met in Volume 3 and hid by hand ("Hidden by you" shows
+	// it, and nothing else may), 27 a camp met only in Volume 15, 28 a character
+	// marked hidden that he hasn't met, 29 a place he hid by hand (phase 54).
 	visible := []string{
 		"Arlen Vantor", "Bexa Merrow", "Corwin Tallis", "Dalia Quenby", "Evrin Ashgrove", "Fenna Halloway",
 		"Garrow Dunmore", "Hesta Brisk", "Ilan Corvale", "Jessamy Pike", "Korrin Wade", "Lusa Fenwick",
@@ -255,9 +264,14 @@ func Generate() Data {
 		d.People = append(d.People, Person{Kind: "location", Name: c.next(name), FirstVolume: 12 + 3*i, Visibility: "auto", Hidden: true})
 	}
 	d.People = append(d.People,
-		Person{Kind: "character", Name: c.next("Wynn Harrowgate"), FirstVolume: 3, Visibility: "hidden", Hidden: true},
+		Person{Kind: "character", Name: HiddenByHand, FirstVolume: 3, Visibility: "hidden"},
 		Person{Kind: "camp", Name: c.next("The Quiet Bell") + ArcSuffix, FirstVolume: 15, Visibility: "auto", Hidden: true},
+		Person{Kind: "character", Name: c.next("Yorick Pell"), FirstVolume: 14, Visibility: "hidden", Hidden: true},
+		Person{Kind: "location", Name: PlaceHiddenByHand, FirstVolume: 2, Visibility: "hidden"},
 	)
+	for i, p := range d.People {
+		d.People[i].FromMasterList = p.Visibility != "met"
+	}
 
 	// Stories. The first twelve are placed after Volumes 1–6 and read (one
 	// bypassed, one dropped); story 10 is being read; 12–15 are upcoming.

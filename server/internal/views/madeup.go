@@ -82,7 +82,7 @@ func MadeUp() *Data {
 	for i, p := range g.People {
 		d.Entities = append(d.Entities, Entity{
 			ID: fmt.Sprintf("person-%d", i), Kind: p.Kind, Name: p.Name, Aliases: p.Aliases,
-			FirstVolume: p.FirstVolume, Visibility: p.Visibility,
+			FirstVolume: p.FirstVolume, Visibility: p.Visibility, FromMasterList: p.FromMasterList,
 		})
 	}
 	v3 := Rubric{ID: "v3", Code: "v3", Name: "Sidecontent Rating Index v3", Status: "current", Formula: "v3", Decimals: 2,

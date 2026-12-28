@@ -428,3 +428,33 @@ func TestArcDone(t *testing.T) {
 		}
 	}
 }
+
+// TestHiddenByHim (phase 54): only a hidden name he met or typed is one of his.
+func TestHiddenByHim(t *testing.T) {
+	g := New(World{
+		Position: 6,
+		Entities: []Entity{
+			{ID: "met", FirstVolume: 3, Visibility: Hidden, FromMasterList: true},
+			{ID: "later", FirstVolume: 14, Visibility: Hidden, FromMasterList: true},
+			{ID: "in a story", FirstVolume: 14, Visibility: Hidden, FromMasterList: true},
+			{ID: "side", Visibility: Hidden, FromMasterList: true},
+			{ID: "typed", FirstVolume: 14, Visibility: Hidden},
+			{ID: "listed", FirstVolume: 3, Visibility: Auto, FromMasterList: true},
+			{ID: "unmet", FirstVolume: 14, Visibility: Auto, FromMasterList: true},
+		},
+		Stories: []Story{
+			{Work: "read", Status: queue.Completed, Entities: []string{"in a story"}},
+			{Work: "waiting", Status: queue.Upcoming, Entities: []string{"later"}},
+		},
+	})
+	for id, want := range map[string]bool{
+		"met": true, "later": false, "in a story": true, "side": true, "typed": true, "listed": false, "unmet": false, "nobody": false,
+	} {
+		if got := g.HiddenByHim(id); got != want {
+			t.Errorf("%s: %v, want %v", id, got, want)
+		}
+		if want && g.Listed(id) {
+			t.Errorf("%s is hidden and listed", id)
+		}
+	}
+}

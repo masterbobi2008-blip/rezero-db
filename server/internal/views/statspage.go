@@ -467,16 +467,16 @@ func (w *World) statsMore() api.StatsMore {
 	still := counts["upcoming"] + counts["reading"]
 	words := " still to read"
 	if still == 1 {
-		fact(whole(still), "story"+words, api.ToRead)
+		fact(whole(still), "story"+words, api.StatsFactToToRead)
 	} else {
-		fact(whole(still), "stories"+words, api.ToRead)
+		fact(whole(still), "stories"+words, api.StatsFactToToRead)
 	}
-	fact(whole(left), "side-story "+plural(left, "page")+words, api.ToRead)
+	fact(whole(left), "side-story "+plural(left, "page")+words, api.StatsFactToToRead)
 	label := "side-story " + plural(read, "page") + " read"
 	if read+left > 0 {
 		label += ", " + rounding.Fixed(journey.Share(decimal.NewFromInt(int64(read)), decimal.NewFromInt(int64(read+left))), 0) + "\u00a0%"
 	}
-	fact(whole(read), label, api.Stories)
+	fact(whole(read), label, api.StatsFactToStories)
 
 	days, finished := 0, 0
 	for _, v := range w.volumes {
@@ -486,7 +486,7 @@ func (w *World) statsMore() api.StatsMore {
 		}
 	}
 	if finished > 0 {
-		fact(paceText(days, finished), "days per volume, on average", api.Volumes)
+		fact(paceText(days, finished), "days per volume, on average", api.StatsFactToVolumes)
 	}
 
 	ranked, stories, _ := w.ranked()
@@ -500,10 +500,10 @@ func (w *World) statsMore() api.StatsMore {
 		}
 	}
 	if len(completed) > 0 {
-		fact(w.averageScore(completed), "average score of completed stories", api.CompletedRanked)
+		fact(w.averageScore(completed), "average score of completed stories", api.StatsFactToCompletedRanked)
 	}
 	if len(waiting) > 0 {
-		fact(w.averageScore(waiting), "average score of stories still to read", api.ToReadRanked)
+		fact(w.averageScore(waiting), "average score of stories still to read", api.StatsFactToToReadRanked)
 	}
 	for _, s := range statsStatuses {
 		out.Statuses = append(out.Statuses, api.StatsStatus{Status: s, Count: whole(counts[string(s)])})

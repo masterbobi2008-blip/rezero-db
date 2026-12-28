@@ -141,11 +141,11 @@ func canaryLeaks(calls []call, answers map[string]answer) []string {
 var newIDs = regexp.MustCompile(`"id":"[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}"`)
 
 // comparable is an answer as the differential check compares it: the
-// canonical form, and for the saves that make a row (a session, a story)
+// canonical form, and for the saves that make a row (a session, a story, a name)
 // without the new row's ID. Nothing else is left out.
 func comparable(c call, a answer) string {
 	s := a.canonical()
-	if c.op == "LogSession" || c.op == "AddSideStory" {
+	if c.op == "LogSession" || c.op == "AddSideStory" || c.op == "AddName" {
 		s = newIDs.ReplaceAllString(s, `"id":"<new>"`)
 	}
 	return s
@@ -201,7 +201,11 @@ type ids struct {
 	target          string // another logged session: the one the delete and restore calls use
 	targetVersion   int
 	queue           []string // the queue's items still to read, in order
+	names           []named  // the characters listed, most stories first (phase 54)
 }
+
+// named is a listed name with the stamp a save sends.
+type named struct{ id, stamp, name string }
 
 // notThere are IDs no row has: a well-formed one and malformed ones.
 var notThere = []string{"0b6c1f43-6d8e-4a7c-9a51-3f2a1d0e9b7c", "not-an-id", "1", "%27%3B--"}
@@ -690,6 +694,50 @@ func everyCall(x ids) []call {
 		)
 	}
 
+	// The Characters page (phase 54): the view, the picture of a merge and the
+	// saves, with what each refuses.
+	add(
+		api("GetCharactersView", http.MethodGet, "/views/characters", ""),
+		api("AddName", http.MethodPost, "/names", `{"opId":"`+op("c0")+`","kind":"character","name":"A Made-up Newcomer","also":"The Newcomer, Newt","first":"6"}`),
+		api("AddName", http.MethodPost, "/names", `{"opId":"`+op("c1")+`","kind":"character","name":"`+x.names[0].name+`","also":"","first":""}`),
+		api("AddName", http.MethodPost, "/names", `{"opId":"`+op("c2")+`","kind":"character","name":"`+fakedata.HiddenByHand+`","also":"","first":""}`),
+		api("AddName", http.MethodPost, "/names", `{"opId":"`+op("c3")+`","kind":"character","name":" ","also":"","first":"44"}`),
+		api("AddName", http.MethodPost, "/names", `{"opId":"`+op("c4")+`","kind":"camp","name":5}`),
+		missing(api("PreviewNameMerge", http.MethodPost, "/previews/name-merge", `{"from":"`+nothing+`","into":"`+x.names[0].id+`"}`)),
+		api("PreviewNameMerge", http.MethodPost, "/previews/name-merge", `{"from":"`+x.names[0].id+`","into":"`+x.names[0].id+`"}`),
+		api("PreviewNameMerge", http.MethodPost, "/previews/name-merge", `{"from":5}`),
+	)
+	for i, n := range x.names {
+		other := x.names[(i+1)%len(x.names)]
+		path := "/names/" + n.id
+		add(
+			api("PreviewNameMerge", http.MethodPost, "/previews/name-merge", `{"from":"`+n.id+`","into":"`+other.id+`"}`),
+			api("RenameName", http.MethodPut, path+"/name", `{"opId":"`+op("c5")+`","stamp":"`+n.stamp+`","name":"A Made-up Name"}`),
+			api("RenameName", http.MethodPut, path+"/name", `{"opId":"`+op("c6")+`","stamp":"`+n.stamp+`","name":"`+other.name+`"}`),
+			api("RenameName", http.MethodPut, path+"/name", `{"opId":"`+op("c7")+`","stamp":"an older one","name":"A Made-up Name"}`),
+			api("RenameName", http.MethodPut, path+"/name", `{"opId":"`+op("c8")+`","stamp":"`+n.stamp+`","name":""}`),
+			api("SetOtherNames", http.MethodPut, path+"/other-names", `{"opId":"`+op("c9")+`","stamp":"`+n.stamp+`","also":"Another Made-up One, One More"}`),
+			api("SetOtherNames", http.MethodPut, path+"/other-names", `{"opId":"`+op("ca")+`","stamp":"`+n.stamp+`","also":"`+other.name+`"}`),
+			api("HideName", http.MethodPut, path+"/hidden", `{"opId":"`+op("cb")+`","stamp":"`+n.stamp+`","hidden":true}`),
+			api("HideName", http.MethodPut, path+"/hidden", `{"opId":"x","stamp":"`+n.stamp+`","hidden":false}`),
+			api("MergeName", http.MethodPost, path+"/merge", `{"opId":"`+op("cc")+`","stamp":"`+n.stamp+`","into":"`+other.id+`","intoStamp":"`+other.stamp+`"}`),
+			api("MergeName", http.MethodPost, path+"/merge", `{"opId":"`+op("cd")+`","stamp":"`+n.stamp+`","into":"`+n.id+`","intoStamp":"`+n.stamp+`"}`),
+			missing(api("MergeName", http.MethodPost, path+"/merge", `{"opId":"`+op("ce")+`","stamp":"`+n.stamp+`","into":"`+nothing+`","intoStamp":""}`)),
+		)
+	}
+	for _, id := range append(slices.Clone(x.hidden), notThere...) {
+		n := x.names[0]
+		add(
+			missing(api("PreviewNameMerge", http.MethodPost, "/previews/name-merge", `{"from":"`+id+`","into":"`+n.id+`"}`)),
+			missing(api("PreviewNameMerge", http.MethodPost, "/previews/name-merge", `{"from":"`+n.id+`","into":"`+id+`"}`)),
+			missing(api("RenameName", http.MethodPut, "/names/"+id+"/name", `{"opId":"`+op("d0")+`","stamp":"","name":"A Made-up Name"}`)),
+			missing(api("SetOtherNames", http.MethodPut, "/names/"+id+"/other-names", `{"opId":"`+op("d1")+`","stamp":"","also":""}`)),
+			missing(api("HideName", http.MethodPut, "/names/"+id+"/hidden", `{"opId":"`+op("d2")+`","stamp":"","hidden":false}`)),
+			missing(api("MergeName", http.MethodPost, "/names/"+id+"/merge", `{"opId":"`+op("d3")+`","stamp":"","into":"`+n.id+`","intoStamp":"`+n.stamp+`"}`)),
+			missing(api("MergeName", http.MethodPost, "/names/"+n.id+"/merge", `{"opId":"`+op("d4")+`","stamp":"`+n.stamp+`","into":"`+id+`","intoStamp":""}`)),
+		)
+	}
+
 	// Go's pages outside the contract: the golden page (public for good) and
 	// the dev page, with each story picked and each form sent.
 	page := func(method, path, body string) call {
@@ -773,6 +821,7 @@ var someIDs = ids{
 	session: "9c1d2c3b-4a59-4e8f-9d7c-1b2a3c4d5e6f", sessionVersion: 1, sessionWork: "7a1d2c3b-4a59-4e8f-9d7c-1b2a3c4d5e6f",
 	target: "9d1d2c3b-4a59-4e8f-9d7c-1b2a3c4d5e6f", targetVersion: 1,
 	queue: []string{"9e1d2c3b-4a59-4e8f-9d7c-1b2a3c4d5e6f", "9f1d2c3b-4a59-4e8f-9d7c-1b2a3c4d5e6f"},
+	names: []named{{"a01d2c3b-4a59-4e8f-9d7c-1b2a3c4d5e6f", "x", "Somebody"}, {"a11d2c3b-4a59-4e8f-9d7c-1b2a3c4d5e6f", "x", "Somebody Else"}},
 }
 
 // plantLeaks is true when the planted leaks join the real checks (the

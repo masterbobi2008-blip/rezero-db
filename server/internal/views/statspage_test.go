@@ -218,7 +218,7 @@ func TestTheScoresAreRankings(t *testing.T) {
 		t.Errorf("%s still to read, want %s", v.More.Facts[0].Value, n)
 	}
 	last := v.More.Facts[len(v.More.Facts)-1]
-	if want := sum.DivRound(decimal.NewFromInt(int64(len(best))), 2).StringFixed(2); last.To != api.ToReadRanked || last.Value != want {
+	if want := sum.DivRound(decimal.NewFromInt(int64(len(best))), 2).StringFixed(2); last.To != api.StatsFactToToReadRanked || last.Value != want {
 		t.Errorf("average of the ones still to read %q, want %s", last.Value, want)
 	}
 }

@@ -2,6 +2,7 @@ import { queryOptions } from "@tanstack/react-query";
 import {
   ApiProblem,
   fetchChapters,
+  fetchCharacters,
   fetchDailyLog,
   fetchDiaryPage,
   fetchHome,
@@ -78,6 +79,14 @@ const statsKey = ["views", "stats"] as const;
 export const statsQuery = queryOptions({
   queryKey: statsKey,
   queryFn: () => kept(statsKey, fetchStats),
+  networkMode: "always",
+});
+// Characters (phase 54): one answer with every opened character, so a swap is instant and works
+// offline.
+const charactersKey = ["views", "characters"] as const;
+export const charactersQuery = queryOptions({
+  queryKey: charactersKey,
+  queryFn: () => kept(charactersKey, fetchCharacters),
   networkMode: "always",
 });
 // The chapter map editor (phase 47): a volume's or a story's, with a copy to look at offline.

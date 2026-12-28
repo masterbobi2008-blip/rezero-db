@@ -1,14 +1,14 @@
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, redirect } from "@tanstack/react-router";
 import { requireSignIn } from "../auth/guard";
-import { StandIn } from "../pages/StandIn";
 
-// A stand-in until the Explore pages are built (phase 19, pick 2a).
+// Explore is a door, not a place (phase 52.1, F7): its address goes straight on to the first page
+// of the section (phase 54), and leaves no step behind for Back.
 export const Route = createFileRoute("/explore")({
-  beforeLoad: requireSignIn,
-  staticData: { title: "Explore" },
-  component: () => (
-    <StandIn title="Explore">
-      Characters and places, shown only as far as you have read, will live here.
-    </StandIn>
-  ),
+  staticData: { title: "Characters" },
+  beforeLoad: async (args) => {
+    await requireSignIn(args);
+    // The router catches a thrown redirect (its documented way); it is not an Error.
+    // eslint-disable-next-line @typescript-eslint/only-throw-error
+    throw redirect({ to: "/characters", replace: true });
+  },
 });

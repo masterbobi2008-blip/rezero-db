@@ -46,6 +46,25 @@ func everyAnswer(t *testing.T, d *Data, stories, askAlso []string) map[string]st
 	put("home", w.Home(), nil)
 	put("side content", w.SideContent(), nil)
 	put("rankings", w.Rankings(), nil)
+	// The Characters page (phase 54), and what each save would refuse.
+	characters := w.Characters()
+	put("characters", characters, nil)
+	for _, e := range characters.Names {
+		merge, err := w.NameMerge(e.Id, characters.Names[0].Id)
+		var same *Refused
+		if errors.As(err, &same) {
+			err = nil
+		}
+		put("name merge "+e.Id, merge, err)
+	}
+	for _, id := range askAlso {
+		_, err := w.NameMerge(id, characters.Names[0].Id)
+		put("name merge "+id, nil, err)
+		_, err = w.PlanRenameName(id, "", "A Made-up Name")
+		put("rename "+id, nil, err)
+		_, err = w.PlanHideName(id, "", false)
+		put("show again "+id, nil, err)
+	}
 	// The volumes (phase 45): the shelf and every page, one past the last too.
 	put("volumes", w.Volumes(), nil)
 	for n := range 48 {
