@@ -54,6 +54,17 @@ Bobi approved this for that run only, on the branch `phase-38-2-to-39-2`; afterw
 - **Small choices** take the safest option and are written down in the log. Stop only for a spoiler risk, possible data loss, a password or money.
 - The spoiler guard, the leak check and the tests are never skipped or weakened.
 
+## The run of 28 Dec 2026 (phases 41, 45 and 43)
+Bobi approved this for that run only, on the branch `phase-41-45-43`; afterwards the ordinary rules hold again. Its log is `docs/phase-notes/run-41-45-43.md`.
+- **Three phases in one run, in this order:** 41 (Rankings), 45 (Volumes), 43 (Reading Queue). One branch and one pull request, one main commit per phase plus small fix commits. It is an exception to "one phase per session" and to "Bobi checks the look on localhost before the server part".
+- **One phase at a time,** finished completely, pushed, and green in CI before the next one starts. One finished phase is better than three half ones; the branch is never left red.
+- Claude commits and pushes to that branch without asking. **Never merge, never push to `main`, never force-push, never publish to production.**
+- **The picks files win over the prototypes,** and `docs/spec/03-rules-and-maths.md` wins on every number.
+- **Small choices** take the safest option that is easy to change and are written down in the log. After three real tries a stuck part stays an honest "Comes later" or its error state. A refused permission is not tried again or worked around.
+- `data/sealed/` stays closed, the library tool's exception of 27 Dec 2026 included. Gen 1, the Google Sheet and Google Drive are not touched; real data on `dev` is not deleted or reloaded; new migrations only add.
+- No test, golden check, leak check or spoiler guard is weakened, skipped or deleted. A new package only if the phase can't be done without it, free, and written down.
+- "Fill in pages" stays a stand-in until phase 47; ranges and the pace slider stay for phase 83.
+
 ## Other rules
 - **No secrets in any file.** Keys, passwords and connection strings go in `.env` (never committed), Vercel's settings or GitHub secrets. Never print a secret's value.
 - **Free only.** Flag anything that could cost money before using it.
