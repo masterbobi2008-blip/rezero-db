@@ -94,6 +94,11 @@ func inJourney(t *testing.T, withSession bool, fn func(ctx context.Context, tx p
 			x.hidden = append(x.hidden, e.ID)
 		}
 	}
+	q := views.Build(d, leakNow).Queue(nil)
+	x.queue = []string{q.Current.Item.Id}
+	for _, it := range q.Items {
+		x.queue = append(x.queue, it.Id)
+	}
 	x.story = x.stories[0]
 	for _, s := range d.Stories {
 		if s.Work == x.story {

@@ -5,6 +5,7 @@
 import type { QueryClient } from "@tanstack/react-query";
 import { onSignedOut } from "../api/client";
 import { dropAllViews } from "../api/kept";
+import { forgetMoves } from "../pages/queue/moves";
 
 /**
  * Starts watching. `goToSignIn` shows the sign-in page ("You were signed out");
@@ -29,6 +30,7 @@ export function watchForSignOut(client: QueryClient, goToSignIn: () => Promise<v
 /** Empties the memory cache and the device's copies: nothing kept for one session may show in the next. */
 export async function forgetEverything(client: QueryClient): Promise<void> {
   await client.cancelQueries();
+  forgetMoves(); // moves in the Reading Queue still waiting (phase 43)
   await dropAllViews(); // and the copies kept on the device for offline (phase 26, D15)
   // Reset, not remove: a header still watching the session asks again.
   await client.resetQueries();

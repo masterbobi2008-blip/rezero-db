@@ -4,7 +4,7 @@ import { Button } from "../../components/Button";
 import { cx } from "../../components/cx";
 import { Icon } from "../../components/icons";
 import type { Chapters, Part, Reading, RibbonPiece, SessionEntry } from "./model";
-import { ComesLater, NotYet } from "./parts";
+import { Change, ComesLater, NotYet } from "./parts";
 
 // The Reading tab: how far (the ribbon in pieces, one per chapter), the numbers, the chapters
 // with the current one leading, and the sessions as a thread of lights (picks 10 to 14).
@@ -89,18 +89,23 @@ export function ReadingPart({
   reading,
   nothing,
   rated,
+  offline,
+  onQueue,
 }: {
   reading: Reading;
   /** Not read yet. */
   nothing: boolean;
   rated: boolean;
+  offline: boolean;
+  /** Puts it in the queue; not given for a story there is nothing to plan of. */
+  onQueue?: () => void;
 }) {
   return (
     <section className="st-part" aria-labelledby="st-reading">
       <div className="st-head">
         <h2 id="st-reading">Reading</h2>
         {reading.queue !== undefined && (
-          <Link to="/reading" className="st-queue">
+          <Link to="/queue" className="st-queue">
             <Icon name="queue" />
             {reading.queue}
           </Link>
@@ -125,34 +130,47 @@ export function ReadingPart({
           </dl>
         </>
       )}
-      <ReadingButtons reading={reading} nothing={nothing} />
+      <ReadingButtons reading={reading} nothing={nothing} offline={offline} onQueue={onQueue} />
     </section>
   );
 }
 
-/** Add to queue (phase 43) and Track chapters (phase 47). */
-function ReadingButtons({ reading, nothing }: { reading: Reading; nothing: boolean }) {
-  const add = reading.queue === undefined;
+/** Add to queue (phase 43); Track chapters comes with phase 47. */
+function ReadingButtons({
+  reading,
+  nothing,
+  offline,
+  onQueue,
+}: {
+  reading: Reading;
+  nothing: boolean;
+  offline: boolean;
+  onQueue?: () => void;
+}) {
+  const add = reading.queue === undefined && onQueue !== undefined;
   const track = !nothing && !reading.tracksChapters;
   if (!add && !track) return null;
   return (
     <div className="st-actions">
-      <ComesLater>
-        {(later) => (
-          <>
-            {add && (
-              <NotYet describedBy={later} icon="queue-add">
-                Add to queue
-              </NotYet>
-            )}
-            {track && (
-              <NotYet describedBy={later} variant="quiet">
-                Track chapters
-              </NotYet>
-            )}
-          </>
-        )}
-      </ComesLater>
+      {add && (
+        <Change
+          offline={offline}
+          reason="You can add it when you’re back online"
+          icon="queue-add"
+          onPress={onQueue}
+        >
+          Add to queue
+        </Change>
+      )}
+      {track && (
+        <ComesLater>
+          {(later) => (
+            <NotYet describedBy={later} variant="quiet">
+              Track chapters
+            </NotYet>
+          )}
+        </ComesLater>
+      )}
     </div>
   );
 }

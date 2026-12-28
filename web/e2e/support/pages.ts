@@ -3,6 +3,7 @@
 // how to know it is drawn, and how to open each state worth checking (a picker, a dialog, a menu).
 import { expect, type Page } from "@playwright/test";
 import { dailyLogIsDrawn, homeIsDrawn, logPage } from "./flows.ts";
+import { answerQueue, made as queueMade, queueIsDrawn, queueView } from "./queue.ts";
 import { longRankings, noScores } from "./rankings.ts";
 import { answerStory, made, storyPath, storyView } from "./story.ts";
 import { answerForm, editPath, formView } from "./story-form.ts";
@@ -392,6 +393,149 @@ const volumes: readonly PageState[] = [
   },
 ];
 
+// The Reading Queue (phase 43), on the made-up data; the states it can't show are stood in for.
+const planned = "A Map Without Names";
+
+async function openPlanned(page: Page): Promise<void> {
+  await page.getByRole("button", { name: planned, exact: true }).click();
+  await expect(page.getByText(queueMade.map.line)).toBeVisible();
+}
+
+const queue: readonly PageState[] = [
+  { name: "Reading Queue", path: "/queue", drawn: queueIsDrawn },
+  {
+    name: "Reading Queue, installed app",
+    path: "/queue",
+    drawn: queueIsDrawn,
+    installed: true,
+    only: "phone",
+  },
+  {
+    name: "Reading Queue, a row opened",
+    path: "/queue",
+    before: (page) => answerQueue(page, queueMade.sampleQueue),
+    drawn: queueIsDrawn,
+    open: openPlanned,
+  },
+  {
+    name: "Reading Queue, the books of Move to…",
+    path: "/queue",
+    before: (page) => answerQueue(page, queueMade.sampleQueue),
+    drawn: queueIsDrawn,
+    only: "wide",
+    open: async (page) => {
+      await openPlanned(page);
+      await page.getByRole("button", { name: `Move to…, ${planned}` }).click();
+      await expect(page.getByRole("button", { name: /Next.*24 Dec/ })).toBeVisible();
+    },
+  },
+  {
+    name: "Reading Queue, the phone's move mode",
+    path: "/queue",
+    before: (page) => answerQueue(page, queueMade.sampleQueue),
+    drawn: queueIsDrawn,
+    only: "phone",
+    open: async (page) => {
+      await openPlanned(page);
+      await page.getByRole("button", { name: `Move ${planned}`, exact: true }).click();
+      await expect(page.getByRole("button", { name: "Done", exact: true })).toBeVisible();
+    },
+  },
+  {
+    name: "Reading Queue, after a move",
+    path: "/queue",
+    before: (page) => answerQueue(page, queueMade.movedQueue),
+    drawn: async (page) => {
+      await expect(page.getByText("21 days earlier")).toBeVisible();
+    },
+  },
+  {
+    name: "Reading Queue, adding",
+    path: "/queue",
+    before: (page) => answerQueue(page, queueMade.sampleQueue),
+    drawn: queueIsDrawn,
+    open: async (page) => {
+      await page.getByRole("button", { name: "Add after Volume 6", exact: true }).click();
+      await expect(page.getByText("also joins your list")).toBeVisible();
+    },
+  },
+  {
+    name: "Reading Queue, trying a pace",
+    path: "/queue",
+    before: (page) => answerQueue(page, queueMade.sampleQueue),
+    drawn: queueIsDrawn,
+    open: async (page) => {
+      await page.getByRole("button", { name: "at 13.0 pages a day (measured)" }).click();
+      await expect(page.getByRole("button", { name: "Save 20 a day" })).toBeVisible();
+    },
+  },
+  {
+    name: "Reading Queue, a book on the shelf opened",
+    path: "/queue",
+    before: (page) => answerQueue(page, queueMade.sampleQueue),
+    drawn: queueIsDrawn,
+    open: async (page) => {
+      await page.getByRole("button", { name: "Volume 6, 4 items" }).click();
+      await expect(page.getByRole("list", { name: "Volume 6" })).toBeVisible();
+    },
+  },
+  {
+    name: "Reading Queue, pages unknown and Up first",
+    path: "/queue",
+    before: (page) => answerQueue(page, queueMade.unknownPages),
+    drawn: queueIsDrawn,
+  },
+  {
+    name: "Reading Queue, almost everything read",
+    path: "/queue",
+    before: (page) => answerQueue(page, queueMade.almostRead),
+  },
+  {
+    name: "Reading Queue, empty",
+    path: "/queue",
+    before: (page) => answerQueue(page, queueMade.emptyQueue),
+    drawn: async (page) => {
+      await expect(page.getByRole("button", { name: "Add to queue" })).toBeVisible();
+    },
+  },
+  {
+    name: "Reading Queue, scrolled",
+    path: "/queue",
+    before: (page) => answerQueue(page, queueMade.sampleQueue),
+    drawn: queueIsDrawn,
+    open: async (page) => {
+      await page.evaluate(() => {
+        window.scrollTo(0, 1000);
+      });
+      await expect(page.locator(".rq-slim-title")).toBeVisible();
+    },
+  },
+  {
+    name: "Reading Queue, loading",
+    path: "/queue",
+    before: (page) => page.route(queueView, () => new Promise<void>(() => undefined)),
+  },
+  {
+    name: "Reading Queue, failed",
+    path: "/queue",
+    before: (page) => page.route(queueView, (route) => route.fulfill({ status: 404 })),
+    expects: /status of 404/,
+    drawn: async (page) => {
+      await expect(page.getByText("Couldn't load your queue")).toBeVisible({ timeout: 30_000 });
+    },
+  },
+  {
+    name: "Reading Queue, offline",
+    path: "/queue",
+    drawn: queueIsDrawn,
+    offline: true,
+    open: async (page) => {
+      await page.context().setOffline(true);
+      await expect(page.getByText(/You’re offline/).first()).toBeVisible();
+    },
+  },
+];
+
 // Add entry and Edit story (phase 36): the form on the made-up data's own choices; the story
 // being edited is stood in for (support/story-form.ts).
 async function formIsDrawn(page: Page): Promise<void> {
@@ -705,6 +849,7 @@ export const pageStates: readonly PageState[] = [
   ...sideContent,
   ...rankings,
   ...volumes,
+  ...queue,
   ...story,
   ...storyForm,
   { name: "Explore (stand-in)", path: "/explore" },

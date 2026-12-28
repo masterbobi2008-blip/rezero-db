@@ -2,6 +2,7 @@ import { useId, type ReactNode } from "react";
 import { Button, type ButtonProps } from "../../components/Button";
 import { Icon, type IconName } from "../../components/icons";
 import { Tooltip } from "../../components/Tooltip";
+import "./parts.css";
 
 /**
  * A button that changes something. Offline it stays where it is, unavailable and focusable,

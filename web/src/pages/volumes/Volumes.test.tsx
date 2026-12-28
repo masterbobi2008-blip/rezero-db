@@ -326,10 +326,9 @@ describe("moving and adding", () => {
     await user.click(
       await screen.findByRole("button", { name: "More for A Quiet Night Before the Voyage" }),
     );
-    // The queue's own page is the next phase.
     expect(
-      screen.getByRole("button", { name: /^Open the queue/ }).getAttribute("aria-disabled"),
-    ).toBe("true");
+      screen.getByRole("button", { name: "Open the queue" }).getAttribute("aria-disabled"),
+    ).toBeNull();
     await user.click(await screen.findByRole("button", { name: "Move" }));
     expect(screen.queryByRole("button", { name: "No volume" })).toBeNull();
     expect(screen.getByRole("button", { name: "After Volume 7" })).toBeTruthy();

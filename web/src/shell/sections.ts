@@ -7,14 +7,14 @@ import type { IconName } from "../components/icons";
  */
 export const sections = [
   { key: "home", label: "Home", to: "/", icon: "home" },
-  // The Daily Log belongs to Reading (phase 27, Bobi's picks), and so do the Journey and the
-  // Volumes (Home's day number and spines lead there, phase 29): they mark Reading as current.
+  // The Daily Log belongs to Reading (phase 27, Bobi's picks), and so do the Journey, the
+  // Reading Queue (phase 43) and the Volumes (Home's day number and spines lead there, phase 29): they mark Reading as current.
   {
     key: "reading",
     label: "Reading",
     to: "/reading",
     icon: "reading",
-    also: ["/daily-log", "/journey", "/volumes"],
+    also: ["/daily-log", "/journey", "/volumes", "/queue"],
   },
   { key: "log", label: "Log", to: "/log", icon: "log" },
   {

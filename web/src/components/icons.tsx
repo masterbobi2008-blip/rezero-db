@@ -1,5 +1,6 @@
 import {
   ArrowDown,
+  ArrowDownToLine,
   ArrowLeft,
   ArrowRight,
   Circle,
@@ -17,6 +18,7 @@ import {
   Upload,
   ArrowUp,
   ArrowUpDown,
+  ArrowUpToLine,
   BookOpen,
   FunnelX,
   Image,
@@ -110,6 +112,9 @@ const fromLucide = {
   sort: ArrowUpDown,
   "arrow-up": ArrowUp,
   "arrow-down": ArrowDown,
+  // Next in the queue, and to its end (phase 43).
+  "to-top": ArrowUpToLine,
+  "to-end": ArrowDownToLine,
   "rows-comfortable": Rows2,
   "rows-compact": Rows4,
   "filter-off": FunnelX,

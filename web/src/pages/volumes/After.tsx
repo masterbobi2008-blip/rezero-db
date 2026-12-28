@@ -5,7 +5,7 @@ import { Popover } from "react-aria-components/Popover";
 import type { Schemas } from "../../api/client";
 import { Button } from "../../components/Button";
 import { cx } from "../../components/cx";
-import { Icon, type IconName } from "../../components/icons";
+import { Icon } from "../../components/icons";
 import { ScoreChip } from "../../components/ScoreChip";
 import { SearchField } from "../../components/SearchField";
 import { formatWhole } from "../../format/format";
@@ -14,6 +14,7 @@ import { Sheet } from "../log/Sheet";
 import { searchWords } from "../side-content/filter";
 import { Flip } from "../side-content/Flip";
 import { Change } from "../story/parts";
+import { MenuButton } from "./parts";
 
 type After = Schemas["VolumeAfter"];
 type Item = Schemas["VolumeAfterItem"];
@@ -320,7 +321,11 @@ function StoryMenu({
       )}
       {item.inQueue && (
         <li>
-          <MenuButton icon="queue" off why="comes later" autoFocus={!item.story}>
+          <MenuButton
+            icon="queue"
+            autoFocus={!item.story}
+            onPress={() => void navigate({ to: "/queue" })}
+          >
             Open the queue
           </MenuButton>
         </li>
@@ -329,41 +334,6 @@ function StoryMenu({
         <li className="vl-note vl-menu-none">Typed by hand, so it has no page.</li>
       )}
     </ul>
-  );
-}
-
-function MenuButton({
-  icon,
-  off = false,
-  why,
-  onPress,
-  autoFocus,
-  children,
-}: {
-  icon: IconName;
-  off?: boolean;
-  why?: string;
-  onPress?: () => void;
-  autoFocus?: boolean;
-  children: string;
-}) {
-  const button = useRef<HTMLButtonElement>(null);
-  // The menu has just opened from its button: the first choice takes the focus.
-  useEffect(() => {
-    if (autoFocus === true) button.current?.focus({ preventScroll: true });
-  }, [autoFocus]);
-  return (
-    <button
-      ref={button}
-      type="button"
-      aria-disabled={off ? "true" : undefined}
-      className={cx("vl-menu-item", off && "vl-off")}
-      onClick={off ? undefined : onPress}
-    >
-      <Icon name={icon} />
-      <span>{children}</span>
-      {why !== undefined && <span className="vl-why">{why}</span>}
-    </button>
   );
 }
 

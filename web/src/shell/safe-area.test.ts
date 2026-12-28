@@ -66,6 +66,13 @@ describe("safe areas", () => {
     expect(page).toContain("env(safe-area-inset-top");
   });
 
+  it("keeps the Reading Queue's move buttons above the gesture bar", () => {
+    // Phase 43: while something is moved, its buttons take the bottom bar's place.
+    const foot = /\.rq-foot \{[\s\S]*?\n\}/.exec(read("pages/queue/queue.css"))?.[0] ?? "";
+    expect(foot).toContain("position: fixed");
+    expect(foot).toContain("env(safe-area-inset-bottom");
+  });
+
   it("keeps the skip link below the cut-out when it shows", () => {
     expect(read("shell/SkipLink.tsx")).toContain("focus:top-[calc(0.5rem+env(safe-area-inset-top");
   });

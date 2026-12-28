@@ -1,0 +1,16 @@
+/* The pieces of parts.tsx, which other pages use too (the Volumes and the Reading Queue). */
+
+/* "Comes later", once beside the buttons a later phase wires. */
+.st-later {
+  color: var(--muted);
+  font-size: 0.875rem;
+}
+
+/* A change that can't be made now: still there and focusable. */
+.st-off button {
+  cursor: not-allowed;
+}
+
+.st-off button > span {
+  opacity: 0.5;
+}

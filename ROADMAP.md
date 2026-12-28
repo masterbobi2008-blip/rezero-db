@@ -359,6 +359,7 @@ Left over for phase 1.1: Vercel's function region (Frankfurt, next to Neon).
 **Phase 43 · Build: Reading Queue** · Major · 8/10
 - Builds: adding a story straight from the story library (designed in 42); the title as the forecast; folding groups and bridge labels; projected days and dates; the current item with its ribbon and "about N reading days"; reordering by drag and by buttons; adding items; the pace field; finished items kept faint.
 - You check: the same finish date as gen 1 on the same day; reorder on the phone with the buttons.
+- *Note (28 Dec 2026):* built from Bobi's picks (`docs/design/reading-queue-picks.md`) in the run of phases 41, 45 and 43. By his picks there are no folding groups, and finished items stand as books on a shelf instead of faint rows. A typed item is finished once its last page is logged (03, "Reading Queue"). The version stays 0.45.
 
 **Phase 44 · Design: Volumes** · Notable · 6/10
 - Builds: the design hand-off, your picks in the desktop app, then one prototype with made-up data; no app code (see "How a phase works").

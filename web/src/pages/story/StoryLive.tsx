@@ -7,6 +7,7 @@ import { storyQuery } from "../../api/queries";
 import { snackbar } from "../../components/Snackbar";
 import { isNetworkFailure, useOnline } from "../../outbox/connection";
 import { sceneFrom, type SceneKey } from "../../scenes/scenes";
+import { addItem } from "../queue/actions";
 import { cameFrom } from "../side-content/comingBack";
 import { removeStory } from "./actions";
 import {
@@ -203,6 +204,7 @@ export function StoryLive({ id, search }: { id: string; search: StorySearch }) {
         else void toList();
       }}
       onList={() => void toList()}
+      onQueue={() => void addItem(client, null, { story: id }, () => undefined)}
       onLog={() =>
         void router.navigate({ to: "/log", search: { story: id, from: `/side-content/${id}` } })
       }

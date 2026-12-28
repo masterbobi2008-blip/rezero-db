@@ -52,6 +52,27 @@ func everyAnswer(t *testing.T, d *Data, stories, askAlso []string) map[string]st
 		v, err := w.Volume(n)
 		put("volume "+strconv.Itoa(n), v, err)
 	}
+	// The Reading Queue (phase 43): the page, a tried pace, the search and what
+	// each save would write or refuse.
+	put("queue", w.Queue(nil), nil)
+	put("queue pace", w.TryPace("20"), nil)
+	for _, typed := range []string{"", "the", "Volume 8", "46"} {
+		put("queue search "+typed, w.QueueSearch(typed), nil)
+	}
+	for _, e := range d.Queue {
+		places, err := w.QueuePlaces(e.ID)
+		put("queue places "+e.ID, places, err)
+		said := func(what string, v any, err error) {
+			if err != nil && !errors.Is(err, ErrNotFound) {
+				v, err = err.Error(), nil
+			}
+			put("queue "+what+" "+e.ID, v, err)
+		}
+		pages, err := w.PlanQueuePages(e.ID, "", "9")
+		said("pages", pages, err)
+		undo, message, err := w.PlanQueueRemove(e.ID)
+		said("remove", []any{undo, message}, err)
+	}
 	// The Daily Log (phase 28): the view and every month's first diary page.
 	daily := w.DailyLog()
 	put("daily log", daily, nil)

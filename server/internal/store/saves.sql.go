@@ -12,18 +12,19 @@ import (
 )
 
 const addQueueEntry = `-- name: AddQueueEntry :one
-INSERT INTO core.queue_entry (work_id, sort_key)
-VALUES ($1::uuid, $2)
+INSERT INTO core.queue_entry (work_id, sort_key, pages_override)
+VALUES ($1::uuid, $2, $3)
 RETURNING id
 `
 
 type AddQueueEntryParams struct {
 	WorkID  string
 	SortKey pgtype.Numeric
+	Pages   *int32
 }
 
 func (q *Queries) AddQueueEntry(ctx context.Context, arg AddQueueEntryParams) (string, error) {
-	row := q.db.QueryRow(ctx, addQueueEntry, arg.WorkID, arg.SortKey)
+	row := q.db.QueryRow(ctx, addQueueEntry, arg.WorkID, arg.SortKey, arg.Pages)
 	var id string
 	err := row.Scan(&id)
 	return id, err
@@ -167,6 +168,20 @@ func (q *Queries) GetFilePurpose(ctx context.Context, fileID string) (string, er
 	var purpose string
 	err := row.Scan(&purpose)
 	return purpose, err
+}
+
+const getOperationAnswer = `-- name: GetOperationAnswer :one
+SELECT result
+  FROM core.processed_ops
+ WHERE op_id = $1::uuid
+`
+
+// An earlier save's stored answer, for its Undo.
+func (q *Queries) GetOperationAnswer(ctx context.Context, opID string) ([]byte, error) {
+	row := q.db.QueryRow(ctx, getOperationAnswer, opID)
+	var result []byte
+	err := row.Scan(&result)
+	return result, err
 }
 
 const getProcessedOp = `-- name: GetProcessedOp :one
@@ -962,6 +977,22 @@ func (q *Queries) RemoveSpine(ctx context.Context, id string) error {
 	return err
 }
 
+const restoreQueueEntry = `-- name: RestoreQueueEntry :execrows
+
+UPDATE core.queue_entry
+   SET deleted_at = NULL
+ WHERE id = $1::uuid AND deleted_at IS NOT NULL
+`
+
+// Phase 43: the Reading Queue's saves (docs/design/reading-queue-picks.md).
+func (q *Queries) RestoreQueueEntry(ctx context.Context, id string) (int64, error) {
+	result, err := q.db.Exec(ctx, restoreQueueEntry, id)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
+}
+
 const restoreSideStory = `-- name: RestoreSideStory :one
 UPDATE core.side_story
    SET deleted_at = NULL
@@ -1030,6 +1061,25 @@ func (q *Queries) SetEdition(ctx context.Context, arg SetEditionParams) error {
 	return err
 }
 
+const setLibraryPages = `-- name: SetLibraryPages :execrows
+UPDATE core.side_story
+   SET library_pages = $1
+ WHERE work_id = $2::uuid AND deleted_at IS NULL
+`
+
+type SetLibraryPagesParams struct {
+	LibraryPages bool
+	WorkID       string
+}
+
+func (q *Queries) SetLibraryPages(ctx context.Context, arg SetLibraryPagesParams) (int64, error) {
+	result, err := q.db.Exec(ctx, setLibraryPages, arg.LibraryPages, arg.WorkID)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
+}
+
 const setPublicationCover = `-- name: SetPublicationCover :execrows
 UPDATE core.publication
    SET cover_file_id = $1::uuid
@@ -1044,6 +1094,44 @@ type SetPublicationCoverParams struct {
 
 func (q *Queries) SetPublicationCover(ctx context.Context, arg SetPublicationCoverParams) (int64, error) {
 	result, err := q.db.Exec(ctx, setPublicationCover, arg.FileID, arg.ID)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
+}
+
+const setQueueEntryHeading = `-- name: SetQueueEntryHeading :execrows
+UPDATE core.queue_entry
+   SET heading = $1
+ WHERE id = $2::uuid AND deleted_at IS NULL
+`
+
+type SetQueueEntryHeadingParams struct {
+	Heading *string
+	ID      string
+}
+
+func (q *Queries) SetQueueEntryHeading(ctx context.Context, arg SetQueueEntryHeadingParams) (int64, error) {
+	result, err := q.db.Exec(ctx, setQueueEntryHeading, arg.Heading, arg.ID)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
+}
+
+const setQueueEntryPages = `-- name: SetQueueEntryPages :execrows
+UPDATE core.queue_entry
+   SET pages_override = $1
+ WHERE id = $2::uuid AND deleted_at IS NULL
+`
+
+type SetQueueEntryPagesParams struct {
+	Pages *int32
+	ID    string
+}
+
+func (q *Queries) SetQueueEntryPages(ctx context.Context, arg SetQueueEntryPagesParams) (int64, error) {
+	result, err := q.db.Exec(ctx, setQueueEntryPages, arg.Pages, arg.ID)
 	if err != nil {
 		return 0, err
 	}
@@ -1101,6 +1189,25 @@ type SetStoryPlaceParams struct {
 func (q *Queries) SetStoryPlace(ctx context.Context, arg SetStoryPlaceParams) error {
 	_, err := q.db.Exec(ctx, setStoryPlace, arg.Volume, arg.None, arg.WorkID)
 	return err
+}
+
+const setWorkPages = `-- name: SetWorkPages :execrows
+UPDATE core.work
+   SET pages = $1
+ WHERE id = $2::uuid AND deleted_at IS NULL
+`
+
+type SetWorkPagesParams struct {
+	Pages *int32
+	ID    string
+}
+
+func (q *Queries) SetWorkPages(ctx context.Context, arg SetWorkPagesParams) (int64, error) {
+	result, err := q.db.Exec(ctx, setWorkPages, arg.Pages, arg.ID)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
 }
 
 const softDeleteSideStory = `-- name: SoftDeleteSideStory :one

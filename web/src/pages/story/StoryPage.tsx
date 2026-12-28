@@ -49,6 +49,7 @@ export interface StoryPageProps {
   onBack: () => void;
   onList: () => void;
   onLog: () => void;
+  onQueue: () => void;
   onEdit: () => void;
   media: Omit<Media, "offline">;
 }
@@ -197,7 +198,7 @@ function Danger({
         <div className="st-actions">
           {story.blockers.map((b) =>
             b.kind === "queue" ? (
-              <Link key={b.kind} to="/reading" className="st-textlink">
+              <Link key={b.kind} to="/queue" className="st-textlink">
                 <Icon name="queue" />
                 {b.words}
               </Link>
@@ -264,7 +265,17 @@ export function StoryPage(props: StoryPageProps) {
 
   const body = () => {
     if (!ready) return null;
-    const reading = <ReadingPart reading={story.reading} nothing={!read} rated={rated} />;
+    const reading = (
+      <ReadingPart
+        reading={story.reading}
+        nothing={!read}
+        rated={rated}
+        offline={offline}
+        onQueue={
+          story.status === "upcoming" || story.status === "reading" ? props.onQueue : undefined
+        }
+      />
+    );
     const chapters = read && story.chapters !== undefined && (
       <ChaptersPart chapters={story.chapters} />
     );

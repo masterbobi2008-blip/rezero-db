@@ -116,7 +116,7 @@ func workFor(ctx context.Context, s *Save, work, title string, pages int) (strin
 	if !errors.Is(err, pgx.ErrNoRows) {
 		return "", oplog.Coded("work.find", err)
 	}
-	id, err = s.q.InsertOtherWork(ctx, store.InsertOtherWorkParams{Title: title, Pages: int32(pages)})
+	id, err = s.q.InsertOtherWork(ctx, store.InsertOtherWorkParams{Title: title, Pages: pagesOrNil(pages)})
 	if errors.Is(err, pgx.ErrNoRows) { // made a moment ago by another save
 		if id, err = s.q.FindOtherWork(ctx, title); err != nil {
 			return "", oplog.Coded("work.find", err)

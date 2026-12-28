@@ -28,7 +28,7 @@ const (
 	// Story is a side story.
 	Story ItemKind = "Story"
 	// Typed is a work of kind "other" (gen 1's typed title): it has no
-	// status and no page count of its own, only a pages override.
+	// status, and its pages are the override, else the work's own.
 	Typed ItemKind = "Typed"
 )
 
@@ -81,6 +81,10 @@ type Row struct {
 	// projected.
 	ProjectedDay  int
 	ProjectedDate calendar.Date
+	// StartDate is the day its first page is read at this pace: the day the
+	// items before it end on, or the next one when that day is full (phase
+	// 43). Zero when not projected.
+	StartDate calendar.Date
 	// Current marks the first counted item.
 	Current bool
 	// AboutDays is the current item's "about N reading days": its days
@@ -138,6 +142,19 @@ type Plan struct {
 	// Current is the index of the current item; -1 when none.
 	Current int
 	Groups  []Group
+
+	start     calendar.Date
+	yesterday int
+}
+
+// DateAfter is the date a counted item is done on when it ends so many pages
+// into the plan: what a place in the queue would mean for it (phase 43). ok is
+// false without a pace.
+func (p Plan) DateAfter(pages int) (date calendar.Date, ok bool) {
+	if !p.Pace.Valid() {
+		return calendar.Date{}, false
+	}
+	return journey.DateOf(p.start, p.yesterday+max(ceil(p.Pace.DaysFor(pages)), 1)), true
 }
 
 // Input is everything the projection needs.
@@ -159,6 +176,7 @@ func Project(in Input) Plan {
 		plan.Pace = Measured(in.Start, in.Today, in.Sessions)
 	}
 	yesterday := journey.DayNumber(in.Start, in.Today) - 1
+	plan.start, plan.yesterday = in.Start, yesterday
 	cumPages := 0
 	var last decimal.Decimal
 	for _, it := range in.Items {
@@ -175,6 +193,7 @@ func Project(in Input) Plan {
 			plan.PagesLeft += r.Pages
 			cumPages += r.Pages
 			if plan.Pace.Valid() {
+				r.StartDate = journey.DateOf(in.Start, yesterday+int(last.Floor().IntPart())+1)
 				r.DaysNeeded = decimal.NewNullDecimal(plan.Pace.DaysFor(r.Pages))
 				last = plan.Pace.DaysFor(cumPages)
 				r.CumulativeDays = decimal.NewNullDecimal(last)
@@ -197,14 +216,22 @@ func Project(in Input) Plan {
 
 // count says whether an item counts, whether its pages are known, and the
 // pages it has left (03): a story counts unless Completed, Bypassed or
-// Dropped; a volume until its last page is logged; a typed item always. A
-// started book counts only what it has left, a volume from its first text
+// Dropped; a volume until its last page is logged; a typed item too (Bobi, 28
+// Dec 2026; in gen 1 it counted for ever). A started book counts only what it has left, a volume from its first text
 // page. The override stands in for a book with no page count, as its text
 // pages (pages already read come off it).
 func count(start calendar.Date, it Item, sessions []journey.Session) (counted, known bool, pages int) {
 	switch it.Kind {
 	case Typed:
-		return true, it.PagesOverride > 0, it.PagesOverride
+		all := it.PagesOverride
+		if all == 0 {
+			all = it.Work.LastPage
+		}
+		if all == 0 {
+			return true, false, 0
+		}
+		done := TypedDone(it.Work.ID, sessions)
+		return done < all, done < all, max(all-done, 0)
 	case Story:
 		switch it.Status {
 		case Completed, Bypassed, Dropped:
@@ -227,6 +254,18 @@ func count(start calendar.Date, it Item, sessions []journey.Session) (counted, k
 		return true, true, max(it.PagesOverride-p.PagesDone, 0)
 	}
 	return true, false, 0
+}
+
+// TypedDone is the furthest page logged of something typed by hand. Its
+// sessions are "Something else": they move no other number (03).
+func TypedDone(work string, sessions []journey.Session) int {
+	done := 0
+	for _, s := range sessions {
+		if s.Work == work && s.Kind == journey.Other {
+			done = max(done, s.To)
+		}
+	}
+	return done
 }
 
 // groups folds the rows: a volume starts a group, and the items before the

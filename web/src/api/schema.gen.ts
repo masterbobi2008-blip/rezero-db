@@ -269,6 +269,46 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/views/queue": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The Reading Queue
+         * @description Phase 43. The forecast, the road, the current item, everything planned after it in the queue's order (a volume starts a group), what could be read next, and the history by volume. Every word, date and share is ready to show. With `seen` (the text an earlier answer gave) the answer also says what another device did to the queue since, and by how many days each date moved; a `seen` it can't read is ignored.
+         */
+        get: operations["getQueueView"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/views/queue/{item}/places": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The date one queue item would have at every place
+         * @description Phase 43. For the frame of a drag, `Move to…` and the phone's move mode: each place is "after this item", with the item's own date there. An item that isn't there, one already read and a malformed ID get the same "not found".
+         */
+        get: operations["getQueuePlaces"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/views/daily-log": {
         parameters: {
             query?: never;
@@ -645,6 +685,186 @@ export interface paths {
          * @description Phase 39.1. The stored file is kept; the invented spine is back.
          */
         delete: operations["removeVolumeSpine"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/previews/queue-pace": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Try a pace on the whole queue
+         * @description Phase 43. The Reading Queue as it would be with this pace; nothing is saved. Empty is the measured pace. Half-typed input answers 200 with `problem` and no `queue`.
+         */
+        post: operations["previewQueuePace"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/previews/queue-search": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * What can be added to the queue
+         * @description Phase 43. A volume when a number is typed, then his own stories (best rated first), then stories of the library that may show. What is in the queue already isn't offered. A library story he hasn't reached answers like one that doesn't exist. An empty text gives his best-rated stories.
+         */
+        post: operations["searchForQueue"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/queue/items": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Add a volume, a story, a library story or something typed
+         * @description Phase 43. Exactly one of `volume`, `story`, `library` and `typed` is sent. It lands right after the item `after`, or at the end of the queue when that is null. A library story also joins his list as Upcoming, in the same save. Safe to repeat with the same opId.
+         */
+        post: operations["addToQueue"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/queue/items/{item}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Take an item out of the queue
+         * @description Phase 43. Only something still planned; what is read stays, because the queue holds the reading history. Safe to repeat with the same opId.
+         */
+        delete: operations["removeFromQueue"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/queue/items/{item}/place": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Move an item to another place in the queue
+         * @description Phase 43. It goes right after the item `after`, which must still be planned. With `version` (the version the page shows) a queue that changed meanwhile answers 409 and nothing is moved; without it (a move that waited on the device) it is made when it still fits. A story not read yet follows the queue, so a volume chosen for it by hand is cleared. Safe to repeat with the same opId.
+         */
+        put: operations["moveInQueue"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/queue/items/{item}/pages": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Change the page count of a planned item
+         * @description Phase 43. The whole count of the volume or story itself (of something typed, its pages in the queue). `start` is what the page showed: when it is something else by now, nothing is saved (409). Fewer pages than are logged, or than the chapters need, are refused with the reason. Safe to repeat with the same opId.
+         */
+        put: operations["setQueuePages"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/queue/items/{item}/label": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Name the group before the first volume
+         * @description Phase 43. The label stands on the group's first item (the `label.item` of the page). Empty takes it away, and the group is "Up first" again. Safe to repeat with the same opId.
+         */
+        put: operations["setQueueLabel"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/queue/pace": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Save the pace the queue plans with
+         * @description Phase 43. The planning pace of Settings: pages a day from 0.1 to 999.9, or empty for the measured pace. Safe to repeat with the same opId.
+         */
+        put: operations["setQueuePace"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/queue/undo": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Undo a change to the queue
+         * @description Phase 43. `first` is the opId of the save to undo. For several moves of one item in a row, `last` is the last one's: the item goes back to where it was before the first. When it changed again meanwhile, nothing is saved (409). An opId that isn't such a save gets a "not found". Safe to repeat with the same opId.
+         */
+        post: operations["undoInQueue"];
+        delete?: never;
         options?: never;
         head?: never;
         patch?: never;
@@ -1446,6 +1666,238 @@ export interface components {
             status: components["schemas"]["StoryStatus"];
             arc: number;
             campId?: string;
+        };
+        /** @description By how much a planned date moved with the change just made. */
+        QueueMark: {
+            earlier: boolean;
+            /** @description "21 days earlier", "5 days later". */
+            words: string;
+        };
+        /** @description One planned item. A volume is an item too, and starts a group. */
+        QueueItem: {
+            /** @description The queue item's own ID. */
+            id: string;
+            /** @enum {string} */
+            kind: "volume" | "story" | "typed";
+            /** @description The story's ID, for its link; only for a story. */
+            work?: string;
+            /** @description The volume's number; only for a volume. */
+            volume?: number;
+            name: string;
+            cover?: components["schemas"]["Cover"];
+            score?: components["schemas"]["Score"];
+            /** @description "187 pages", or "14 pages left" once started; not sent when unknown. */
+            pages?: string;
+            /** @description What the page field holds, the whole count; empty when unknown. */
+            pagesValue: string;
+            started: boolean;
+            /** @description The day it is done: "1 Jan 2027", then "2 Jan"; not sent when it has none. */
+            date?: string;
+            /** @description A volume's days: "2 Jan – 21 Jan 2027". */
+            dates?: string;
+            /** @description "#46 in your queue · 5.7 reading days · day 212 of your journey". */
+            line: string;
+            mark?: components["schemas"]["QueueMark"];
+        };
+        /** @description The item being read, or the next one to read. */
+        QueueCurrent: {
+            item: components["schemas"]["QueueItem"];
+            /** @description "Reading now" or "Next up". */
+            state: string;
+            reading: boolean;
+            /** @description "142 of 156 pages · about 2 reading days"; not sent when the pages are unknown. */
+            line?: string;
+            /** @description The share read, from 0 to 1; not sent when the pages are unknown. */
+            fill?: components["schemas"]["Decimal"];
+        };
+        /** @description The label of the group before the first volume. */
+        QueueLabelNow: {
+            /** @description The queue item that carries it. */
+            item: string;
+            /** @description The label as typed; empty when the group is "Up first". */
+            value: string;
+        };
+        /** @description The group the current item and the first planned ones are in. */
+        QueueStart: {
+            /** @description "After Volume 6", "Up first", or the label typed. */
+            title: string;
+            /** @description "Add after Volume 6". */
+            add: string;
+            volume?: number;
+            cover?: components["schemas"]["Cover"];
+            label?: components["schemas"]["QueueLabelNow"];
+        };
+        QueueLight: {
+            /** @description How far along the line it stands (0 is today). */
+            at: components["schemas"]["Decimal"];
+            /** @description Whether it stands on a wide road; false when it would touch the one before. */
+            wide: boolean;
+            phone: boolean;
+        };
+        QueueRoadWords: {
+            at: components["schemas"]["Decimal"];
+            top: string;
+            under: string;
+            wide: boolean;
+            phone: boolean;
+        };
+        /** @description The road under the title; everything on it is also in the list. */
+        QueueRoad: {
+            /** @description Where the last day stands, from 0 to 1. Under 1 only while a faster pace is tried. */
+            end: components["schemas"]["Decimal"];
+            lights: components["schemas"]["QueueLight"][];
+            words: components["schemas"]["QueueRoadWords"][];
+            /** @description The last day: "30 Jan". */
+            done: string;
+        };
+        QueuePaceNow: {
+            /** @description "at 13.0 pages a day (measured)". */
+            words: string;
+            /** @description His own pace as typed; empty when the measured one is used. */
+            value: string;
+            /** @description The measured pace; not sent before any page is logged. */
+            measured?: string;
+        };
+        /** @description Something that can be added, a volume or a story. */
+        QueueSuggestion: {
+            volume?: number;
+            story?: string;
+            /** @description The library's ID; adding it also adds it to his list. */
+            library?: string;
+            name: string;
+            /** @description "the next volume", "64 pages", "Arc 3 · 31 pages · Machine translation". */
+            line: string;
+            score?: components["schemas"]["Score"];
+        };
+        QueueRead: {
+            id: string;
+            work?: string;
+            volume?: number;
+            name: string;
+            /** @description "Bypassed" or "Dropped"; not sent when it was read. */
+            word?: string;
+            score?: components["schemas"]["Score"];
+        };
+        /** @description One read book of the history with what was read after it. */
+        QueueBook: {
+            volume?: number;
+            /** @description "Volume 6", or the name of the group before the first volume. */
+            name: string;
+            /** @description "5 items". */
+            note: string;
+            cover?: components["schemas"]["Cover"];
+            items: components["schemas"]["QueueRead"][];
+        };
+        QueueHistory: {
+            note: string;
+            books: components["schemas"]["QueueBook"][];
+        };
+        QueueView: {
+            /** @description The queue's order; a move sends it back. */
+            version: string;
+            /** @description What to send as `seen` when the page asks again. */
+            seen: string;
+            /** @description "575 pages left · done by 30 Jan 2027". */
+            title: string;
+            /** @description "Done by 30 Jan 2027", for the tab; not sent without a date. */
+            finish?: string;
+            /** @description "Day 214 of your journey". */
+            day?: string;
+            pace: components["schemas"]["QueuePaceNow"];
+            /** @description "1 item without pages isn’t counted". */
+            uncounted?: string;
+            road?: components["schemas"]["QueueRoad"];
+            current?: components["schemas"]["QueueCurrent"];
+            start?: components["schemas"]["QueueStart"];
+            /** @description What is planned after the current item, in order. */
+            items: components["schemas"]["QueueItem"][];
+            /** @description Up to three; empty while something is planned after the current item. */
+            suggestions: components["schemas"]["QueueSuggestion"][];
+            history?: components["schemas"]["QueueHistory"];
+            /** @description What another device did since `seen`. */
+            note?: string;
+        };
+        QueuePlace: {
+            /** @description The item it would stand after. */
+            after: string;
+            /** @description "7 Jan"; not sent when it has no date. */
+            date?: string;
+        };
+        QueuePlaces: {
+            places: components["schemas"]["QueuePlace"][];
+        };
+        /** @description Something typed by hand. */
+        QueueTyped: {
+            name: string;
+            /** @description As typed; empty when not known. */
+            pages: string;
+        };
+        QueueAdd: {
+            opId: components["schemas"]["OpId"];
+            /** @description The item it stands after; null for the end of the queue. */
+            after: string | null;
+            volume?: number;
+            story?: string;
+            library?: string;
+            typed?: components["schemas"]["QueueTyped"];
+        };
+        QueueMove: {
+            opId: components["schemas"]["OpId"];
+            after: string;
+            /** @description The version the page shows; left out by a move that waited. */
+            version?: string;
+        };
+        QueuePages: {
+            opId: components["schemas"]["OpId"];
+            start: string;
+            pages: string;
+        };
+        QueueLabel: {
+            opId: components["schemas"]["OpId"];
+            start: string;
+            label: string;
+        };
+        QueuePace: {
+            opId: components["schemas"]["OpId"];
+            /** @description Pages a day as typed; empty for the measured pace. */
+            pace: string;
+        };
+        QueuePaceTry: {
+            pace: string;
+        };
+        QueuePaceTried: {
+            /** @description "Type a number above 0."; not sent when the pace is good. */
+            problem?: string;
+            /** @description "Done 16 days earlier. Leave it empty to use your measured 13.0." */
+            line?: string;
+            /** @description What the button says: "Save 20 a day", "Use 13.0". */
+            save: string;
+            /** @description "trying 20 pages a day". */
+            words?: string;
+            queue?: components["schemas"]["QueueView"];
+        };
+        QueueSearch: {
+            text: string;
+        };
+        QueueFound: {
+            volumes: components["schemas"]["QueueSuggestion"][];
+            stories: components["schemas"]["QueueSuggestion"][];
+            library: components["schemas"]["QueueSuggestion"][];
+        };
+        QueueUndo: {
+            opId: components["schemas"]["OpId"];
+            first: components["schemas"]["OpId"];
+            last?: components["schemas"]["OpId"];
+        };
+        QueueSaved: {
+            /** @description What the snackbar says: "Moved after …". */
+            message: string;
+            /** @description The same with what else changed, for a screen reader. */
+            said: string;
+            canUndo: boolean;
+            /** @description The queue item that was added, moved or put back. */
+            item?: string;
+            queue: components["schemas"]["QueueView"];
         };
         /**
          * @description How far a volume is: finished, being read, the next one, or not reached (nothing but its number, its pages and its place in the queue is sent).
@@ -2860,6 +3312,24 @@ export interface components {
                 "application/problem+json": components["schemas"]["Problem"];
             };
         };
+        /** @description Done; the whole queue as it is now, with by how much each date moved. */
+        QueueSaved: {
+            headers: {
+                [name: string]: unknown;
+            };
+            content: {
+                "application/json": components["schemas"]["QueueSaved"];
+            };
+        };
+        /** @description Changed on another device since the page was read (the title says what), or this opId was used for a different request. Nothing was saved. */
+        QueueConflict: {
+            headers: {
+                [name: string]: unknown;
+            };
+            content: {
+                "application/problem+json": components["schemas"]["Problem"];
+            };
+        };
         /** @description Changed on another device since the page was read (the title says what), or this opId was used for a different request. Nothing was saved. */
         VolumeConflict: {
             headers: {
@@ -2895,6 +3365,8 @@ export interface components {
         StoryId: string;
         /** @description The volume's number. A malformed one gets the same "not found". */
         VolumeInPath: string;
+        /** @description A queue item's ID. A malformed one gets the same "not found". */
+        QueueItemInPath: string;
         /** @description A logged session's ID. Plain text on purpose: a malformed ID gets the same "not found" as a missing session. */
         ReadingSessionId: string;
     };
@@ -3276,6 +3748,56 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["LogView"];
+                };
+            };
+            401: components["responses"]["SignedOut"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    getQueueView: {
+        parameters: {
+            query?: {
+                /** @description The `seen` of the answer the page shows now. */
+                seen?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The Reading Queue. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["QueueView"];
+                };
+            };
+            401: components["responses"]["SignedOut"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    getQueuePlaces: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description A queue item's ID. A malformed one gets the same "not found". */
+                item: components["parameters"]["QueueItemInPath"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The places, in the queue's order. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["QueuePlaces"];
                 };
             };
             401: components["responses"]["SignedOut"];
@@ -4032,6 +4554,220 @@ export interface operations {
             };
             401: components["responses"]["SignedOut"];
             403: components["responses"]["CrossSite"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    previewQueuePace: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["QueuePaceTry"];
+            };
+        };
+        responses: {
+            /** @description The tried plan, or why it can't be one. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["QueuePaceTried"];
+                };
+            };
+            401: components["responses"]["SignedOut"];
+            403: components["responses"]["CrossSite"];
+            422: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    searchForQueue: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["QueueSearch"];
+            };
+        };
+        responses: {
+            /** @description What was found. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["QueueFound"];
+                };
+            };
+            401: components["responses"]["SignedOut"];
+            403: components["responses"]["CrossSite"];
+            422: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    addToQueue: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["QueueAdd"];
+            };
+        };
+        responses: {
+            200: components["responses"]["QueueSaved"];
+            401: components["responses"]["SignedOut"];
+            403: components["responses"]["CrossSite"];
+            409: components["responses"]["QueueConflict"];
+            422: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    removeFromQueue: {
+        parameters: {
+            query: {
+                /** @description The operation's ID, made on the device. */
+                opId: components["schemas"]["OpId"];
+            };
+            header?: never;
+            path: {
+                /** @description A queue item's ID. A malformed one gets the same "not found". */
+                item: components["parameters"]["QueueItemInPath"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: components["responses"]["QueueSaved"];
+            401: components["responses"]["SignedOut"];
+            403: components["responses"]["CrossSite"];
+            409: components["responses"]["QueueConflict"];
+            422: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    moveInQueue: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description A queue item's ID. A malformed one gets the same "not found". */
+                item: components["parameters"]["QueueItemInPath"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["QueueMove"];
+            };
+        };
+        responses: {
+            200: components["responses"]["QueueSaved"];
+            401: components["responses"]["SignedOut"];
+            403: components["responses"]["CrossSite"];
+            409: components["responses"]["QueueConflict"];
+            422: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    setQueuePages: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description A queue item's ID. A malformed one gets the same "not found". */
+                item: components["parameters"]["QueueItemInPath"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["QueuePages"];
+            };
+        };
+        responses: {
+            200: components["responses"]["QueueSaved"];
+            401: components["responses"]["SignedOut"];
+            403: components["responses"]["CrossSite"];
+            409: components["responses"]["QueueConflict"];
+            422: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    setQueueLabel: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description A queue item's ID. A malformed one gets the same "not found". */
+                item: components["parameters"]["QueueItemInPath"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["QueueLabel"];
+            };
+        };
+        responses: {
+            200: components["responses"]["QueueSaved"];
+            401: components["responses"]["SignedOut"];
+            403: components["responses"]["CrossSite"];
+            409: components["responses"]["QueueConflict"];
+            422: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    setQueuePace: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["QueuePace"];
+            };
+        };
+        responses: {
+            200: components["responses"]["QueueSaved"];
+            401: components["responses"]["SignedOut"];
+            403: components["responses"]["CrossSite"];
+            409: components["responses"]["QueueConflict"];
+            422: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    undoInQueue: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["QueueUndo"];
+            };
+        };
+        responses: {
+            200: components["responses"]["QueueSaved"];
+            401: components["responses"]["SignedOut"];
+            403: components["responses"]["CrossSite"];
+            409: components["responses"]["QueueConflict"];
+            422: components["responses"]["Problem"];
             default: components["responses"]["Problem"];
         };
     };
