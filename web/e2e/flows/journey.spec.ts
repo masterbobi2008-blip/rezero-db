@@ -14,10 +14,10 @@ test("Reading leads there; an arc opens under the picture, and Back brings his o
   const arcs = page.getByRole("list", { name: "Your arcs" });
   const own = arcs.getByRole("button", { name: /so far$/ });
   await expect(own).toHaveAttribute("aria-current", "true");
-  // The picture is drawn: days of volumes and of side stories, and a spine for each volume read.
+  // The picture is drawn: days of volumes and of side stories, and spines.
   await expect(arcs.locator(".jn-tall").first()).toBeAttached();
   await expect(arcs.locator(".jn-half").first()).toBeAttached();
-  await expect(arcs.locator(".jn-spine")).toHaveCount(6);
+  await expect(arcs.locator(".jn-spine").first()).toBeAttached();
   await guard.scan("Journey");
 
   await arcs.getByRole("button", { name: /^Arc 1, \d+ days$/ }).click();
@@ -38,6 +38,10 @@ test("Everything in numbers holds the picture as a table, and its arcs open", as
   await fold.click();
   const table = page.getByRole("table", { name: /^Every volume and every stretch/ });
   await expect(table.getByRole("rowheader", { name: /^Volume 6/ })).toBeVisible();
+  // A spine for each volume begun: the picture and its table hold the same ones, however many.
+  await expect(page.getByRole("list", { name: "Your arcs" }).locator(".jn-spine")).toHaveCount(
+    await table.getByRole("rowheader", { name: /^Volume \d+/ }).count(),
+  );
   await guard.scan("Journey's table");
   await table.getByRole("button", { name: "Arc 2" }).click();
   await expect(page).toHaveURL(/open=arc-2$/);
