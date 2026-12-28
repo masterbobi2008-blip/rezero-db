@@ -21,6 +21,16 @@ import { aMerge, charactersView, made as namesMade, mergePreview } from "./names
 import { made as statsMade, statsView } from "./stats.ts";
 import { answerVolume, made as volumesMade, volumesView } from "./volumes.ts";
 
+/**
+ * Cuts the connection once the page has fetched everything it asks for by itself (the menu's file
+ * comes in a quiet moment). Cut earlier, a stylesheet is left half loaded, and the accessibility scan
+ * then makes an inline style of its own, which the site's CSP blocks with an error in the console.
+ */
+async function goOffline(page: Page): Promise<void> {
+  await page.waitForLoadState("networkidle");
+  await page.context().setOffline(true);
+}
+
 export interface PageState {
   /** Said in a failure, so it names the page and the state. */
   name: string;
@@ -113,7 +123,7 @@ const sideContent: readonly PageState[] = [
     drawn: sideListIsDrawn,
     offline: true,
     open: async (page) => {
-      await page.context().setOffline(true);
+      await goOffline(page);
       await expect(page.getByText(/You’re offline/).first()).toBeVisible();
     },
   },
@@ -243,7 +253,7 @@ const rankings: readonly PageState[] = [
     drawn: rankingsAreDrawn,
     offline: true,
     open: async (page) => {
-      await page.context().setOffline(true);
+      await goOffline(page);
       await expect(page.getByText(/You’re offline/).first()).toBeVisible();
     },
   },
@@ -386,7 +396,7 @@ const chapters: readonly PageState[] = [
     drawn: chaptersAreDrawn,
     offline: true,
     open: async (page) => {
-      await page.context().setOffline(true);
+      await goOffline(page);
       await expect(page.getByText(/You’re offline/).first()).toBeVisible();
     },
   },
@@ -505,7 +515,7 @@ const journey: readonly PageState[] = [
     drawn: journeyIsDrawn,
     offline: true,
     open: async (page) => {
-      await page.context().setOffline(true);
+      await goOffline(page);
       await expect(page.getByText(/You’re offline/).first()).toBeVisible();
     },
   },
@@ -631,7 +641,7 @@ const stats: readonly PageState[] = [
     drawn: statsAreDrawn,
     offline: true,
     open: async (page) => {
-      await page.context().setOffline(true);
+      await goOffline(page);
       await expect(page.getByText(/You’re offline/).first()).toBeVisible();
     },
   },
@@ -778,7 +788,7 @@ const characters: readonly PageState[] = [
     drawn: charactersAreDrawn,
     offline: true,
     open: async (page) => {
-      await page.context().setOffline(true);
+      await goOffline(page);
       await expect(page.getByText(/You’re offline/).first()).toBeVisible();
     },
   },
@@ -824,7 +834,7 @@ const volumes: readonly PageState[] = [
     drawn: volumesAreDrawn,
     offline: true,
     open: async (page) => {
-      await page.context().setOffline(true);
+      await goOffline(page);
       await expect(page.getByText(/You’re offline/).first()).toBeVisible();
     },
   },
@@ -922,7 +932,7 @@ const volumes: readonly PageState[] = [
     drawn: volumesAreDrawn,
     offline: true,
     open: async (page) => {
-      await page.context().setOffline(true);
+      await goOffline(page);
       await expect(page.getByText(/You’re offline/).first()).toBeVisible();
     },
   },
@@ -1072,7 +1082,7 @@ const queue: readonly PageState[] = [
     drawn: queueIsDrawn,
     offline: true,
     open: async (page) => {
-      await page.context().setOffline(true);
+      await goOffline(page);
       await expect(page.getByText(/You’re offline/).first()).toBeVisible();
     },
   },
@@ -1246,7 +1256,7 @@ const story: readonly PageState[] = [
     ...storyState("offline", "lantern"),
     offline: true,
     open: async (page) => {
-      await page.context().setOffline(true);
+      await goOffline(page);
       await expect(page.getByText(/You’re offline/)).toBeVisible();
     },
   },

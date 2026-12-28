@@ -76,6 +76,8 @@ test("the search and the order live in the address", async ({ page, guard }) => 
 });
 
 test("a name is added, renamed, merged, hidden and shown again", async ({ page, guard }) => {
+  // The refused name below: the browser logs its plain 409.
+  guard.allowConsole(/status of 409/);
   const mine = `Quenby ${String(Date.now())}`;
   await page.goto("/characters");
   await add(page, mine);
