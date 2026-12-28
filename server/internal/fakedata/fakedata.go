@@ -275,8 +275,8 @@ func Generate() Data {
 
 	// Stories. The first twelve are placed after Volumes 1–6 and read (one
 	// bypassed, one dropped); story 10 is being read; 12–15 are upcoming.
-	// Hidden people are in the upcoming ones, plus the name hidden by hand
-	// in story 2 (read); story 13's camp is met later.
+	// Hidden people are in the upcoming ones, plus the names hidden by hand
+	// in stories 2 and 4 (read); story 13's camp is met later.
 	titles := []string{
 		"A Quiet Morning at Saltmere", "The Lantern Keeper's Errand", "Rain over Brindle Hollow", "The Borrowed Umbrella",
 		"Letters from Oakhurst Ferry", "A Recipe for Glasswater Pie", "The Clockmaker's Holiday", "Snow on the Weir",
@@ -288,7 +288,8 @@ func Generate() Data {
 	period := []string{"1", "1", "2", "2", "2", "2.5", "2.5", "3", "3", "3", "3", "3", "3", "3", "4.5", "99"}
 	sources := []string{"Tanpenshuu", "Web novel", "EX volume", "Shop special"}
 	hiddenCast := map[int][]Link{
-		12: {{Person: 14, Main: true}, {Person: 24}},
+		4:  {{Person: 29}},
+		12: {{Person: 14, Main: true}, {Person: 24}, {Person: 28}},
 		13: {{Person: 15, Main: true}, {Person: 16}},
 		14: {{Person: 17, Main: true}, {Person: 18}, {Person: 25}},
 		15: {{Person: 19, Main: true}},
