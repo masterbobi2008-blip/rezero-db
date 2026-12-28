@@ -368,6 +368,9 @@ Left over for phase 1.1: Vercel's function region (Frankfurt, next to Neon).
 - Builds: "N of 30 volumes read"; the shelf by arc; rows; a volume's view (facts, ribbon, chapters with day pills, side stories read after it with Move and Add, scheduled after it, more details, edit); `#volume-N` links; the past-reach rule.
 - You check: Volume 6's "read after it" shows 8 stories in queue order; Volume 8 shows only its number, pages and plan.
 - *Note (28 Dec 2026):* built from Bobi's picks (`docs/design/volumes-picks.md`) in the run of phases 41, 45 and 43. "Fill in pages" is greyed until phase 47. Migration 00019 adds the "no volume" choice. Version 0.45.
+- **For a later fix (Bobi, 28 Dec 2026, found while checking on the laptop):**
+  1. **Some covers and volume pictures don't load at times** (`blob.unreachable` in the media service's window). Where to look first: the media service asks the Blob store once and doesn't try again (`_open` in `media/src/rezero_media/blob.py`), and the page keeps the stand-in after one failed load until it is opened again (`CoverPicture.tsx`, `Book` in `web/src/pages/volumes/parts.tsx`). Why the store can't be reached at times isn't known yet.
+  2. **The spines on the Volumes shelf don't all look alike:** some show whole, some don't. Where to look first: a real spine is cut to one fixed width (`img.vl-spine`, `object-fit: cover`, in `web/src/pages/volumes/volumes.css`), and a volume without a picture, or whose picture failed to load (point 1), gets a drawn one. Home's shelf shows a real spine in its own width (phase 39.1). A mild inconvenience, not urgent.
 
 **Phase 46 · Design: Chapter map editor** · Modest · 4/10
 - Builds: the design hand-off, your picks in the desktop app, then one prototype with made-up data; no app code (see "How a phase works").
