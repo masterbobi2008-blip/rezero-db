@@ -24,6 +24,7 @@ var phase9Routes = []struct{ method, path, body string }{
 	{http.MethodGet, "/api/v1/views/home", ""},
 	{http.MethodGet, "/api/v1/views/side-content", ""},
 	{http.MethodGet, "/api/v1/views/rankings", ""},
+	{http.MethodGet, "/api/v1/views/journey", ""},
 	{http.MethodGet, "/api/v1/views/volumes", ""},
 	{http.MethodGet, "/api/v1/views/volumes/6", ""},
 	{http.MethodPatch, "/api/v1/volumes/6", `{"opId":"0192f3a8-5b1c-7c3e-9a4d-2f6e8b1d0c57","start":{},"values":{}}`},

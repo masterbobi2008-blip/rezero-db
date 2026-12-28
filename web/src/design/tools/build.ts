@@ -217,6 +217,16 @@ function checksFor(theme: ThemeName, scene: string | null): Check[] {
       false,
     );
   });
+  t.heatSide.steps.forEach((colour, i) => {
+    add(
+      "Decoration",
+      `side-story shade ${String(i + 1)} on ground`,
+      colour,
+      s.ground,
+      nonTextNeed,
+      false,
+    );
+  });
   add(
     "Decoration",
     "wood (the shelf's top edge) on ground",
@@ -324,6 +334,7 @@ function themeVars(t: Theme): string[] {
   t.spirits.forEach((c, i) => v.push([`--spirit-${String(i + 1)}`, c]));
   t.heat.steps.forEach((c, i) => v.push([`--heat-${String(i + 1)}`, c]));
   v.push(["--heat-core", t.heat.core]);
+  t.heatSide.steps.forEach((c, i) => v.push([`--heat-side-${String(i + 1)}`, c]));
   t.bands.forEach((b, i) => {
     v.push([`--band-${String(i + 1)}`, b.fill]);
     v.push([`--band-${String(i + 1)}-ink`, b.ink]);
@@ -466,6 +477,8 @@ export function buildCss(): string {
   ];
   for (let i = 1; i <= 4; i++) colourNames.push([`heat-${String(i)}`, `heat-${String(i)}`]);
   colourNames.push(["heat-core", "heat-core"]);
+  for (let i = 1; i <= 4; i++)
+    colourNames.push([`heat-side-${String(i)}`, `heat-side-${String(i)}`]);
   for (let i = 1; i <= 7; i++) {
     colourNames.push([`spirit-${String(i)}`, `spirit-${String(i)}`]);
     colourNames.push([`band-${String(i)}`, `band-${String(i)}`]);

@@ -407,6 +407,14 @@ export async function fetchVolumes(): Promise<VolumesView> {
   throw problemFrom(response.status, error);
 }
 
+export type JourneyView = Schemas["JourneyView"];
+
+export async function fetchJourney(): Promise<JourneyView> {
+  const { data, error, response } = await api.GET("/views/journey");
+  if (data !== undefined) return data;
+  throw problemFrom(response.status, error);
+}
+
 export async function fetchVolume(number: number): Promise<VolumeView> {
   const { data, error, response } = await api.GET("/views/volumes/{number}", {
     params: { path: { number: String(number) } },

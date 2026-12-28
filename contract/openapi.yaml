@@ -29,7 +29,7 @@
 openapi: 3.1.0
 info:
   title: Re:Zero DB API
-  version: "0.47"
+  version: "0.49"
   description: >-
     Bobi's reading journey and side-story ratings. Every answer is filtered
     to his reading position.
@@ -273,6 +273,25 @@ paths:
           content:
             application/json:
               schema: { $ref: "#/components/schemas/RankingsView" }
+        "401": { $ref: "#/components/responses/SignedOut" }
+        default: { $ref: "#/components/responses/Problem" }
+
+  /views/journey:
+    get:
+      operationId: getJourneyView
+      summary: The Journey page
+      description: >-
+        Phase 49. The journey as one picture: a line of days for each arc that
+        has started, where each day, spine and break stands on it (in percent
+        of the picture's width), what an arc's days were spent on, and the
+        same as a table. Every number is the timeline's (03). The next volume
+        is only a number, and nothing else ahead is named.
+      responses:
+        "200":
+          description: The Journey page.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/JourneyView" }
         "401": { $ref: "#/components/responses/SignedOut" }
         default: { $ref: "#/components/responses/Problem" }
 
@@ -3257,6 +3276,214 @@ components:
             properties:
               label: { type: string }
               numbers: { type: array, items: { type: integer } }
+
+    JourneyDay:
+      type: object
+      required: [day, at, kind, shade, finished]
+      properties:
+        day:
+          description: The day of the journey.
+          type: integer
+        at:
+          description: Where it starts on its line, in percent of the picture's width.
+          allOf: [{ $ref: "#/components/schemas/Decimal" }]
+        kind:
+          description: >-
+            What was read: a volume, side stories, both, or neither. `today` is
+            today with nothing logged yet (the dotted ring), `cut` a day inside
+            a break, which isn't drawn by itself.
+          type: string
+          enum: [volume, side, both, none, today, cut]
+        shade:
+          description: 0 to 4 by pages, as on the Daily Log's calendar.
+          type: integer
+          minimum: 0
+          maximum: 4
+        finished:
+          description: A chapter of a volume was finished on it (the light).
+          type: boolean
+
+    JourneyBreak:
+      type: object
+      required: [day, at, width, words, short, now]
+      properties:
+        day:
+          description: Its first day.
+          type: integer
+        at: { $ref: "#/components/schemas/Decimal" }
+        width: { $ref: "#/components/schemas/Decimal" }
+        words:
+          description: '"19 days".'
+          type: string
+        short:
+          description: The same where it is narrow, "19".
+          type: string
+        now:
+          description: The break he is in ("so far").
+          type: boolean
+
+    JourneyBlock:
+      type: object
+      required: [id, kind, number, label, day, at, width, reading]
+      properties:
+        id:
+          description: '"volume-5", or "after-6" for the side stories after Volume 6.'
+          type: string
+        kind: { type: string, enum: [volume, side] }
+        number:
+          description: The volume, or the volume the side stories were read after.
+          type: integer
+        label:
+          description: '"Volume 5, 12 reading days".'
+          type: string
+        day:
+          description: Its first day.
+          type: integer
+        at: { $ref: "#/components/schemas/Decimal" }
+        width: { $ref: "#/components/schemas/Decimal" }
+        reading:
+          description: The volume is being read (the ember outline).
+          type: boolean
+        booklet:
+          description: >-
+            Where the booklet of side stories stands: at their first day that
+            no volume shares.
+          allOf: [{ $ref: "#/components/schemas/Decimal" }]
+        image:
+          description: The volume's spine, when there is one.
+          type: string
+
+    JourneyPiece:
+      type: object
+      required: [kind, days, words]
+      properties:
+        kind: { type: string, enum: [volume, side, both, none] }
+        days:
+          description: Its share of the bar.
+          type: integer
+        words:
+          description: '"35 with a volume".'
+          type: string
+
+    JourneyArcPanel:
+      type: object
+      required: [title, dates, line, pieces]
+      properties:
+        title: { type: string }
+        dates:
+          description: '"20 Aug – 17 Dec 2026, so far".'
+          type: string
+        line:
+          description: '"120 days, 1,450 pages".'
+          type: string
+        pieces:
+          description: How its days were spent; a kind with no days is left out.
+          type: array
+          items: { $ref: "#/components/schemas/JourneyPiece" }
+
+    JourneyArc:
+      type: object
+      required: [id, name, label, current, end, days, breaks, blocks, panel]
+      properties:
+        id:
+          description: '"arc-3".'
+          type: string
+        name: { type: string }
+        label:
+          description: '"Arc 3, 120 days so far".'
+          type: string
+        current:
+          description: The arc he is in, open on arrival.
+          type: boolean
+        end:
+          description: Where its last drawn day ends, in percent of the picture's width.
+          allOf: [{ $ref: "#/components/schemas/Decimal" }]
+        words:
+          description: >-
+            What stands after the line: "36 days", or "2 days so far" while a
+            volume is being read. Left out when the next volume stands there.
+          type: string
+        days:
+          type: array
+          items: { $ref: "#/components/schemas/JourneyDay" }
+        breaks:
+          type: array
+          items: { $ref: "#/components/schemas/JourneyBreak" }
+        blocks:
+          description: The volumes read and the side stories after each, in order.
+          type: array
+          items: { $ref: "#/components/schemas/JourneyBlock" }
+        panel: { $ref: "#/components/schemas/JourneyArcPanel" }
+
+    JourneyRow:
+      type: object
+      required: [id, name, dates, days, read, notRead, pages, perDay, total]
+      properties:
+        id:
+          description: What pressing its name opens.
+          type: string
+        name: { type: string }
+        dates:
+          description: '"6 Sep – 24 Sep", or "since 20 Aug".'
+          type: string
+        days: { type: string }
+        read: { type: string }
+        notRead: { type: string }
+        pages: { type: string }
+        perDay: { type: string }
+        total:
+          description: The arc's own row, after its volumes and side stories.
+          type: boolean
+
+    JourneyNext:
+      type: object
+      required: [number, name, words]
+      properties:
+        number: { type: integer }
+        name: { type: string }
+        words:
+          description: '"is next".'
+          type: string
+
+    JourneyView:
+      type: object
+      required: [day, title, line, shortLine, started, low, waiting, dayWidth, arcs, rows]
+      properties:
+        day:
+          description: The day of the journey, "170".
+          type: string
+        title:
+          description: '"Day 170 of your journey".'
+          type: string
+        line:
+          description: '"17 Dec 2026, started on 1 Jul 2026".'
+          type: string
+        shortLine:
+          description: '"since 1 Jul 2026".'
+          type: string
+        started:
+          description: Something was read; without it there is only day 1's ring.
+          type: boolean
+        low:
+          description: So many arcs (five or more) that every line is drawn lower.
+          type: boolean
+        waiting:
+          description: Nothing is logged today yet (the dotted ring).
+          type: boolean
+        dayWidth:
+          description: One day's width, in percent of the picture's width.
+          allOf: [{ $ref: "#/components/schemas/Decimal" }]
+        next:
+          description: The volume after his, while none is being read.
+          allOf: [{ $ref: "#/components/schemas/JourneyNext" }]
+        arcs:
+          description: The arcs that have started, the oldest first.
+          type: array
+          items: { $ref: "#/components/schemas/JourneyArc" }
+        rows:
+          description: The picture as a table, each arc followed by its own total.
+          type: array
+          items: { $ref: "#/components/schemas/JourneyRow" }
 
     VolumesView:
       type: object

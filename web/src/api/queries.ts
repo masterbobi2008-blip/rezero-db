@@ -5,6 +5,7 @@ import {
   fetchDailyLog,
   fetchDiaryPage,
   fetchHome,
+  fetchJourney,
   fetchLogView,
   fetchQueue,
   fetchRankings,
@@ -64,6 +65,13 @@ export function volumeQuery(number: number) {
     retry: (count, error) => !(error instanceof ApiProblem) && count < 2,
   });
 }
+// Journey (phase 49): one answer holds the whole page, so its copy opens everything offline.
+const journeyKey = ["views", "journey"] as const;
+export const journeyQuery = queryOptions({
+  queryKey: journeyKey,
+  queryFn: () => kept(journeyKey, fetchJourney),
+  networkMode: "always",
+});
 // The chapter map editor (phase 47): a volume's or a story's, with a copy to look at offline.
 export function chaptersQuery(target: ChapterTarget) {
   const key =

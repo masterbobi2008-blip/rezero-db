@@ -231,6 +231,10 @@
   --heat-3: #22c3d3;
   --heat-4: #2ef2ff;
   --heat-core: #f4feff;
+  --heat-side-1: #574f86;
+  --heat-side-2: #7d6fb4;
+  --heat-side-3: #9f8bd8;
+  --heat-side-4: #b9a0f0;
   --band-1: #e76258;
   --band-1-ink: #0b1620;
   --band-2: #f69750;
@@ -294,6 +298,10 @@
   --heat-3: #0a8796;
   --heat-4: #00606b;
   --heat-core: #0aa3b3;
+  --heat-side-1: #cfc4ec;
+  --heat-side-2: #a896da;
+  --heat-side-3: #7f69bd;
+  --heat-side-4: #5b459c;
   --band-1: #e76258;
   --band-1-ink: #0b1620;
   --band-2: #f69750;
@@ -356,6 +364,10 @@
   --heat-3: #86e8f2;
   --heat-4: #d9fbff;
   --heat-core: #ffffff;
+  --heat-side-1: #2f6f7d;
+  --heat-side-2: #45b3c4;
+  --heat-side-3: #86e8f2;
+  --heat-side-4: #d9fbff;
   --band-1: #fdb0a6;
   --band-1-ink: #000000;
   --band-2: #f38a37;
@@ -413,6 +425,10 @@
   --heat-3: #b3b3b3;
   --heat-4: #e6e6e6;
   --heat-core: #ffffff;
+  --heat-side-1: #4d4d4d;
+  --heat-side-2: #7d7d7d;
+  --heat-side-3: #b3b3b3;
+  --heat-side-4: #e6e6e6;
   --band-1: #646464;
   --band-1-ink: #ffffff;
   --band-2: #777777;
@@ -473,6 +489,10 @@
     --heat-3: #0a8796;
     --heat-4: #00606b;
     --heat-core: #0aa3b3;
+    --heat-side-1: #cfc4ec;
+    --heat-side-2: #a896da;
+    --heat-side-3: #7f69bd;
+    --heat-side-4: #5b459c;
     --band-1: #e76258;
     --band-1-ink: #0b1620;
     --band-2: #f69750;
@@ -527,6 +547,10 @@
   --color-heat-3: var(--heat-3);
   --color-heat-4: var(--heat-4);
   --color-heat-core: var(--heat-core);
+  --color-heat-side-1: var(--heat-side-1);
+  --color-heat-side-2: var(--heat-side-2);
+  --color-heat-side-3: var(--heat-side-3);
+  --color-heat-side-4: var(--heat-side-4);
   --color-spirit-1: var(--spirit-1);
   --color-band-1: var(--band-1);
   --color-band-1-ink: var(--band-1-ink);

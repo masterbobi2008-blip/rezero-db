@@ -1,0 +1,993 @@
+/* Journey (phase 49, Bobi's picks in docs/design/journey-picks.md). The page borrows its band, its
+   column and its title shade from the pages before it; its own sizes are here, once per width.
+   A place on the picture is a percent of the days' width, sent by the server. */
+
+.jn-page {
+  /* The picture: names, the days, the words at the end. */
+  --jn-names: 96px;
+  --jn-ends: 150px;
+  --jn-col: 50px;
+  --jn-spine-w: 18px;
+  --jn-spine-h: 56px;
+  --jn-lift: 5px;
+  --jn-between: 22px;
+  --jn-light-size: 5px;
+  --jn-light-down: 7px;
+  --jn-ring-size: 12px;
+  --spine-w: var(--jn-spine-w);
+  --spine-h: var(--jn-spine-h);
+}
+
+/* From five arcs on every line is lower. */
+.jn-low {
+  --jn-col: 36px;
+  --jn-spine-h: 42px;
+  --jn-between: 14px;
+  --spine-h: var(--jn-spine-h);
+}
+
+.jn-page.sl-page .lg-band {
+  height: calc(324px + var(--shell-top));
+}
+
+.jn-wrap {
+  padding-bottom: 6.875rem;
+}
+
+.jn-offline {
+  position: relative;
+  margin-top: 0.875rem;
+}
+
+.jn-short {
+  display: none;
+}
+
+/* --- The top ----------------------------------------------------------------------------- */
+
+.jn-top {
+  padding-top: 1.75rem;
+}
+
+.jn-big {
+  display: flex;
+  align-items: flex-end;
+  gap: 1.25rem;
+  width: fit-content;
+}
+
+.jn-number {
+  font-family: var(--font-display);
+  font-size: 7.5rem;
+  font-weight: 500;
+  font-variant-numeric: lining-nums;
+  line-height: 0.86;
+}
+
+.jn-big h1 {
+  font-family: var(--font-serif);
+  font-size: 1.75rem;
+  font-weight: 500;
+  line-height: 1.15;
+}
+
+.jn-big p {
+  padding-bottom: 3px;
+  color: var(--text-2);
+  font-size: 1.125rem;
+  font-weight: 500;
+  line-height: 1.35;
+}
+
+.jn-asof {
+  position: relative;
+  width: fit-content;
+  margin-top: 0.75rem;
+  padding: 0.125rem 0.625rem;
+  margin-left: -0.625rem;
+  border-radius: 0.5rem;
+  background: var(--sl-back);
+  font-size: 0.9375rem;
+}
+
+/* --- The picture ------------------------------------------------------------------------- */
+
+.jn-lines {
+  position: relative;
+  display: grid;
+  row-gap: var(--jn-between);
+  margin-top: 1.75rem;
+  padding-bottom: 13px;
+}
+
+.jn-line {
+  position: relative;
+  height: calc(var(--jn-spine-h) + 10px + var(--jn-col));
+  padding-inline: var(--jn-names) var(--jn-ends);
+}
+
+/* An arc's name is its button, 44 px tall beside the middle of its days. */
+.jn-name {
+  position: absolute;
+  isolation: isolate;
+  bottom: calc(var(--jn-col) / 2 - 22px);
+  left: -8px;
+  height: 44px;
+  width: calc(var(--jn-names) - 12px);
+  padding-left: 8px;
+  border-radius: 9px;
+  font-family: var(--font-serif);
+  font-size: 1.375rem;
+  font-weight: 500;
+  font-variant-numeric: lining-nums;
+  text-align: left;
+  white-space: nowrap;
+}
+
+.jn-name[aria-current="true"]::after {
+  content: "";
+  position: absolute;
+  inset: 1px 10px 1px 0;
+  border: 2px solid var(--action-ink);
+  border-radius: 9px;
+}
+
+.jn-name:focus-visible,
+.jn-row-link:focus-visible,
+.jn-fold:focus-visible {
+  border-radius: 9px;
+  outline: 2px solid var(--focus);
+  outline-offset: 3px;
+}
+
+.jn-days {
+  position: relative;
+  height: 100%;
+  container-type: inline-size;
+  --jn-day: calc(var(--jn-w) * 1cqw);
+}
+
+.jn-svg {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  display: block;
+  width: 100%;
+  height: var(--jn-col);
+  overflow: visible;
+}
+
+.jn-day {
+  width: max(calc(var(--jn-day) - min(1.2px, var(--jn-day) * 0.18)), 0.8px);
+  transform-box: fill-box;
+  transform-origin: 50% 100%;
+}
+
+.jn-tall {
+  y: 0;
+  height: 100%;
+}
+
+.jn-half {
+  y: 50%;
+  height: 50%;
+}
+
+.jn-flat {
+  y: calc(100% - 2px);
+  height: 2px;
+  fill: var(--line);
+}
+
+.jn-light-place {
+  overflow: visible;
+}
+
+.jn-light {
+  cx: calc(var(--jn-day) * 0.45);
+  cy: calc(var(--jn-col) + var(--jn-light-down));
+  r: calc(var(--jn-light-size) / 2);
+  fill: var(--text);
+}
+
+.jn-spine {
+  position: absolute;
+  bottom: calc(var(--jn-col) + var(--jn-lift));
+}
+
+.jn-booklet {
+  position: absolute;
+  bottom: calc(var(--jn-col) / 2 + 4px);
+  width: 13px;
+  height: calc(var(--jn-spine-h) * 0.42);
+  border: 1px solid var(--heat-side-4);
+  border-radius: 1.5px;
+  background: var(--heat-side-2);
+}
+
+.jn-booklet::after {
+  content: "";
+  position: absolute;
+  top: 4px;
+  left: 3px;
+  width: 5px;
+  height: 1.2px;
+  background: var(--heat-side-4);
+}
+
+/* Words that can stand over the scene have the page's own colour softly behind them. */
+.jn-name::before,
+.jn-words::before,
+.jn-next-words::before,
+.jn-break-words::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: 0.125rem 0.25rem;
+  background: color-mix(in srgb, var(--ground) 62%, transparent);
+  box-shadow: 0 0 0.5rem 0.375rem color-mix(in srgb, var(--ground) 62%, transparent);
+  pointer-events: none;
+}
+
+/* A cut break: its flat line with the mark in the middle, its length above it. */
+.jn-break {
+  position: absolute;
+  bottom: 0;
+  height: 2px;
+  container-type: inline-size;
+}
+
+.jn-break-line {
+  position: absolute;
+  inset: auto 2px 0 1px;
+  display: flex;
+  justify-content: center;
+  height: 2px;
+  background:
+    linear-gradient(var(--line) 0 0) left / calc(50% - 7px) 100% no-repeat,
+    linear-gradient(var(--line) 0 0) right / calc(50% - 7px) 100% no-repeat;
+}
+
+.jn-break-line svg {
+  position: absolute;
+  bottom: -5px;
+  fill: none;
+  stroke: var(--text-2);
+  stroke-width: 1.4;
+}
+
+.jn-break-words {
+  position: absolute;
+  isolation: isolate;
+  bottom: 9px;
+  left: 50%;
+  color: var(--text-2);
+  font-size: 0.9375rem;
+  font-variant-numeric: lining-nums;
+  line-height: 1.2;
+  text-align: center;
+  translate: -50% 0;
+  white-space: nowrap;
+}
+
+.jn-break-now {
+  display: block;
+}
+
+.jn-break-long {
+  display: none;
+}
+
+@container (min-width: 54px) {
+  .jn-break-long {
+    display: block;
+  }
+
+  .jn-break-short {
+    display: none;
+  }
+}
+
+/* After the last day. */
+.jn-end {
+  position: absolute;
+  bottom: 0;
+  right: calc(var(--jn-ends) * -1);
+  height: var(--jn-col);
+  container-type: inline-size;
+  color: var(--text-2);
+  font-size: 0.9375rem;
+  font-variant-numeric: lining-nums;
+}
+
+.jn-end-now {
+  display: flex;
+  align-items: flex-end;
+}
+
+.jn-words {
+  position: absolute;
+  isolation: isolate;
+  top: 50%;
+  left: 10px;
+  line-height: 1.2;
+  translate: 0 -50%;
+  white-space: nowrap;
+}
+
+.jn-end-now .jn-words {
+  position: relative;
+  top: 0;
+  left: 0;
+  align-self: center;
+  margin-left: 12px;
+  translate: none;
+}
+
+.jn-ring {
+  flex: none;
+  width: var(--jn-ring-size);
+  height: var(--jn-ring-size);
+  margin: 0 0 1px 1px;
+  border: 1.5px dotted var(--text);
+  border-radius: 50%;
+}
+
+.jn-next {
+  position: relative;
+  flex: none;
+  width: var(--jn-spine-w);
+  height: var(--jn-spine-h);
+  margin-left: 10px;
+  border: 1px solid var(--text-2);
+  border-radius: 2px;
+  background: color-mix(in srgb, var(--text) 18%, var(--raised));
+  color: var(--text);
+  rotate: -5deg;
+  transform-origin: 0 100%;
+}
+
+.jn-next span {
+  position: absolute;
+  inset: auto 0 3px;
+  font-size: var(--spine-no, 0.8125rem);
+  font-weight: 500;
+  font-variant-numeric: lining-nums tabular-nums;
+  line-height: 1;
+  text-align: center;
+}
+
+.jn-next-words {
+  position: relative;
+  isolation: isolate;
+  margin-left: 16px;
+  line-height: 1.25;
+  white-space: nowrap;
+}
+
+/* --- The key ------------------------------------------------------------------------------- */
+
+.jn-key {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.375rem 1.25rem;
+  margin-top: 0.875rem;
+  color: var(--muted);
+  font-size: 0.875rem;
+}
+
+.jn-key li {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4375rem;
+}
+
+.jn-key i {
+  display: block;
+  border-radius: 1px;
+}
+
+.jn-key-tall {
+  width: 5px;
+  height: 18px;
+  background: var(--heat-3);
+}
+
+.jn-key-half {
+  width: 5px;
+  height: 9px;
+  background: var(--heat-side-3);
+}
+
+.jn-key-flat {
+  width: 12px;
+  height: 2px;
+  background: var(--line);
+}
+
+.jn-key-shades {
+  display: inline-flex;
+  gap: 2px;
+}
+
+.jn-key-shades i {
+  width: 4px;
+  height: 14px;
+}
+
+.jn-key .jn-key-light {
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: var(--text);
+}
+
+/* --- What is open -------------------------------------------------------------------------- */
+
+.jn-panel {
+  margin-top: 1.375rem;
+  padding-top: 1.5rem;
+  border-top: 1px solid var(--line);
+}
+
+.jn-panel h2 {
+  font-family: var(--font-serif);
+  font-size: 1.875rem;
+  font-weight: 500;
+  font-variant-numeric: lining-nums;
+  line-height: 1.2;
+}
+
+.jn-panel-dates {
+  margin-top: 3px;
+  color: var(--text-2);
+}
+
+.jn-panel-line {
+  margin-top: 0.5rem;
+  font-weight: 500;
+}
+
+.jn-arc {
+  display: grid;
+  grid-template-columns: 330px minmax(0, 1fr);
+  gap: 0 56px;
+  align-items: start;
+  font-variant-numeric: lining-nums;
+}
+
+.jn-bar {
+  display: flex;
+  gap: 4px;
+  height: 18px;
+  margin-top: 0.5rem;
+}
+
+.jn-bar i {
+  flex: var(--share) 0 0;
+  min-width: 6px;
+  border-radius: 5px;
+  background: var(--jn-kind);
+  transform-origin: 0 50%;
+}
+
+.jn-page [data-kind="volume"] {
+  --jn-kind: var(--heat-3);
+}
+
+.jn-page [data-kind="side"] {
+  --jn-kind: var(--heat-side-3);
+}
+
+.jn-page [data-kind="both"] {
+  --jn-kind: linear-gradient(100deg, var(--heat-3) 50%, var(--heat-side-3) 50%);
+}
+
+.jn-page [data-kind="none"] {
+  --jn-kind: transparent;
+  --jn-kind-edge: var(--edge);
+}
+
+.jn-bar i,
+.jn-bar-words li::before {
+  box-shadow: inset 0 0 0 1px var(--jn-kind-edge, transparent);
+}
+
+.jn-bar-words {
+  display: flex;
+  gap: 4px;
+  margin-top: 0.4375rem;
+  color: var(--text-2);
+}
+
+.jn-bar-words li {
+  flex: var(--share) 0 0;
+  min-width: min-content;
+}
+
+.jn-empty {
+  padding: 0.125rem 0 0.375rem;
+  text-align: center;
+}
+
+.jn-empty p {
+  margin: 0.375rem 0 1.125rem;
+  color: var(--text-2);
+}
+
+/* --- Everything in numbers ----------------------------------------------------------------- */
+
+.jn-numbers {
+  margin-top: 2.125rem;
+}
+
+.jn-fold {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  width: 100%;
+  min-height: 3.25rem;
+  border-block: 1px solid var(--line);
+  font-weight: 500;
+  text-align: left;
+}
+
+.jn-fold svg {
+  color: var(--muted);
+}
+
+.jn-fold[aria-expanded="true"] {
+  border-bottom-color: transparent;
+}
+
+.jn-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-variant-numeric: lining-nums tabular-nums;
+}
+
+.jn-table th,
+.jn-table td {
+  padding: 0 0 0 0.75rem;
+  border-top: 1px solid color-mix(in srgb, var(--line) 60%, transparent);
+  font-weight: 400;
+  text-align: right;
+}
+
+.jn-table tbody :is(th, td) {
+  height: 2.75rem;
+}
+
+.jn-table :is(th, td):first-child {
+  padding-left: 0;
+  text-align: left;
+}
+
+.jn-table :is(th, td).jn-dates {
+  text-align: left;
+}
+
+.jn-table thead th {
+  padding-block: 0.25rem 0.5rem;
+  border-top: 0;
+  color: var(--muted);
+  font-size: 0.875rem;
+}
+
+.jn-table tbody tr:last-child :is(th, td) {
+  border-bottom: 1px solid color-mix(in srgb, var(--line) 60%, transparent);
+}
+
+.jn-row-name,
+.jn-total :is(th, td) {
+  font-weight: 500;
+}
+
+.jn-row-link {
+  min-height: 2.75rem;
+  min-width: 2.75rem;
+  font-weight: 500;
+  text-align: left;
+}
+
+.jn-row-link:hover {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.jn-small {
+  display: none;
+}
+
+/* --- Loading ------------------------------------------------------------------------------- */
+
+.jn-waiting {
+  position: relative;
+  display: grid;
+  padding-top: 1.75rem;
+}
+
+.jn-waiting-top {
+  display: flex;
+  align-items: flex-end;
+  gap: 1.125rem;
+  margin-bottom: 2.875rem;
+}
+
+.jn-waiting-number {
+  width: 190px;
+  height: 100px;
+}
+
+.jn-waiting-line {
+  width: 180px;
+  height: 26px;
+}
+
+.jn-waiting-arc {
+  display: grid;
+  grid-template-columns: var(--jn-names) minmax(0, 1fr);
+  align-items: end;
+  margin-bottom: 3.75rem;
+}
+
+.jn-waiting-name {
+  width: 60px;
+  height: 20px;
+}
+
+.jn-waiting-days {
+  height: var(--jn-col);
+}
+
+.jn-waiting-title {
+  width: 200px;
+  height: 28px;
+}
+
+.jn-waiting-bar {
+  height: 18px;
+  margin-top: 1rem;
+}
+
+/* --- A tablet, used with a finger ------------------------------------------------------------ */
+
+@media (max-width: 1000px) {
+  .jn-page {
+    --jn-names: 74px;
+    --jn-ends: 112px;
+  }
+
+  .jn-page.sl-page .lg-band {
+    height: calc(304px + var(--shell-top));
+  }
+
+  .jn-name {
+    width: 78px;
+  }
+
+  .jn-name[aria-current="true"]::after {
+    right: 4px;
+  }
+
+  .jn-booklet {
+    display: none;
+  }
+
+  .jn-arc {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 1rem;
+  }
+}
+
+/* --- The phone ------------------------------------------------------------------------------- */
+
+@media (max-width: 700px) {
+  .jn-page {
+    --jn-names: 48px;
+    --jn-ends: 32px;
+    --jn-col: 44px;
+    --jn-spine-w: 13px;
+    --jn-spine-h: 40px;
+    --jn-between: 20px;
+    --jn-light-size: 3px;
+    --jn-ring-size: 9px;
+    --spine-no: 0.6875rem;
+  }
+
+  .jn-low {
+    --jn-col: 28px;
+    --jn-spine-h: 32px;
+    --jn-between: 12px;
+  }
+
+  .jn-page.sl-page .lg-band {
+    height: 300px;
+  }
+
+  .jn-wrap {
+    padding-bottom: calc(9.375rem + env(safe-area-inset-bottom, 0px));
+  }
+
+  .jn-wide {
+    display: none;
+  }
+
+  .jn-short {
+    display: inline;
+  }
+
+  .jn-top {
+    padding-top: 1.625rem;
+  }
+
+  .sl-installed .jn-top {
+    padding-top: 3.25rem;
+  }
+
+  .jn-big {
+    gap: 0.75rem;
+  }
+
+  .jn-number {
+    font-size: 5.25rem;
+  }
+
+  .jn-big h1 {
+    font-size: 1.375rem;
+  }
+
+  .jn-big p {
+    font-size: 0.9375rem;
+  }
+
+  .jn-lines {
+    margin-top: 1.375rem;
+  }
+
+  .jn-line {
+    height: calc(var(--jn-spine-h) + 8px + var(--jn-col));
+  }
+
+  .jn-name {
+    width: 52px;
+    font-size: 1.0625rem;
+  }
+
+  .jn-name[aria-current="true"]::after {
+    inset: 5px 0;
+  }
+
+  .jn-end {
+    font-size: 0.875rem;
+  }
+
+  /* The longest line leaves no room for its length; it stands in the opened part. */
+  .jn-end-now .jn-words,
+  .jn-next-words {
+    display: none;
+  }
+
+  .jn-words {
+    display: none;
+  }
+
+  @container (min-width: 60px) {
+    .jn-end:not(.jn-end-now) .jn-words {
+      display: block;
+    }
+  }
+
+  .jn-next {
+    margin-left: 6px;
+  }
+
+  .jn-key {
+    gap: 0.25rem 0.875rem;
+    margin-top: 0.625rem;
+  }
+
+  .jn-panel {
+    margin-top: 1.125rem;
+    padding-top: 1.125rem;
+  }
+
+  .jn-panel h2 {
+    font-size: 1.5rem;
+  }
+
+  .jn-bar-words {
+    display: grid;
+    gap: 0.125rem;
+    font-size: 0.9375rem;
+  }
+
+  .jn-bar-words li {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+  }
+
+  .jn-bar-words li::before {
+    content: "";
+    width: 11px;
+    height: 11px;
+    border-radius: 3px;
+    background: var(--jn-kind);
+  }
+
+  .jn-table th,
+  .jn-table td {
+    padding-block: 0.5rem;
+    vertical-align: top;
+  }
+
+  .jn-table .jn-wide {
+    display: none;
+  }
+
+  .jn-row-link {
+    display: block;
+    margin-block: -0.625rem;
+  }
+
+  .jn-small {
+    display: block;
+    color: var(--muted);
+    font-size: 0.875rem;
+    font-weight: 400;
+  }
+
+  .jn-waiting-number {
+    width: 120px;
+    height: 70px;
+  }
+
+  .jn-waiting-name {
+    width: 38px;
+  }
+
+  .jn-waiting-arc {
+    margin-bottom: 2.75rem;
+  }
+}
+
+@media (max-width: 360px) {
+  .jn-number {
+    font-size: 3.625rem;
+  }
+
+  .jn-big {
+    gap: 0.5625rem;
+  }
+
+  .jn-big h1 {
+    font-size: 1.1875rem;
+  }
+}
+
+/* --- Motion ------------------------------------------------------------------------------------ */
+
+@keyframes jn-fade {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes jn-rise {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+}
+
+@keyframes jn-grow {
+  from {
+    opacity: 0;
+    transform: scaleY(0);
+  }
+}
+
+@keyframes jn-drop {
+  from {
+    opacity: 0;
+    transform: translateY(-40px);
+  }
+}
+
+@keyframes jn-widen {
+  from {
+    transform: scaleX(0);
+  }
+}
+
+@keyframes jn-lean {
+  0% {
+    opacity: 0;
+    transform: rotate(9deg);
+  }
+
+  40% {
+    opacity: 1;
+    transform: rotate(9deg);
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  /* Time runs through it: the first day at 250 ms, today about 1.9 s later, whatever their number. */
+  :root:not([data-motion="reduced"], [data-motion="off"]) .jn-opening-full {
+    & .jn-page,
+    & .jn-lines {
+      --jn-step: min(11ms, 1900ms / var(--jn-n));
+      --jn-when: calc(250ms + var(--jn-d, 0) * var(--jn-step));
+      --jn-last: calc(250ms + var(--jn-n) * var(--jn-step));
+    }
+
+    & .jn-big {
+      animation: jn-rise 650ms var(--ease-glide) backwards;
+    }
+
+    & .jn-day {
+      animation: jn-grow 300ms var(--ease-glide) backwards;
+      animation-delay: calc(250ms + var(--jn-d) * var(--jn-step));
+    }
+
+    & .jn-light {
+      animation: jn-fade 300ms ease backwards;
+      animation-delay: calc(400ms + var(--jn-d) * var(--jn-step));
+    }
+
+    & :is(.jn-spine, .jn-booklet) {
+      animation: jn-drop 420ms var(--ease-spring) backwards;
+      animation-delay: calc(250ms + var(--jn-d) * var(--jn-step));
+    }
+
+    & :is(.jn-name, .jn-break, .jn-words) {
+      animation: jn-fade 400ms ease backwards;
+      animation-delay: calc(250ms + var(--jn-d) * var(--jn-step));
+    }
+
+    & :is(.jn-ring, .jn-next-words) {
+      animation: jn-fade 300ms ease backwards;
+      animation-delay: var(--jn-last);
+    }
+
+    & .jn-next {
+      animation: jn-lean 700ms var(--ease-spring) backwards;
+      animation-delay: var(--jn-last);
+    }
+
+    & .jn-key {
+      animation: jn-fade 500ms 500ms ease backwards;
+    }
+
+    & [data-rise] {
+      animation: jn-rise 650ms 400ms var(--ease-glide) backwards;
+    }
+
+    & .jn-bar i {
+      animation: jn-widen 600ms 700ms var(--ease-glide) backwards;
+    }
+  }
+
+  :root:not([data-motion="reduced"], [data-motion="off"]) .jn-opening-quick .jn-wrap {
+    animation: jn-rise 650ms var(--ease-glide) backwards;
+  }
+
+  /* Opening something, once the page has arrived. */
+  :root:not([data-motion="reduced"], [data-motion="off"])
+    .jn-page:not(.jn-opening-full, .jn-opening-quick)
+    .jn-arc {
+    animation: jn-rise 500ms var(--ease-glide) backwards;
+  }
+
+  /* Reduced: fades only. */
+  :root[data-motion="reduced"] {
+    & :is(.jn-opening-full, .jn-opening-quick) .jn-wrap,
+    & .jn-page:not(.jn-opening-full, .jn-opening-quick) .jn-arc {
+      animation: jn-fade 300ms ease backwards;
+    }
+  }
+}

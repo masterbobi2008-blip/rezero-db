@@ -18,7 +18,7 @@ test("Home draws every part from the API's words, and its links lead somewhere",
   await expect(page.locator('li.hm-weekday[aria-current="date"]')).toHaveCount(1);
   await guard.scan("Home");
 
-  // "165" and the like lead to the Journey stand-in; a spine to its volume's page.
+  // "165" and the like lead to Journey; a spine to its volume's page.
   await day.click();
   await expect(page).toHaveURL(/\/journey$/);
   await page.goBack();
