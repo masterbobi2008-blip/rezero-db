@@ -239,6 +239,78 @@ func (e HomeViewGreeting) Valid() bool {
 	}
 }
 
+// Defines values for JourneyBlockKind.
+const (
+	JourneyBlockKindSide   JourneyBlockKind = "side"
+	JourneyBlockKindVolume JourneyBlockKind = "volume"
+)
+
+// Valid indicates whether the value is a known member of the JourneyBlockKind enum.
+func (e JourneyBlockKind) Valid() bool {
+	switch e {
+	case JourneyBlockKindSide:
+		return true
+	case JourneyBlockKindVolume:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for JourneyDayKind.
+const (
+	JourneyDayKindBoth   JourneyDayKind = "both"
+	JourneyDayKindCut    JourneyDayKind = "cut"
+	JourneyDayKindNone   JourneyDayKind = "none"
+	JourneyDayKindSide   JourneyDayKind = "side"
+	JourneyDayKindToday  JourneyDayKind = "today"
+	JourneyDayKindVolume JourneyDayKind = "volume"
+)
+
+// Valid indicates whether the value is a known member of the JourneyDayKind enum.
+func (e JourneyDayKind) Valid() bool {
+	switch e {
+	case JourneyDayKindBoth:
+		return true
+	case JourneyDayKindCut:
+		return true
+	case JourneyDayKindNone:
+		return true
+	case JourneyDayKindSide:
+		return true
+	case JourneyDayKindToday:
+		return true
+	case JourneyDayKindVolume:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for JourneyPieceKind.
+const (
+	JourneyPieceKindBoth   JourneyPieceKind = "both"
+	JourneyPieceKindNone   JourneyPieceKind = "none"
+	JourneyPieceKindSide   JourneyPieceKind = "side"
+	JourneyPieceKindVolume JourneyPieceKind = "volume"
+)
+
+// Valid indicates whether the value is a known member of the JourneyPieceKind enum.
+func (e JourneyPieceKind) Valid() bool {
+	switch e {
+	case JourneyPieceKindBoth:
+		return true
+	case JourneyPieceKindNone:
+		return true
+	case JourneyPieceKindSide:
+		return true
+	case JourneyPieceKindVolume:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for ListDensity.
 const (
 	Comfortable ListDensity = "comfortable"
@@ -1653,6 +1725,204 @@ type HomeView struct {
 
 // HomeViewGreeting By Sofia time (03, "Greeting").
 type HomeViewGreeting string
+
+// JourneyArc defines model for JourneyArc.
+type JourneyArc struct {
+	// Blocks The volumes read and the side stories after each, in order.
+	Blocks []JourneyBlock `json:"blocks"`
+	Breaks []JourneyBreak `json:"breaks"`
+
+	// Current The arc he is in, open on arrival.
+	Current bool         `json:"current"`
+	Days    []JourneyDay `json:"days"`
+
+	// End Where its last drawn day ends, in percent of the picture's width.
+	End Decimal `json:"end"`
+
+	// Id "arc-3".
+	Id string `json:"id"`
+
+	// Label "Arc 3, 120 days so far".
+	Label string          `json:"label"`
+	Name  string          `json:"name"`
+	Panel JourneyArcPanel `json:"panel"`
+
+	// Words What stands after the line: "36 days", or "2 days so far" while a volume is being read. Left out when the next volume stands there.
+	Words *string `json:"words,omitempty"`
+}
+
+// JourneyArcPanel defines model for JourneyArcPanel.
+type JourneyArcPanel struct {
+	// Dates "20 Aug – 17 Dec 2026, so far".
+	Dates string `json:"dates"`
+
+	// Line "120 days, 1,450 pages".
+	Line string `json:"line"`
+
+	// Pieces How its days were spent; a kind with no days is left out.
+	Pieces []JourneyPiece `json:"pieces"`
+	Title  string         `json:"title"`
+}
+
+// JourneyBlock defines model for JourneyBlock.
+type JourneyBlock struct {
+	// At An exact decimal as text, such as "5.075" (D8). Never a JSON number.
+	//
+	// Examples: 5.075
+	At Decimal `json:"at"`
+
+	// Booklet Where the booklet of side stories stands: at their first day that no volume shares.
+	Booklet *Decimal `json:"booklet,omitempty"`
+
+	// Day Its first day.
+	Day int `json:"day"`
+
+	// Id "volume-5", or "after-6" for the side stories after Volume 6.
+	Id string `json:"id"`
+
+	// Image The volume's spine, when there is one.
+	Image *string          `json:"image,omitempty"`
+	Kind  JourneyBlockKind `json:"kind"`
+
+	// Label "Volume 5, 12 reading days".
+	Label string `json:"label"`
+
+	// Number The volume, or the volume the side stories were read after.
+	Number int `json:"number"`
+
+	// Reading The volume is being read (the ember outline).
+	Reading bool `json:"reading"`
+
+	// Width An exact decimal as text, such as "5.075" (D8). Never a JSON number.
+	//
+	// Examples: 5.075
+	Width Decimal `json:"width"`
+}
+
+// JourneyBlockKind defines model for JourneyBlock.Kind.
+type JourneyBlockKind string
+
+// JourneyBreak defines model for JourneyBreak.
+type JourneyBreak struct {
+	// At An exact decimal as text, such as "5.075" (D8). Never a JSON number.
+	//
+	// Examples: 5.075
+	At Decimal `json:"at"`
+
+	// Day Its first day.
+	Day int `json:"day"`
+
+	// Now The break he is in ("so far").
+	Now bool `json:"now"`
+
+	// Short The same where it is narrow, "19".
+	Short string `json:"short"`
+
+	// Width An exact decimal as text, such as "5.075" (D8). Never a JSON number.
+	//
+	// Examples: 5.075
+	Width Decimal `json:"width"`
+
+	// Words "19 days".
+	Words string `json:"words"`
+}
+
+// JourneyDay defines model for JourneyDay.
+type JourneyDay struct {
+	// At Where it starts on its line, in percent of the picture's width.
+	At Decimal `json:"at"`
+
+	// Day The day of the journey.
+	Day int `json:"day"`
+
+	// Finished A chapter of a volume was finished on it (the light).
+	Finished bool `json:"finished"`
+
+	// Kind What was read: a volume, side stories, both, or neither. `today` is today with nothing logged yet (the dotted ring), `cut` a day inside a break, which isn't drawn by itself.
+	Kind JourneyDayKind `json:"kind"`
+
+	// Shade 0 to 4 by pages, as on the Daily Log's calendar.
+	Shade int `json:"shade"`
+}
+
+// JourneyDayKind What was read: a volume, side stories, both, or neither. `today` is today with nothing logged yet (the dotted ring), `cut` a day inside a break, which isn't drawn by itself.
+type JourneyDayKind string
+
+// JourneyNext defines model for JourneyNext.
+type JourneyNext struct {
+	Name   string `json:"name"`
+	Number int    `json:"number"`
+
+	// Words "is next".
+	Words string `json:"words"`
+}
+
+// JourneyPiece defines model for JourneyPiece.
+type JourneyPiece struct {
+	// Days Its share of the bar.
+	Days int              `json:"days"`
+	Kind JourneyPieceKind `json:"kind"`
+
+	// Words "35 with a volume".
+	Words string `json:"words"`
+}
+
+// JourneyPieceKind defines model for JourneyPiece.Kind.
+type JourneyPieceKind string
+
+// JourneyRow defines model for JourneyRow.
+type JourneyRow struct {
+	// Dates "6 Sep – 24 Sep", or "since 20 Aug".
+	Dates string `json:"dates"`
+	Days  string `json:"days"`
+
+	// Id What pressing its name opens.
+	Id      string `json:"id"`
+	Name    string `json:"name"`
+	NotRead string `json:"notRead"`
+	Pages   string `json:"pages"`
+	PerDay  string `json:"perDay"`
+	Read    string `json:"read"`
+
+	// Total The arc's own row, after its volumes and side stories.
+	Total bool `json:"total"`
+}
+
+// JourneyView defines model for JourneyView.
+type JourneyView struct {
+	// Arcs The arcs that have started, the oldest first.
+	Arcs []JourneyArc `json:"arcs"`
+
+	// Day The day of the journey, "170".
+	Day string `json:"day"`
+
+	// DayWidth One day's width, in percent of the picture's width.
+	DayWidth Decimal `json:"dayWidth"`
+
+	// Line "17 Dec 2026, started on 1 Jul 2026".
+	Line string `json:"line"`
+
+	// Low So many arcs (five or more) that every line is drawn lower.
+	Low bool `json:"low"`
+
+	// Next The volume after his, while none is being read.
+	Next *JourneyNext `json:"next,omitempty"`
+
+	// Rows The picture as a table, each arc followed by its own total.
+	Rows []JourneyRow `json:"rows"`
+
+	// ShortLine "since 1 Jul 2026".
+	ShortLine string `json:"shortLine"`
+
+	// Started Something was read; without it there is only day 1's ring.
+	Started bool `json:"started"`
+
+	// Title "Day 170 of your journey".
+	Title string `json:"title"`
+
+	// Waiting Nothing is logged today yet (the dotted ring).
+	Waiting bool `json:"waiting"`
+}
 
 // LibrarySearch defines model for LibrarySearch.
 type LibrarySearch struct {
@@ -4828,6 +5098,9 @@ type ServerInterface interface {
 	// GetHomeView Home
 	// (GET /views/home)
 	GetHomeView(w http.ResponseWriter, r *http.Request)
+	// GetJourneyView The Journey page
+	// (GET /views/journey)
+	GetJourneyView(w http.ResponseWriter, r *http.Request)
 	// GetLogView Log reading, opened
 	// (GET /views/log)
 	GetLogView(w http.ResponseWriter, r *http.Request, params GetLogViewParams)
@@ -5962,6 +6235,20 @@ func (siw *ServerInterfaceWrapper) GetHomeView(w http.ResponseWriter, r *http.Re
 	handler.ServeHTTP(w, r)
 }
 
+// GetJourneyView operation middleware
+func (siw *ServerInterfaceWrapper) GetJourneyView(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.GetJourneyView(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
 // GetLogView operation middleware
 func (siw *ServerInterfaceWrapper) GetLogView(w http.ResponseWriter, r *http.Request) {
 
@@ -6594,6 +6881,7 @@ func HandlerWithOptions(si ServerInterface, options StdHTTPServerOptions) http.H
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/views/home", wrapper.GetHomeView)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/views/side-content", wrapper.GetSideContentView)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/views/rankings", wrapper.GetRankingsView)
+	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/views/journey", wrapper.GetJourneyView)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/views/volumes", wrapper.GetVolumesView)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/views/volumes/{number}", wrapper.GetVolumeView)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/views/volumes/{number}/chapters", wrapper.GetVolumeChapters)
@@ -10639,6 +10927,60 @@ func (response GetHomeViewdefaultApplicationProblemPlusJSONResponse) VisitGetHom
 	return err
 }
 
+type GetJourneyViewRequestObject struct {
+}
+
+type GetJourneyViewResponseObject interface {
+	VisitGetJourneyViewResponse(w http.ResponseWriter) error
+}
+
+type GetJourneyView200JSONResponse JourneyView
+
+func (response GetJourneyView200JSONResponse) VisitGetJourneyViewResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetJourneyView401ApplicationProblemPlusJSONResponse struct {
+	SignedOutApplicationProblemPlusJSONResponse
+}
+
+func (response GetJourneyView401ApplicationProblemPlusJSONResponse) VisitGetJourneyViewResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.SignedOutApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetJourneyViewdefaultApplicationProblemPlusJSONResponse struct {
+	Body       Problem
+	StatusCode int
+}
+
+func (response GetJourneyViewdefaultApplicationProblemPlusJSONResponse) VisitGetJourneyViewResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(response.StatusCode)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type GetLogViewRequestObject struct {
 	Params GetLogViewParams
 }
@@ -12240,6 +12582,9 @@ type StrictServerInterface interface {
 	// GetHomeView Home
 	// (GET /views/home)
 	GetHomeView(ctx context.Context, request GetHomeViewRequestObject) (GetHomeViewResponseObject, error)
+	// GetJourneyView The Journey page
+	// (GET /views/journey)
+	GetJourneyView(ctx context.Context, request GetJourneyViewRequestObject) (GetJourneyViewResponseObject, error)
 	// GetLogView Log reading, opened
 	// (GET /views/log)
 	GetLogView(ctx context.Context, request GetLogViewRequestObject) (GetLogViewResponseObject, error)
@@ -13712,6 +14057,30 @@ func (sh *strictHandler) GetHomeView(w http.ResponseWriter, r *http.Request) {
 		sh.options.ResponseErrorHandlerFunc(w, r, err)
 	} else if validResponse, ok := response.(GetHomeViewResponseObject); ok {
 		if err := validResponse.VisitGetHomeViewResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// GetJourneyView operation middleware
+func (sh *strictHandler) GetJourneyView(w http.ResponseWriter, r *http.Request) {
+	var request GetJourneyViewRequestObject
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.GetJourneyView(ctx, request.(GetJourneyViewRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "GetJourneyView")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(GetJourneyViewResponseObject); ok {
+		if err := validResponse.VisitGetJourneyViewResponse(w); err != nil {
 			sh.options.ResponseErrorHandlerFunc(w, r, err)
 		}
 	} else if response != nil {

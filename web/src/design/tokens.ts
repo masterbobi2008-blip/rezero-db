@@ -160,6 +160,12 @@ export interface Theme {
    * the table view lists every day, and rest days are hollow rings.
    */
   heat: { steps: readonly [string, string, string, string]; core: string };
+  /**
+   * The same four shades for side stories, in lilac (phase 49, Bobi's picks): Journey's days and
+   * Stats' columns. A kind is always told by more than colour (a day of side stories is half as
+   * tall), so High contrast and Black and white take the steps of `heat`.
+   */
+  heatSide: { steps: readonly [string, string, string, string] };
   /** The seven score bands, 0–1.99 up to 9–10 (03): red, orange, yellow, green, teal, ocean, sapphire. */
   bands: readonly [
     BandColour,
@@ -239,6 +245,7 @@ export const themes: Record<ThemeName, Theme> = {
     spirits,
     bands: colourBands,
     heat: { steps: ["#1d5566", "#1d8c9e", "#22c3d3", "#2ef2ff"], core: "#f4feff" },
+    heatSide: { steps: ["#574f86", "#7d6fb4", "#9f8bd8", "#b9a0f0"] },
     bandOutline: null,
     bandBacking: "87%",
     bandShade: "rgb(6 5 18 / 0.7)",
@@ -268,6 +275,7 @@ export const themes: Record<ThemeName, Theme> = {
     spirits,
     bands: colourBands,
     heat: { steps: ["#9fdbe2", "#3fb6c4", "#0a8796", "#00606b"], core: "#0aa3b3" },
+    heatSide: { steps: ["#cfc4ec", "#a896da", "#7f69bd", "#5b459c"] },
     bandOutline: "#4a5662",
     bandBacking: "90%",
     bandShade: "rgb(255 255 255 / 0.74)",
@@ -306,6 +314,7 @@ export const themes: Record<ThemeName, Theme> = {
       { fill: "#81a7fe", ink: "#000000" },
     ],
     heat: { steps: ["#2f6f7d", "#45b3c4", "#86e8f2", "#d9fbff"], core: "#ffffff" },
+    heatSide: { steps: ["#2f6f7d", "#45b3c4", "#86e8f2", "#d9fbff"] },
     bandOutline: null,
     bandBacking: "96%",
     bandShade: "rgb(6 5 18 / 0.7)",
@@ -347,6 +356,7 @@ export const themes: Record<ThemeName, Theme> = {
       { fill: "#ffffff", ink: "#000000" },
     ],
     heat: { steps: ["#4d4d4d", "#7d7d7d", "#b3b3b3", "#e6e6e6"], core: "#ffffff" },
+    heatSide: { steps: ["#4d4d4d", "#7d7d7d", "#b3b3b3", "#e6e6e6"] },
     bandOutline: null,
     bandBacking: "96%",
     bandShade: "rgb(6 5 18 / 0.7)",

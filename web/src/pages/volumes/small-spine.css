@@ -1,0 +1,47 @@
+/* A volume's spine at the size of a thumb (phase 49): Journey's picture, Stats' volumes. */
+
+.ss-spine {
+  position: relative;
+  display: block;
+  width: var(--spine-w);
+  height: var(--spine-h);
+  border-radius: 2px;
+  background: var(--base);
+  color: var(--mark);
+}
+
+/* The real spine fills the little book from its top, so its number can stand at the foot. */
+.ss-real {
+  display: block;
+  width: 100%;
+  height: 100%;
+  border-radius: inherit;
+  object-fit: cover;
+  object-position: top;
+}
+
+.ss-made {
+  position: absolute;
+  inset: 12% 0 auto;
+  height: 10%;
+  background: var(--mark);
+  opacity: 0.55;
+}
+
+.ss-no {
+  position: absolute;
+  inset: auto 0 0;
+  padding-block: 2px;
+  border-radius: 0 0 2px 2px;
+  background: var(--base);
+  font-size: var(--spine-no, 0.8125rem);
+  font-weight: 500;
+  font-variant-numeric: lining-nums tabular-nums;
+  line-height: 1;
+  text-align: center;
+}
+
+/* A volume being read: the ember outline, as on Volumes. */
+.ss-reading {
+  box-shadow: 0 0 0 2.5px var(--reading-edge);
+}

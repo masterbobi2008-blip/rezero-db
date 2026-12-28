@@ -535,6 +535,7 @@ func everyCall(x ids) []call {
 	// The volumes (phase 45): the shelf, every page (a volume past the position
 	// says only its number, pages and queue place), and the saves. A move is
 	// undone and an added volume taken out again, so the journey stays the same.
+	add(api("GetJourneyView", http.MethodGet, "/views/journey", ""))
 	add(api("GetVolumesView", http.MethodGet, "/views/volumes", ""))
 	for n := 1; n <= 30; n++ {
 		add(api("GetVolumeView", http.MethodGet, "/views/volumes/"+strconv.Itoa(n), ""))

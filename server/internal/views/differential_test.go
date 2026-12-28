@@ -52,6 +52,7 @@ func everyAnswer(t *testing.T, d *Data, stories, askAlso []string) map[string]st
 		v, err := w.Volume(n)
 		put("volume "+strconv.Itoa(n), v, err)
 	}
+	put("journey", w.Journey(), nil)
 	// The chapter editor (phase 47): every volume's and story's, with its check.
 	// What a save would write isn't an answer: it holds the titles it keeps.
 	editor := func(key string, e ChaptersOf, err error) {

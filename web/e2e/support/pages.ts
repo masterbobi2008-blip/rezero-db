@@ -16,6 +16,7 @@ import { answerQueue, made as queueMade, queueIsDrawn, queueView } from "./queue
 import { longRankings, noScores } from "./rankings.ts";
 import { answerStory, made, storyPath, storyView } from "./story.ts";
 import { answerForm, editPath, formView } from "./story-form.ts";
+import { journeyView, made as journeyMade } from "./journey.ts";
 import { answerVolume, made as volumesMade, volumesView } from "./volumes.ts";
 
 export interface PageState {
@@ -381,6 +382,84 @@ const chapters: readonly PageState[] = [
     name: "Chapters, offline",
     path: volumeChapters,
     drawn: chaptersAreDrawn,
+    offline: true,
+    open: async (page) => {
+      await page.context().setOffline(true);
+      await expect(page.getByText(/You’re offline/).first()).toBeVisible();
+    },
+  },
+];
+
+/** Journey (phase 49), on the made-up data; the states it can't show are stood in for. */
+async function journeyIsDrawn(page: Page): Promise<void> {
+  await expect(page.getByRole("heading", { level: 1 })).toContainText(/Day [\d,]+ of your journey/);
+}
+const journeyShows =
+  (view: typeof journeyMade.sampleJourney) =>
+  async (page: Page): Promise<void> => {
+    await page.route(journeyView, (route) => route.fulfill({ json: view }));
+  };
+
+const journey: readonly PageState[] = [
+  { name: "Journey", path: "/journey", drawn: journeyIsDrawn },
+  {
+    name: "Journey, installed app",
+    path: "/journey",
+    drawn: journeyIsDrawn,
+    installed: true,
+    only: "phone",
+  },
+  {
+    name: "Journey, another arc and the table",
+    path: "/journey?open=arc-1",
+    drawn: journeyIsDrawn,
+    open: async (page) => {
+      await page.getByRole("button", { name: "Everything in numbers" }).click();
+      await expect(page.getByRole("table")).toBeVisible();
+    },
+  },
+  {
+    name: "Journey, a volume being read",
+    path: "/journey",
+    before: journeyShows(journeyMade.readingJourney),
+    drawn: journeyIsDrawn,
+  },
+  {
+    name: "Journey, in a long break",
+    path: "/journey",
+    before: journeyShows(journeyMade.breakJourney),
+    drawn: journeyIsDrawn,
+  },
+  {
+    name: "Journey, seven arcs",
+    path: "/journey",
+    before: journeyShows(journeyMade.longJourney),
+    drawn: journeyIsDrawn,
+  },
+  {
+    name: "Journey, day 1",
+    path: "/journey",
+    before: journeyShows(journeyMade.firstDay),
+    drawn: journeyIsDrawn,
+  },
+  {
+    name: "Journey, loading",
+    path: "/journey",
+    before: (page) => page.route(journeyView, () => new Promise<void>(() => undefined)),
+  },
+  {
+    name: "Journey, failed",
+    path: "/journey",
+    before: (page) => page.route(journeyView, (route) => route.fulfill({ status: 404 })),
+    expects: /status of 404/,
+    drawn: async (page) => {
+      await expect(page.getByText("Couldn't load your journey")).toBeVisible({ timeout: 30_000 });
+    },
+  },
+  {
+    name: "Journey, offline",
+    path: "/journey",
+    drawn: journeyIsDrawn,
     offline: true,
     open: async (page) => {
       await page.context().setOffline(true);
@@ -996,12 +1075,12 @@ export const pageStates: readonly PageState[] = [
   ...sideContent,
   ...rankings,
   ...volumes,
+  ...journey,
   ...chapters,
   ...queue,
   ...story,
   ...storyForm,
   { name: "Explore (stand-in)", path: "/explore" },
-  { name: "Journey (stand-in)", path: "/journey" },
   { name: "Page not found", path: "/no-such-page" },
   { name: "The crash panel", path: "/dev/crash", crash: true },
   {

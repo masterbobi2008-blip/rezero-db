@@ -383,15 +383,17 @@ Left over for phase 1.1: Vercel's function region (Frankfurt, next to Neon).
 - *Note (28 Dec 2026):* built from Bobi's picks (`docs/design/chapter-editor-picks.md`) in the run of phases 47, 49, 50 and 52. By his picks there is no problems box: each problem stands at its row. A story takes its parts from a prepared book ("Use parts from a book"). Version 0.47.
 
 **Phase 48 · Design: Journey** · Notable · 6/10
-- Builds: the design hand-off for both tabs, your picks in the desktop app, then one prototype of both tabs with made-up data; no app code (see "How a phase works").
+- Builds: the design hand-off, your picks in the desktop app, then one prototype with made-up data; no app code (see "How a phase works").
+- *Note (28 Dec 2026):* by Bobi's picks (`docs/design/journey-picks.md`) the two tabs are gone: Journey is one page with one picture.
 
-**Phase 49 · Build: Journey, Volumes tab** · Major · 7/10
-- Builds: arc chips; the arc chart (bars, reading-day ticks, chapter-finish triangles, the side-stories lane, month marks, table view); the volume table with the arc total; editing pages, first text page, edition, cover.
-- You check: Arc 3's chart and table against gen 1.
+**Phase 49 · Build: Journey, the picture** · Major · 7/10
+- Builds: one page, no tabs: the day number; a line per started arc with its days, spines, breaks and finished chapters; the opened arc; "Everything in numbers" as a table; the opening animation. (Editing a volume's pages, first text page, edition and cover came with phase 45, on Volumes.)
+- You check: the arcs and the table against gen 1's page; the blocks match `journey-timeline`.
+- *Note (28 Dec 2026):* built in the run of phases 47, 49, 50 and 52. Version 0.49.
 
-**Phase 50 · Build: Journey, Timeline tab** · Major · 7/10
-- Builds: a card per started arc; the day bar; the blocks table in own-arc and overall numbering; arc totals.
-- You check: the blocks match `journey-timeline` and gen 1's page.
+**Phase 50 · Build: Journey, looking closer** · Major · 7/10
+- Builds: opening a volume and side stories, the enlarged days, a day's window, the day numbers in own-arc and overall numbering, the address.
+- You check: the day lists match `journey-timeline` and gen 1's page.
 
 **Phase 51 · Design: Stats** · Notable · 6/10
 - Builds: the design hand-off, your picks in the desktop app, then one prototype with made-up data; no app code (see "How a phase works").

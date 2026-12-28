@@ -325,7 +325,7 @@ describe("the page's order and links", () => {
     expect(await screen.findByText(/Version 0\.29/)).toBeTruthy();
   });
 
-  it("opens the Journey stand-in from the day number, and a volume's stand-in from a spine", async () => {
+  it("opens Journey from the day number, and a volume's page from a spine", async () => {
     const { router } = await home();
     const user = userEvent.setup();
     await user.click(screen.getByRole("link", { name: "171 days into your journey" }));

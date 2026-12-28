@@ -189,6 +189,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/views/journey": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The Journey page
+         * @description Phase 49. The journey as one picture: a line of days for each arc that has started, where each day, spine and break stands on it (in percent of the picture's width), what an arc's days were spent on, and the same as a table. Every number is the timeline's (03). The next volume is only a number, and nothing else ahead is named.
+         */
+        get: operations["getJourneyView"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/views/volumes": {
         parameters: {
             query?: never;
@@ -2072,6 +2092,132 @@ export interface components {
                 numbers: number[];
             }[];
         };
+        JourneyDay: {
+            /** @description The day of the journey. */
+            day: number;
+            /** @description Where it starts on its line, in percent of the picture's width. */
+            at: components["schemas"]["Decimal"];
+            /**
+             * @description What was read: a volume, side stories, both, or neither. `today` is today with nothing logged yet (the dotted ring), `cut` a day inside a break, which isn't drawn by itself.
+             * @enum {string}
+             */
+            kind: "volume" | "side" | "both" | "none" | "today" | "cut";
+            /** @description 0 to 4 by pages, as on the Daily Log's calendar. */
+            shade: number;
+            /** @description A chapter of a volume was finished on it (the light). */
+            finished: boolean;
+        };
+        JourneyBreak: {
+            /** @description Its first day. */
+            day: number;
+            at: components["schemas"]["Decimal"];
+            width: components["schemas"]["Decimal"];
+            /** @description "19 days". */
+            words: string;
+            /** @description The same where it is narrow, "19". */
+            short: string;
+            /** @description The break he is in ("so far"). */
+            now: boolean;
+        };
+        JourneyBlock: {
+            /** @description "volume-5", or "after-6" for the side stories after Volume 6. */
+            id: string;
+            /** @enum {string} */
+            kind: "volume" | "side";
+            /** @description The volume, or the volume the side stories were read after. */
+            number: number;
+            /** @description "Volume 5, 12 reading days". */
+            label: string;
+            /** @description Its first day. */
+            day: number;
+            at: components["schemas"]["Decimal"];
+            width: components["schemas"]["Decimal"];
+            /** @description The volume is being read (the ember outline). */
+            reading: boolean;
+            /** @description Where the booklet of side stories stands: at their first day that no volume shares. */
+            booklet?: components["schemas"]["Decimal"];
+            /** @description The volume's spine, when there is one. */
+            image?: string;
+        };
+        JourneyPiece: {
+            /** @enum {string} */
+            kind: "volume" | "side" | "both" | "none";
+            /** @description Its share of the bar. */
+            days: number;
+            /** @description "35 with a volume". */
+            words: string;
+        };
+        JourneyArcPanel: {
+            title: string;
+            /** @description "20 Aug – 17 Dec 2026, so far". */
+            dates: string;
+            /** @description "120 days, 1,450 pages". */
+            line: string;
+            /** @description How its days were spent; a kind with no days is left out. */
+            pieces: components["schemas"]["JourneyPiece"][];
+        };
+        JourneyArc: {
+            /** @description "arc-3". */
+            id: string;
+            name: string;
+            /** @description "Arc 3, 120 days so far". */
+            label: string;
+            /** @description The arc he is in, open on arrival. */
+            current: boolean;
+            /** @description Where its last drawn day ends, in percent of the picture's width. */
+            end: components["schemas"]["Decimal"];
+            /** @description What stands after the line: "36 days", or "2 days so far" while a volume is being read. Left out when the next volume stands there. */
+            words?: string;
+            days: components["schemas"]["JourneyDay"][];
+            breaks: components["schemas"]["JourneyBreak"][];
+            /** @description The volumes read and the side stories after each, in order. */
+            blocks: components["schemas"]["JourneyBlock"][];
+            panel: components["schemas"]["JourneyArcPanel"];
+        };
+        JourneyRow: {
+            /** @description What pressing its name opens. */
+            id: string;
+            name: string;
+            /** @description "6 Sep – 24 Sep", or "since 20 Aug". */
+            dates: string;
+            days: string;
+            read: string;
+            notRead: string;
+            pages: string;
+            perDay: string;
+            /** @description The arc's own row, after its volumes and side stories. */
+            total: boolean;
+        };
+        JourneyNext: {
+            number: number;
+            name: string;
+            /** @description "is next". */
+            words: string;
+        };
+        JourneyView: {
+            /** @description The day of the journey, "170". */
+            day: string;
+            /** @description "Day 170 of your journey". */
+            title: string;
+            /** @description "17 Dec 2026, started on 1 Jul 2026". */
+            line: string;
+            /** @description "since 1 Jul 2026". */
+            shortLine: string;
+            /** @description Something was read; without it there is only day 1's ring. */
+            started: boolean;
+            /** @description So many arcs (five or more) that every line is drawn lower. */
+            low: boolean;
+            /** @description Nothing is logged today yet (the dotted ring). */
+            waiting: boolean;
+            /** @description One day's width, in percent of the picture's width. */
+            dayWidth: components["schemas"]["Decimal"];
+            /** @description The volume after his, while none is being read. */
+            next?: components["schemas"]["JourneyNext"];
+            /** @description The arcs that have started, the oldest first. */
+            arcs: components["schemas"]["JourneyArc"][];
+            /** @description The picture as a table, each arc followed by its own total. */
+            rows: components["schemas"]["JourneyRow"][];
+        };
         VolumesView: {
             /** @description "6 of 30 volumes read". */
             title: string;
@@ -3907,6 +4053,28 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["RankingsView"];
+                };
+            };
+            401: components["responses"]["SignedOut"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    getJourneyView: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The Journey page. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["JourneyView"];
                 };
             };
             401: components["responses"]["SignedOut"];

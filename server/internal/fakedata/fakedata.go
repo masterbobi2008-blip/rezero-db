@@ -363,6 +363,18 @@ func Generate() Data {
 		ChapterMap{Story: 14, Key: "entry-made-up-14", Track: true, Parts: parts(hidden, d.Stories[14].Pages)},
 		ChapterMap{Story: 1, Key: "entry-made-up-1", Track: true, Parts: parts([]string{"Before Dawn", "The Errand", "Home"}, d.Stories[1].Pages)},
 	)
+	// Volumes 3 and 6 are read and have every start page: the days their
+	// chapters were finished on show on the Journey page (phase 49).
+	three := parts([]string{"The Empty Lane", "Two Candles", "Rain on Slate", "The Miller's Road", "First Snow"},
+		d.VolumePages[3]-FirstTextPage(3)+1)
+	for i := range three {
+		three[i].Start += FirstTextPage(3) - 1
+	}
+	d.Maps = append(d.Maps,
+		ChapterMap{Volume: 3, Story: -1, Key: "volume-3", Parts: three},
+		ChapterMap{Volume: 6, Story: -1, Key: "volume-6", Parts: parts(
+			[]string{"A Map with No Edges", "The Quiet Stair", "Salt and Honey", "The Ninth Lantern", "Low Water"}, d.VolumePages[6])},
+	)
 	// Volume 5 is read and has no start pages yet, for the chapter editor. The
 	// prepared books (phase 47): one is a read story's, one a book's in the app,
 	// and one is nothing he knows, so even its name must stay hidden. No title

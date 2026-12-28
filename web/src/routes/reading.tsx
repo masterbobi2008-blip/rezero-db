@@ -5,8 +5,9 @@ import { StandIn } from "../pages/StandIn";
 
 // A stand-in until the Reading page is built (phase 19, pick 2a). The pages that belong to it
 // have their links here until it gives them a place: the Daily Log (phase 27), Volumes (phase 45),
-// the Reading Queue (phase 43).
+// the Reading Queue (phase 43), Journey (phase 49).
 const links = [
+  { to: "/journey", label: "Journey", icon: "history" },
   { to: "/queue", label: "Reading Queue", icon: "queue" },
   { to: "/volumes", label: "Volumes", icon: "side-content" },
   { to: "/daily-log", label: "Daily Log", icon: "table" },
