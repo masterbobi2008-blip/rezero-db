@@ -27,6 +27,7 @@ import {
   Rows4,
   SlidersHorizontal,
   Users,
+  ChevronLeft,
   ChevronRight,
   Check,
   ChevronDown,
@@ -107,6 +108,7 @@ const fromLucide = {
   refresh: RotateCw,
   history: RotateCcwClock,
   "chevron-right": ChevronRight,
+  "chevron-left": ChevronLeft,
   // The Side content list (phase 31): filtering, sorting, the view toggle, a cover to come
   // and a story's characters.
   filters: SlidersHorizontal,

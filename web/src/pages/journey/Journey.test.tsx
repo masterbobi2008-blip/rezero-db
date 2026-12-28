@@ -31,6 +31,7 @@ beforeEach(() => {
 afterEach(async () => {
   cleanup();
   forgetVisit();
+  localStorage.clear();
   document.documentElement.removeAttribute("data-scene");
   vi.unstubAllGlobals();
   await dropAllViews();
@@ -51,6 +52,19 @@ function open(address = "/journey") {
   return { router, user: userEvent.setup() };
 }
 
+/** A phone or a tablet: these media queries match, no other. */
+const media = (...matching: string[]) => {
+  vi.stubGlobal("matchMedia", (query: string) => ({
+    matches: matching.includes(query),
+    media: query,
+    addEventListener: () => undefined,
+    removeEventListener: () => undefined,
+  }));
+};
+const onPhone = () => {
+  media("(max-width: 700px)", "(max-width: 1000px)");
+};
+
 const heading = (name: string, level = 2) => screen.findByRole("heading", { level, name });
 
 describe("the top and the picture", () => {
@@ -61,7 +75,16 @@ describe("the top and the picture", () => {
     expect(screen.getByText("21 Jul 2026, started on 1 Jul 2026")).toBeTruthy();
     const arcs = within(screen.getByRole("list", { name: "Your arcs" }));
     const names = arcs.getAllByRole("button").map((b) => b.getAttribute("aria-label"));
-    expect(names).toEqual(["Arc 1, 6 days", "Arc 2, 15 days so far"]);
+    expect(names).toEqual([
+      "Arc 1, 6 days",
+      "Volume 1, 3 reading days",
+      "Side stories after Volume 1, 1 reading days",
+      "Arc 2, 15 days so far",
+      "Volume 2, 5 reading days",
+      "Side stories after Volume 2, 2 reading days",
+      "Volume 3, 3 reading days",
+      "Side stories after Volume 3, 4 reading days",
+    ]);
     expect(arcs.getByRole("button", { current: true }).textContent).toBe("Arc 2");
     expect(document.querySelectorAll(".jn-spine")).toHaveLength(3);
     expect(document.querySelectorAll(".jn-booklet")).toHaveLength(3);
@@ -154,6 +177,189 @@ describe("what is open", () => {
   });
 });
 
+describe("a volume and side stories (phase 50)", () => {
+  it("opens a volume by its spine: its numbers, a link, and its days enlarged", async () => {
+    const { router, user } = open();
+    await heading("Arc 2");
+    await user.click(screen.getByRole("button", { name: "Volume 2, 5 reading days" }));
+    const part = (await heading("Volume 2")).closest("section") as HTMLElement;
+    expect(router.state.location.search).toEqual({ open: "volume-2" });
+    const facts = within(part).getAllByRole("definition");
+    expect(facts.map((f) => f.textContent)).toEqual(["6", "4", "2", "80", "20.0"]);
+    const link = within(part).getByRole("link", { name: "Open Volume 2" });
+    expect(link.getAttribute("href")).toBe("/volumes/2");
+    const days = within(within(part).getByRole("group", { name: "Days of Volume 2" }));
+    expect(days.getAllByRole("button").map((b) => b.getAttribute("aria-label"))).toEqual([
+      "7 Jul: 20 pages",
+      "8 Jul: 20 pages, finished Chapter 4 and Epilogue",
+      "9 Jul: not read",
+      "10 Jul: 20 pages",
+      "11 Jul: 20 pages",
+    ]);
+    expect(document.querySelectorAll(".jn-outline")).toHaveLength(1);
+    // A short volume keeps room for twelve days.
+    expect(
+      part.querySelector<HTMLElement>(".jn-big-days")?.style.getPropertyValue("--jn-columns"),
+    ).toBe("12");
+  });
+
+  it("walks the enlarged days with the arrow keys, as one stop", async () => {
+    const { user } = open("/journey?open=volume-2");
+    await heading("Volume 2");
+    const day = (name: string) => screen.getByRole("button", { name });
+    expect(document.querySelectorAll(".jn-big-day[tabindex='0']")).toHaveLength(1);
+    day("7 Jul: 20 pages").focus();
+    await user.keyboard("{ArrowRight}{ArrowRight}");
+    expect(document.activeElement).toBe(day("9 Jul: not read"));
+    await user.keyboard("{End}");
+    expect(document.activeElement).toBe(day("11 Jul: 20 pages"));
+    await user.keyboard("{Enter}");
+    expect(await screen.findByRole("dialog", { name: "11 Jul 2026" })).toBeTruthy();
+  });
+
+  it("opens side stories as a list: the first eight, then all of them", async () => {
+    const { user } = open("/journey?open=after-3");
+    const part = (await heading("Side stories after Volume 3")).closest("section") as HTMLElement;
+    const stories = () => within(part).getAllByRole("link");
+    expect(stories()).toHaveLength(8);
+    expect(stories()[0]?.textContent).toBe("Sample 018 Jul – 19 Jul2 days read26 pages");
+    expect(stories()[0]?.getAttribute("href")).toMatch(/^\/side-content\/0000/);
+    // On a wide screen the days are pressed in the picture.
+    expect(within(part).queryByRole("group")).toBeNull();
+    await user.click(within(part).getByRole("button", { name: "Show all 9 stories" }));
+    expect(stories()).toHaveLength(9);
+    await waitFor(() => {
+      expect(document.activeElement).toBe(stories()[8]);
+    });
+    expect(stories()[8]?.textContent).toContain("Reading now, since 20 Jul");
+  });
+
+  it("with a finger the whole stretch is a button, and side stories show their days too", async () => {
+    onPhone();
+    const { user } = open();
+    await heading("Arc 2");
+    expect(screen.queryByRole("slider")).toBeNull();
+    await user.click(screen.getByRole("button", { name: /^Side stories after Volume 3/ }));
+    const part = (await heading("Side stories after Volume 3")).closest("section") as HTMLElement;
+    expect(within(part).getByRole("group", { name: /^Days of Side stories/ })).toBeTruthy();
+    expect(document.querySelectorAll(".jn-hit-stretch")).toHaveLength(6);
+  });
+});
+
+describe("a day's window (phase 50)", () => {
+  const slider = () => screen.getByRole("slider", { name: "Days of Arc 2" });
+
+  it("opens from the picture with the keyboard, steps from day to day, and Back closes it", async () => {
+    const { router, user } = open();
+    await heading("Arc 2");
+    expect(slider().getAttribute("aria-valuetext")).toBe("21 Jul, 20 pages");
+    slider().focus();
+    await user.keyboard("{ArrowUp}");
+    expect(slider().getAttribute("aria-valuetext")).toBe("14 Jul, not read");
+    await user.keyboard("{Enter}");
+    const day = await screen.findByRole("dialog", { name: "14 Jul 2026" });
+    expect(day.textContent).toContain("Not read on this day.");
+    expect(within(day).queryByRole("link")).toBeNull();
+    expect(router.state.location.search).toEqual({ day: 14 });
+    expect(document.querySelector(".jn-mark")?.getAttribute("data-mark")).toBe("14");
+    await user.click(within(day).getByRole("button", { name: "Day before, 13 Jul" }));
+    const before = await screen.findByRole("dialog", { name: "13 Jul 2026" });
+    expect(within(before).getByText("p. 1–20, 20 pages, finished Chapter 1")).toBeTruthy();
+    expect(
+      within(before)
+        .getByRole("link", { name: "Show this day in the Daily Log" })
+        .getAttribute("href"),
+    ).toBe("/daily-log?day=2026-07-13");
+    router.history.back();
+    await waitFor(() => {
+      expect(screen.queryByRole("dialog")).toBeNull();
+    });
+    expect(router.state.location.search).toEqual({});
+  });
+
+  it("Escape closes the window first, and only then brings his arc back", async () => {
+    const { router, user } = open("/journey?open=volume-2");
+    await heading("Volume 2");
+    await user.click(screen.getByRole("button", { name: "7 Jul: 20 pages" }));
+    await screen.findByRole("dialog", { name: "7 Jul 2026" });
+    expect(router.state.location.search).toEqual({ open: "volume-2", day: 7 });
+    await user.keyboard("{Escape}");
+    await waitFor(() => {
+      expect(screen.queryByRole("dialog")).toBeNull();
+    });
+    expect(router.state.location.search).toEqual({ open: "volume-2" });
+    expect(document.activeElement?.getAttribute("aria-label")).toBe("7 Jul: 20 pages");
+    await user.keyboard("{Escape}");
+    expect(await heading("Arc 2")).toBeTruthy();
+  });
+
+  it("the same day again, a press outside and Close all close it", async () => {
+    const { user } = open("/journey?open=volume-2");
+    await heading("Volume 2");
+    const closed = () =>
+      waitFor(() => {
+        expect(screen.queryByRole("dialog")).toBeNull();
+      });
+    const day = () => screen.getByRole("button", { name: "7 Jul: 20 pages" });
+    await user.click(day());
+    await screen.findByRole("dialog");
+    await user.click(day());
+    await closed();
+    await user.click(day());
+    await screen.findByRole("dialog");
+    await user.click(await heading("Day 21 of your journey", 1));
+    await closed();
+    await user.click(day());
+    await user.click(await screen.findByRole("button", { name: "Close the day" }));
+    await closed();
+  });
+
+  it("opens from an address, has no day before the first, and leaves out a day that isn't there", async () => {
+    open("/journey?day=1");
+    const day = await screen.findByRole("dialog", { name: "1 Jul 2026" });
+    expect(within(day).queryByRole("button", { name: /^Day before/ })).toBeNull();
+    expect(within(day).getByRole("button", { name: "Day after, 2 Jul" })).toBeTruthy();
+    cleanup();
+    open("/journey?day=4000");
+    await heading("Arc 2");
+    expect(screen.queryByRole("dialog")).toBeNull();
+  });
+
+  it("is a sheet with a finger", async () => {
+    onPhone();
+    const { user } = open("/journey?open=volume-2");
+    await heading("Volume 2");
+    await user.click(screen.getByRole("button", { name: "7 Jul: 20 pages" }));
+    const sheet = await screen.findByRole("dialog", { name: "7 Jul 2026" });
+    expect(sheet.closest(".lg-sheet")).not.toBeNull();
+    await user.click(within(sheet).getByRole("button", { name: "Day after, 8 Jul" }));
+    expect(await screen.findByRole("dialog", { name: "8 Jul 2026" })).toBeTruthy();
+  });
+});
+
+describe("Day numbers (phase 50)", () => {
+  it("are folded, in one numbering or the other, and the choice holds for what opens next", async () => {
+    const { user } = open();
+    await heading("Arc 2");
+    const fold = screen.getByRole("button", { name: "Day numbers" });
+    expect(fold.getAttribute("aria-expanded")).toBe("false");
+    await user.click(fold);
+    const lists = () => screen.getAllByRole("definition").map((d) => d.textContent);
+    expect(lists()).toEqual(["7–8, 11–12", "9–10"]);
+    expect(screen.getByRole("button", { name: "Whole journey", pressed: true })).toBeTruthy();
+    const own = screen
+      .getAllByRole("button", { name: "Arc 2" })
+      .find((b) => b.hasAttribute("aria-pressed"));
+    await user.click(own as HTMLElement);
+    expect(lists()).toEqual(["1–2, 5–6", "3–4"]);
+    cleanup();
+    open("/journey?open=after-3");
+    await heading("Side stories after Volume 3");
+    await user.click(screen.getByRole("button", { name: "Day numbers" }));
+    expect(lists()).toEqual(["1–2, 5–6", "3–4"]);
+  });
+});
+
 describe("Everything in numbers", () => {
   it("is folded, and holds the picture as a table whose arcs open", async () => {
     const { user } = open();
@@ -184,6 +390,8 @@ describe("Everything in numbers", () => {
     ]);
     await user.click(table.getByRole("button", { name: "Arc 1" }));
     expect(await heading("Arc 1")).toBeTruthy();
+    await user.click(table.getByRole("button", { name: "Volume 3" }));
+    expect(await heading("Volume 3")).toBeTruthy();
   });
 });
 

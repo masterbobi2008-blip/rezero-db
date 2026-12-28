@@ -29,7 +29,7 @@
 openapi: 3.1.0
 info:
   title: Re:Zero DB API
-  version: "0.49"
+  version: "0.50"
   description: >-
     Bobi's reading journey and side-story ratings. Every answer is filtered
     to his reading position.
@@ -3279,11 +3279,35 @@ components:
 
     JourneyDay:
       type: object
-      required: [day, at, kind, shade, finished]
+      required: [day, at, kind, shade, finished, date, short, said, title, meta, items]
       properties:
         day:
           description: The day of the journey.
           type: integer
+        date: { $ref: "#/components/schemas/Date" }
+        short:
+          description: '"13 Aug", for the tip and the window''s way to it.'
+          type: string
+        said:
+          description: >-
+            "34 pages", "not read" or "not logged yet"; a day with only a
+            re-read or something else says that.
+          type: string
+        title:
+          description: The window's heading, "13 Aug 2026".
+          type: string
+        meta:
+          description: '"Thursday, day 44, 34 pages".'
+          type: string
+        items:
+          description: What was read that day, in the order it was logged.
+          type: array
+          items: { $ref: "#/components/schemas/JourneyItem" }
+        nothing:
+          description: >-
+            Instead of items: "Not read on this day." or "Nothing logged yet
+            today."
+          type: string
         at:
           description: Where it starts on its line, in percent of the picture's width.
           allOf: [{ $ref: "#/components/schemas/Decimal" }]
@@ -3302,6 +3326,116 @@ components:
         finished:
           description: A chapter of a volume was finished on it (the light).
           type: boolean
+
+    JourneyItem:
+      type: object
+      required: [name, line]
+      properties:
+        name: { type: string }
+        line:
+          description: '"p. 158–191, 34 pages, finished Chapter 3".'
+          type: string
+
+    JourneyNumbers:
+      type: object
+      required: [read, notRead]
+      properties:
+        read:
+          description: '"68–70, 72–73, 75", or "–" for none.'
+          type: string
+        notRead: { type: string }
+
+    JourneyDayNumbers:
+      type: object
+      required: [read, notRead, arc, whole, own]
+      properties:
+        read:
+          description: '"Read, 12 days".'
+          type: string
+        notRead:
+          description: '"Not read, 7 days".'
+          type: string
+        arc:
+          description: The arc whose own numbering `own` is, "Arc 3".
+          type: string
+        whole: { $ref: "#/components/schemas/JourneyNumbers" }
+        own: { $ref: "#/components/schemas/JourneyNumbers" }
+
+    JourneyBigDay:
+      type: object
+      required: [day, date, pages, shade, label]
+      properties:
+        day: { type: integer }
+        date:
+          description: '"6 Sep"; "today" for the last one of a stretch still going on.'
+          type: string
+        pages:
+          description: The pages of this volume, or of the side stories; empty when not read.
+          type: string
+        shade:
+          description: 0 to 4, by those pages.
+          type: integer
+          minimum: 0
+          maximum: 4
+        finished:
+          description: The parts finished on it, short, "4 E".
+          type: string
+        label:
+          description: '"13 Aug: 34 pages, finished Chapter 3".'
+          type: string
+
+    JourneyFact:
+      type: object
+      required: [label, value]
+      properties:
+        label: { type: string }
+        value: { type: string }
+
+    JourneyStory:
+      type: object
+      required: [id, name, dates, days, pages, reading]
+      properties:
+        id: { type: string }
+        name: { type: string }
+        dates:
+          description: '"29 Oct – 1 Nov", or "Reading now, since 16 Dec".'
+          type: string
+        days:
+          description: '"3 days read".'
+          type: string
+        pages: { type: string }
+        reading: { type: boolean }
+
+    JourneyBlockPanel:
+      type: object
+      description: An opened volume, or the side stories after one.
+      required: [title, dates, facts, days, stories, numbers]
+      properties:
+        title: { type: string }
+        dates:
+          description: >-
+            "6 Sep – 24 Sep 2026", "Since 20 Aug 2026, reading now", or for side
+            stories "29 Oct – today, 50 days so far, 36 read".
+          type: string
+        facts:
+          description: A volume's reading numbers; empty for side stories.
+          type: array
+          items: { $ref: "#/components/schemas/JourneyFact" }
+        link:
+          description: 'A volume''s way to its page, "Open Volume 5".'
+          type: string
+        days:
+          description: Every day from its first to its last.
+          type: array
+          items: { $ref: "#/components/schemas/JourneyBigDay" }
+        stories:
+          description: In the order they were read; empty for a volume.
+          type: array
+          items: { $ref: "#/components/schemas/JourneyStory" }
+        more:
+          description: '"Show all 14 stories", when there are more than 8.'
+          type: string
+        numbers: { $ref: "#/components/schemas/JourneyDayNumbers" }
 
     JourneyBreak:
       type: object
@@ -3324,7 +3458,7 @@ components:
 
     JourneyBlock:
       type: object
-      required: [id, kind, number, label, day, at, width, reading]
+      required: [id, kind, number, label, day, at, width, reading, panel]
       properties:
         id:
           description: '"volume-5", or "after-6" for the side stories after Volume 6.'
@@ -3339,19 +3473,19 @@ components:
         day:
           description: Its first day.
           type: integer
-        at: { $ref: "#/components/schemas/Decimal" }
+        at:
+          description: >-
+            Where it starts. Side stories start at their first day that no
+            volume shares; their booklet stands there.
+          allOf: [{ $ref: "#/components/schemas/Decimal" }]
         width: { $ref: "#/components/schemas/Decimal" }
         reading:
           description: The volume is being read (the ember outline).
           type: boolean
-        booklet:
-          description: >-
-            Where the booklet of side stories stands: at their first day that
-            no volume shares.
-          allOf: [{ $ref: "#/components/schemas/Decimal" }]
         image:
           description: The volume's spine, when there is one.
           type: string
+        panel: { $ref: "#/components/schemas/JourneyBlockPanel" }
 
     JourneyPiece:
       type: object
@@ -3367,7 +3501,7 @@ components:
 
     JourneyArcPanel:
       type: object
-      required: [title, dates, line, pieces]
+      required: [title, dates, line, pieces, numbers]
       properties:
         title: { type: string }
         dates:
@@ -3380,6 +3514,7 @@ components:
           description: How its days were spent; a kind with no days is left out.
           type: array
           items: { $ref: "#/components/schemas/JourneyPiece" }
+        numbers: { $ref: "#/components/schemas/JourneyDayNumbers" }
 
     JourneyArc:
       type: object

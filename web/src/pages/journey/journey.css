@@ -1,4 +1,4 @@
-/* Journey (phase 49, Bobi's picks in docs/design/journey-picks.md). The page borrows its band, its
+/* Journey (phases 49 and 50, Bobi's picks in docs/design/journey-picks.md). The page borrows its band, its
    column and its title shade from the pages before it; its own sizes are here, once per width.
    A place on the picture is a percent of the days' width, sent by the server. */
 
@@ -365,6 +365,143 @@
   white-space: nowrap;
 }
 
+/* --- Pressing in the picture (phase 50) ------------------------------------------------------- */
+
+/* The buttons lie over the days, on the same places. */
+.jn-over {
+  position: absolute;
+  inset: 0 var(--jn-ends) 0 var(--jn-names);
+  container-type: inline-size;
+  pointer-events: none;
+}
+
+.jn-over > :is(button, [role="slider"]) {
+  position: absolute;
+  pointer-events: auto;
+}
+
+.jn-hit {
+  left: var(--jn-at);
+  border-radius: 8px;
+}
+
+/* On the laptop: the spine, or the booklet. */
+.jn-hit-start.jn-hit-volume {
+  bottom: calc(var(--jn-col) + var(--jn-lift) - 3px);
+  width: calc(var(--jn-spine-w) + 8px);
+  height: calc(var(--jn-spine-h) + 7px);
+  margin-left: -4px;
+}
+
+.jn-hit-start.jn-hit-side {
+  bottom: calc(var(--jn-col) / 2 + 1px);
+  width: 26px;
+  height: calc(var(--jn-spine-h) * 0.42 + 8px);
+  margin-left: -6px;
+}
+
+/* With a finger: the whole stretch, never narrower than a finger can hit. Side stories lie over
+   the volume before them, and grow towards it, so the next volume's button never covers them. */
+.jn-hit-stretch {
+  bottom: -12px;
+  width: max(var(--jn-span), 26px);
+  height: calc(var(--jn-col) + var(--jn-spine-h) + 18px);
+}
+
+.jn-hit-stretch.jn-hit-side {
+  left: max(0px, min(var(--jn-at), var(--jn-at) + var(--jn-span) - 26px));
+  z-index: 1;
+  height: calc(var(--jn-col) / 2 + 22px);
+}
+
+.jn-hit:focus-visible,
+.jn-slider:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 1px;
+}
+
+.jn-slider {
+  bottom: -13px;
+  left: 0;
+  height: calc(var(--jn-col) + 13px);
+  border-radius: 8px;
+  cursor: crosshair;
+}
+
+/* What is open: a line round the whole stretch, with its spine. */
+.jn-outline {
+  position: absolute;
+  left: var(--jn-at);
+  bottom: -13px;
+  width: calc(max(var(--jn-span), var(--jn-spine-w)) + 9px);
+  height: calc(var(--jn-col) + var(--jn-spine-h) + 24px);
+  margin-left: -5px;
+  border: 2px solid var(--action-ink);
+  border-radius: 7px;
+}
+
+.jn-outline-side {
+  height: calc(var(--jn-col) / 2 + var(--jn-spine-h) * 0.42 + 22px);
+}
+
+.jn-tip {
+  position: absolute;
+  z-index: 5;
+  padding: 0.3125rem 0.6875rem;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--raised);
+  box-shadow: 0 8px 20px rgb(5 5 18 / 0.45);
+  color: var(--text);
+  font-size: 0.9375rem;
+  font-variant-numeric: lining-nums;
+  line-height: 1.35;
+  pointer-events: none;
+  translate: -50% 0;
+  white-space: nowrap;
+}
+
+.jn-tip strong {
+  margin-right: 0.25rem;
+  font-weight: 500;
+}
+
+.jn-tip-day {
+  top: calc(100% + 16px);
+  margin-left: calc(var(--jn-w) * 0.5cqw);
+}
+
+.jn-tip-over {
+  display: none;
+  bottom: calc(100% + 6px);
+  left: 50%;
+}
+
+.jn-hit:is(:hover, :focus-visible) > .jn-tip-over {
+  display: block;
+}
+
+/* The day whose window is open. */
+.jn-mark {
+  position: absolute;
+  bottom: -16px;
+  width: 2px;
+  height: calc(var(--jn-col) + 20px);
+  margin-left: calc(var(--jn-w) * 0.45cqw - 1px);
+  background: linear-gradient(var(--text) 0 0) top / 100% calc(100% - 8px) no-repeat;
+}
+
+.jn-mark::after {
+  content: "";
+  position: absolute;
+  bottom: 0;
+  left: -4px;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--text);
+}
+
 /* --- The key ------------------------------------------------------------------------------- */
 
 .jn-key {
@@ -449,7 +586,7 @@
   font-weight: 500;
 }
 
-.jn-arc {
+.jn-two {
   display: grid;
   grid-template-columns: 330px minmax(0, 1fr);
   gap: 0 56px;
@@ -504,6 +641,275 @@
 .jn-bar-words li {
   flex: var(--share) 0 0;
   min-width: min-content;
+}
+
+/* An opened volume: its numbers beside its days. */
+.jn-volume {
+  grid-template-rows: auto 1fr;
+}
+
+.jn-volume-days {
+  grid-area: 1 / 2 / span 2;
+}
+
+.jn-facts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem 2rem;
+  margin: 1rem 0 0.375rem;
+}
+
+.jn-facts dt {
+  color: var(--muted);
+  font-size: 0.875rem;
+}
+
+.jn-facts dd {
+  font-weight: 500;
+}
+
+.jn-link {
+  display: inline-flex;
+  align-items: center;
+  min-height: 2.75rem;
+  color: var(--action-ink);
+  font-weight: 500;
+}
+
+.jn-link:hover {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.jn-link:focus-visible,
+.jn-story:focus-visible,
+.jn-more:focus-visible,
+.jn-switch button:focus-visible,
+.jn-steps button:focus-visible,
+.jn-big-day:focus-visible {
+  border-radius: 6px;
+  outline: 2px solid var(--focus);
+  outline-offset: 3px;
+}
+
+/* The enlarged days. */
+.jn-big-days {
+  --jn-tall: 84px;
+  --jn-foot: 26px;
+  --jn-shade: var(--line);
+}
+
+.jn-big-side {
+  --jn-tall: 42px;
+  --jn-foot: 6px;
+  margin-top: 0.875rem;
+}
+
+.jn-big-line {
+  display: grid;
+  grid-template-columns: repeat(var(--jn-columns), minmax(0, 1fr));
+  margin-bottom: 0.875rem;
+}
+
+.jn-big-cell {
+  position: relative;
+}
+
+.jn-big-day {
+  position: relative;
+  width: 100%;
+  height: calc(var(--jn-tall) + var(--jn-foot) + 22px);
+  border-radius: 3px;
+  font-variant-numeric: lining-nums;
+  text-align: center;
+}
+
+.jn-big-column {
+  position: absolute;
+  inset: auto 2px var(--jn-foot) 1px;
+  height: 2px;
+  background: var(--line);
+  transform-origin: 50% 100%;
+}
+
+.jn-big-column[class*="jn-shade"] {
+  height: var(--jn-tall);
+  border-radius: 2px;
+  background: var(--jn-shade);
+}
+
+.jn-shade-1 {
+  --jn-shade: var(--heat-1);
+}
+
+.jn-shade-2 {
+  --jn-shade: var(--heat-2);
+}
+
+.jn-shade-3 {
+  --jn-shade: var(--heat-3);
+}
+
+.jn-shade-4 {
+  --jn-shade: var(--heat-4);
+}
+
+.jn-big-side .jn-shade-1 {
+  --jn-shade: var(--heat-side-1);
+}
+
+.jn-big-side .jn-shade-2 {
+  --jn-shade: var(--heat-side-2);
+}
+
+.jn-big-side .jn-shade-3 {
+  --jn-shade: var(--heat-side-3);
+}
+
+.jn-big-side .jn-shade-4 {
+  --jn-shade: var(--heat-side-4);
+}
+
+.jn-big-day:hover .jn-big-column {
+  filter: brightness(1.15);
+}
+
+.jn-big-day[aria-expanded="true"] .jn-big-column {
+  outline: 2px solid var(--text);
+  outline-offset: 1px;
+}
+
+.jn-big-pages {
+  position: absolute;
+  inset: auto 0 calc(var(--jn-foot) + var(--jn-tall) + 2px);
+  color: var(--text-2);
+  font-size: 0.8125rem;
+  line-height: 1.2;
+}
+
+/* The light, and under it which part it was. */
+.jn-big-finished {
+  position: absolute;
+  inset: auto 0 0;
+  pointer-events: none;
+  text-align: center;
+  font-size: 0.8125rem;
+  font-weight: 500;
+  line-height: 1.2;
+  white-space: nowrap;
+}
+
+.jn-big-finished:not(:empty)::before {
+  content: "";
+  display: block;
+  width: 5px;
+  height: 5px;
+  margin: 0 auto 1px;
+  border-radius: 50%;
+  background: var(--text);
+}
+
+.jn-big-dates {
+  display: flex;
+  justify-content: space-between;
+  margin-top: 0.25rem;
+  color: var(--muted);
+  font-size: 0.875rem;
+  font-variant-numeric: lining-nums;
+  white-space: nowrap;
+}
+
+/* Side stories, a line each. */
+.jn-stories {
+  margin-top: 0.75rem;
+}
+
+.jn-story {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 13.5rem 7.5rem 5.625rem;
+  align-items: center;
+  gap: 0 1rem;
+  min-height: 3.125rem;
+  border-bottom: 1px solid color-mix(in srgb, var(--line) 60%, transparent);
+  color: var(--text-2);
+  font-size: 1rem;
+  font-variant-numeric: lining-nums;
+}
+
+.jn-story:hover .jn-story-name {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.jn-story-name {
+  color: var(--text);
+  font-size: 1.0625rem;
+  font-weight: 500;
+}
+
+.jn-dot {
+  display: inline-block;
+  width: 0.625rem;
+  height: 0.625rem;
+  margin-right: 0.5rem;
+  border: 1.5px solid var(--reading-edge);
+  border-radius: 50%;
+  background: var(--reading);
+}
+
+.jn-story-pages {
+  text-align: right;
+}
+
+.jn-more {
+  min-height: 2.75rem;
+  margin-top: 0.875rem;
+  padding-inline: 1rem;
+  border: 1px solid var(--edge);
+  border-radius: 0.75rem;
+  font-weight: 500;
+}
+
+/* Day numbers. */
+.jn-fold.jn-fold-inner {
+  margin-top: 1.125rem;
+  border-bottom: 0;
+}
+
+.jn-switch {
+  display: inline-flex;
+  margin: 0.125rem 0 0.875rem;
+  overflow: hidden;
+  border: 1px solid var(--edge);
+  border-radius: 0.75rem;
+}
+
+.jn-switch button {
+  min-height: 2.75rem;
+  padding-inline: 1rem;
+  color: var(--muted);
+  font-weight: 500;
+}
+
+.jn-switch button:focus-visible {
+  outline-offset: -4px;
+}
+
+.jn-switch [aria-pressed="true"] {
+  box-shadow: inset 0 -2px 0 var(--action-ink);
+  color: var(--text);
+}
+
+.jn-lists {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.75rem 3rem;
+  font-variant-numeric: lining-nums;
+}
+
+.jn-lists dt {
+  color: var(--muted);
+  font-size: 0.875rem;
 }
 
 .jn-empty {
@@ -601,6 +1007,91 @@
   display: none;
 }
 
+/* --- A day's window --------------------------------------------------------------------------- */
+
+.jn-pop {
+  position: absolute;
+  z-index: 9;
+  width: 340px;
+  padding: 0.875rem 1.125rem 0.5rem;
+  border: 1px solid var(--line);
+  border-radius: 1rem;
+  background: var(--raised);
+  box-shadow: 0 18px 40px rgb(5 5 18 / 0.55);
+  outline: none;
+}
+
+.jn-pop-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+}
+
+.jn-pop-head > button {
+  margin: -0.5rem -0.625rem 0 0;
+}
+
+.jn-pop h2 {
+  font-family: var(--font-serif);
+  font-size: 1.375rem;
+  font-weight: 500;
+  font-variant-numeric: lining-nums;
+  line-height: 1.2;
+}
+
+.jn-meta {
+  margin-top: 0.125rem;
+  color: var(--muted);
+  font-size: 0.875rem;
+  font-variant-numeric: lining-nums;
+}
+
+.jn-items {
+  margin-top: 0.75rem;
+}
+
+.jn-items li {
+  padding-block: 0.625rem;
+  border-top: 1px solid color-mix(in srgb, var(--line) 60%, transparent);
+}
+
+.jn-items strong {
+  display: block;
+  font-weight: 500;
+}
+
+.jn-items span,
+.jn-nothing {
+  color: var(--text-2);
+  font-variant-numeric: lining-nums;
+}
+
+.jn-nothing {
+  margin-top: 0.75rem;
+  padding-block: 0.625rem;
+  border-top: 1px solid color-mix(in srgb, var(--line) 60%, transparent);
+}
+
+.jn-steps {
+  display: flex;
+  justify-content: space-between;
+  border-top: 1px solid color-mix(in srgb, var(--line) 60%, transparent);
+  color: var(--text-2);
+  font-size: 0.9375rem;
+  font-variant-numeric: lining-nums;
+}
+
+.jn-steps button {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  min-height: 2.75rem;
+}
+
+.jn-step-after {
+  margin-left: auto;
+}
+
 /* --- Loading ------------------------------------------------------------------------------- */
 
 .jn-waiting {
@@ -676,9 +1167,26 @@
     display: none;
   }
 
-  .jn-arc {
+  /* No booklet to go round: the outline stands close to the half columns. */
+  .jn-outline-side {
+    height: calc(var(--jn-col) / 2 + 24px);
+  }
+
+  .jn-two {
     grid-template-columns: minmax(0, 1fr);
     gap: 1rem;
+  }
+
+  .jn-volume {
+    grid-template-rows: none;
+  }
+
+  .jn-volume-days {
+    grid-area: auto;
+  }
+
+  .jn-facts {
+    margin-top: 0;
   }
 }
 
@@ -798,6 +1306,46 @@
     font-size: 1.5rem;
   }
 
+  /* The days come before the numbers. */
+  .jn-volume-facts {
+    order: 1;
+  }
+
+  .jn-facts {
+    gap: 0.625rem 1.25rem;
+  }
+
+  .jn-big-days {
+    --jn-tall: 70px;
+  }
+
+  .jn-big-side {
+    --jn-tall: 42px;
+  }
+
+  .jn-story {
+    grid-template-columns: minmax(0, 1fr) auto;
+    padding-block: 0.5rem;
+  }
+
+  .jn-story-days {
+    display: none;
+  }
+
+  .jn-story-dates {
+    grid-row: 2;
+    color: var(--muted);
+    font-size: 0.875rem;
+  }
+
+  .jn-story-pages {
+    grid-area: 1 / 2 / span 2;
+  }
+
+  .jn-lists {
+    grid-template-columns: 1fr;
+  }
+
   .jn-bar-words {
     display: grid;
     gap: 0.125rem;
@@ -903,6 +1451,13 @@
   }
 }
 
+@keyframes jn-pop {
+  from {
+    opacity: 0;
+    transform: scale(0.94);
+  }
+}
+
 @keyframes jn-lean {
   0% {
     opacity: 0;
@@ -979,14 +1534,30 @@
   /* Opening something, once the page has arrived. */
   :root:not([data-motion="reduced"], [data-motion="off"])
     .jn-page:not(.jn-opening-full, .jn-opening-quick)
-    .jn-arc {
+    .jn-opened {
     animation: jn-rise 500ms var(--ease-glide) backwards;
+  }
+
+  :root:not([data-motion="reduced"], [data-motion="off"])
+    .jn-page:not(.jn-opening-full, .jn-opening-quick) {
+    & .jn-big-column {
+      animation: jn-grow 420ms var(--ease-glide) backwards;
+      animation-delay: calc(80ms + var(--jn-i) * 12ms);
+    }
+
+    & .jn-outline {
+      animation: jn-fade 250ms ease backwards;
+    }
+
+    & .jn-pop {
+      animation: jn-pop 260ms var(--ease-glide) backwards;
+    }
   }
 
   /* Reduced: fades only. */
   :root[data-motion="reduced"] {
     & :is(.jn-opening-full, .jn-opening-quick) .jn-wrap,
-    & .jn-page:not(.jn-opening-full, .jn-opening-quick) .jn-arc {
+    & .jn-page:not(.jn-opening-full, .jn-opening-quick) :is(.jn-opened, .jn-pop) {
       animation: jn-fade 300ms ease backwards;
     }
   }

@@ -119,14 +119,14 @@ func TestTheJourneyInOneLinePerArc(t *testing.T) {
 		}
 	}
 	want := []string{
-		"volume-1 Volume 1, 3 reading days 0 6.6667", "after-1 Side stories after Volume 1, 2 reading days 5 3.3333",
+		"volume-1 Volume 1, 3 reading days 0 6.6667", "after-1 Side stories after Volume 1, 2 reading days 6.6667 1.6667",
 		"volume-2 Volume 2, 1 reading day 0 1.6667", "volume-3 Volume 3, 1 reading day 3.3333 1.6667",
 	}
 	if !slices.Equal(ids, want) {
 		t.Errorf("blocks\n%s", strings.Join(ids, "\n"))
 	}
-	// The booklet stands on the first day the volume doesn't share.
-	if b := one.Blocks[1]; b.Booklet == nil || b.Booklet.String() != "6.6667" || b.Reading {
+	// Side stories stand from the first day the volume doesn't share, though they began a day before.
+	if b := one.Blocks[1]; b.Day != 4 || b.Reading {
 		t.Errorf("%+v", b)
 	}
 	if !two.Blocks[1].Reading || two.Blocks[0].Reading {

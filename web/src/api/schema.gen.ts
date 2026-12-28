@@ -2095,6 +2095,19 @@ export interface components {
         JourneyDay: {
             /** @description The day of the journey. */
             day: number;
+            date: components["schemas"]["Date"];
+            /** @description "13 Aug", for the tip and the window's way to it. */
+            short: string;
+            /** @description "34 pages", "not read" or "not logged yet"; a day with only a re-read or something else says that. */
+            said: string;
+            /** @description The window's heading, "13 Aug 2026". */
+            title: string;
+            /** @description "Thursday, day 44, 34 pages". */
+            meta: string;
+            /** @description What was read that day, in the order it was logged. */
+            items: components["schemas"]["JourneyItem"][];
+            /** @description Instead of items: "Not read on this day." or "Nothing logged yet today." */
+            nothing?: string;
             /** @description Where it starts on its line, in percent of the picture's width. */
             at: components["schemas"]["Decimal"];
             /**
@@ -2106,6 +2119,70 @@ export interface components {
             shade: number;
             /** @description A chapter of a volume was finished on it (the light). */
             finished: boolean;
+        };
+        JourneyItem: {
+            name: string;
+            /** @description "p. 158–191, 34 pages, finished Chapter 3". */
+            line: string;
+        };
+        JourneyNumbers: {
+            /** @description "68–70, 72–73, 75", or "–" for none. */
+            read: string;
+            notRead: string;
+        };
+        JourneyDayNumbers: {
+            /** @description "Read, 12 days". */
+            read: string;
+            /** @description "Not read, 7 days". */
+            notRead: string;
+            /** @description The arc whose own numbering `own` is, "Arc 3". */
+            arc: string;
+            whole: components["schemas"]["JourneyNumbers"];
+            own: components["schemas"]["JourneyNumbers"];
+        };
+        JourneyBigDay: {
+            day: number;
+            /** @description "6 Sep"; "today" for the last one of a stretch still going on. */
+            date: string;
+            /** @description The pages of this volume, or of the side stories; empty when not read. */
+            pages: string;
+            /** @description 0 to 4, by those pages. */
+            shade: number;
+            /** @description The parts finished on it, short, "4 E". */
+            finished?: string;
+            /** @description "13 Aug: 34 pages, finished Chapter 3". */
+            label: string;
+        };
+        JourneyFact: {
+            label: string;
+            value: string;
+        };
+        JourneyStory: {
+            id: string;
+            name: string;
+            /** @description "29 Oct – 1 Nov", or "Reading now, since 16 Dec". */
+            dates: string;
+            /** @description "3 days read". */
+            days: string;
+            pages: string;
+            reading: boolean;
+        };
+        /** @description An opened volume, or the side stories after one. */
+        JourneyBlockPanel: {
+            title: string;
+            /** @description "6 Sep – 24 Sep 2026", "Since 20 Aug 2026, reading now", or for side stories "29 Oct – today, 50 days so far, 36 read". */
+            dates: string;
+            /** @description A volume's reading numbers; empty for side stories. */
+            facts: components["schemas"]["JourneyFact"][];
+            /** @description A volume's way to its page, "Open Volume 5". */
+            link?: string;
+            /** @description Every day from its first to its last. */
+            days: components["schemas"]["JourneyBigDay"][];
+            /** @description In the order they were read; empty for a volume. */
+            stories: components["schemas"]["JourneyStory"][];
+            /** @description "Show all 14 stories", when there are more than 8. */
+            more?: string;
+            numbers: components["schemas"]["JourneyDayNumbers"];
         };
         JourneyBreak: {
             /** @description Its first day. */
@@ -2130,14 +2207,14 @@ export interface components {
             label: string;
             /** @description Its first day. */
             day: number;
+            /** @description Where it starts. Side stories start at their first day that no volume shares; their booklet stands there. */
             at: components["schemas"]["Decimal"];
             width: components["schemas"]["Decimal"];
             /** @description The volume is being read (the ember outline). */
             reading: boolean;
-            /** @description Where the booklet of side stories stands: at their first day that no volume shares. */
-            booklet?: components["schemas"]["Decimal"];
             /** @description The volume's spine, when there is one. */
             image?: string;
+            panel: components["schemas"]["JourneyBlockPanel"];
         };
         JourneyPiece: {
             /** @enum {string} */
@@ -2155,6 +2232,7 @@ export interface components {
             line: string;
             /** @description How its days were spent; a kind with no days is left out. */
             pieces: components["schemas"]["JourneyPiece"][];
+            numbers: components["schemas"]["JourneyDayNumbers"];
         };
         JourneyArc: {
             /** @description "arc-3". */
