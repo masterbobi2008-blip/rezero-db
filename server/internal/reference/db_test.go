@@ -100,11 +100,19 @@ func source(t *testing.T, ctx context.Context, tx pgx.Tx) Source {
 func TestLoadAddsOnlyWhatIsMissingAndSecondRunAddsNothing(t *testing.T) {
 	inRefTx(t, func(ctx context.Context, tx pgx.Tx, db database.DB) {
 		src := source(t, ctx, tx)
-		oldRows := `SELECT coalesce(string_agg(id || ':' || version || ':' || name || ':' || visibility, ',' ORDER BY id), '') FROM core.entity`
-		var snapshot string
-		if err := tx.QueryRow(ctx, oldRows).Scan(&snapshot); err != nil {
+		// The made-up data has master-list names of its own, so what the load
+		// added is what wasn't there before it.
+		var there []string
+		if err := tx.QueryRow(ctx, `SELECT array_agg(id::text) FROM core.entity`).Scan(&there); err != nil {
 			t.Fatal(err)
 		}
+		oldRows := `SELECT coalesce(string_agg(id || ':' || version || ':' || name || ':' || visibility || ':' || from_master_list, ',' ORDER BY id), '')
+			FROM core.entity WHERE id::text = ANY($1)`
+		var snapshot string
+		if err := tx.QueryRow(ctx, oldRows, there).Scan(&snapshot); err != nil {
+			t.Fatal(err)
+		}
+		oldAliases := count(t, ctx, tx, `SELECT count(*) FROM core.entity_alias WHERE entity_id::text = ANY($1)`, there)
 
 		res, err := Run(ctx, db, src, false, testNow)
 		if err != nil {
@@ -122,11 +130,18 @@ func TestLoadAddsOnlyWhatIsMissingAndSecondRunAddsNothing(t *testing.T) {
 		}
 
 		// What was added, and that nothing else changed.
-		if n := count(t, ctx, tx, `SELECT count(*) FROM core.entity WHERE from_master_list AND visibility = 'auto'`); n != 3 {
+		if n := count(t, ctx, tx, `SELECT count(*) FROM core.entity WHERE from_master_list AND visibility = 'auto' AND id::text <> ALL($1)`, there); n != 3 {
 			t.Errorf("%d master-list rows, want 3", n)
 		}
-		if n := count(t, ctx, tx, `SELECT count(*) FROM core.entity_alias a JOIN core.entity e ON e.id = a.entity_id WHERE e.from_master_list`); n != 2 {
+		if n := count(t, ctx, tx, `SELECT count(*) FROM core.entity WHERE id::text <> ALL($1)`, there); n != 3 {
+			t.Errorf("%d names added, want 3", n)
+		}
+		if n := count(t, ctx, tx, `SELECT count(*) FROM core.entity_alias a JOIN core.entity e ON e.id = a.entity_id
+			WHERE e.from_master_list AND e.id::text <> ALL($1)`, there); n != 2 {
 			t.Errorf("%d aliases added, want 2", n)
+		}
+		if n := count(t, ctx, tx, `SELECT count(*) FROM core.entity_alias WHERE entity_id::text = ANY($1)`, there); n != oldAliases {
+			t.Errorf("the names that were there have %d aliases, had %d", n, oldAliases)
 		}
 		if n := count(t, ctx, tx, `SELECT count(*) FROM core.chapter_map m JOIN core.main_volume v ON v.work_id = m.work_id
 			WHERE v.number = 46 AND m.track_chapters`); n != 1 {
@@ -136,7 +151,7 @@ func TestLoadAddsOnlyWhatIsMissingAndSecondRunAddsNothing(t *testing.T) {
 			t.Errorf("the parked map: %d", n)
 		}
 		var after string
-		if err := tx.QueryRow(ctx, oldRows+` WHERE NOT from_master_list`).Scan(&after); err != nil {
+		if err := tx.QueryRow(ctx, oldRows, there).Scan(&after); err != nil {
 			t.Fatal(err)
 		}
 		if after != snapshot {
