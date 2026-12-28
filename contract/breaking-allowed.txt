@@ -8,3 +8,9 @@
 # breaks, each with why it's safe. A real break (a field removed or renamed,
 # a new required field) goes across two phases, like the migrations: add the
 # new and move the clients, then remove the old (server/CLAUDE.md).
+
+# Phase 41: the name typed for the library can't hold a zero byte. The API has
+# refused one with a 422 since the route was made (phase 39.2, a test says so);
+# only the contract left it out, and CI's Schemathesis run found the gap. No
+# answer changes, and no keyboard types a zero byte.
+POST /previews/library added the pattern `^[^\u0000]*$` to the request property `name`
