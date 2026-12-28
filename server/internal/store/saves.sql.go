@@ -12,19 +12,25 @@ import (
 )
 
 const addQueueEntry = `-- name: AddQueueEntry :one
-INSERT INTO core.queue_entry (work_id, sort_key, pages_override)
-VALUES ($1::uuid, $2, $3)
+INSERT INTO core.queue_entry (id, work_id, sort_key, pages_override)
+VALUES (coalesce($1::uuid, uuidv4()), $2::uuid, $3, $4)
 RETURNING id
 `
 
 type AddQueueEntryParams struct {
+	ID      *string
 	WorkID  string
 	SortKey pgtype.Numeric
 	Pages   *int32
 }
 
 func (q *Queries) AddQueueEntry(ctx context.Context, arg AddQueueEntryParams) (string, error) {
-	row := q.db.QueryRow(ctx, addQueueEntry, arg.WorkID, arg.SortKey, arg.Pages)
+	row := q.db.QueryRow(ctx, addQueueEntry,
+		arg.ID,
+		arg.WorkID,
+		arg.SortKey,
+		arg.Pages,
+	)
 	var id string
 	err := row.Scan(&id)
 	return id, err

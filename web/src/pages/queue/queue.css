@@ -1095,6 +1095,11 @@
   padding-inline: 0.375rem;
 }
 
+/* The foot lies over the round Log button and the bottom bar: the keyboard can't reach them there. */
+:root:has(.rq-moving) :is(.shell-log, .shell-bottom) {
+  visibility: hidden;
+}
+
 /* --- A tablet, and narrow windows ----------------------------------------------------------------------------------- */
 
 @media (max-width: 1000px) {

@@ -30,8 +30,9 @@ func MoveItem(ctx context.Context, s *Save, m views.QueueMove) error {
 }
 
 // AddItem adds what the plan says and returns what its undo needs. A library
-// story is made first; something typed is found by its name or made.
-func AddItem(ctx context.Context, s *Save, p views.QueueAdd, listed func(string) bool) (views.QueueUndo, error) {
+// story is made first; something typed is found by its name or made. The new
+// item takes the operation's ID: the same request always makes the same item.
+func AddItem(ctx context.Context, s *Save, opID string, p views.QueueAdd, listed func(string) bool) (views.QueueUndo, error) {
 	undo := views.QueueUndo{Kind: "add", Work: p.Work, Old: p.Old}
 	key, pages := p.New.Key.Decimal, 0
 	switch {
@@ -59,13 +60,14 @@ func AddItem(ctx context.Context, s *Save, p views.QueueAdd, listed func(string)
 		}
 		undo.Work, pages = work, p.Pages
 	}
-	id, err := addEntry(ctx, s, undo.Work, key, pages)
+	id, err := addEntry(ctx, s, opID, undo.Work, key, pages)
 	undo.Entry = id
 	return undo, err
 }
 
-func addEntry(ctx context.Context, s *Save, work string, key decimal.Decimal, pages int) (string, error) {
-	id, err := s.q.AddQueueEntry(ctx, store.AddQueueEntryParams{WorkID: work, SortKey: store.Numeric(key), Pages: pagesOrNil(pages)})
+// addEntry adds a queue item; with no ID the database makes one.
+func addEntry(ctx context.Context, s *Save, id, work string, key decimal.Decimal, pages int) (string, error) {
+	id, err := s.q.AddQueueEntry(ctx, store.AddQueueEntryParams{ID: filled(id), WorkID: work, SortKey: store.Numeric(key), Pages: pagesOrNil(pages)})
 	if err != nil {
 		return "", placeError("queue.add", err)
 	}

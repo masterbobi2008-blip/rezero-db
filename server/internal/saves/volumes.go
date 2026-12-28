@@ -82,7 +82,7 @@ func numberText(n int) *string {
 
 // AddToQueue puts a work in the queue at a place.
 func AddToQueue(ctx context.Context, s *Save, work string, key decimal.Decimal) (string, error) {
-	return addEntry(ctx, s, work, key, 0)
+	return addEntry(ctx, s, "", work, key, 0)
 }
 
 // MoveInQueue moves a queue item to another place.
