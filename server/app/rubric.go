@@ -33,6 +33,10 @@ func (server) GetRubricView(ctx context.Context, _ api.GetRubricViewRequestObjec
 }
 
 func (c *checker) rubricParts(parts []api.RubricPartTyped) {
+	if parts == nil {
+		c.add("parts", "missing", "Send its parts.")
+		return
+	}
 	if len(parts) > maxRubricList {
 		c.add("parts", "too_long", "Keep it to "+itoa(maxRubricList)+" parts.")
 		return
@@ -48,13 +52,20 @@ func (c *checker) rubricParts(parts []api.RubricPartTyped) {
 // PreviewRubricDraft is the formula of a Draft being typed; nothing is saved.
 func (server) PreviewRubricDraft(ctx context.Context, req api.PreviewRubricDraftRequestObject) (api.PreviewRubricDraftResponseObject, error) {
 	var c checker
-	c.rubricParts(req.Body.Parts)
+	var parts []api.RubricPartTyped
+	if req.Body.Parts != nil {
+		parts = make([]api.RubricPartTyped, len(req.Body.Parts))
+	}
+	for i, p := range req.Body.Parts {
+		parts[i] = api.RubricPartTyped{Name: orEmpty(p.Name), From: orEmpty(p.From), To: orEmpty(p.To)}
+	}
+	c.rubricParts(parts)
 	if len(c.errs) > 0 {
 		return api.PreviewRubricDraft422ApplicationProblemPlusJSONResponse{
 			ProblemApplicationProblemPlusJSONResponse: api.ProblemApplicationProblemPlusJSONResponse(fieldProblems(ctx, c.errs)),
 		}, nil
 	}
-	return api.PreviewRubricDraft200JSONResponse(views.RubricDraftFormula(req.Body.Parts)), nil
+	return api.PreviewRubricDraft200JSONResponse(views.RubricDraftFormula(parts)), nil
 }
 
 // rubricSave is one save about the versions: its operation, what it was asked
@@ -227,6 +238,9 @@ func (server) ChangeRubricPart(ctx context.Context, req api.ChangeRubricPartRequ
 	s.c.queueText("to", b.To, maxRubricValue)
 	s.c.queueText("note", b.Note, maxRubricNote)
 	s.c.queueText("text", b.Text, maxRubricText)
+	if b.Items == nil { // never read as "no items": that would clear them
+		s.c.add("items", "missing", "Send its items.")
+	}
 	if len(b.Items) > maxRubricList {
 		s.c.add("items", "too_long", "Keep it to "+itoa(maxRubricList)+" items.")
 	} else {

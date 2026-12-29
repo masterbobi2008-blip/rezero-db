@@ -209,6 +209,8 @@ func asOwner(ctx context.Context, t *testing.T, db pgx.Tx, fn func() error) {
 		exec(`ALTER TABLE ` + table + ` ENABLE TRIGGER USER`)
 	}
 	exec(`SET LOCAL ROLE ` + database.APILogin)
+	// As in a real save: "exactly one Current" is checked at its end (phase 61).
+	exec(`SET CONSTRAINTS ALL DEFERRED`)
 }
 
 // canariesLeft counts the hidden values still stored in any text column

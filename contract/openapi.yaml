@@ -5965,7 +5965,24 @@ components:
         parts:
           type: array
           maxItems: 12
-          items: { $ref: "#/components/schemas/RubricPartTyped" }
+          items: { $ref: "#/components/schemas/RubricPartHalf" }
+
+    RubricPartHalf:
+      description: A part while it is being typed; what isn't there yet may be left out.
+      type: object
+      properties:
+        name:
+          type: string
+          maxLength: 80
+          pattern: "^[^\\u0000]*$"
+        from:
+          type: string
+          maxLength: 12
+          pattern: "^[^\\u0000]*$"
+        to:
+          type: string
+          maxLength: 12
+          pattern: "^[^\\u0000]*$"
 
     RubricDraftFormula:
       type: object

@@ -3743,7 +3743,13 @@ export interface components {
             to: string;
         };
         RubricDraftAsk: {
-            parts: components["schemas"]["RubricPartTyped"][];
+            parts: components["schemas"]["RubricPartHalf"][];
+        };
+        /** @description A part while it is being typed; what isn't there yet may be left out. */
+        RubricPartHalf: {
+            name?: string;
+            from?: string;
+            to?: string;
         };
         RubricDraftFormula: {
             /** @description "Score = Mood + Pace"; "" before a part has a name. */
