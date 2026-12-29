@@ -31,6 +31,9 @@
 - **New phase 52.1 (the menus and tabs of Reading and Explore)**, from Bobi's picks for the two section pages (`docs/design/section-pages-picks.md`). No number moves.
 - **Phases 54, 56 and 58 follow the picks** of 53, 55 and 57: name plates instead of rows with monograms, no volume ladder, shelves instead of a split strip, and nothing that says how many names are not met yet.
 
+### Changed after approval (29 Dec 2026)
+- **Phases 60, 61, 63, 65, 66 and 68 follow the picks** of 59, 62, 64 and 67 (`docs/design/rubric-picks.md`, `rubric-version-picks.md`, `how-its-calculated-picks.md`, `settings-picks.md`): one stage with three buttons instead of a page of figures, a list of changes instead of the dot chart, one long page to read instead of folding topics, rooms instead of an index and rows. No number moves.
+
 ## How a phase works
 - **One phase = one Claude Code session = one branch = one squashed commit** (design phases from 35 on have none of their own, see below). CI must be green. Vercel builds a preview with its own Neon branch; Bobi checks it on the laptop and the phone; then it merges.
 - **The app's version is the last finished phase that shipped code** (0.25 after phase 25; a design phase from 35 on has no version, so 0.34.1 is followed by 0.36). The switch from gen 1 (phase 78) makes it 1.0.
@@ -444,40 +447,44 @@ Left over for phase 1.1: Vercel's function region (Frankfurt, next to Neon).
 
 **Phase 59 · Design: Rubric** · Notable · 6/10
 - Builds: the design hand-off, your picks in the desktop app, then one prototype with made-up data; no app code (see "How a phase works").
+- *Note (29 Dec 2026):* settled in the Claude app: `docs/design/rubric-picks.md`. Phases 60 and 61 build it.
 
 **Phase 60 · Build: Rubric 1** · Major · 7/10
-- Builds: the typeset formula; the figures (entries, rated, unscored, held at 10.00, Worth it); range charts per component; the distribution; "How a score is built"; the unscored list with reasons.
+- Builds: one stage with three buttons (`The rules`, `Your scoring`, `Versions`); the typeset formula in words or with a story; the four parts as plates, each opening to a bar of its items; the range bars, two figures with the rest behind `More figures`, the scores by group, the stories without a score by their reason; the parts' items and notes in the database.
 - You check: 102 rated, 4 unscored, 6 at 10.00.
 
 **Phase 61 · Build: Rubric 2: versions** · Major · 7/10
-- Builds: adding a Draft (pick a formula), editing definitions, Make Current (and back), deleting a Draft, with every version rule from `03`.
+- Builds: a part edited in place; the versions as plates; adding a Draft on a page of its own, where the formula grows while you type; Make Current with a small table, now and after, and Undo; renaming; deleting a Draft; adding a missing reason; every version rule from `03`.
 - You check: make a test Draft current and switch back; the official numbers follow.
 
 **Phase 62 · Design: Rubric version pages** · Modest · 4/10
 - Builds: the design hand-off, your picks in the desktop app, then one prototype with made-up data; no app code (see "How a phase works").
+- *Note (29 Dec 2026):* settled in the Claude app: `docs/design/rubric-version-picks.md`. Phase 63 builds it.
 
 **Phase 63 · Build: Rubric version pages** · Notable · 5/10
-- Builds: the slim formula strip, the dot chart (older score hollow, current filled, Shift on the right), every rating next to the current one.
+- Builds: a page for every version that isn't Current: how many stories went up, went down and stayed, the chosen group with the older score outlined and the newer one after it, a story opened beside the list; a Draft with few ratings as cards, with `Rate next story`; the formula and its parts at the end.
 - You check: the v2 archive's Shifts match the golden file.
 
 **Phase 64 · Design: How it's calculated** · Modest · 4/10
 - Builds: the design hand-off, your picks in the desktop app, then one prototype with made-up data; no app code (see "How a phase works").
+- *Note (29 Dec 2026):* settled in the Claude app: `docs/design/how-its-calculated-picks.md`. Phase 65 builds the page, phase 66 the other topics and the info icons.
 
 **Phase 65 · Build: How it's calculated 1** · Notable · 6/10
-- Builds: the topic index and folding topics; worked examples from today's real data for the journey day, pages, pace, Home and Stats, arcs and the timeline, streaks.
+- Builds: one long page to read, with the list of topics and a search beside it; each topic a small drawing, its line of maths and a few sentences, from today's real data: journey day, pages read, pace, Home and Stats, started, finished and days, arcs and the timeline, streaks and rest days.
 - You check: every example's numbers match the pages they explain.
 
 **Phase 66 · Build: How it's calculated 2** · Notable · 6/10
-- Builds: scores and rounding, Shift and Drafts, queue projections, names, covers, the sheet, volumes and side stories; "Open all / Fold all".
+- Builds: the other topics: scores, older versions with Shift and Drafts, when the queue will be finished, volumes and side stories, characters with locations and camps, covers and files (the Google Sheet's topic waits for phase 71); the info icons beside the pages' main numbers, with their bubble and the way back.
 - You check: examples use only Completed stories and finished volumes.
 
 ## Block I: Settings, the sheet, backups
 
 **Phase 67 · Design: Settings** · Notable · 5/10
 - Builds: the design hand-off, your picks in the desktop app, then one prototype with made-up data; no app code (see "How a phase works").
+- *Note (29 Dec 2026):* settled in the Claude app: `docs/design/settings-picks.md`. Phase 68 builds the page; the sheet's, the backups' and the themes' parts are designed there too and wait for their phases.
 
 **Phase 68 · Build: Settings** · Notable · 6/10
-- Builds: the index and rows; Display (density, volumes out in English, text size, start page, the motion switch); Rubric ("v3 current since"); Files and covers; the status section (version, last backup, last push and pull, recent jobs); the log page; About; Credits.
+- Builds: rooms in a list with the chosen one open beside it: Display (row density, text size with a sample, start page, how much moves), Reading (volumes out in English), Rubric (`v3 is Current since`), Covers and spines on a shelf, How the app is doing with the version and the log's own page, About and credits; `Saved` beside each setting; a dot for What's new; `Google Sheet`, `Backups` and `Theme` with `Later`.
 - You check: change text size and start page; the status section shows real values.
 
 **Phase 69 · Sheet push 1: the `app_` tabs** · Critical · 9/10
@@ -491,18 +498,22 @@ Left over for phase 1.1: Vercel's function region (Frankfurt, next to Neon).
 **Phase 71 · Sheet push 3: when it pushes** · Major · 8/10
 - Builds: the push within a minute of saves (one push per burst), the daily push, Push now, the sheet dot, the error banner with Retry, the sheet status panel; the once-a-day fallback if needed.
 - You check: log pages and see the test copy update once, within a minute.
+- *Note (29 Dec 2026):* its part of Settings is in `docs/design/settings-picks.md`: the Google Sheet's room (linking, `Push now`, `Push after each save`), the Push plate and the line at the top of Settings.
 
 **Phase 72 · Pull from the sheet** · Major · 8/10
 - Builds: Pull from Sidecontent (ratings and new rows) with the tick-box preview, Pull's memory, the "Not pulled" list, new rows as drafts, App Ids written back.
 - You check: change a rating in the test copy, Pull, accept it; decline another and it isn't offered again.
+- *Note (29 Dec 2026):* its part of Settings is in `docs/design/settings-picks.md`: Pull, its page and the Pull plate.
 
 **Phase 73 · Backups 1** · Critical · 9/10
 - Builds: the daily backup job to your Drive (tables as plain files plus new Blob files), the keep rule, the backup list, the health warning, "Download everything" (JSON and Excel), progress for long jobs.
 - You check: next morning, a backup is in Drive; the Excel download opens.
+- *Note (29 Dec 2026):* its part of Settings is in `docs/design/settings-picks.md`: the Backups room (`Back up now`, `Download everything`, the warning) and the Backup plate.
 
 **Phase 74 · Backups 2: restore and verify** · Critical · 9/10
 - Builds: the restore tool into a Neon branch; Verify (counts); the runbook pages (restore, replace keys, a new laptop).
 - You check: verify a backup from Settings; restore one into a branch by following the runbook.
+- *Note (29 Dec 2026):* its part of Settings is in `docs/design/settings-picks.md`: `Check this backup`.
 
 ## Block J: parity and the switch
 
@@ -622,10 +633,12 @@ Left over for phase 1.1: Vercel's function region (Frankfurt, next to Neon).
 **Phase 101 · The Light theme** · Notable · 6/10
 - Builds: the Light token set, its photo or background treatment, band colours checked.
 - You check: every page in Light on both devices.
+- *Note (29 Dec 2026):* its part of Settings is in `docs/design/settings-picks.md`: the row `Theme` in Display (its choice is still to be drawn).
 
 **Phase 102 · High contrast, Black and white, Automatic** · Notable · 6/10
 - Builds: both themes (bands as shade steps or patterns in Black and white) and "Automatic" following the device.
 - You check: all four themes and Automatic on both devices.
+- *Note (29 Dec 2026):* its part of Settings is in `docs/design/settings-picks.md`: the row `Theme` in Display (its choice is still to be drawn).
 
 **Phase 103 · Screenshot comparison** · Notable · 5/10
 - Builds: every page in all four themes compared against approved screenshots in CI.
