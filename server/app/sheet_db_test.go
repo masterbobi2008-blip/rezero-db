@@ -254,6 +254,11 @@ func TestABurstOfSavesIsOnePush(t *testing.T) {
 		if v := sheet(http.MethodPatch, "/sheet", `{"pushAfterSave":false}`); v.PushAfterSave || v.Again {
 			t.Errorf("switched off: %+v", v)
 		}
+		for _, nothing := range []string{`{}`, `{"pushAfterSave":null}`} {
+			if v := sheet(http.MethodPatch, "/sheet", nothing); v.PushAfterSave {
+				t.Errorf("%s switched it on", nothing)
+			}
+		}
 		setting("planningPace", `"14"`)
 		if !sheet(http.MethodGet, "/sheet", "").Behind || len(started) != 0 {
 			t.Errorf("a save with the switch off started %v", started)
@@ -263,6 +268,9 @@ func TestABurstOfSavesIsOnePush(t *testing.T) {
 			t.Errorf("Push now with the switch off: %+v", v)
 		}
 		sheet(http.MethodPatch, "/sheet", `{"pushAfterSave":true}`)
+		if v := sheet(http.MethodPatch, "/sheet", `{"pushAfterSave":null}`); !v.PushAfterSave {
+			t.Error("null switched it off")
+		}
 
 		// Another sheet starts anew, and the push into the old one is over.
 		now = func() time.Time { return began.Add(40 * time.Second) }

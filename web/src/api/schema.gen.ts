@@ -2206,7 +2206,8 @@ export interface components {
             errorId?: string;
         };
         SheetChange: {
-            pushAfterSave: boolean;
+            /** @description Left out or null leaves it as it is. */
+            pushAfterSave?: boolean | null;
         };
         SheetLinkRequest: {
             link: string;

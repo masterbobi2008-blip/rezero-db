@@ -3092,9 +3092,10 @@ components:
 
     SheetChange:
       type: object
-      required: [pushAfterSave]
       properties:
-        pushAfterSave: { type: boolean }
+        pushAfterSave:
+          description: Left out or null leaves it as it is.
+          type: ["boolean", "null"]
 
     SheetLinkRequest:
       type: object
