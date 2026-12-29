@@ -6,6 +6,7 @@ import { cx } from "../../components/cx";
 import { ErrorState } from "../../components/ErrorState";
 import { controlClass } from "../../components/Field";
 import { Icon } from "../../components/icons";
+import { InfoIcon } from "../../components/InfoIcon";
 import { Loading, Skeleton } from "../../components/Skeleton";
 import { formatAsOf, formatWhole } from "../../format/format";
 import type { SceneKey } from "../../scenes/scenes";
@@ -238,7 +239,12 @@ function Begun(props: ReadyProps) {
       {facts.map((fact) => (
         <div key={fact.label}>
           <dt>{fact.label}</dt>
-          <dd>{fact.value}</dd>
+          <dd>
+            {fact.value}
+            {fact.label === "Days read" && view.daysInfo !== undefined && (
+              <InfoIcon info={view.daysInfo} from={`volume-${view.number}`} />
+            )}
+          </dd>
         </div>
       ))}
     </dl>

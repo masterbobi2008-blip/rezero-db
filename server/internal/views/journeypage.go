@@ -233,6 +233,9 @@ func (p *journeyPage) arc(a journeyArc, next bool) api.JourneyArc {
 		End: p.place(units(a.line.End)), Days: []api.JourneyDay{}, Breaks: []api.JourneyBreak{},
 		Blocks: []api.JourneyBlock{}, Panel: p.panel(a),
 	}
+	if a.current {
+		out.Info = arcInfo(a)
+	}
 	if !a.current || !next {
 		out.Words = &length
 	}

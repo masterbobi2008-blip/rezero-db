@@ -43,6 +43,10 @@ const (
 	waitForPages  = "Your example appears here once you’ve logged some pages."
 	waitForVolume = "Your example appears here once you’ve finished a volume."
 	waitForArc    = "Your example appears here once you’ve finished an arc."
+	waitForScore  = "Your example appears here once you’ve rated a story."
+	waitForShift  = "Your example appears here once a story is rated with two versions."
+	waitForQueue  = "Your example appears here once there’s something in your queue."
+	waitForStory  = "Your example appears here once you’ve finished a side story."
 )
 
 // guide is one request's working for the page.
@@ -59,6 +63,7 @@ func (w *World) Guide() api.GuideView {
 	return api.GuideView{Topics: []api.GuideTopic{
 		g.journeyDay(), g.pagesRead(), g.pace(), g.homeAndStats(),
 		g.startedFinished(), g.arcs(), g.streaks(),
+		g.scores(), g.shift(), g.queue(), g.sideStories(), g.names(), g.covers(),
 	}}
 }
 
@@ -93,7 +98,7 @@ func (g *guide) journeyDay() api.GuideTopic {
 	}
 	return api.GuideTopic{
 		Id: "journey-day", Name: "Journey day", Drawing: &d,
-		Lines: []string{today.Display() + " − " + start.Display() + " + 1 = " + whole(g.today)},
+		Lines: []string{g.w.dayMaths()},
 		Sentences: []string{
 			"The day you started is day 1, so one is added at the end.",
 			"Rest days count too.",
@@ -181,7 +186,7 @@ func (g *guide) pace() api.GuideTopic {
 		d.More = some(true)
 	}
 	t.Drawing = &d
-	t.Lines = append(t.Lines, whole(st.TotalPages)+" ÷ "+whole(g.today)+" = "+each+" a day")
+	t.Lines = append(t.Lines, paceMaths(st, g.today))
 	if st.PagesPerReadingDay.Valid {
 		// Only the counted days' pages, as the figure itself has it.
 		read := 0
@@ -226,7 +231,7 @@ func (g *guide) homeAndStats() api.GuideTopic {
 		d.Marks = append(d.Marks, m)
 	}
 	t.Drawing = &d
-	t.Lines = []string{whole(sum) + " ÷ 7 = " + fixed(g.stats.stats.Last7DaysPace, journey.PaceDecimals) + " a day"}
+	t.Lines = []string{weekMaths(g.stats.stats, sum)}
 	return t
 }
 
@@ -278,7 +283,7 @@ func (g *guide) startedFinished() api.GuideTopic {
 		d.Marks = append(d.Marks, m)
 	}
 	t.About, t.Drawing = some(volumeName(number)), &d
-	t.Lines = []string{count(days, "day") + " − " + count(len(book.DaysNotRead), "rest day") + " = " + count(book.DaysTaken, "reading day")}
+	t.Lines = []string{bookMaths(book)}
 	return t
 }
 
@@ -306,7 +311,7 @@ func (g *guide) arcs() api.GuideTopic {
 		}
 	}
 	t.About, t.Drawing = some(reveal.ArcLabel(a.Number)), &d
-	t.Lines = []string{"Day " + whole(a.End) + " − day " + whole(a.Start) + " + 1 = " + count(a.Length(), "day")}
+	t.Lines = []string{arcMaths(a)}
 	return t
 }
 
@@ -394,20 +399,15 @@ func (g *guide) streaks() api.GuideTopic {
 		d.Marks = append(d.Marks, m)
 	}
 	if n := st.CurrentStreak; n > 0 {
-		// It ends today, or yesterday while nothing is logged today.
-		end := len(st.Days) - 1
-		if st.PagesToday == 0 {
-			end--
-		}
-		from := end - n + 1
+		from, end := streakOf(st)
 		drawn := max(from-(len(st.Days)-len(days)), 0)
 		ring := guideMark(percent(drawn, len(days)), percent(end-(len(st.Days)-len(days))-drawn+1, len(days)))
 		ring.Label = some(whole(n) + " in a row")
 		d.Ring = &ring
-		t.Lines = append(t.Lines, fromTo(st.Days[from].Date, st.Days[end].Date)+" = "+count(n, "day")+" in a row")
+		t.Lines = append(t.Lines, streakMaths(st))
 	}
 	t.Drawing = &d
-	t.Lines = append(t.Lines, count(st.DaysCounted, "day")+" − "+count(st.ReadingDays, "reading day")+" = "+count(st.RestDays, "rest day"))
+	t.Lines = append(t.Lines, restMaths(st))
 	return t
 }
 

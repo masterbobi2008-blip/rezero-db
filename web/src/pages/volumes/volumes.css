@@ -673,6 +673,10 @@ img.vl-spine {
   font-weight: 500;
 }
 
+.vl-part-head .if-icon {
+  align-self: center;
+}
+
 .vl-part-head h2:focus {
   outline: none;
 }

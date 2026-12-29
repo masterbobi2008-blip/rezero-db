@@ -83,6 +83,7 @@ func (w *World) Stats() api.StatsView {
 	total := p.stats.TotalPages
 	v := api.StatsView{
 		Started: total > 0, Pages: whole(total), Weeks: p.weeks(), Total: p.total(), Scores: w.statsScores(),
+		PaceInfo: paceInfo(p.stats, p.today), DaysInfo: readingDaysInfo(p.stats),
 		Figures: []api.StatsFigure{
 			{Value: whole(p.today), Label: plural(p.today, "day") + " so far"},
 			{Value: whole(p.stats.ReadingDays), Label: plural(p.stats.ReadingDays, "reading day") + ", " + count(p.stats.RestDays, "rest day")},

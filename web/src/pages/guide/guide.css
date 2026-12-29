@@ -286,6 +286,13 @@ html:has(.gd-page.sl-page) {
   line-height: 1.3;
 }
 
+/* The score itself, beside the sum it ends. */
+.gd-maths [role="img"] {
+  margin-left: 0.375rem;
+  font-family: var(--font-sans);
+  vertical-align: 0.2em;
+}
+
 .gd-maths + .gd-maths {
   margin-top: 0.125rem;
 }
@@ -550,6 +557,288 @@ html:has(.gd-page.sl-page) {
   text-align: right;
 }
 
+/* What a score loses at the end: a strip in the foot of the bar, from its end. */
+.gd-away {
+  position: absolute;
+  bottom: 5px;
+  height: 9px;
+  left: calc(var(--gd-at) * 1%);
+  width: calc(var(--gd-size) * 1% - 3px);
+  border-left: 2px solid var(--text);
+  background: repeating-linear-gradient(
+    -45deg,
+    var(--gd-under) 0 4px,
+    color-mix(in srgb, var(--text) 55%, var(--gd-under)) 4px 6px
+  );
+}
+
+.gd-names {
+  position: relative;
+  height: 1.3em;
+  margin: 0.5rem -3px 0 0;
+  color: var(--text-2);
+  line-height: 1.3;
+}
+
+.gd-names span {
+  position: absolute;
+  left: calc(var(--gd-at) * 1%);
+  width: calc(var(--gd-size) * 1% - 3px);
+  text-align: center;
+}
+
+/* From 0 to 10, with a score over the line and one under it. */
+.gd-ruler {
+  position: relative;
+  height: 88px;
+  margin-inline: 26px;
+}
+
+.gd-ruler .gd-rule {
+  inset: 44px 0 auto;
+}
+
+.gd-ruler .gd-tick {
+  top: 40px;
+  height: 10px;
+}
+
+/* 0 and 10 stand at the line's ends, where no chip ever lies on them. */
+.gd-ruler + .gd-ends {
+  height: 0;
+  margin-top: 0;
+}
+
+.gd-ruler + .gd-ends span {
+  height: 44px;
+  line-height: 24px;
+  translate: 0 -55px;
+}
+
+.gd-way {
+  position: absolute;
+  top: 43px;
+  left: calc(var(--gd-at) * 1%);
+  width: calc(var(--gd-size) * 1%);
+  height: 5px;
+  background: var(--text);
+}
+
+.gd-stem {
+  position: absolute;
+  left: calc(var(--gd-at) * 1% - 1px);
+  width: 2px;
+  background: var(--text);
+}
+
+.gd-over .gd-stem {
+  top: 26px;
+  height: 20px;
+}
+
+.gd-below .gd-stem {
+  top: 45px;
+  height: 19px;
+}
+
+.gd-older,
+.gd-now {
+  position: absolute;
+  left: calc(var(--gd-at) * 1%);
+  transform: translateX(-50%);
+}
+
+.gd-older {
+  top: 0;
+  min-width: 56px;
+  padding: 1px 10px;
+  border: 1.5px solid var(--text);
+  border-radius: 99px;
+  line-height: 22px;
+  text-align: center;
+}
+
+.gd-now {
+  top: 62px;
+}
+
+.gd-moved {
+  position: absolute;
+  top: 2px;
+  left: calc(var(--gd-at) * 1% + 40px);
+  line-height: 24px;
+  white-space: nowrap;
+}
+
+.gd-moved.gd-flip {
+  right: calc(100% - var(--gd-at) * 1% + 40px);
+  left: auto;
+}
+
+/* The pages left, a bar lower every time. */
+.gd-stairs {
+  position: relative;
+  height: 72px;
+  margin-right: -4px;
+}
+
+.gd-stairs .gd-piece {
+  position: absolute;
+  bottom: 0;
+  left: calc(var(--gd-at) * 1%);
+  width: calc(100% / var(--gd-count) - 4px);
+  height: max(4px, var(--gd-high) * 1%);
+  border-radius: 4px;
+}
+
+/* The volumes with what was read after each; a long row gets thinner. */
+.gd-books {
+  display: flex;
+  gap: min(3.5px, 0.7cqw);
+  align-items: flex-end;
+  width: fit-content;
+  max-width: 100%;
+  padding-bottom: 3px;
+  border-bottom: 2px solid var(--edge);
+}
+
+.gd-spine {
+  width: 27px;
+  flex: 0 0.4 auto;
+  min-width: 0;
+  height: 62px;
+  border-radius: 4px;
+}
+
+:is(.gd-thin, .gd-block) + .gd-spine {
+  margin-left: min(12px, 2.4cqw);
+}
+
+.gd-spine + .gd-spine {
+  margin-left: min(4px, 1cqw);
+}
+
+.gd-thin {
+  width: 8px;
+  flex: 0 1 auto;
+  min-width: 0;
+  height: 42px;
+  border-radius: 3px;
+}
+
+.gd-block {
+  width: 27px;
+  flex: 0 0.4 auto;
+  min-width: 0;
+  height: 42px;
+  border-radius: 3px;
+}
+
+/* A name, before and after. */
+.gd-meeting {
+  display: grid;
+  grid-template-columns: minmax(0, 210px) 22px minmax(0, 210px);
+  gap: 0.5rem 12px;
+  align-items: center;
+  color: var(--text-2);
+  line-height: 1.3;
+}
+
+.gd-meeting > svg {
+  color: var(--edge);
+}
+
+.gd-meeting > :nth-child(n + 4) {
+  align-self: start;
+}
+
+.gd-unmet,
+.gd-meeting .gd-piece {
+  height: 78px;
+  border-radius: 12px;
+}
+
+.gd-unmet {
+  display: grid;
+  place-items: center;
+  border: 1.5px solid var(--edge);
+}
+
+.gd-meeting .gd-piece {
+  display: flex;
+  gap: 0.5rem;
+  padding-inline: 0.75rem;
+  color: var(--text);
+}
+
+.gd-meeting .gd-piece i {
+  display: grid;
+  width: 36px;
+  height: 36px;
+  flex: none;
+  place-items: center;
+  border: 1.5px solid var(--text);
+  border-radius: 50%;
+  background: var(--gd-under);
+  font-style: normal;
+  font-weight: 500;
+}
+
+/* Two covers with nothing on them but lines, and one still hidden. */
+.gd-three {
+  display: flex;
+  gap: 30px;
+  color: var(--text-2);
+  line-height: 1.3;
+  text-align: center;
+}
+
+.gd-three > span {
+  width: 62px;
+}
+
+.gd-three > span > span:last-child {
+  display: block;
+  margin-top: 0.5rem;
+}
+
+.gd-cover,
+.gd-three .gd-piece {
+  display: grid;
+  height: 92px;
+  border-radius: 7px;
+}
+
+.gd-three b {
+  color: var(--text);
+}
+
+.gd-cover {
+  position: relative;
+  background: linear-gradient(
+    to bottom,
+    color-mix(in srgb, var(--spirit-1) 45%, black),
+    color-mix(in srgb, var(--spirit-4) 70%, black)
+  );
+}
+
+.gd-cover::before,
+.gd-cover::after {
+  content: "";
+  position: absolute;
+  top: 21px;
+  left: 50%;
+  width: 38px;
+  height: 3px;
+  background: color-mix(in srgb, var(--focus) 45%, white);
+  transform: translateX(-50%);
+}
+
+.gd-cover::after {
+  top: 31px;
+  width: 22px;
+}
+
 @container (max-width: 640px) {
   .gd-boxes[data-many] .gd-piece:nth-child(n + 6):not(:last-child) {
     display: none;
@@ -737,18 +1026,18 @@ html:has(.gd-page.sl-page) {
     }
 
     & .gd-builds {
-      & :is(.gd-piece, .gd-rule, .gd-none) {
+      & :is(.gd-piece, .gd-rule, .gd-none, .gd-way, .gd-away) {
         transform-origin: 0 50%;
         animation: gd-grow 380ms var(--ease-glide) backwards;
         animation-delay: calc(var(--gd-at, 0) * 5.2ms);
       }
 
-      & :is(b, .gd-tick, .gd-end, .gd-dot, .gd-day > span) {
+      & :is(b, .gd-tick, .gd-end, .gd-dot, .gd-day > span, .gd-stem, .gd-now, .gd-names span) {
         animation: gd-fade 380ms ease backwards;
         animation-delay: calc(var(--gd-at, 0) * 5.2ms);
       }
 
-      & :is(.gd-ring, .gd-ring-words, .gd-ends, .gd-key, .gd-more) {
+      & :is(.gd-ring, .gd-ring-words, .gd-ends, .gd-key, .gd-more, .gd-cover, .gd-meeting > *) {
         animation: gd-fade 380ms ease 520ms backwards;
       }
     }

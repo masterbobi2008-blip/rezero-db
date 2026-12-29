@@ -150,6 +150,18 @@
   line-height: 1;
 }
 
+.hm-day-row {
+  display: flex;
+  align-items: center;
+}
+
+/* On the painting, so in the hero's own ink. */
+.hm-day-info {
+  margin: -0.5rem 0 -1rem;
+  color: var(--hm-hero-2);
+  pointer-events: auto;
+}
+
 /* The way in to the Journey page: the number, and two lines beside it. */
 .hm-day-link {
   display: inline-flex;

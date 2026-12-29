@@ -1999,6 +1999,7 @@ export interface components {
             pagesPerDay?: components["schemas"]["Number"];
         };
         HomeView: {
+            info?: components["schemas"]["GuideInfo"];
             today: components["schemas"]["Date"];
             /** @description Day N of the journey (1 Jul 2026 is day 1). */
             journeyDay: number;
@@ -2313,6 +2314,7 @@ export interface components {
             books: components["schemas"]["QueueBook"][];
         };
         QueueView: {
+            info?: components["schemas"]["GuideInfo"];
             /** @description The queue's order; a move sends it back. */
             version: string;
             /** @description What to send as `seen` when the page asks again. */
@@ -2615,6 +2617,7 @@ export interface components {
             numbers: components["schemas"]["JourneyDayNumbers"];
         };
         JourneyArc: {
+            info?: components["schemas"]["GuideInfo"];
             /** @description "arc-3". */
             id: string;
             name: string;
@@ -2889,6 +2892,8 @@ export interface components {
             bestLink?: string;
         };
         StatsView: {
+            paceInfo?: components["schemas"]["GuideInfo"];
+            daysInfo?: components["schemas"]["GuideInfo"];
             /** @description Something was logged; without it the charts are empty. */
             started: boolean;
             /** @description "2,214 pages read in 170 days". */
@@ -3026,14 +3031,16 @@ export interface components {
             drawing?: components["schemas"]["GuideDrawing"];
             /** @description The example's lines of maths, in words. */
             lines: string[];
+            /** @description The score the maths ends in, beside its line. */
+            score?: components["schemas"]["Score"];
             sentences: string[];
         };
         /** @description A small drawing of the example. It is hidden from screen readers: the lines and the sentences say it all. */
         GuideDrawing: {
             /** @enum {string} */
-            kind: "line" | "pieces" | "pace" | "bars" | "dots";
+            kind: "line" | "pieces" | "pace" | "bars" | "dots" | "scale" | "steps" | "shelf" | "met" | "covers";
             marks: components["schemas"]["GuideMark"][];
-            /** @description What the bar above the marks says; "2,214 pages". */
+            /** @description What the drawing says beside its marks; "2,214 pages" on the bar, "▲ 0.48" at the older score. */
             whole?: string;
             /** @description The words at its left end. */
             from?: string;
@@ -3043,6 +3050,8 @@ export interface components {
             key?: string;
             /** @description There are more marks than the drawing holds; the last one is the last of all. */
             more?: boolean;
+            /** @description Its words stand before the mark, as there is no room behind it. */
+            flip?: boolean;
             /** @description The marks in one outline, with its words. */
             ring?: components["schemas"]["GuideMark"];
         };
@@ -3054,11 +3063,26 @@ export interface components {
             label?: string;
             /** @description The words under it. */
             under?: string;
+            /** @description How many side stories stand after this volume, one dashed booklet each. */
+            stories?: number;
+            /** @description A mark that is a score, as its chip. */
+            score?: components["schemas"]["Score"];
             /**
-             * @description Dashed for side stories, rest for a day without pages, waiting for a day that isn't over.
+             * @description Dashed for side stories (and a cover still hidden), rest for a day without pages, waiting for a day that isn't over, away for what a score loses at the end, older for a score of another version, way for the stretch between two scores.
              * @enum {string}
              */
-            look?: "dashed" | "rest" | "waiting";
+            look?: "dashed" | "rest" | "waiting" | "away" | "older" | "way";
+        };
+        /** @description What an info icon beside a page's main number says (phase 66): the number's own line of maths and one sentence. It opens without asking the server, offline too. */
+        GuideInfo: {
+            /** @description Where "Read more" leads on the page How it's calculated, "pace". */
+            topic: string;
+            /** @description The topic's name, "Pace". */
+            name: string;
+            /** @description The icon's spoken name, "How your pace is calculated". */
+            label: string;
+            line: string;
+            sentence: string;
         };
         /** @description The Camps page. */
         CampsView: {
@@ -3307,6 +3331,7 @@ export interface components {
             canMoveToNone: boolean;
         };
         VolumeAfter: {
+            info?: components["schemas"]["GuideInfo"];
             title: string;
             /** @description "5 stories", or "3 in your queue" for a volume not started; empty for none. */
             note: string;
@@ -3338,6 +3363,7 @@ export interface components {
             notes: string;
         };
         VolumeView: {
+            daysInfo?: components["schemas"]["GuideInfo"];
             number: number;
             name: string;
             /** @description The page's heading, "Volume 6" or "Volume 7 is next". */
@@ -3715,6 +3741,7 @@ export interface components {
         };
         /** @description The rating on the Current version; missing when not rated. */
         PageRating: {
+            info?: components["schemas"]["GuideInfo"];
             version: string;
             parts: components["schemas"]["PageComponent"][];
             craft?: components["schemas"]["PageComponent"];
@@ -4108,6 +4135,7 @@ export interface components {
             after: string;
         };
         PageOtherVersion: {
+            info?: components["schemas"]["GuideInfo"];
             code: string;
             /** @enum {string} */
             tag: "Archived" | "Draft";
@@ -4667,6 +4695,7 @@ export interface components {
         };
         /** @description One tile of the strip, with its label, the big value with its unit word, and two lines. */
         DlStripTile: {
+            info?: components["schemas"]["GuideInfo"];
             label: string;
             value: string;
             unit: string;
@@ -4680,6 +4709,7 @@ export interface components {
             lightsLabel: string;
         };
         DlStrip: {
+            info?: components["schemas"]["GuideInfo"];
             today: components["schemas"]["DlStripTile"];
             streaks: components["schemas"]["DlStreakTile"];
             days: components["schemas"]["DlStripTile"];

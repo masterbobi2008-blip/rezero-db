@@ -1094,6 +1094,60 @@ const guide: readonly PageState[] = [
   },
 ];
 
+/** The info icons on the other pages (phase 66): each one's bubble open, on its own numbers. */
+const infoIcon = (page: string, path: string, icon: string): PageState => ({
+  name: `${page}, an info icon's bubble`,
+  path,
+  drawn: async (p) => {
+    await expect(p.getByRole("button", { name: icon }).first()).toBeVisible();
+  },
+  open: async (p) => {
+    await p.getByRole("button", { name: icon }).first().click();
+    await expect(p.getByRole("link", { name: "Read more" })).toBeFocused();
+  },
+});
+/** A story's two, with what the server would say in them. */
+const ratedStory: typeof made.errand = {
+  ...made.errand,
+  rating: made.errand.rating && {
+    ...made.errand.rating,
+    info: {
+      topic: "scores",
+      name: "Scores",
+      label: "How the score is calculated",
+      line: "3.375 + 1.20 + 0.30 + 0.20 = 5.075",
+      sentence:
+        "The highest counts five times, the middle one twice and the lowest once, and the sum is divided by 4.",
+    },
+  },
+  others: made.errand.others.map((other) => ({
+    ...other,
+    info: {
+      topic: "shift",
+      name: "Older versions, Shift and Drafts",
+      label: "How the Shift is calculated",
+      line: "5.075 − 4.6 = 0.475, shown as ▲ 0.48",
+      sentence: "It’s worked out from the exact scores and rounded only at the end.",
+    },
+  })),
+};
+const storyIcon = (name: string, icon: string): PageState => ({
+  ...infoIcon(name, `${storyPath}?tab=rating`, icon),
+  before: (page) => answerStory(page, ratedStory),
+});
+const infoIcons: readonly PageState[] = [
+  infoIcon("Home", "/", "How the journey day is calculated"),
+  infoIcon("Daily Log", "/daily-log", "How the last 7 days are calculated"),
+  infoIcon("Stats", "/stats", "How your pace is calculated"),
+  infoIcon("Stats, at its figures", "/stats", "How your reading days are calculated"),
+  infoIcon("Reading Queue", "/queue", "How the finish date is calculated"),
+  infoIcon("Journey", "/journey", "How this arc’s days are calculated"),
+  infoIcon("A volume", "/volumes/6", "How the days read are calculated"),
+  infoIcon("A volume, after it", "/volumes/6", "How a side story gets its volume"),
+  storyIcon("A story's score", "How the score is calculated"),
+  storyIcon("A story's Shift", "How the Shift is calculated"),
+];
+
 /** Rubric (phase 60): the rules, a story in them, the parts, the scoring, the versions. */
 async function rubricIsDrawn(page: Page): Promise<void> {
   await expect(page.getByRole("heading", { level: 1, name: /^Rubric: / })).toBeVisible();
@@ -1988,6 +2042,7 @@ export const pageStates: readonly PageState[] = [
   ...locations,
   ...camps,
   ...guide,
+  ...infoIcons,
   ...rubric,
   ...rubricVersion,
   { name: "Page not found", path: "/no-such-page" },

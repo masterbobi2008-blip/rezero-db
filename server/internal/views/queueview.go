@@ -53,6 +53,7 @@ func (w *World) queueView(before map[string]int, base queue.Plan) api.QueueView 
 	v.Title = w.forecast()
 	if w.plan.FinishDay > 0 {
 		v.Finish = some("Done by " + w.plan.FinishDate.Display())
+		v.Info = w.queueInfo()
 		v.Day = some("Day " + whole(w.plan.FinishDay) + " of your journey")
 	}
 	switch n := w.plan.WithoutPages; {

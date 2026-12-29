@@ -33,7 +33,7 @@ func (w *World) Home() api.HomeView {
 		Today: wire.NewDate(w.today), JourneyDay: journey.DayNumber(w.start, w.today),
 		Greeting: Greeting(w.hour), ReadingPosition: w.position,
 		QueueFinishes: date(w.plan.FinishDate),
-		Shelf:         w.shelf(), Week: w.week(),
+		Shelf:         w.shelf(), Week: w.week(), Info: w.dayInfo(),
 	}
 	reading := w.beingRead()
 	if len(reading) > 0 {
