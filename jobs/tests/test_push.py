@@ -11,7 +11,7 @@ from typing import Any
 
 import pytest
 import requests
-from fake import KEY, SPREADSHEET, FakeGo, FakeGoogle, Grid, OutsideTheRuleError, made_up_data
+from fake import DATA, KEY, SPREADSHEET, FakeGo, FakeGoogle, Grid, OutsideTheRuleError, made_up_data
 
 from rezero_jobs import __main__, writes
 from rezero_jobs.api import Api, ApiError
@@ -330,6 +330,6 @@ def test_no_test_reaches_the_network(run: Run) -> None:
 
 
 def test_the_made_up_data_have_no_sheet_of_their_own() -> None:
-    data = json.loads((Path(__file__).parent / "data" / "made-up.json").read_text("utf-8"))
+    data = json.loads(DATA.read_text("utf-8"))
     assert "spreadsheet" not in data
     assert made_up_data()["spreadsheet"] == SPREADSHEET

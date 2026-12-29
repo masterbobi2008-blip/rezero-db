@@ -1,0 +1,3924 @@
+{
+ "chapters": [
+  {
+   "book": "Volume 3",
+   "map": "Complete",
+   "parts": [
+    {
+     "days": "1.9166666666666666666666666667",
+     "end": 70,
+     "finishedOn": "2026-08-02",
+     "kind": "Prologue",
+     "name": "Prologue",
+     "pages": 57,
+     "pagesPerDay": "29.7",
+     "pagesRead": 57,
+     "start": 14,
+     "title": "The Empty Lane"
+    },
+    {
+     "chapter": 1,
+     "days": "2.869047619047619047619047619",
+     "end": 127,
+     "finishedOn": "2026-08-06",
+     "kind": "Chapter",
+     "name": "Chapter 1",
+     "pages": 57,
+     "pagesPerDay": "19.9",
+     "pagesRead": 57,
+     "start": 71,
+     "title": "Two Candles"
+    },
+    {
+     "chapter": 2,
+     "days": "2.3857142857142857142857142857",
+     "end": 185,
+     "finishedOn": "2026-08-09",
+     "kind": "Chapter",
+     "name": "Chapter 2",
+     "pages": 58,
+     "pagesPerDay": "24.3",
+     "pagesRead": 58,
+     "start": 128,
+     "title": "Rain on Slate"
+    },
+    {
+     "chapter": 3,
+     "days": "2.183410138248847926267281106",
+     "end": 242,
+     "finishedOn": "2026-08-12",
+     "kind": "Chapter",
+     "name": "Chapter 3",
+     "pages": 57,
+     "pagesPerDay": "26.1",
+     "pagesRead": 57,
+     "start": 186,
+     "title": "The Miller's Road"
+    },
+    {
+     "chapter": 4,
+     "days": "3.6451612903225806451612903226",
+     "end": 300,
+     "finishedOn": "2026-08-15",
+     "kind": "Chapter",
+     "name": "Chapter 4",
+     "pages": 58,
+     "pagesPerDay": "15.9",
+     "pagesRead": 58,
+     "start": 243,
+     "title": "First Snow"
+    }
+   ],
+   "type": "Volume",
+   "volume": 3
+  },
+  {
+   "book": "Volume 5",
+   "map": "Pages to fill in",
+   "parts": [
+    {
+     "kind": "Prologue",
+     "name": "Prologue",
+     "title": "Lamps at the Gate"
+    },
+    {
+     "chapter": 1,
+     "kind": "Chapter",
+     "name": "Chapter 1",
+     "title": "The Long Table"
+    },
+    {
+     "chapter": 2,
+     "kind": "Chapter",
+     "name": "Chapter 2",
+     "title": "A Coat of Snow"
+    },
+    {
+     "chapter": 3,
+     "kind": "Chapter",
+     "name": "Chapter 3",
+     "title": "The Bell Ringer"
+    },
+    {
+     "chapter": 4,
+     "kind": "Chapter",
+     "name": "Chapter 4",
+     "title": "Before the Thaw"
+    }
+   ],
+   "type": "Volume",
+   "volume": 5
+  },
+  {
+   "book": "Volume 6",
+   "map": "Complete",
+   "parts": [
+    {
+     "days": "3.3548387096774193548387096774",
+     "end": 62,
+     "finishedOn": "2026-10-01",
+     "kind": "Prologue",
+     "name": "Prologue",
+     "pages": 62,
+     "pagesPerDay": "18.5",
+     "pagesRead": 62,
+     "start": 1,
+     "title": "A Map with No Edges"
+    },
+    {
+     "chapter": 1,
+     "days": "2.9098671726755218216318785579",
+     "end": 124,
+     "finishedOn": "2026-10-05",
+     "kind": "Chapter",
+     "name": "Chapter 1",
+     "pages": 62,
+     "pagesPerDay": "21.3",
+     "pagesRead": 62,
+     "start": 63,
+     "title": "The Quiet Stair"
+    },
+    {
+     "chapter": 2,
+     "days": "2.6918158567774936061381074169",
+     "end": 187,
+     "finishedOn": "2026-10-07",
+     "kind": "Chapter",
+     "name": "Chapter 2",
+     "pages": 63,
+     "pagesPerDay": "23.4",
+     "pagesRead": 63,
+     "start": 125,
+     "title": "Salt and Honey"
+    },
+    {
+     "chapter": 3,
+     "days": "2.7742474916387959866220735786",
+     "end": 249,
+     "finishedOn": "2026-10-11",
+     "kind": "Chapter",
+     "name": "Chapter 3",
+     "pages": 62,
+     "pagesPerDay": "22.3",
+     "pagesRead": 62,
+     "start": 188,
+     "title": "The Ninth Lantern"
+    },
+    {
+     "chapter": 4,
+     "days": "3.2692307692307692307692307692",
+     "end": 312,
+     "finishedOn": "2026-10-14",
+     "kind": "Chapter",
+     "name": "Chapter 4",
+     "pages": 63,
+     "pagesPerDay": "19.3",
+     "pagesRead": 63,
+     "start": 250,
+     "title": "Low Water"
+    }
+   ],
+   "type": "Volume",
+   "volume": 6
+  },
+  {
+   "book": "The Lantern Keeper's Errand",
+   "map": "Complete",
+   "parts": [
+    {
+     "days": "0.5",
+     "end": 11,
+     "finishedOn": "2026-07-14",
+     "kind": "Prologue",
+     "name": "Prologue",
+     "pages": 11,
+     "pagesPerDay": "22",
+     "pagesRead": 11,
+     "start": 1,
+     "title": "Before Dawn"
+    },
+    {
+     "chapter": 1,
+     "days": "0.5",
+     "end": 22,
+     "finishedOn": "2026-07-14",
+     "kind": "Chapter",
+     "name": "Chapter 1",
+     "pages": 11,
+     "pagesPerDay": "22",
+     "pagesRead": 11,
+     "start": 12,
+     "title": "The Errand"
+    },
+    {
+     "chapter": 2,
+     "days": "1",
+     "end": 33,
+     "finishedOn": "2026-07-15",
+     "kind": "Chapter",
+     "name": "Chapter 2",
+     "pages": 11,
+     "pagesPerDay": "11",
+     "pagesRead": 11,
+     "start": 23,
+     "title": "Home"
+    }
+   ],
+   "story": "story-1",
+   "type": "Side story"
+  },
+  {
+   "book": "Snow on the Weir",
+   "map": "Complete",
+   "parts": [
+    {
+     "chapter": 1,
+     "days": "1.7096774193548387096774193548",
+     "end": 23,
+     "finishedOn": "2026-09-06",
+     "kind": "Chapter",
+     "name": "Chapter 1",
+     "pages": 23,
+     "pagesPerDay": "13.5",
+     "pagesRead": 23,
+     "start": 1,
+     "title": "Thin Ice"
+    },
+    {
+     "chapter": 2,
+     "days": "2.2903225806451612903225806452",
+     "end": 51,
+     "finishedOn": "2026-09-08",
+     "kind": "Chapter",
+     "name": "Chapter 2",
+     "pages": 28,
+     "pagesPerDay": "12.2",
+     "pagesRead": 28,
+     "start": 24,
+     "title": "The Thaw"
+    }
+   ],
+   "story": "story-7",
+   "type": "Side story"
+  },
+  {
+   "book": "The Kite Tournament",
+   "map": "Complete",
+   "parts": [
+    {
+     "end": 7,
+     "kind": "Prologue",
+     "name": "Prologue",
+     "pages": 7,
+     "pagesRead": 0,
+     "start": 1
+    },
+    {
+     "chapter": 1,
+     "end": 14,
+     "kind": "Chapter",
+     "name": "Chapter 1",
+     "pages": 7,
+     "pagesRead": 0,
+     "start": 8
+    },
+    {
+     "chapter": 2,
+     "end": 22,
+     "kind": "Chapter",
+     "name": "Chapter 2",
+     "pages": 8,
+     "pagesRead": 0,
+     "start": 15
+    }
+   ],
+   "story": "story-14",
+   "type": "Side story"
+  }
+ ],
+ "index": [
+  {
+   "aliases": [
+    "Arlen the Younger"
+   ],
+   "kind": "Character",
+   "name": "Arlen Vantor",
+   "stories": [
+    {
+     "id": "story-0",
+     "name": "A Quiet Morning at Saltmere",
+     "role": "Main"
+    },
+    {
+     "id": "story-7",
+     "name": "Snow on the Weir",
+     "role": "Supporting"
+    },
+    {
+     "id": "story-12",
+     "name": "The Silver Thimble",
+     "role": "Main"
+    }
+   ]
+  },
+  {
+   "aliases": [],
+   "kind": "Character",
+   "name": "Bexa Merrow",
+   "stories": [
+    {
+     "id": "story-1",
+     "name": "The Lantern Keeper's Errand",
+     "role": "Main"
+    },
+    {
+     "id": "story-8",
+     "name": "The Ferryman's Wager",
+     "role": "Supporting"
+    },
+    {
+     "id": "story-13",
+     "name": "An Evening of Riddles",
+     "role": "Main"
+    }
+   ]
+  },
+  {
+   "aliases": [],
+   "kind": "Character",
+   "name": "Corwin Tallis",
+   "stories": [
+    {
+     "id": "story-2",
+     "name": "Rain over Brindle Hollow",
+     "role": "Main"
+    },
+    {
+     "id": "story-9",
+     "name": "A Map with No Roads",
+     "role": "Supporting"
+    },
+    {
+     "id": "story-14",
+     "name": "The Kite Tournament",
+     "role": "Main"
+    }
+   ]
+  },
+  {
+   "aliases": [
+    "Dalia the Younger"
+   ],
+   "kind": "Character",
+   "name": "Dalia Quenby",
+   "stories": [
+    {
+     "id": "story-3",
+     "name": "The Borrowed Umbrella",
+     "role": "Main"
+    },
+    {
+     "id": "story-10",
+     "name": "The Last Tea of Summer",
+     "role": "Supporting"
+    },
+    {
+     "id": "story-15",
+     "name": "Footsteps in the Archive",
+     "role": "Main"
+    }
+   ]
+  },
+  {
+   "aliases": [],
+   "kind": "Character",
+   "name": "Evrin Ashgrove",
+   "stories": [
+    {
+     "id": "story-4",
+     "name": "Letters from Oakhurst Ferry",
+     "role": "Main"
+    },
+    {
+     "id": "story-11",
+     "name": "Paper Boats",
+     "role": "Supporting"
+    }
+   ]
+  },
+  {
+   "aliases": [],
+   "kind": "Character",
+   "name": "Fenna Halloway",
+   "stories": [
+    {
+     "id": "story-0",
+     "name": "A Quiet Morning at Saltmere",
+     "role": "Supporting"
+    },
+    {
+     "id": "story-5",
+     "name": "A Recipe for Glasswater Pie",
+     "role": "Main"
+    },
+    {
+     "id": "story-12",
+     "name": "The Silver Thimble",
+     "role": "Supporting"
+    }
+   ]
+  },
+  {
+   "aliases": [
+    "Garrow the Younger"
+   ],
+   "kind": "Character",
+   "name": "Garrow Dunmore",
+   "stories": [
+    {
+     "id": "story-1",
+     "name": "The Lantern Keeper's Errand",
+     "role": "Supporting"
+    },
+    {
+     "id": "story-6",
+     "name": "The Clockmaker's Holiday",
+     "role": "Main"
+    },
+    {
+     "id": "story-13",
+     "name": "An Evening of Riddles",
+     "role": "Supporting"
+    }
+   ]
+  },
+  {
+   "aliases": [],
+   "kind": "Character",
+   "name": "Hesta Brisk",
+   "stories": [
+    {
+     "id": "story-2",
+     "name": "Rain over Brindle Hollow",
+     "role": "Supporting"
+    },
+    {
+     "id": "story-7",
+     "name": "Snow on the Weir",
+     "role": "Main"
+    },
+    {
+     "id": "story-14",
+     "name": "The Kite Tournament",
+     "role": "Supporting"
+    }
+   ]
+  },
+  {
+   "aliases": [],
+   "kind": "Character",
+   "name": "Ilan Corvale",
+   "stories": [
+    {
+     "id": "story-3",
+     "name": "The Borrowed Umbrella",
+     "role": "Supporting"
+    },
+    {
+     "id": "story-8",
+     "name": "The Ferryman's Wager",
+     "role": "Main"
+    },
+    {
+     "id": "story-15",
+     "name": "Footsteps in the Archive",
+     "role": "Supporting"
+    }
+   ]
+  },
+  {
+   "aliases": [
+    "Jessamy the Younger"
+   ],
+   "kind": "Character",
+   "name": "Jessamy Pike",
+   "stories": [
+    {
+     "id": "story-4",
+     "name": "Letters from Oakhurst Ferry",
+     "role": "Supporting"
+    },
+    {
+     "id": "story-9",
+     "name": "A Map with No Roads",
+     "role": "Main"
+    }
+   ]
+  },
+  {
+   "aliases": [],
+   "kind": "Character",
+   "name": "Korrin Wade",
+   "stories": [
+    {
+     "id": "story-5",
+     "name": "A Recipe for Glasswater Pie",
+     "role": "Supporting"
+    },
+    {
+     "id": "story-10",
+     "name": "The Last Tea of Summer",
+     "role": "Main"
+    }
+   ]
+  },
+  {
+   "aliases": [],
+   "kind": "Character",
+   "name": "Lusa Fenwick",
+   "stories": [
+    {
+     "id": "story-6",
+     "name": "The Clockmaker's Holiday",
+     "role": "Supporting"
+    },
+    {
+     "id": "story-11",
+     "name": "Paper Boats",
+     "role": "Main"
+    }
+   ]
+  },
+  {
+   "aliases": [],
+   "kind": "Character",
+   "name": "Mattias Rook",
+   "stories": [
+    {
+     "id": "story-8",
+     "name": "The Ferryman's Wager",
+     "role": "Supporting"
+    }
+   ]
+  },
+  {
+   "aliases": [],
+   "kind": "Character",
+   "name": "Nerys Holt",
+   "stories": [
+    {
+     "id": "story-3",
+     "name": "The Borrowed Umbrella",
+     "role": "Supporting"
+    }
+   ]
+  },
+  {
+   "aliases": [],
+   "kind": "Camp",
+   "name": "Camp A",
+   "stories": [
+    {
+     "id": "story-0",
+     "name": "A Quiet Morning at Saltmere"
+    },
+    {
+     "id": "story-15",
+     "name": "Footsteps in the Archive"
+    }
+   ]
+  },
+  {
+   "aliases": [],
+   "kind": "Camp",
+   "name": "Camp B",
+   "stories": [
+    {
+     "id": "story-6",
+     "name": "The Clockmaker's Holiday"
+    }
+   ]
+  },
+  {
+   "aliases": [],
+   "kind": "Camp",
+   "name": "Camp C",
+   "stories": [
+    {
+     "id": "story-12",
+     "name": "The Silver Thimble"
+    }
+   ]
+  },
+  {
+   "aliases": [],
+   "kind": "Camp",
+   "name": "Camp D",
+   "stories": [
+    {
+     "id": "story-3",
+     "name": "The Borrowed Umbrella"
+    }
+   ]
+  },
+  {
+   "aliases": [],
+   "kind": "Camp",
+   "name": "Camp E",
+   "stories": [
+    {
+     "id": "story-9",
+     "name": "A Map with No Roads"
+    }
+   ]
+  },
+  {
+   "aliases": [],
+   "kind": "Camp",
+   "name": "The Mill Folk (made up)",
+   "stories": [
+    {
+     "id": "story-7",
+     "name": "Snow on the Weir"
+    },
+    {
+     "id": "story-14",
+     "name": "The Kite Tournament"
+    }
+   ]
+  },
+  {
+   "aliases": [],
+   "kind": "Location",
+   "name": "Brindle Hollow",
+   "stories": [
+    {
+     "id": "story-2",
+     "name": "Rain over Brindle Hollow"
+    },
+    {
+     "id": "story-10",
+     "name": "The Last Tea of Summer"
+    }
+   ]
+  },
+  {
+   "aliases": [],
+   "kind": "Location",
+   "name": "Glasswater",
+   "stories": [
+    {
+     "id": "story-6",
+     "name": "The Clockmaker's Holiday"
+    },
+    {
+     "id": "story-14",
+     "name": "The Kite Tournament"
+    }
+   ]
+  },
+  {
+   "aliases": [],
+   "kind": "Location",
+   "name": "Oakhurst Ferry",
+   "stories": [
+    {
+     "id": "story-4",
+     "name": "Letters from Oakhurst Ferry"
+    },
+    {
+     "id": "story-12",
+     "name": "The Silver Thimble"
+    }
+   ]
+  },
+  {
+   "aliases": [],
+   "kind": "Location",
+   "name": "Saltmere",
+   "stories": [
+    {
+     "id": "story-0",
+     "name": "A Quiet Morning at Saltmere"
+    },
+    {
+     "id": "story-8",
+     "name": "The Ferryman's Wager"
+    }
+   ]
+  }
+ ],
+ "meta": {
+  "daysPerVolume": "12.6666666666666666666666666667",
+  "journeyStart": "1 Jul 2026",
+  "lastFinishedVolume": 6,
+  "lastLoggedDay": 109,
+  "mainlinePages": 1681,
+  "pagesPerDay": "13.2",
+  "pagesPerMainlineDay": "22.1184210526315789473684210526",
+  "pushedAt": "11 Dec 2026, 12:00",
+  "sidePages": 479,
+  "sidePagesLeft": 197,
+  "sideShare": "0.2217592592592592592592592593",
+  "stories": 16,
+  "toConfirm": 0,
+  "today": 164,
+  "totalPages": 2160,
+  "volumesFinished": 6,
+  "worthReading": 0,
+  "worthReadingPages": 0
+ },
+ "queue": [
+  {
+   "counted": false,
+   "item": "Volume 1",
+   "kind": "Volume",
+   "note": "Made-up data (fakedata)",
+   "pages": 252,
+   "pagesLeft": 0,
+   "pagesRead": 252,
+   "status": "Finished",
+   "volume": 1
+  },
+  {
+   "counted": false,
+   "heading": "Read after Volume 1",
+   "item": "A Quiet Morning at Saltmere",
+   "kind": "Side content",
+   "note": "Made-up data (fakedata)",
+   "pages": 20,
+   "pagesLeft": 0,
+   "pagesRead": 20,
+   "score": "0",
+   "status": "Completed",
+   "story": "story-0"
+  },
+  {
+   "counted": false,
+   "item": "The Lantern Keeper's Errand",
+   "kind": "Side content",
+   "note": "Made-up data (fakedata)",
+   "pages": 33,
+   "pagesLeft": 0,
+   "pagesRead": 33,
+   "score": "1.3",
+   "status": "Completed",
+   "story": "story-1"
+  },
+  {
+   "counted": false,
+   "item": "Volume 2",
+   "kind": "Volume",
+   "note": "Made-up data (fakedata)",
+   "pages": 288,
+   "pagesLeft": 0,
+   "pagesRead": 276,
+   "status": "Finished",
+   "volume": 2
+  },
+  {
+   "counted": false,
+   "item": "Rain over Brindle Hollow",
+   "kind": "Side content",
+   "note": "Made-up data (fakedata)",
+   "pages": 46,
+   "pagesLeft": 0,
+   "pagesRead": 46,
+   "score": "3.6",
+   "status": "Completed",
+   "story": "story-2"
+  },
+  {
+   "counted": false,
+   "item": "Volume 3",
+   "kind": "Volume",
+   "note": "Made-up data (fakedata)",
+   "pages": 300,
+   "pagesLeft": 0,
+   "pagesRead": 287,
+   "status": "Finished",
+   "volume": 3
+  },
+  {
+   "counted": false,
+   "item": "The Borrowed Umbrella",
+   "kind": "Side content",
+   "note": "Made-up data (fakedata)",
+   "pages": 59,
+   "pagesLeft": 0,
+   "pagesRead": 59,
+   "score": "5.7",
+   "status": "Completed",
+   "story": "story-3"
+  },
+  {
+   "counted": false,
+   "item": "Letters from Oakhurst Ferry",
+   "kind": "Side content",
+   "note": "Made-up data (fakedata)",
+   "pages": 72,
+   "pagesLeft": 0,
+   "pagesRead": 72,
+   "score": "7.7",
+   "status": "Completed",
+   "story": "story-4"
+  },
+  {
+   "counted": false,
+   "item": "A Recipe for Glasswater Pie",
+   "kind": "Side content",
+   "note": "Made-up data (fakedata)",
+   "pages": 25,
+   "pagesLeft": 0,
+   "pagesRead": 0,
+   "status": "Bypassed",
+   "story": "story-5"
+  },
+  {
+   "counted": false,
+   "item": "The Clockmaker's Holiday",
+   "kind": "Side content",
+   "note": "Made-up data (fakedata)",
+   "pages": 38,
+   "pagesLeft": 0,
+   "pagesRead": 38,
+   "score": "5.55",
+   "status": "Completed",
+   "story": "story-6"
+  },
+  {
+   "counted": false,
+   "item": "Volume 4",
+   "kind": "Volume",
+   "note": "Made-up data (fakedata)",
+   "pages": 270,
+   "pagesLeft": 0,
+   "pagesRead": 270,
+   "status": "Finished",
+   "volume": 4
+  },
+  {
+   "counted": false,
+   "item": "Snow on the Weir",
+   "kind": "Side content",
+   "note": "Made-up data (fakedata)",
+   "pages": 51,
+   "pagesLeft": 0,
+   "pagesRead": 51,
+   "score": "7.5",
+   "status": "Completed",
+   "story": "story-7"
+  },
+  {
+   "counted": false,
+   "item": "Volume 5",
+   "kind": "Volume",
+   "note": "Made-up data (fakedata)",
+   "pages": 284,
+   "pagesLeft": 0,
+   "pagesRead": 284,
+   "status": "Finished",
+   "volume": 5
+  },
+  {
+   "counted": false,
+   "item": "The Ferryman's Wager",
+   "kind": "Side content",
+   "note": "Made-up data (fakedata)",
+   "pages": 64,
+   "pagesLeft": 0,
+   "pagesRead": 64,
+   "score": "6.1",
+   "status": "Completed",
+   "story": "story-8"
+  },
+  {
+   "counted": false,
+   "item": "A Map with No Roads",
+   "kind": "Side content",
+   "note": "Made-up data (fakedata)",
+   "pages": 77,
+   "pagesLeft": 0,
+   "pagesRead": 38,
+   "score": "8.1",
+   "status": "Dropped",
+   "story": "story-9"
+  },
+  {
+   "counted": false,
+   "item": "Volume 6",
+   "kind": "Volume",
+   "note": "Made-up data (fakedata)",
+   "pages": 312,
+   "pagesLeft": 0,
+   "pagesRead": 312,
+   "status": "Finished",
+   "volume": 6
+  },
+  {
+   "counted": false,
+   "item": "Paper Boats",
+   "kind": "Side content",
+   "note": "Made-up data (fakedata)",
+   "pages": 43,
+   "pagesLeft": 0,
+   "pagesRead": 43,
+   "score": "7",
+   "status": "Completed",
+   "story": "story-11"
+  },
+  {
+   "counted": true,
+   "cumulativeDays": "1.1388888888888888888888888889",
+   "date": "2026-12-12",
+   "day": 165,
+   "daysNeeded": "1.1388888888888888888888888889",
+   "heading": "Now",
+   "item": "The Last Tea of Summer",
+   "kind": "Side content",
+   "note": "Made-up data (fakedata)",
+   "pages": 30,
+   "pagesLeft": 15,
+   "pagesRead": 15,
+   "status": "Reading",
+   "story": "story-10"
+  },
+  {
+   "counted": true,
+   "cumulativeDays": "23.612962962962962962962962963",
+   "date": "2027-01-03",
+   "day": 187,
+   "daysNeeded": "22.4740740740740740740740740741",
+   "heading": "Next",
+   "item": "Volume 7",
+   "kind": "Volume",
+   "note": "Made-up data (fakedata)",
+   "pages": 296,
+   "pagesLeft": 296,
+   "pagesRead": 0,
+   "status": "Upcoming",
+   "volume": 7
+  },
+  {
+   "counted": true,
+   "cumulativeDays": "27.8648148148148148148148148148",
+   "date": "2027-01-07",
+   "day": 191,
+   "daysNeeded": "4.2518518518518518518518518519",
+   "item": "The Silver Thimble",
+   "kind": "Side content",
+   "note": "Made-up data (fakedata)",
+   "pages": 56,
+   "pagesLeft": 56,
+   "pagesRead": 0,
+   "status": "Upcoming",
+   "story": "story-12"
+  },
+  {
+   "counted": true,
+   "cumulativeDays": "49.8833333333333333333333333333",
+   "date": "2027-01-29",
+   "day": 213,
+   "daysNeeded": "22.0185185185185185185185185185",
+   "item": "Volume 8",
+   "kind": "Volume",
+   "note": "Made-up data (fakedata)",
+   "pages": 290,
+   "pagesLeft": 290,
+   "pagesRead": 0,
+   "status": "Upcoming",
+   "volume": 8
+  },
+  {
+   "counted": true,
+   "cumulativeDays": "55.1222222222222222222222222222",
+   "date": "2027-02-04",
+   "day": 219,
+   "daysNeeded": "5.2388888888888888888888888889",
+   "item": "An Evening of Riddles",
+   "kind": "Side content",
+   "note": "Made-up data (fakedata)",
+   "pages": 69,
+   "pagesLeft": 69,
+   "pagesRead": 0,
+   "status": "Upcoming",
+   "story": "story-13"
+  },
+  {
+   "counted": true,
+   "cumulativeDays": "79.2666666666666666666666666667",
+   "date": "2027-02-28",
+   "day": 243,
+   "daysNeeded": "24.1444444444444444444444444444",
+   "item": "Volume 9",
+   "kind": "Volume",
+   "note": "Made-up data (fakedata)",
+   "pages": 318,
+   "pagesLeft": 318,
+   "pagesRead": 0,
+   "status": "Upcoming",
+   "volume": 9
+  },
+  {
+   "counted": true,
+   "cumulativeDays": "80.937037037037037037037037037",
+   "date": "2027-03-01",
+   "day": 244,
+   "daysNeeded": "1.6703703703703703703703703704",
+   "item": "The Kite Tournament",
+   "kind": "Side content",
+   "note": "Made-up data (fakedata)",
+   "pages": 22,
+   "pagesLeft": 22,
+   "pagesRead": 0,
+   "status": "Upcoming",
+   "story": "story-14"
+  },
+  {
+   "counted": true,
+   "cumulativeDays": "83.5944444444444444444444444444",
+   "date": "2027-03-04",
+   "day": 247,
+   "daysNeeded": "2.6574074074074074074074074074",
+   "item": "Footsteps in the Archive",
+   "kind": "Side content",
+   "note": "Made-up data (fakedata)",
+   "pages": 35,
+   "pagesLeft": 35,
+   "pagesRead": 0,
+   "status": "Upcoming",
+   "story": "story-15"
+  }
+ ],
+ "ratings": [
+  {
+   "id": "rating-v2-0",
+   "parts": [
+    {
+     "name": "Psychology",
+     "value": "1.7"
+    },
+    {
+     "name": "Lore",
+     "value": "2.1"
+    },
+    {
+     "name": "Delivery",
+     "value": "-0.5"
+    }
+   ],
+   "ratedOn": "2026-07-14",
+   "score": "3.3",
+   "story": "story-0",
+   "storyName": "A Quiet Morning at Saltmere",
+   "version": "v2",
+   "versionStatus": "Archived"
+  },
+  {
+   "id": "rating-v3-0",
+   "parts": [
+    {
+     "name": "Character",
+     "value": "0"
+    },
+    {
+     "name": "World",
+     "value": "0"
+    },
+    {
+     "name": "Reach",
+     "value": "0"
+    },
+    {
+     "name": "Craft",
+     "value": "-1"
+    }
+   ],
+   "ratedOn": "2026-07-14",
+   "score": "0",
+   "story": "story-0",
+   "storyName": "A Quiet Morning at Saltmere",
+   "version": "v3",
+   "versionStatus": "Current"
+  },
+  {
+   "id": "rating-v2-1",
+   "parts": [
+    {
+     "name": "Psychology",
+     "value": "2.6"
+    },
+    {
+     "name": "Lore",
+     "value": "3.4"
+    },
+    {
+     "name": "Delivery",
+     "value": "0"
+    }
+   ],
+   "ratedOn": "2026-07-15",
+   "score": "6",
+   "story": "story-1",
+   "storyName": "The Lantern Keeper's Errand",
+   "version": "v2",
+   "versionStatus": "Archived"
+  },
+  {
+   "id": "rating-v3-1",
+   "parts": [
+    {
+     "name": "Character",
+     "value": "0.7"
+    },
+    {
+     "name": "World",
+     "value": "1.1"
+    },
+    {
+     "name": "Reach",
+     "value": "0.3"
+    },
+    {
+     "name": "Craft",
+     "value": "-0.5"
+    }
+   ],
+   "ratedOn": "2026-07-15",
+   "score": "1.3",
+   "story": "story-1",
+   "storyName": "The Lantern Keeper's Errand",
+   "version": "v3",
+   "versionStatus": "Current"
+  },
+  {
+   "id": "rating-v2-2",
+   "parts": [
+    {
+     "name": "Psychology",
+     "value": "3.5"
+    },
+    {
+     "name": "Lore",
+     "value": "0.2"
+    },
+    {
+     "name": "Delivery",
+     "value": "0.5"
+    }
+   ],
+   "ratedOn": "2026-08-01",
+   "score": "4.2",
+   "story": "story-2",
+   "storyName": "Rain over Brindle Hollow",
+   "version": "v2",
+   "versionStatus": "Archived"
+  },
+  {
+   "id": "rating-v3-2",
+   "parts": [
+    {
+     "name": "Character",
+     "value": "1.4"
+    },
+    {
+     "name": "World",
+     "value": "2.2"
+    },
+    {
+     "name": "Reach",
+     "value": "0.6"
+    },
+    {
+     "name": "Craft",
+     "value": "0"
+    }
+   ],
+   "ratedOn": "2026-08-01",
+   "score": "3.6",
+   "story": "story-2",
+   "storyName": "Rain over Brindle Hollow",
+   "version": "v3",
+   "versionStatus": "Current"
+  },
+  {
+   "id": "rating-v2-3",
+   "parts": [
+    {
+     "name": "Psychology",
+     "value": "4.4"
+    },
+    {
+     "name": "Lore",
+     "value": "1.5"
+    },
+    {
+     "name": "Delivery",
+     "value": "1"
+    }
+   ],
+   "ratedOn": "2026-08-18",
+   "score": "6.9",
+   "story": "story-3",
+   "storyName": "The Borrowed Umbrella",
+   "version": "v2",
+   "versionStatus": "Archived"
+  },
+  {
+   "id": "rating-v3-3",
+   "parts": [
+    {
+     "name": "Character",
+     "value": "2.1"
+    },
+    {
+     "name": "World",
+     "value": "3.3"
+    },
+    {
+     "name": "Reach",
+     "value": "0.9"
+    },
+    {
+     "name": "Craft",
+     "value": "0.3"
+    }
+   ],
+   "ratedOn": "2026-08-18",
+   "score": "5.7",
+   "story": "story-3",
+   "storyName": "The Borrowed Umbrella",
+   "version": "v3",
+   "versionStatus": "Current"
+  },
+  {
+   "id": "rating-v2-4",
+   "parts": [
+    {
+     "name": "Psychology",
+     "value": "0.8"
+    },
+    {
+     "name": "Lore",
+     "value": "2.8"
+    },
+    {
+     "name": "Delivery",
+     "value": "-0.5"
+    }
+   ],
+   "ratedOn": "2026-08-21",
+   "score": "3.1",
+   "story": "story-4",
+   "storyName": "Letters from Oakhurst Ferry",
+   "version": "v2",
+   "versionStatus": "Archived"
+  },
+  {
+   "id": "rating-v3-4",
+   "parts": [
+    {
+     "name": "Character",
+     "value": "2.8"
+    },
+    {
+     "name": "World",
+     "value": "4.4"
+    },
+    {
+     "name": "Reach",
+     "value": "1.2"
+    },
+    {
+     "name": "Craft",
+     "value": "0.5"
+    }
+   ],
+   "ratedOn": "2026-08-21",
+   "score": "7.7",
+   "story": "story-4",
+   "storyName": "Letters from Oakhurst Ferry",
+   "version": "v3",
+   "versionStatus": "Current"
+  },
+  {
+   "id": "rating-v2-5",
+   "parts": [
+    {
+     "name": "Psychology",
+     "value": "1.7"
+    },
+    {
+     "name": "Lore",
+     "value": "4.1"
+    },
+    {
+     "name": "Delivery",
+     "value": "0"
+    }
+   ],
+   "ratedOn": "2026-07-01",
+   "score": "5.8",
+   "story": "story-5",
+   "storyName": "A Recipe for Glasswater Pie",
+   "version": "v2",
+   "versionStatus": "Archived"
+  },
+  {
+   "id": "rating-v2-6",
+   "parts": [
+    {
+     "name": "Psychology",
+     "value": "2.6"
+    },
+    {
+     "name": "Lore",
+     "value": "0.9"
+    },
+    {
+     "name": "Delivery",
+     "value": "0.5"
+    }
+   ],
+   "ratedOn": "2026-08-24",
+   "score": "4",
+   "story": "story-6",
+   "storyName": "The Clockmaker's Holiday",
+   "version": "v2",
+   "versionStatus": "Archived"
+  },
+  {
+   "id": "rating-v3-6",
+   "parts": [
+    {
+     "name": "Character",
+     "value": "4.2"
+    },
+    {
+     "name": "World",
+     "value": "1.6"
+    },
+    {
+     "name": "Reach",
+     "value": "1.8"
+    },
+    {
+     "name": "Craft",
+     "value": "-1"
+    }
+   ],
+   "ratedOn": "2026-08-24",
+   "score": "5.55",
+   "story": "story-6",
+   "storyName": "The Clockmaker's Holiday",
+   "version": "v3",
+   "versionStatus": "Current"
+  },
+  {
+   "id": "rating-v2-7",
+   "parts": [
+    {
+     "name": "Psychology",
+     "value": "3.5"
+    },
+    {
+     "name": "Lore",
+     "value": "2.2"
+    },
+    {
+     "name": "Delivery",
+     "value": "1"
+    }
+   ],
+   "ratedOn": "2026-09-08",
+   "score": "6.7",
+   "story": "story-7",
+   "storyName": "Snow on the Weir",
+   "version": "v2",
+   "versionStatus": "Archived"
+  },
+  {
+   "id": "rating-v3-7",
+   "parts": [
+    {
+     "name": "Character",
+     "value": "4.9"
+    },
+    {
+     "name": "World",
+     "value": "2.7"
+    },
+    {
+     "name": "Reach",
+     "value": "2.1"
+    },
+    {
+     "name": "Craft",
+     "value": "-0.5"
+    }
+   ],
+   "ratedOn": "2026-09-08",
+   "score": "7.5",
+   "story": "story-7",
+   "storyName": "Snow on the Weir",
+   "version": "v3",
+   "versionStatus": "Current"
+  },
+  {
+   "id": "rating-v3-8",
+   "parts": [
+    {
+     "name": "Character",
+     "value": "0.6"
+    },
+    {
+     "name": "World",
+     "value": "3.8"
+    },
+    {
+     "name": "Reach",
+     "value": "2.4"
+    },
+    {
+     "name": "Craft",
+     "value": "0"
+    }
+   ],
+   "ratedOn": "2026-09-26",
+   "score": "6.1",
+   "story": "story-8",
+   "storyName": "The Ferryman's Wager",
+   "version": "v3",
+   "versionStatus": "Current"
+  },
+  {
+   "id": "rating-v3-9",
+   "parts": [
+    {
+     "name": "Character",
+     "value": "1.3"
+    },
+    {
+     "name": "World",
+     "value": "4.9"
+    },
+    {
+     "name": "Reach",
+     "value": "2.7"
+    },
+    {
+     "name": "Craft",
+     "value": "0.3"
+    }
+   ],
+   "ratedOn": "2026-09-27",
+   "score": "8.1",
+   "story": "story-9",
+   "storyName": "A Map with No Roads",
+   "version": "v3",
+   "versionStatus": "Current"
+  },
+  {
+   "id": "rating-v3-11",
+   "parts": [
+    {
+     "name": "Character",
+     "value": "2.7"
+    },
+    {
+     "name": "World",
+     "value": "2.1"
+    },
+    {
+     "name": "Reach",
+     "value": "3.3"
+    },
+    {
+     "name": "Craft",
+     "value": "1"
+    }
+   ],
+   "ratedOn": "2026-10-15",
+   "score": "7",
+   "story": "story-11",
+   "storyName": "Paper Boats",
+   "version": "v3",
+   "versionStatus": "Current"
+  }
+ ],
+ "sessions": [
+  {
+   "arc": 1,
+   "arcDay": 1,
+   "date": "2026-07-01",
+   "day": 1,
+   "estimated": false,
+   "from": 1,
+   "id": "session-0",
+   "item": "Volume 1",
+   "pages": 12,
+   "to": 12,
+   "type": "Mainline",
+   "volume": 1
+  },
+  {
+   "arc": 1,
+   "arcDay": 2,
+   "date": "2026-07-02",
+   "day": 2,
+   "estimated": false,
+   "from": 13,
+   "id": "session-1",
+   "item": "Volume 1",
+   "pages": 19,
+   "to": 31,
+   "type": "Mainline",
+   "volume": 1
+  },
+  {
+   "arc": 1,
+   "arcDay": 3,
+   "date": "2026-07-03",
+   "day": 3,
+   "estimated": false,
+   "from": 32,
+   "id": "session-2",
+   "item": "Volume 1",
+   "pages": 26,
+   "to": 57,
+   "type": "Mainline",
+   "volume": 1
+  },
+  {
+   "arc": 1,
+   "arcDay": 4,
+   "date": "2026-07-04",
+   "day": 4,
+   "estimated": false,
+   "from": 58,
+   "id": "session-3",
+   "item": "Volume 1",
+   "pages": 33,
+   "to": 90,
+   "type": "Mainline",
+   "volume": 1
+  },
+  {
+   "arc": 1,
+   "arcDay": 5,
+   "date": "2026-07-05",
+   "day": 5,
+   "estimated": false,
+   "from": 91,
+   "id": "session-4",
+   "item": "Volume 1",
+   "pages": 15,
+   "to": 105,
+   "type": "Mainline",
+   "volume": 1
+  },
+  {
+   "arc": 1,
+   "arcDay": 7,
+   "date": "2026-07-07",
+   "day": 7,
+   "estimated": false,
+   "from": 106,
+   "id": "session-5",
+   "item": "Volume 1",
+   "pages": 29,
+   "to": 134,
+   "type": "Mainline",
+   "volume": 1
+  },
+  {
+   "arc": 1,
+   "arcDay": 8,
+   "date": "2026-07-08",
+   "day": 8,
+   "estimated": false,
+   "from": 135,
+   "id": "session-6",
+   "item": "Volume 1",
+   "pages": 36,
+   "to": 170,
+   "type": "Mainline",
+   "volume": 1
+  },
+  {
+   "arc": 1,
+   "arcDay": 9,
+   "date": "2026-07-09",
+   "day": 9,
+   "estimated": false,
+   "from": 171,
+   "id": "session-7",
+   "item": "Volume 1",
+   "pages": 18,
+   "to": 188,
+   "type": "Mainline",
+   "volume": 1
+  },
+  {
+   "arc": 1,
+   "arcDay": 10,
+   "date": "2026-07-10",
+   "day": 10,
+   "estimated": false,
+   "from": 189,
+   "id": "session-8",
+   "item": "Volume 1",
+   "pages": 25,
+   "to": 213,
+   "type": "Mainline",
+   "volume": 1
+  },
+  {
+   "arc": 1,
+   "arcDay": 11,
+   "date": "2026-07-11",
+   "day": 11,
+   "estimated": false,
+   "from": 214,
+   "id": "session-9",
+   "item": "Volume 1",
+   "pages": 32,
+   "to": 245,
+   "type": "Mainline",
+   "volume": 1
+  },
+  {
+   "arc": 1,
+   "arcDay": 13,
+   "date": "2026-07-13",
+   "day": 13,
+   "estimated": false,
+   "from": 246,
+   "id": "session-10",
+   "item": "Volume 1",
+   "pages": 7,
+   "to": 252,
+   "type": "Mainline",
+   "volume": 1
+  },
+  {
+   "arc": 1,
+   "arcDay": 13,
+   "date": "2026-07-13",
+   "day": 13,
+   "estimated": false,
+   "from": 1,
+   "id": "session-11",
+   "item": "A Quiet Morning at Saltmere",
+   "pages": 14,
+   "story": "story-0",
+   "to": 14,
+   "type": "Side content"
+  },
+  {
+   "arc": 1,
+   "arcDay": 14,
+   "date": "2026-07-14",
+   "day": 14,
+   "estimated": false,
+   "from": 15,
+   "id": "session-12",
+   "item": "A Quiet Morning at Saltmere",
+   "pages": 6,
+   "story": "story-0",
+   "to": 20,
+   "type": "Side content"
+  },
+  {
+   "arc": 1,
+   "arcDay": 14,
+   "date": "2026-07-14",
+   "day": 14,
+   "estimated": false,
+   "from": 1,
+   "id": "session-13",
+   "item": "The Lantern Keeper's Errand",
+   "pages": 22,
+   "story": "story-1",
+   "to": 22,
+   "type": "Side content"
+  },
+  {
+   "arc": 2,
+   "arcDay": 1,
+   "date": "2026-07-15",
+   "day": 15,
+   "estimated": false,
+   "from": 23,
+   "id": "session-14",
+   "item": "The Lantern Keeper's Errand",
+   "pages": 11,
+   "story": "story-1",
+   "to": 33,
+   "type": "Side content"
+  },
+  {
+   "arc": 2,
+   "arcDay": 1,
+   "date": "2026-07-15",
+   "day": 15,
+   "estimated": false,
+   "from": 13,
+   "id": "session-15",
+   "item": "Volume 2",
+   "pages": 24,
+   "to": 36,
+   "type": "Mainline",
+   "volume": 2
+  },
+  {
+   "arc": 2,
+   "arcDay": 2,
+   "date": "2026-07-16",
+   "day": 16,
+   "estimated": false,
+   "from": 37,
+   "id": "session-16",
+   "item": "Volume 2",
+   "pages": 17,
+   "to": 53,
+   "type": "Mainline",
+   "volume": 2
+  },
+  {
+   "arc": 2,
+   "arcDay": 3,
+   "date": "2026-07-17",
+   "day": 17,
+   "estimated": false,
+   "from": 54,
+   "id": "session-17",
+   "item": "Volume 2",
+   "pages": 24,
+   "to": 77,
+   "type": "Mainline",
+   "volume": 2
+  },
+  {
+   "arc": 2,
+   "arcDay": 5,
+   "date": "2026-07-19",
+   "day": 19,
+   "estimated": false,
+   "from": 78,
+   "id": "session-18",
+   "item": "Volume 2",
+   "pages": 13,
+   "to": 90,
+   "type": "Mainline",
+   "volume": 2
+  },
+  {
+   "arc": 2,
+   "arcDay": 6,
+   "date": "2026-07-20",
+   "day": 20,
+   "estimated": false,
+   "from": 91,
+   "id": "session-19",
+   "item": "Volume 2",
+   "pages": 20,
+   "to": 110,
+   "type": "Mainline",
+   "volume": 2
+  },
+  {
+   "arc": 2,
+   "arcDay": 7,
+   "date": "2026-07-21",
+   "day": 21,
+   "estimated": false,
+   "from": 111,
+   "id": "session-20",
+   "item": "Volume 2",
+   "pages": 27,
+   "to": 137,
+   "type": "Mainline",
+   "volume": 2
+  },
+  {
+   "arc": 2,
+   "arcDay": 8,
+   "date": "2026-07-22",
+   "day": 22,
+   "estimated": false,
+   "from": 138,
+   "id": "session-21",
+   "item": "Volume 2",
+   "pages": 34,
+   "to": 171,
+   "type": "Mainline",
+   "volume": 2
+  },
+  {
+   "arc": 2,
+   "arcDay": 9,
+   "date": "2026-07-23",
+   "day": 23,
+   "estimated": false,
+   "from": 172,
+   "id": "session-22",
+   "item": "Volume 2",
+   "pages": 16,
+   "to": 187,
+   "type": "Mainline",
+   "volume": 2
+  },
+  {
+   "arc": 2,
+   "arcDay": 11,
+   "date": "2026-07-25",
+   "day": 25,
+   "estimated": false,
+   "from": 188,
+   "id": "session-23",
+   "item": "Volume 2",
+   "pages": 30,
+   "to": 217,
+   "type": "Mainline",
+   "volume": 2
+  },
+  {
+   "arc": 2,
+   "arcDay": 12,
+   "date": "2026-07-26",
+   "day": 26,
+   "estimated": false,
+   "from": 218,
+   "id": "session-24",
+   "item": "Volume 2",
+   "pages": 12,
+   "to": 229,
+   "type": "Mainline",
+   "volume": 2
+  },
+  {
+   "arc": 2,
+   "arcDay": 13,
+   "date": "2026-07-27",
+   "day": 27,
+   "estimated": false,
+   "from": 230,
+   "id": "session-25",
+   "item": "Volume 2",
+   "pages": 19,
+   "to": 248,
+   "type": "Mainline",
+   "volume": 2
+  },
+  {
+   "arc": 2,
+   "arcDay": 14,
+   "date": "2026-07-28",
+   "day": 28,
+   "estimated": false,
+   "from": 249,
+   "id": "session-26",
+   "item": "Volume 2",
+   "pages": 26,
+   "to": 274,
+   "type": "Mainline",
+   "volume": 2
+  },
+  {
+   "arc": 2,
+   "arcDay": 15,
+   "date": "2026-07-29",
+   "day": 29,
+   "estimated": false,
+   "from": 275,
+   "id": "session-27",
+   "item": "Volume 2",
+   "pages": 14,
+   "to": 288,
+   "type": "Mainline",
+   "volume": 2
+  },
+  {
+   "arc": 2,
+   "arcDay": 15,
+   "date": "2026-07-29",
+   "day": 29,
+   "estimated": false,
+   "from": 1,
+   "id": "session-28",
+   "item": "Rain over Brindle Hollow",
+   "pages": 19,
+   "story": "story-2",
+   "to": 19,
+   "type": "Side content"
+  },
+  {
+   "arc": 2,
+   "arcDay": 17,
+   "date": "2026-07-31",
+   "day": 31,
+   "estimated": false,
+   "from": 20,
+   "id": "session-29",
+   "item": "Rain over Brindle Hollow",
+   "pages": 22,
+   "story": "story-2",
+   "to": 41,
+   "type": "Side content"
+  },
+  {
+   "arc": 2,
+   "arcDay": 18,
+   "date": "2026-08-01",
+   "day": 32,
+   "estimated": false,
+   "from": 42,
+   "id": "session-30",
+   "item": "Rain over Brindle Hollow",
+   "pages": 5,
+   "story": "story-2",
+   "to": 46,
+   "type": "Side content"
+  },
+  {
+   "arc": 2,
+   "arcDay": 18,
+   "date": "2026-08-01",
+   "day": 32,
+   "estimated": false,
+   "from": 14,
+   "id": "session-31",
+   "item": "Volume 3",
+   "pages": 24,
+   "to": 37,
+   "type": "Mainline",
+   "volume": 3
+  },
+  {
+   "arc": 2,
+   "arcDay": 19,
+   "date": "2026-08-02",
+   "day": 33,
+   "estimated": false,
+   "from": 38,
+   "id": "session-32",
+   "item": "Volume 3",
+   "pages": 36,
+   "to": 73,
+   "type": "Mainline",
+   "volume": 3
+  },
+  {
+   "arc": 2,
+   "arcDay": 20,
+   "date": "2026-08-03",
+   "day": 34,
+   "estimated": false,
+   "from": 74,
+   "id": "session-33",
+   "item": "Volume 3",
+   "pages": 18,
+   "to": 91,
+   "type": "Mainline",
+   "volume": 3
+  },
+  {
+   "arc": 2,
+   "arcDay": 21,
+   "date": "2026-08-04",
+   "day": 35,
+   "estimated": false,
+   "from": 92,
+   "id": "session-34",
+   "item": "Volume 3",
+   "pages": 25,
+   "to": 116,
+   "type": "Mainline",
+   "volume": 3
+  },
+  {
+   "arc": 2,
+   "arcDay": 23,
+   "date": "2026-08-06",
+   "day": 37,
+   "estimated": false,
+   "from": 117,
+   "id": "session-35",
+   "item": "Volume 3",
+   "pages": 14,
+   "to": 130,
+   "type": "Mainline",
+   "volume": 3
+  },
+  {
+   "arc": 2,
+   "arcDay": 24,
+   "date": "2026-08-07",
+   "day": 38,
+   "estimated": false,
+   "from": 131,
+   "id": "session-36",
+   "item": "Volume 3",
+   "pages": 21,
+   "to": 151,
+   "type": "Mainline",
+   "volume": 3
+  },
+  {
+   "arc": 2,
+   "arcDay": 25,
+   "date": "2026-08-08",
+   "day": 39,
+   "estimated": false,
+   "from": 152,
+   "id": "session-37",
+   "item": "Volume 3",
+   "pages": 28,
+   "to": 179,
+   "type": "Mainline",
+   "volume": 3
+  },
+  {
+   "arc": 2,
+   "arcDay": 26,
+   "date": "2026-08-09",
+   "day": 40,
+   "estimated": false,
+   "from": 180,
+   "id": "session-38",
+   "item": "Volume 3",
+   "pages": 35,
+   "to": 214,
+   "type": "Mainline",
+   "volume": 3
+  },
+  {
+   "arc": 2,
+   "arcDay": 27,
+   "date": "2026-08-10",
+   "day": 41,
+   "estimated": false,
+   "from": 215,
+   "id": "session-39",
+   "item": "Volume 3",
+   "pages": 17,
+   "to": 231,
+   "type": "Mainline",
+   "volume": 3
+  },
+  {
+   "arc": 2,
+   "arcDay": 29,
+   "date": "2026-08-12",
+   "day": 43,
+   "estimated": false,
+   "from": 232,
+   "id": "session-40",
+   "item": "Volume 3",
+   "pages": 31,
+   "to": 262,
+   "type": "Mainline",
+   "volume": 3
+  },
+  {
+   "arc": 2,
+   "arcDay": 30,
+   "date": "2026-08-13",
+   "day": 44,
+   "estimated": false,
+   "from": 263,
+   "id": "session-41",
+   "item": "Volume 3",
+   "pages": 13,
+   "to": 275,
+   "type": "Mainline",
+   "volume": 3
+  },
+  {
+   "arc": 2,
+   "arcDay": 31,
+   "date": "2026-08-14",
+   "day": 45,
+   "estimated": false,
+   "from": 276,
+   "id": "session-42",
+   "item": "Volume 3",
+   "pages": 20,
+   "to": 295,
+   "type": "Mainline",
+   "volume": 3
+  },
+  {
+   "arc": 2,
+   "arcDay": 32,
+   "date": "2026-08-15",
+   "day": 46,
+   "estimated": false,
+   "from": 296,
+   "id": "session-43",
+   "item": "Volume 3",
+   "pages": 5,
+   "to": 300,
+   "type": "Mainline",
+   "volume": 3
+  },
+  {
+   "arc": 2,
+   "arcDay": 32,
+   "date": "2026-08-15",
+   "day": 46,
+   "estimated": false,
+   "from": 1,
+   "id": "session-44",
+   "item": "The Borrowed Umbrella",
+   "pages": 22,
+   "story": "story-3",
+   "to": 22,
+   "type": "Side content"
+  },
+  {
+   "arc": 2,
+   "arcDay": 33,
+   "date": "2026-08-16",
+   "day": 47,
+   "estimated": false,
+   "from": 23,
+   "id": "session-45",
+   "item": "The Borrowed Umbrella",
+   "pages": 34,
+   "story": "story-3",
+   "to": 56,
+   "type": "Side content"
+  },
+  {
+   "arc": 2,
+   "arcDay": 35,
+   "date": "2026-08-18",
+   "day": 49,
+   "estimated": false,
+   "from": 57,
+   "id": "session-46",
+   "item": "The Borrowed Umbrella",
+   "pages": 3,
+   "story": "story-3",
+   "to": 59,
+   "type": "Side content"
+  },
+  {
+   "arc": 2,
+   "arcDay": 35,
+   "date": "2026-08-18",
+   "day": 49,
+   "estimated": false,
+   "from": 1,
+   "id": "session-47",
+   "item": "Letters from Oakhurst Ferry",
+   "pages": 20,
+   "story": "story-4",
+   "to": 20,
+   "type": "Side content"
+  },
+  {
+   "arc": 2,
+   "arcDay": 36,
+   "date": "2026-08-19",
+   "day": 50,
+   "estimated": false,
+   "from": 21,
+   "id": "session-48",
+   "item": "Letters from Oakhurst Ferry",
+   "pages": 30,
+   "story": "story-4",
+   "to": 50,
+   "type": "Side content"
+  },
+  {
+   "arc": 2,
+   "arcDay": 37,
+   "date": "2026-08-20",
+   "day": 51,
+   "estimated": false,
+   "from": 51,
+   "id": "session-49",
+   "item": "Letters from Oakhurst Ferry",
+   "pages": 12,
+   "story": "story-4",
+   "to": 62,
+   "type": "Side content"
+  },
+  {
+   "arc": 2,
+   "arcDay": 38,
+   "date": "2026-08-21",
+   "day": 52,
+   "estimated": false,
+   "from": 63,
+   "id": "session-50",
+   "item": "Letters from Oakhurst Ferry",
+   "pages": 10,
+   "story": "story-4",
+   "to": 72,
+   "type": "Side content"
+  },
+  {
+   "arc": 2,
+   "arcDay": 38,
+   "date": "2026-08-21",
+   "day": 52,
+   "estimated": false,
+   "from": 1,
+   "id": "session-51",
+   "item": "The Clockmaker's Holiday",
+   "pages": 9,
+   "story": "story-6",
+   "to": 9,
+   "type": "Side content"
+  },
+  {
+   "arc": 2,
+   "arcDay": 39,
+   "date": "2026-08-22",
+   "day": 53,
+   "estimated": false,
+   "from": 10,
+   "id": "session-52",
+   "item": "The Clockmaker's Holiday",
+   "pages": 26,
+   "story": "story-6",
+   "to": 35,
+   "type": "Side content"
+  },
+  {
+   "arc": 3,
+   "arcDay": 1,
+   "date": "2026-08-24",
+   "day": 55,
+   "estimated": false,
+   "from": 36,
+   "id": "session-53",
+   "item": "The Clockmaker's Holiday",
+   "pages": 3,
+   "story": "story-6",
+   "to": 38,
+   "type": "Side content"
+  },
+  {
+   "arc": 3,
+   "arcDay": 1,
+   "date": "2026-08-24",
+   "day": 55,
+   "estimated": false,
+   "from": 1,
+   "id": "session-54",
+   "item": "Volume 4",
+   "pages": 12,
+   "to": 12,
+   "type": "Mainline",
+   "volume": 4
+  },
+  {
+   "arc": 3,
+   "arcDay": 2,
+   "date": "2026-08-25",
+   "day": 56,
+   "estimated": false,
+   "from": 13,
+   "id": "session-55",
+   "item": "Volume 4",
+   "pages": 22,
+   "to": 34,
+   "type": "Mainline",
+   "volume": 4
+  },
+  {
+   "arc": 3,
+   "arcDay": 3,
+   "date": "2026-08-26",
+   "day": 57,
+   "estimated": false,
+   "from": 35,
+   "id": "session-56",
+   "item": "Volume 4",
+   "pages": 29,
+   "to": 63,
+   "type": "Mainline",
+   "volume": 4
+  },
+  {
+   "arc": 3,
+   "arcDay": 4,
+   "date": "2026-08-27",
+   "day": 58,
+   "estimated": false,
+   "from": 64,
+   "id": "session-57",
+   "item": "Volume 4",
+   "pages": 36,
+   "to": 99,
+   "type": "Mainline",
+   "volume": 4
+  },
+  {
+   "arc": 3,
+   "arcDay": 5,
+   "date": "2026-08-28",
+   "day": 59,
+   "estimated": false,
+   "from": 100,
+   "id": "session-58",
+   "item": "Volume 4",
+   "pages": 18,
+   "to": 117,
+   "type": "Mainline",
+   "volume": 4
+  },
+  {
+   "arc": 3,
+   "arcDay": 7,
+   "date": "2026-08-30",
+   "day": 61,
+   "estimated": false,
+   "from": 118,
+   "id": "session-59",
+   "item": "Volume 4",
+   "pages": 32,
+   "to": 149,
+   "type": "Mainline",
+   "volume": 4
+  },
+  {
+   "arc": 3,
+   "arcDay": 8,
+   "date": "2026-08-31",
+   "day": 62,
+   "estimated": false,
+   "from": 150,
+   "id": "session-60",
+   "item": "Volume 4",
+   "pages": 14,
+   "to": 163,
+   "type": "Mainline",
+   "volume": 4
+  },
+  {
+   "arc": 3,
+   "arcDay": 9,
+   "date": "2026-09-01",
+   "day": 63,
+   "estimated": false,
+   "from": 164,
+   "id": "session-61",
+   "item": "Volume 4",
+   "pages": 21,
+   "to": 184,
+   "type": "Mainline",
+   "volume": 4
+  },
+  {
+   "arc": 3,
+   "arcDay": 10,
+   "date": "2026-09-02",
+   "day": 64,
+   "estimated": false,
+   "from": 185,
+   "id": "session-62",
+   "item": "Volume 4",
+   "pages": 28,
+   "to": 212,
+   "type": "Mainline",
+   "volume": 4
+  },
+  {
+   "arc": 3,
+   "arcDay": 11,
+   "date": "2026-09-03",
+   "day": 65,
+   "estimated": false,
+   "from": 213,
+   "id": "session-63",
+   "item": "Volume 4",
+   "pages": 35,
+   "to": 247,
+   "type": "Mainline",
+   "volume": 4
+  },
+  {
+   "arc": 3,
+   "arcDay": 13,
+   "date": "2026-09-05",
+   "day": 67,
+   "estimated": false,
+   "from": 248,
+   "id": "session-64",
+   "item": "Volume 4",
+   "pages": 23,
+   "to": 270,
+   "type": "Mainline",
+   "volume": 4
+  },
+  {
+   "arc": 3,
+   "arcDay": 13,
+   "date": "2026-09-05",
+   "day": 67,
+   "estimated": false,
+   "from": 1,
+   "id": "session-65",
+   "item": "Snow on the Weir",
+   "pages": 1,
+   "story": "story-7",
+   "to": 1,
+   "type": "Side content"
+  },
+  {
+   "arc": 3,
+   "arcDay": 14,
+   "date": "2026-09-06",
+   "day": 68,
+   "estimated": false,
+   "from": 2,
+   "id": "session-66",
+   "item": "Snow on the Weir",
+   "pages": 31,
+   "story": "story-7",
+   "to": 32,
+   "type": "Side content"
+  },
+  {
+   "arc": 3,
+   "arcDay": 15,
+   "date": "2026-09-07",
+   "day": 69,
+   "estimated": false,
+   "from": 33,
+   "id": "session-67",
+   "item": "Snow on the Weir",
+   "pages": 13,
+   "story": "story-7",
+   "to": 45,
+   "type": "Side content"
+  },
+  {
+   "arc": 3,
+   "arcDay": 16,
+   "date": "2026-09-08",
+   "day": 70,
+   "estimated": false,
+   "from": 46,
+   "id": "session-68",
+   "item": "Snow on the Weir",
+   "pages": 6,
+   "story": "story-7",
+   "to": 51,
+   "type": "Side content"
+  },
+  {
+   "arc": 3,
+   "arcDay": 16,
+   "date": "2026-09-08",
+   "day": 70,
+   "estimated": false,
+   "from": 1,
+   "id": "session-69",
+   "item": "Volume 5",
+   "pages": 14,
+   "to": 14,
+   "type": "Mainline",
+   "volume": 5
+  },
+  {
+   "arc": 3,
+   "arcDay": 17,
+   "date": "2026-09-09",
+   "day": 71,
+   "estimated": false,
+   "from": 15,
+   "id": "session-70",
+   "item": "Volume 5",
+   "pages": 27,
+   "to": 41,
+   "type": "Mainline",
+   "volume": 5
+  },
+  {
+   "arc": 3,
+   "arcDay": 19,
+   "date": "2026-09-11",
+   "day": 73,
+   "estimated": false,
+   "from": 42,
+   "id": "session-71",
+   "item": "Volume 5",
+   "pages": 16,
+   "to": 57,
+   "type": "Mainline",
+   "volume": 5
+  },
+  {
+   "arc": 3,
+   "arcDay": 20,
+   "date": "2026-09-12",
+   "day": 74,
+   "estimated": false,
+   "from": 58,
+   "id": "session-72",
+   "item": "Volume 5",
+   "pages": 23,
+   "to": 80,
+   "type": "Mainline",
+   "volume": 5
+  },
+  {
+   "arc": 3,
+   "arcDay": 21,
+   "date": "2026-09-13",
+   "day": 75,
+   "estimated": false,
+   "from": 81,
+   "id": "session-73",
+   "item": "Volume 5",
+   "pages": 30,
+   "to": 110,
+   "type": "Mainline",
+   "volume": 5
+  },
+  {
+   "arc": 3,
+   "arcDay": 22,
+   "date": "2026-09-14",
+   "day": 76,
+   "estimated": false,
+   "from": 111,
+   "id": "session-74",
+   "item": "Volume 5",
+   "pages": 12,
+   "to": 122,
+   "type": "Mainline",
+   "volume": 5
+  },
+  {
+   "arc": 3,
+   "arcDay": 23,
+   "date": "2026-09-15",
+   "day": 77,
+   "estimated": false,
+   "from": 123,
+   "id": "session-75",
+   "item": "Volume 5",
+   "pages": 19,
+   "to": 141,
+   "type": "Mainline",
+   "volume": 5
+  },
+  {
+   "arc": 3,
+   "arcDay": 25,
+   "date": "2026-09-17",
+   "day": 79,
+   "estimated": false,
+   "from": 142,
+   "id": "session-76",
+   "item": "Volume 5",
+   "pages": 33,
+   "to": 174,
+   "type": "Mainline",
+   "volume": 5
+  },
+  {
+   "arc": 3,
+   "arcDay": 26,
+   "date": "2026-09-18",
+   "day": 80,
+   "estimated": false,
+   "from": 175,
+   "id": "session-77",
+   "item": "Volume 5",
+   "pages": 15,
+   "to": 189,
+   "type": "Mainline",
+   "volume": 5
+  },
+  {
+   "arc": 3,
+   "arcDay": 27,
+   "date": "2026-09-19",
+   "day": 81,
+   "estimated": false,
+   "from": 190,
+   "id": "session-78",
+   "item": "Volume 5",
+   "pages": 22,
+   "to": 211,
+   "type": "Mainline",
+   "volume": 5
+  },
+  {
+   "arc": 3,
+   "arcDay": 28,
+   "date": "2026-09-20",
+   "day": 82,
+   "estimated": false,
+   "from": 212,
+   "id": "session-79",
+   "item": "Volume 5",
+   "pages": 29,
+   "to": 240,
+   "type": "Mainline",
+   "volume": 5
+  },
+  {
+   "arc": 3,
+   "arcDay": 29,
+   "date": "2026-09-21",
+   "day": 83,
+   "estimated": false,
+   "from": 241,
+   "id": "session-80",
+   "item": "Volume 5",
+   "pages": 36,
+   "to": 276,
+   "type": "Mainline",
+   "volume": 5
+  },
+  {
+   "arc": 3,
+   "arcDay": 31,
+   "date": "2026-09-23",
+   "day": 85,
+   "estimated": false,
+   "from": 277,
+   "id": "session-81",
+   "item": "Volume 5",
+   "pages": 8,
+   "to": 284,
+   "type": "Mainline",
+   "volume": 5
+  },
+  {
+   "arc": 3,
+   "arcDay": 31,
+   "date": "2026-09-23",
+   "day": 85,
+   "estimated": false,
+   "from": 1,
+   "id": "session-82",
+   "item": "The Ferryman's Wager",
+   "pages": 17,
+   "story": "story-8",
+   "to": 17,
+   "type": "Side content"
+  },
+  {
+   "arc": 3,
+   "arcDay": 32,
+   "date": "2026-09-24",
+   "day": 86,
+   "estimated": false,
+   "from": 18,
+   "id": "session-83",
+   "item": "The Ferryman's Wager",
+   "pages": 32,
+   "story": "story-8",
+   "to": 49,
+   "type": "Side content"
+  },
+  {
+   "arc": 3,
+   "arcDay": 33,
+   "date": "2026-09-25",
+   "day": 87,
+   "estimated": false,
+   "from": 50,
+   "id": "session-84",
+   "item": "The Ferryman's Wager",
+   "pages": 14,
+   "story": "story-8",
+   "to": 63,
+   "type": "Side content"
+  },
+  {
+   "arc": 3,
+   "arcDay": 34,
+   "date": "2026-09-26",
+   "day": 88,
+   "estimated": false,
+   "from": 64,
+   "id": "session-85",
+   "item": "The Ferryman's Wager",
+   "pages": 1,
+   "story": "story-8",
+   "to": 64,
+   "type": "Side content"
+  },
+  {
+   "arc": 3,
+   "arcDay": 34,
+   "date": "2026-09-26",
+   "day": 88,
+   "estimated": false,
+   "from": 1,
+   "id": "session-86",
+   "item": "A Map with No Roads",
+   "pages": 20,
+   "story": "story-9",
+   "to": 20,
+   "type": "Side content"
+  },
+  {
+   "arc": 3,
+   "arcDay": 35,
+   "date": "2026-09-27",
+   "day": 89,
+   "estimated": false,
+   "from": 21,
+   "id": "session-87",
+   "item": "A Map with No Roads",
+   "pages": 18,
+   "story": "story-9",
+   "to": 38,
+   "type": "Side content"
+  },
+  {
+   "arc": 3,
+   "arcDay": 35,
+   "date": "2026-09-27",
+   "day": 89,
+   "estimated": false,
+   "from": 1,
+   "id": "session-88",
+   "item": "Volume 6",
+   "pages": 10,
+   "to": 10,
+   "type": "Mainline",
+   "volume": 6
+  },
+  {
+   "arc": 3,
+   "arcDay": 37,
+   "date": "2026-09-29",
+   "day": 91,
+   "estimated": false,
+   "from": 11,
+   "id": "session-89",
+   "item": "Volume 6",
+   "pages": 17,
+   "to": 27,
+   "type": "Mainline",
+   "volume": 6
+  },
+  {
+   "arc": 3,
+   "arcDay": 38,
+   "date": "2026-09-30",
+   "day": 92,
+   "estimated": false,
+   "from": 28,
+   "id": "session-90",
+   "item": "Volume 6",
+   "pages": 24,
+   "to": 51,
+   "type": "Mainline",
+   "volume": 6
+  },
+  {
+   "arc": 3,
+   "arcDay": 39,
+   "date": "2026-10-01",
+   "day": 93,
+   "estimated": false,
+   "from": 52,
+   "id": "session-91",
+   "item": "Volume 6",
+   "pages": 31,
+   "to": 82,
+   "type": "Mainline",
+   "volume": 6
+  },
+  {
+   "arc": 3,
+   "arcDay": 40,
+   "date": "2026-10-02",
+   "day": 94,
+   "estimated": false,
+   "from": 83,
+   "id": "session-92",
+   "item": "Volume 6",
+   "pages": 13,
+   "to": 95,
+   "type": "Mainline",
+   "volume": 6
+  },
+  {
+   "arc": 3,
+   "arcDay": 41,
+   "date": "2026-10-03",
+   "day": 95,
+   "estimated": false,
+   "from": 96,
+   "id": "session-93",
+   "item": "Volume 6",
+   "pages": 20,
+   "to": 115,
+   "type": "Mainline",
+   "volume": 6
+  },
+  {
+   "arc": 3,
+   "arcDay": 43,
+   "date": "2026-10-05",
+   "day": 97,
+   "estimated": false,
+   "from": 116,
+   "id": "session-94",
+   "item": "Volume 6",
+   "pages": 34,
+   "to": 149,
+   "type": "Mainline",
+   "volume": 6
+  },
+  {
+   "arc": 3,
+   "arcDay": 44,
+   "date": "2026-10-06",
+   "day": 98,
+   "estimated": false,
+   "from": 150,
+   "id": "session-95",
+   "item": "Volume 6",
+   "pages": 16,
+   "to": 165,
+   "type": "Mainline",
+   "volume": 6
+  },
+  {
+   "arc": 3,
+   "arcDay": 45,
+   "date": "2026-10-07",
+   "day": 99,
+   "estimated": false,
+   "from": 166,
+   "id": "session-96",
+   "item": "Volume 6",
+   "pages": 23,
+   "to": 188,
+   "type": "Mainline",
+   "volume": 6
+  },
+  {
+   "arc": 3,
+   "arcDay": 46,
+   "date": "2026-10-08",
+   "day": 100,
+   "estimated": false,
+   "from": 189,
+   "id": "session-97",
+   "item": "Volume 6",
+   "pages": 30,
+   "to": 218,
+   "type": "Mainline",
+   "volume": 6
+  },
+  {
+   "arc": 3,
+   "arcDay": 47,
+   "date": "2026-10-09",
+   "day": 101,
+   "estimated": false,
+   "from": 219,
+   "id": "session-98",
+   "item": "Volume 6",
+   "pages": 12,
+   "to": 230,
+   "type": "Mainline",
+   "volume": 6
+  },
+  {
+   "arc": 3,
+   "arcDay": 49,
+   "date": "2026-10-11",
+   "day": 103,
+   "estimated": false,
+   "from": 231,
+   "id": "session-99",
+   "item": "Volume 6",
+   "pages": 26,
+   "to": 256,
+   "type": "Mainline",
+   "volume": 6
+  },
+  {
+   "arc": 3,
+   "arcDay": 50,
+   "date": "2026-10-12",
+   "day": 104,
+   "estimated": false,
+   "from": 257,
+   "id": "session-100",
+   "item": "Volume 6",
+   "pages": 33,
+   "to": 289,
+   "type": "Mainline",
+   "volume": 6
+  },
+  {
+   "arc": 3,
+   "arcDay": 51,
+   "date": "2026-10-13",
+   "day": 105,
+   "estimated": false,
+   "from": 290,
+   "id": "session-101",
+   "item": "Volume 6",
+   "pages": 15,
+   "to": 304,
+   "type": "Mainline",
+   "volume": 6
+  },
+  {
+   "arc": 3,
+   "arcDay": 52,
+   "date": "2026-10-14",
+   "day": 106,
+   "estimated": false,
+   "from": 305,
+   "id": "session-102",
+   "item": "Volume 6",
+   "pages": 8,
+   "to": 312,
+   "type": "Mainline",
+   "volume": 6
+  },
+  {
+   "arc": 3,
+   "arcDay": 52,
+   "date": "2026-10-14",
+   "day": 106,
+   "estimated": false,
+   "from": 1,
+   "id": "session-103",
+   "item": "Paper Boats",
+   "pages": 14,
+   "story": "story-11",
+   "to": 14,
+   "type": "Side content"
+  },
+  {
+   "arc": 3,
+   "arcDay": 53,
+   "date": "2026-10-15",
+   "day": 107,
+   "estimated": false,
+   "from": 15,
+   "id": "session-104",
+   "item": "Paper Boats",
+   "pages": 29,
+   "story": "story-11",
+   "to": 43,
+   "type": "Side content"
+  },
+  {
+   "arc": 3,
+   "arcDay": 55,
+   "date": "2026-10-17",
+   "day": 109,
+   "estimated": false,
+   "from": 1,
+   "id": "session-105",
+   "item": "The Last Tea of Summer",
+   "pages": 15,
+   "story": "story-10",
+   "to": 15,
+   "type": "Side content"
+  }
+ ],
+ "stories": [
+  {
+   "arc": 1,
+   "camp": "Camp A",
+   "daysTaken": 2,
+   "focus": "Made-up focus note",
+   "id": "story-0",
+   "locations": [
+    "Saltmere"
+   ],
+   "mainCharacters": [
+    "Arlen Vantor"
+   ],
+   "name": "A Quiet Morning at Saltmere",
+   "notes": "Made-up data (fakedata)",
+   "pages": 20,
+   "pagesLeft": 0,
+   "pagesPerDay": "10",
+   "pagesRead": 20,
+   "parts": [
+    {
+     "name": "Character",
+     "value": "0"
+    },
+    {
+     "name": "World",
+     "value": "0"
+    },
+    {
+     "name": "Reach",
+     "value": "0"
+    },
+    {
+     "name": "Craft",
+     "value": "-1"
+    }
+   ],
+   "period": "Made-up period 1",
+   "readDay": 13,
+   "reading": "After Volume 1",
+   "score": "0",
+   "shift": "-3.3",
+   "source": "Tanpenshuu",
+   "status": "Completed",
+   "supportingCharacters": [
+    "Fenna Halloway"
+   ],
+   "toConfirm": false,
+   "uncapped": "-1",
+   "v2Score": "3.3",
+   "worthIt": "Yes"
+  },
+  {
+   "arc": 1,
+   "daysTaken": 2,
+   "focus": "Made-up focus note",
+   "id": "story-1",
+   "locations": [],
+   "mainCharacters": [
+    "Bexa Merrow"
+   ],
+   "name": "The Lantern Keeper's Errand",
+   "notes": "Made-up data (fakedata)",
+   "pages": 33,
+   "pagesLeft": 0,
+   "pagesPerDay": "16.5",
+   "pagesRead": 33,
+   "parts": [
+    {
+     "name": "Character",
+     "value": "0.7"
+    },
+    {
+     "name": "World",
+     "value": "1.1"
+    },
+    {
+     "name": "Reach",
+     "value": "0.3"
+    },
+    {
+     "name": "Craft",
+     "value": "-0.5"
+    }
+   ],
+   "period": "Made-up period 1",
+   "readDay": 14,
+   "reading": "After Volume 1",
+   "score": "1.3",
+   "shift": "-4.7",
+   "source": "Web novel",
+   "status": "Completed",
+   "supportingCharacters": [
+    "Garrow Dunmore"
+   ],
+   "toConfirm": false,
+   "uncapped": "1.3",
+   "v2Score": "6",
+   "worthIt": "Yes"
+  },
+  {
+   "arc": 2,
+   "daysTaken": 3,
+   "focus": "Made-up focus note",
+   "id": "story-2",
+   "locations": [
+    "Brindle Hollow"
+   ],
+   "mainCharacters": [
+    "Corwin Tallis"
+   ],
+   "name": "Rain over Brindle Hollow",
+   "notes": "Made-up data (fakedata)",
+   "pages": 46,
+   "pagesLeft": 0,
+   "pagesPerDay": "15.3",
+   "pagesRead": 46,
+   "parts": [
+    {
+     "name": "Character",
+     "value": "1.4"
+    },
+    {
+     "name": "World",
+     "value": "2.2"
+    },
+    {
+     "name": "Reach",
+     "value": "0.6"
+    },
+    {
+     "name": "Craft",
+     "value": "0"
+    }
+   ],
+   "period": "Made-up period 2",
+   "readDay": 29,
+   "reading": "After Volume 2",
+   "score": "3.6",
+   "shift": "-0.6",
+   "source": "EX volume",
+   "status": "Completed",
+   "supportingCharacters": [
+    "Hesta Brisk"
+   ],
+   "toConfirm": false,
+   "uncapped": "3.6",
+   "v2Score": "4.2",
+   "worthIt": "Yes"
+  },
+  {
+   "arc": 2,
+   "camp": "Camp D",
+   "daysTaken": 3,
+   "focus": "Made-up focus note",
+   "id": "story-3",
+   "locations": [],
+   "mainCharacters": [
+    "Dalia Quenby"
+   ],
+   "name": "The Borrowed Umbrella",
+   "notes": "Made-up data (fakedata)",
+   "pages": 59,
+   "pagesLeft": 0,
+   "pagesPerDay": "19.7",
+   "pagesRead": 59,
+   "parts": [
+    {
+     "name": "Character",
+     "value": "2.1"
+    },
+    {
+     "name": "World",
+     "value": "3.3"
+    },
+    {
+     "name": "Reach",
+     "value": "0.9"
+    },
+    {
+     "name": "Craft",
+     "value": "0.3"
+    }
+   ],
+   "period": "Made-up period 2",
+   "readDay": 46,
+   "reading": "After Volume 3",
+   "score": "5.7",
+   "shift": "-1.2",
+   "source": "Shop special",
+   "status": "Completed",
+   "supportingCharacters": [
+    "Ilan Corvale",
+    "Nerys Holt"
+   ],
+   "toConfirm": false,
+   "uncapped": "5.7",
+   "v2Score": "6.9",
+   "worthIt": "Yes"
+  },
+  {
+   "arc": 2,
+   "daysTaken": 4,
+   "focus": "Made-up focus note",
+   "id": "story-4",
+   "locations": [
+    "Oakhurst Ferry"
+   ],
+   "mainCharacters": [
+    "Evrin Ashgrove"
+   ],
+   "name": "Letters from Oakhurst Ferry",
+   "notes": "Made-up data (fakedata)",
+   "pages": 72,
+   "pagesLeft": 0,
+   "pagesPerDay": "18",
+   "pagesRead": 72,
+   "parts": [
+    {
+     "name": "Character",
+     "value": "2.8"
+    },
+    {
+     "name": "World",
+     "value": "4.4"
+    },
+    {
+     "name": "Reach",
+     "value": "1.2"
+    },
+    {
+     "name": "Craft",
+     "value": "0.5"
+    }
+   ],
+   "period": "Made-up period 2",
+   "readDay": 49,
+   "reading": "After Volume 3",
+   "score": "7.7",
+   "shift": "4.6",
+   "source": "Tanpenshuu",
+   "status": "Completed",
+   "supportingCharacters": [
+    "Jessamy Pike"
+   ],
+   "toConfirm": false,
+   "uncapped": "7.7",
+   "v2Score": "3.1",
+   "worthIt": "Yes"
+  },
+  {
+   "arc": 2,
+   "focus": "Made-up focus note",
+   "id": "story-5",
+   "locations": [],
+   "mainCharacters": [
+    "Fenna Halloway"
+   ],
+   "name": "A Recipe for Glasswater Pie",
+   "notes": "Made-up data (fakedata)",
+   "pages": 25,
+   "pagesLeft": 25,
+   "pagesRead": 0,
+   "parts": [],
+   "period": "Made-up period 2.5",
+   "ratingNote": "Skipped, so there is nothing to score.",
+   "reading": "After Volume 2",
+   "source": "Web novel",
+   "status": "Bypassed",
+   "supportingCharacters": [
+    "Korrin Wade"
+   ],
+   "toConfirm": false,
+   "v2Score": "5.8"
+  },
+  {
+   "arc": 2,
+   "camp": "Camp B",
+   "daysTaken": 3,
+   "focus": "Made-up focus note",
+   "id": "story-6",
+   "locations": [
+    "Glasswater"
+   ],
+   "mainCharacters": [
+    "Garrow Dunmore"
+   ],
+   "name": "The Clockmaker's Holiday",
+   "notes": "Made-up data (fakedata)",
+   "pages": 38,
+   "pagesLeft": 0,
+   "pagesPerDay": "12.7",
+   "pagesRead": 38,
+   "parts": [
+    {
+     "name": "Character",
+     "value": "4.2"
+    },
+    {
+     "name": "World",
+     "value": "1.6"
+    },
+    {
+     "name": "Reach",
+     "value": "1.8"
+    },
+    {
+     "name": "Craft",
+     "value": "-1"
+    }
+   ],
+   "period": "Made-up period 2.5",
+   "readDay": 52,
+   "reading": "After Volume 3",
+   "score": "5.55",
+   "shift": "1.55",
+   "source": "EX volume",
+   "status": "Completed",
+   "supportingCharacters": [
+    "Lusa Fenwick"
+   ],
+   "toConfirm": false,
+   "uncapped": "5.55",
+   "v2Score": "4",
+   "worthIt": "Yes"
+  },
+  {
+   "arc": 3,
+   "camp": "The Mill Folk (made up)",
+   "daysTaken": 4,
+   "focus": "Made-up focus note",
+   "id": "story-7",
+   "locations": [],
+   "mainCharacters": [
+    "Hesta Brisk"
+   ],
+   "name": "Snow on the Weir",
+   "notes": "Made-up data (fakedata)",
+   "pages": 51,
+   "pagesLeft": 0,
+   "pagesPerDay": "12.8",
+   "pagesRead": 51,
+   "parts": [
+    {
+     "name": "Character",
+     "value": "4.9"
+    },
+    {
+     "name": "World",
+     "value": "2.7"
+    },
+    {
+     "name": "Reach",
+     "value": "2.1"
+    },
+    {
+     "name": "Craft",
+     "value": "-0.5"
+    }
+   ],
+   "period": "Made-up period 3",
+   "readDay": 67,
+   "reading": "After Volume 4",
+   "score": "7.5",
+   "shift": "0.8",
+   "source": "Shop special",
+   "status": "Completed",
+   "supportingCharacters": [
+    "Arlen Vantor"
+   ],
+   "toConfirm": false,
+   "uncapped": "7.5",
+   "v2Score": "6.7",
+   "worthIt": "Yes"
+  },
+  {
+   "arc": 3,
+   "daysTaken": 4,
+   "focus": "Made-up focus note",
+   "id": "story-8",
+   "locations": [
+    "Saltmere"
+   ],
+   "mainCharacters": [
+    "Ilan Corvale"
+   ],
+   "name": "The Ferryman's Wager",
+   "notes": "Made-up data (fakedata)",
+   "pages": 64,
+   "pagesLeft": 0,
+   "pagesPerDay": "16",
+   "pagesRead": 64,
+   "parts": [
+    {
+     "name": "Character",
+     "value": "0.6"
+    },
+    {
+     "name": "World",
+     "value": "3.8"
+    },
+    {
+     "name": "Reach",
+     "value": "2.4"
+    },
+    {
+     "name": "Craft",
+     "value": "0"
+    }
+   ],
+   "period": "Made-up period 3",
+   "readDay": 85,
+   "reading": "After Volume 5",
+   "score": "6.1",
+   "source": "Tanpenshuu",
+   "status": "Completed",
+   "supportingCharacters": [
+    "Bexa Merrow",
+    "Mattias Rook"
+   ],
+   "toConfirm": false,
+   "uncapped": "6.1",
+   "worthIt": "Yes"
+  },
+  {
+   "arc": 3,
+   "camp": "Camp E",
+   "daysTaken": 2,
+   "focus": "Made-up focus note",
+   "id": "story-9",
+   "locations": [],
+   "mainCharacters": [
+    "Jessamy Pike"
+   ],
+   "name": "A Map with No Roads",
+   "notes": "Made-up data (fakedata)",
+   "pages": 77,
+   "pagesLeft": 39,
+   "pagesPerDay": "19",
+   "pagesRead": 38,
+   "parts": [
+    {
+     "name": "Character",
+     "value": "1.3"
+    },
+    {
+     "name": "World",
+     "value": "4.9"
+    },
+    {
+     "name": "Reach",
+     "value": "2.7"
+    },
+    {
+     "name": "Craft",
+     "value": "0.3"
+    }
+   ],
+   "period": "Made-up period 3",
+   "readDay": 88,
+   "reading": "After Volume 5",
+   "score": "8.1",
+   "source": "Web novel",
+   "status": "Dropped",
+   "supportingCharacters": [
+    "Corwin Tallis"
+   ],
+   "toConfirm": false,
+   "uncapped": "8.1",
+   "worthIt": "Yes"
+  },
+  {
+   "arc": 3,
+   "daysTaken": 1,
+   "focus": "Made-up focus note",
+   "id": "story-10",
+   "locations": [
+    "Brindle Hollow"
+   ],
+   "mainCharacters": [
+    "Korrin Wade"
+   ],
+   "name": "The Last Tea of Summer",
+   "notes": "Made-up data (fakedata)",
+   "pages": 30,
+   "pagesLeft": 15,
+   "pagesPerDay": "15",
+   "pagesRead": 15,
+   "parts": [],
+   "period": "Made-up period 3",
+   "readDay": 109,
+   "reading": "After Volume 6",
+   "source": "EX volume",
+   "status": "Reading",
+   "supportingCharacters": [
+    "Dalia Quenby"
+   ],
+   "toConfirm": false
+  },
+  {
+   "arc": 3,
+   "daysTaken": 2,
+   "focus": "Made-up focus note",
+   "id": "story-11",
+   "locations": [],
+   "mainCharacters": [
+    "Lusa Fenwick"
+   ],
+   "name": "Paper Boats",
+   "notes": "Made-up data (fakedata)",
+   "pages": 43,
+   "pagesLeft": 0,
+   "pagesPerDay": "21.5",
+   "pagesRead": 43,
+   "parts": [
+    {
+     "name": "Character",
+     "value": "2.7"
+    },
+    {
+     "name": "World",
+     "value": "2.1"
+    },
+    {
+     "name": "Reach",
+     "value": "3.3"
+    },
+    {
+     "name": "Craft",
+     "value": "1"
+    }
+   ],
+   "period": "Made-up period 3",
+   "readDay": 106,
+   "reading": "After Volume 6",
+   "score": "7",
+   "source": "Shop special",
+   "status": "Completed",
+   "supportingCharacters": [
+    "Evrin Ashgrove"
+   ],
+   "toConfirm": false,
+   "uncapped": "7",
+   "worthIt": "Yes"
+  },
+  {
+   "arc": 3,
+   "camp": "Camp C",
+   "focus": "Made-up focus note",
+   "id": "story-12",
+   "locations": [
+    "Oakhurst Ferry"
+   ],
+   "mainCharacters": [
+    "Arlen Vantor"
+   ],
+   "name": "The Silver Thimble",
+   "notes": "Made-up data (fakedata)",
+   "pages": 56,
+   "pagesLeft": 56,
+   "pagesRead": 0,
+   "parts": [],
+   "period": "Made-up period 3",
+   "ratingNote": "Waiting for the full text.",
+   "reading": "After Volume 7",
+   "source": "Tanpenshuu",
+   "status": "Upcoming",
+   "supportingCharacters": [
+    "Fenna Halloway"
+   ],
+   "toConfirm": false
+  },
+  {
+   "arc": 3,
+   "focus": "Made-up focus note",
+   "id": "story-13",
+   "locations": [],
+   "mainCharacters": [
+    "Bexa Merrow"
+   ],
+   "name": "An Evening of Riddles",
+   "notes": "Made-up data (fakedata)",
+   "pages": 69,
+   "pagesLeft": 69,
+   "pagesRead": 0,
+   "parts": [],
+   "period": "Made-up period 3",
+   "reading": "After Volume 8",
+   "source": "Web novel",
+   "status": "Upcoming",
+   "supportingCharacters": [
+    "Garrow Dunmore"
+   ],
+   "toConfirm": false
+  },
+  {
+   "arc": 3,
+   "camp": "The Mill Folk (made up)",
+   "focus": "Made-up focus note",
+   "id": "story-14",
+   "locations": [
+    "Glasswater"
+   ],
+   "mainCharacters": [
+    "Corwin Tallis"
+   ],
+   "name": "The Kite Tournament",
+   "notes": "Made-up data (fakedata)",
+   "pages": 22,
+   "pagesLeft": 22,
+   "pagesRead": 0,
+   "parts": [],
+   "period": "Arc 4.5",
+   "ratingNote": "Waiting for the full text.",
+   "reading": "After Volume 9",
+   "source": "EX volume",
+   "status": "Upcoming",
+   "supportingCharacters": [
+    "Hesta Brisk"
+   ],
+   "toConfirm": false
+  },
+  {
+   "arc": 3,
+   "camp": "Camp A",
+   "focus": "Made-up focus note",
+   "id": "story-15",
+   "locations": [],
+   "mainCharacters": [
+    "Dalia Quenby"
+   ],
+   "name": "Footsteps in the Archive",
+   "notes": "Made-up data (fakedata)",
+   "pages": 35,
+   "pagesLeft": 35,
+   "pagesRead": 0,
+   "parts": [],
+   "period": "",
+   "source": "Shop special",
+   "status": "Upcoming",
+   "supportingCharacters": [
+    "Ilan Corvale"
+   ],
+   "toConfirm": false
+  }
+ ],
+ "volumes": [
+  {
+   "arc": 1,
+   "daysRead": 11,
+   "edition": "Made-up words about the volume",
+   "finished": 13,
+   "firstTextPage": 1,
+   "notes": "Made-up words about the volume",
+   "number": 1,
+   "pages": 252,
+   "pagesPerDay": "22.9",
+   "pagesRead": 252,
+   "started": 1
+  },
+  {
+   "arc": 2,
+   "daysRead": 13,
+   "edition": "Made-up words about the volume",
+   "finished": 29,
+   "firstTextPage": 13,
+   "notes": "Made-up words about the volume",
+   "number": 2,
+   "pages": 288,
+   "pagesPerDay": "21.2",
+   "pagesRead": 276,
+   "started": 15
+  },
+  {
+   "arc": 2,
+   "daysRead": 13,
+   "edition": "Made-up words about the volume",
+   "finished": 46,
+   "firstTextPage": 14,
+   "notes": "Made-up words about the volume",
+   "number": 3,
+   "pages": 300,
+   "pagesPerDay": "22.1",
+   "pagesRead": 287,
+   "started": 32
+  },
+  {
+   "arc": 3,
+   "daysRead": 11,
+   "edition": "Made-up words about the volume",
+   "finished": 67,
+   "firstTextPage": 1,
+   "notes": "Made-up words about the volume",
+   "number": 4,
+   "pages": 270,
+   "pagesPerDay": "24.5",
+   "pagesRead": 270,
+   "started": 55
+  },
+  {
+   "arc": 3,
+   "daysRead": 13,
+   "edition": "Made-up words about the volume",
+   "finished": 85,
+   "firstTextPage": 1,
+   "notes": "Made-up words about the volume",
+   "number": 5,
+   "pages": 284,
+   "pagesPerDay": "21.8",
+   "pagesRead": 284,
+   "started": 70
+  },
+  {
+   "arc": 3,
+   "daysRead": 15,
+   "edition": "Made-up words about the volume",
+   "finished": 106,
+   "firstTextPage": 1,
+   "notes": "Made-up words about the volume",
+   "number": 6,
+   "pages": 312,
+   "pagesPerDay": "20.8",
+   "pagesRead": 312,
+   "started": 89
+  },
+  {
+   "arc": 3,
+   "edition": "Made-up words about the volume",
+   "firstTextPage": 1,
+   "notes": "Made-up words about the volume",
+   "number": 7,
+   "pages": 296
+  },
+  {
+   "arc": 3,
+   "firstTextPage": 1,
+   "number": 8
+  },
+  {
+   "arc": 3,
+   "firstTextPage": 1,
+   "number": 9
+  },
+  {
+   "arc": 4,
+   "firstTextPage": 1,
+   "number": 10
+  },
+  {
+   "arc": 4,
+   "firstTextPage": 1,
+   "number": 11
+  },
+  {
+   "arc": 4,
+   "firstTextPage": 1,
+   "number": 12
+  },
+  {
+   "arc": 4,
+   "firstTextPage": 1,
+   "number": 13
+  },
+  {
+   "arc": 4,
+   "firstTextPage": 1,
+   "number": 14
+  },
+  {
+   "arc": 4,
+   "firstTextPage": 1,
+   "number": 15
+  },
+  {
+   "arc": 5,
+   "firstTextPage": 1,
+   "number": 16
+  },
+  {
+   "arc": 5,
+   "firstTextPage": 1,
+   "number": 17
+  },
+  {
+   "arc": 5,
+   "firstTextPage": 1,
+   "number": 18
+  },
+  {
+   "arc": 5,
+   "firstTextPage": 1,
+   "number": 19
+  },
+  {
+   "arc": 5,
+   "firstTextPage": 1,
+   "number": 20
+  },
+  {
+   "arc": 6,
+   "firstTextPage": 1,
+   "number": 21
+  },
+  {
+   "arc": 6,
+   "firstTextPage": 1,
+   "number": 22
+  },
+  {
+   "arc": 6,
+   "firstTextPage": 1,
+   "number": 23
+  },
+  {
+   "arc": 6,
+   "firstTextPage": 1,
+   "number": 24
+  },
+  {
+   "arc": 6,
+   "firstTextPage": 1,
+   "number": 25
+  },
+  {
+   "arc": 7,
+   "firstTextPage": 1,
+   "number": 26
+  },
+  {
+   "arc": 7,
+   "firstTextPage": 1,
+   "number": 27
+  },
+  {
+   "arc": 7,
+   "firstTextPage": 1,
+   "number": 28
+  },
+  {
+   "arc": 7,
+   "firstTextPage": 1,
+   "number": 29
+  },
+  {
+   "arc": 7,
+   "firstTextPage": 1,
+   "number": 30
+  },
+  {
+   "arc": 7,
+   "firstTextPage": 1,
+   "number": 31
+  },
+  {
+   "arc": 7,
+   "firstTextPage": 1,
+   "number": 32
+  },
+  {
+   "arc": 7,
+   "firstTextPage": 1,
+   "number": 33
+  },
+  {
+   "arc": 8,
+   "firstTextPage": 1,
+   "number": 34
+  },
+  {
+   "arc": 8,
+   "firstTextPage": 1,
+   "number": 35
+  },
+  {
+   "arc": 8,
+   "firstTextPage": 1,
+   "number": 36
+  },
+  {
+   "arc": 8,
+   "firstTextPage": 1,
+   "number": 37
+  },
+  {
+   "arc": 8,
+   "firstTextPage": 1,
+   "number": 38
+  },
+  {
+   "arc": 9,
+   "firstTextPage": 1,
+   "number": 39
+  },
+  {
+   "arc": 9,
+   "firstTextPage": 1,
+   "number": 40
+  },
+  {
+   "arc": 9,
+   "firstTextPage": 1,
+   "number": 41
+  },
+  {
+   "arc": 9,
+   "firstTextPage": 1,
+   "number": 42
+  },
+  {
+   "arc": 9,
+   "firstTextPage": 1,
+   "number": 43
+  },
+  {
+   "arc": 10,
+   "firstTextPage": 1,
+   "number": 44
+  },
+  {
+   "arc": 10,
+   "firstTextPage": 1,
+   "number": 45
+  },
+  {
+   "arc": 10,
+   "firstTextPage": 1,
+   "number": 46
+  }
+ ]
+}

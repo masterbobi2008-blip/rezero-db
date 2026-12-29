@@ -23,7 +23,7 @@ from requests.adapters import BaseAdapter
 
 SPREADSHEET = "made-up-sheet-0123456789-abcdefghijklmnop"
 KEY = "a-made-up-jobs-key-for-the-tests-0123456789"
-DATA = Path(__file__).parent / "data" / "made-up.json"
+DATA = Path(__file__).parent / "made_up" / "journey.json"
 
 APP_WIDTHS = {
     "app_Stories": 31,

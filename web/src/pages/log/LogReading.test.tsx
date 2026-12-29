@@ -307,7 +307,10 @@ describe("Change", { timeout: 20000 }, () => {
     await waitFor(() => {
       expect(screen.queryByRole("dialog")).toBeNull();
     });
-    expect(document.activeElement).toBe(change);
+    // The focus comes back a frame after the sheet is gone.
+    await waitFor(() => {
+      expect(document.activeElement).toBe(change);
+    });
   });
 });
 
