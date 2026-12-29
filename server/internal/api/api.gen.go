@@ -5618,7 +5618,8 @@ type SheetBookType string
 
 // SheetChange defines model for SheetChange.
 type SheetChange struct {
-	PushAfterSave bool `json:"pushAfterSave"`
+	// PushAfterSave Left out or null leaves it as it is.
+	PushAfterSave *bool `json:"pushAfterSave"`
 }
 
 // SheetClaim A push that may start.

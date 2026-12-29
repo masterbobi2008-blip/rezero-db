@@ -8,7 +8,7 @@
 // keeps nothing (jobs/src/rezero_jobs/stand_in.py), and the pushes are counted where
 // each one writes its end down, in ops.job_run. Everything it needs it makes in the
 // preview's own copy of the database and takes away again: a session, the link to
-// the stand-in, ten notes. It prints counts and times only.
+// the stand-in, ten made-up stories. It prints counts and times only.
 package main
 
 import (
@@ -155,10 +155,28 @@ func (p *proof) waitFor(ctx context.Context, since time.Time, limit time.Duratio
 	}
 }
 
-type note struct {
+type story struct {
 	id      string
 	version int
-	focus   *string
+}
+
+// stories makes the ten stories the burst saves. The preview's database is a copy of
+// production, so none of its own rows is touched.
+func (p *proof) stories(ctx context.Context) ([]story, error) {
+	var out []story
+	for i := range saves {
+		var s story
+		err := p.db.QueryRow(ctx, `WITH made AS (
+				INSERT INTO core.work (kind, title) VALUES ('side_story', $1) RETURNING id)
+			INSERT INTO core.side_story (work_id, status, banner_arc, banner_sort_key)
+			SELECT id, 'upcoming', 1, 9000 + $2::integer FROM made
+			RETURNING work_id::text, version`, fmt.Sprintf("Sheet proof %d", i+1), i).Scan(&s.id, &s.version)
+		if err != nil {
+			return out, fmt.Errorf("making the stories: %w", err)
+		}
+		out = append(out, s)
+	}
+	return out, nil
 }
 
 func (p *proof) all(ctx context.Context) (err error) {
@@ -172,33 +190,22 @@ func (p *proof) all(ctx context.Context) (err error) {
 	}
 	fmt.Printf("::add-mask::%s\n", token)
 	p.token = token
-	var notes []note
+	var made []story
 	defer func() {
 		end := context.WithoutCancel(ctx)
 		err = errors.Join(err, auth.End(end, p.db, session))
-		for _, n := range notes {
-			_, e := p.db.Exec(end, `UPDATE core.side_story SET focus_note = $2 WHERE work_id = $1`, n.id, n.focus)
-			err = errors.Join(err, e)
+		for _, s := range made {
+			_, e := p.db.Exec(end, `DELETE FROM core.side_story WHERE work_id = $1`, s.id)
+			_, f := p.db.Exec(end, `DELETE FROM core.work WHERE id = $1`, s.id)
+			err = errors.Join(err, e, f)
 		}
 		_, e := p.db.Exec(end, `UPDATE sheet.link SET spreadsheet_id = NULL, title = NULL, linked_at = NULL, pushed_no = change_no,
 			behind_since = NULL, claim = NULL, claimed_no = NULL, claimed_until = NULL`)
 		err = errors.Join(err, e)
 	}()
 
-	rows, err := p.db.Query(ctx, `SELECT s.work_id::text, s.version, s.focus_note FROM core.side_story s
-		JOIN core.work w ON w.id = s.work_id WHERE w.deleted_at IS NULL ORDER BY s.work_id LIMIT $1`, saves)
-	if err != nil {
+	if made, err = p.stories(ctx); err != nil {
 		return err
-	}
-	for rows.Next() {
-		var n note
-		if err := rows.Scan(&n.id, &n.version, &n.focus); err != nil {
-			return err
-		}
-		notes = append(notes, n)
-	}
-	if err := rows.Err(); err != nil || len(notes) != saves {
-		return fmt.Errorf("%d stories to save, want %d (%w)", len(notes), saves, err)
 	}
 
 	link := `{"link":"https://docs.google.com/spreadsheets/d/made-up-sheet-0123456789-abcdefghijklmnop/edit"}`
@@ -211,10 +218,10 @@ func (p *proof) all(ctx context.Context) (err error) {
 	took := make([]time.Duration, saves)
 	failed := make([]error, saves)
 	var wg sync.WaitGroup
-	for i, n := range notes {
+	for i, s := range made {
 		wg.Go(func() {
-			body := fmt.Sprintf(`{"baseVersion":%d,"focusNote":"A made-up note of the sheet proof"}`, n.version)
-			_, took[i], failed[i] = p.ask(ctx, "PATCH", "/side-stories/"+n.id, body)
+			body := fmt.Sprintf(`{"baseVersion":%d,"focusNote":"A made-up note of the sheet proof"}`, s.version)
+			_, took[i], failed[i] = p.ask(ctx, "PATCH", "/side-stories/"+s.id, body)
 		})
 	}
 	wg.Wait()

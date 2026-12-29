@@ -313,8 +313,10 @@ func (server) ChangeSheet(ctx context.Context, req api.ChangeSheetRequestObject)
 	}
 	tctx, cancel := context.WithTimeout(ctx, dbTimeout)
 	defer cancel()
-	if err := store.New(pool).SetSheetPush(tctx, req.Body.PushAfterSave); err != nil {
-		return nil, oplog.Coded("sheet.push_after_save", err)
+	if on := req.Body.PushAfterSave; on != nil {
+		if err := store.New(pool).SetSheetPush(tctx, *on); err != nil {
+			return nil, oplog.Coded("sheet.push_after_save", err)
+		}
 	}
 	v, err := sheetNow(ctx)
 	if err != nil {
