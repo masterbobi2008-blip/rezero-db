@@ -21,7 +21,7 @@ var update = flag.Bool("update", false, "write the made-up journey's sheet data 
 
 // sheetData is where the jobs service's tests find the made-up journey as a push
 // gets it (phase 69).
-const sheetData = "../../../jobs/tests/data/made-up.json"
+const sheetData = "../../../jobs/tests/made_up/journey.json"
 
 // TestTheJobsTestsUseThisData: the file the jobs service builds its tabs from in
 // its tests is this view's answer, byte for byte. After a change here:
@@ -46,7 +46,7 @@ func TestTheJobsTestsUseThisData(t *testing.T) {
 		t.Fatal(err)
 	}
 	if !bytes.Equal(got, bytes.ReplaceAll(want, []byte("\r\n"), []byte("\n"))) {
-		t.Error("jobs/tests/data/made-up.json isn't this view's answer: run this test with -update")
+		t.Error("jobs/tests/made_up/journey.json isn't this view's answer: run this test with -update")
 	}
 }
 

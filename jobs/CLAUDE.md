@@ -14,7 +14,7 @@ The Google Sheet (phase 69 on; D9 W1 and W2): what goes into which cell, and the
 ## Layout (`src/rezero_jobs/`)
 `cells.py` (what a cell can hold, a block of them), `tabs.py` (the app's tabs, column by column: a pure builder), `writes.py` (the write rule, and changes as Google's requests), `google.py` (the only file that talks to Google: one read of the layout, one of values, one write; four tries, inside its time), `api.py` (the questions to Go), `push.py` (claim, read, build, check, write, give back; and the dry run), `__main__.py` (the laptop's commands).
 
-`tests/data/made-up.json` is Go's answer for the made-up journey: made by `go test ./internal/views -run TestTheJobsTestsUseThisData -update` in `server/`, and a Go test keeps it the same. `tests/expected/` holds one file per tab: after a change that is meant, run the tests once with `UPDATE_EXPECTED=1` and read the difference.
+`tests/made_up/journey.json` is Go's answer for the made-up journey: made by `go test ./internal/views -run TestTheJobsTestsUseThisData -update` in `server/`, and a Go test keeps it the same. `tests/expected/` holds one file per tab: after a change that is meant, run the tests once with `UPDATE_EXPECTED=1` and read the difference.
 
 Settings (environment only): `JOBS_API_KEY` (its hash goes into the database with `account jobs-key`), `GOOGLE_KEY_FILE` (the laptop: the path of the key file, outside the repository) or `GOOGLE_SERVICE_ACCOUNT` (Vercel: the key itself), `JOBS_API_URL` on the laptop only. How Bobi runs it: `docs/runbook.md`, "The Google Sheet".
 
