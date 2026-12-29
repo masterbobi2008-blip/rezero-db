@@ -533,8 +533,9 @@ describe("Add Draft", () => {
     expect(screen.queryByRole("button", { name: /^Remove/ })).toBeNull(); // never the last one
     expect(await screen.findByText("From 0 to 9, kept between 0 and 10.")).toBeTruthy();
     await user.click(screen.getByRole("button", { name: "Add Draft" }));
+    // The new Draft's own page opens.
     await waitFor(() => {
-      expect(address()).toBe("/rubric?show=versions");
+      expect(address()).toBe("/rubric/v5");
     });
     expect(sent.find((s) => s.path === "/api/v1/rubric/versions")?.body).toMatchObject({
       code: "v5",

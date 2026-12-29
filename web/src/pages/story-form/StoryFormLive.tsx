@@ -69,7 +69,16 @@ interface Differs {
  * from `GET /views/story-form`, `POST /previews/story` says what is wrong with it as it is
  * typed, and a save goes to the list with the story's row glowing.
  */
-export function StoryFormLive({ id, scene }: { id?: string; scene: SceneKey }) {
+export function StoryFormLive({
+  id,
+  scene,
+  rate,
+}: {
+  id?: string;
+  scene: SceneKey;
+  /** The Draft to rate with, when its page opened this one. */
+  rate?: string | undefined;
+}) {
   const router = useRouter();
   const client = useQueryClient();
   const online = useOnline();
@@ -193,7 +202,15 @@ export function StoryFormLive({ id, scene }: { id?: string; scene: SceneKey }) {
           client.removeQueries({ queryKey: storyQuery(result.id).queryKey });
           const words =
             id === undefined ? "Entry added" : confirm ? "Saved and confirmed" : "Changes saved";
-          router.history.push(arriveWith(result.id, words));
+          if (rate === undefined) {
+            router.history.push(arriveWith(result.id, words));
+          } else {
+            // Back on the Draft's page, which now shows this story and the next one to rate.
+            snackbar.success(words);
+            if (router.history.canGoBack()) router.history.back();
+            else
+              void router.navigate({ to: "/rubric/$code", params: { code: rate }, replace: true });
+          }
           void client.invalidateQueries({ queryKey: ["views"] });
           return;
         }
@@ -256,6 +273,7 @@ export function StoryFormLive({ id, scene }: { id?: string; scene: SceneKey }) {
       typed={opened?.typed}
       toConfirm={opened?.toConfirm === true}
       choices={query.data?.choices ?? noChoices}
+      rate={rate}
       check={check}
       suggest={id === undefined && online ? suggestFromLibrary : undefined}
       stale={checked !== typed}

@@ -12,6 +12,7 @@ import {
   fetchLocations,
   fetchCamps,
   fetchRubric,
+  fetchRubricVersion,
   fetchChapters,
   fetchStory,
   fetchWhatsNew,
@@ -100,6 +101,23 @@ export const rubricQuery = queryOptions({
   queryFn: () => kept(rubricKey, fetchRubric),
   networkMode: "always",
 });
+// The page of one version (phase 63); one that isn't there loses its copy.
+export function rubricVersionQuery(code: string) {
+  const key = ["views", "rubric-version", code.toLowerCase()] as const;
+  return queryOptions({
+    queryKey: key,
+    queryFn: async () => {
+      try {
+        return await kept(key, () => fetchRubricVersion(code));
+      } catch (error) {
+        if (error instanceof ApiProblem && error.status === 404) await dropView(key);
+        throw error;
+      }
+    },
+    networkMode: "always",
+    retry: (count, error) => !(error instanceof ApiProblem) && count < 2,
+  });
+}
 // The chapter map editor (phase 47): a volume's or a story's, with a copy to look at offline.
 export function chaptersQuery(target: ChapterTarget) {
   const key =

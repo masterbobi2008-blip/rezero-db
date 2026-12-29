@@ -2,37 +2,12 @@
 // changed and deleted, another version made Current with every list following, and Undo. Each test
 // puts everything back: the others share this database.
 import type { Page } from "@playwright/test";
+import { tidyVersions } from "../support/rubric.ts";
 import { expect, test } from "../support/test.ts";
-
-interface Rubric {
-  code: string;
-  versions: { code: string; name: string; status: string; stamp: string }[];
-}
-
-const rubricNow = async (page: Page): Promise<Rubric> =>
-  (await (await page.request.get("/api/v1/views/rubric")).json()) as Rubric;
 
 /** A test that stopped halfway leaves nothing behind. */
 test.afterEach(async ({ page }) => {
-  const opId = () => crypto.randomUUID().replace(/^(.{14})4/, (_, head: string) => `${head}7`);
-  let rubric = await rubricNow(page);
-  const v3 = rubric.versions.find((v) => v.code === "v3");
-  if (rubric.code !== "v3" && v3 !== undefined) {
-    await page.request.put("/api/v1/rubric/versions/v3/current", {
-      data: {
-        opId: opId(),
-        stamp: v3.stamp,
-        now: rubric.code,
-        undo: false,
-        undated: false,
-        draft: false,
-      },
-    });
-    rubric = await rubricNow(page);
-  }
-  for (const v of rubric.versions.filter((x) => x.code.startsWith("e2e-"))) {
-    await page.request.delete(`/api/v1/rubric/versions/${v.code}?stamp=${v.stamp}&opId=${opId()}`);
-  }
+  await tidyVersions(page);
 });
 
 const heading = (page: Page) => page.getByRole("heading", { level: 1 });
@@ -67,6 +42,10 @@ test("a Draft is added, renamed and deleted", async ({ page, guard }) => {
   await page.getByRole("textbox", { name: "Code" }).fill("e2e-1");
   await page.getByRole("button", { name: "Add Draft" }).click();
   await expect(page.getByText("e2e-1 added")).toBeVisible();
+  // Its own page opens; its plate stands with the others.
+  await expect(page).toHaveURL(/\/rubric\/e2e-1$/);
+  await expect(heading(page)).toHaveText("A Made-up Sum");
+  await page.getByRole("button", { name: "Rubric", exact: true }).click();
   await expect(page).toHaveURL(/\/rubric\?show=versions$/);
   await expect(page.getByRole("heading", { level: 3, name: "A Made-up Sum" })).toBeVisible();
 

@@ -443,7 +443,7 @@
 
 .rb-plates {
   display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-template-columns: repeat(var(--rb-columns, 4), minmax(0, 1fr));
   gap: var(--rb-gap);
   margin-top: 1.625rem;
 }
@@ -1074,14 +1074,14 @@ a.rb-group:hover .rb-range {
 }
 
 /* The whole plate opens its version; its name is what a screen reader presses. */
-.rb-version h3 > button::after {
+.rb-version h3 > :is(button, a)::after {
   content: "";
   position: absolute;
   inset: 0;
   border-radius: inherit;
 }
 
-.rb-version:has(h3 > button:hover) {
+.rb-version:has(h3 > :is(button, a):hover) {
   border-color: var(--edge);
 }
 
@@ -1709,7 +1709,7 @@ p.rb-window-words + .nm-win-buttons {
   }
 
   .rb-plates {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-columns: repeat(var(--rb-columns, 2), minmax(0, 1fr));
   }
 
   .rb-plate {

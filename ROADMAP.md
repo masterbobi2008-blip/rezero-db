@@ -466,6 +466,7 @@ Left over for phase 1.1: Vercel's function region (Frankfurt, next to Neon).
 **Phase 63 · Build: Rubric version pages** · Notable · 5/10
 - Builds: a page for every version that isn't Current: how many stories went up, went down and stayed, the chosen group with the older score outlined and the newer one after it, a story opened beside the list; a Draft with few ratings as cards, with `Rate next story`; the formula and its parts at the end.
 - You check: the v2 archive's Shifts match the golden file.
+- *Note (29 Dec 2026):* built in the run of phases 60, 61, 63, 65, 66 and 68, from the picks in `docs/design/rubric-version-picks.md`. Version 0.63.
 
 **Phase 64 · Design: How it's calculated** · Modest · 4/10
 - Builds: the design hand-off, your picks in the desktop app, then one prototype with made-up data; no app code (see "How a phase works").

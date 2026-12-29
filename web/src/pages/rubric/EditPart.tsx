@@ -68,7 +68,7 @@ export function EditPart({
   phone: boolean;
   offline: boolean;
   onSaved: (saved: Schemas["RubricSaved"]) => Promise<void>;
-  onRefresh: () => Promise<RubricView | undefined>;
+  onRefresh: () => Promise<Pick<RubricView, "parts"> | undefined>;
   onCancel: () => void;
 }) {
   const [start, setStart] = useState(part.edit);

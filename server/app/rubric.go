@@ -278,3 +278,16 @@ func (server) ChangeRubricPart(ctx context.Context, req api.ChangeRubricPartRequ
 	}
 	return api.ChangeRubricPart200JSONResponse(out), nil
 }
+
+// GetRubricVersionView is the page of a version that isn't Current (phase 63).
+func (server) GetRubricVersionView(ctx context.Context, req api.GetRubricVersionViewRequestObject) (api.GetRubricVersionViewResponseObject, error) {
+	w, err := world(ctx)
+	if err != nil {
+		return nil, err
+	}
+	v, err := w.RubricVersion(req.Code)
+	if err != nil {
+		return nil, err
+	}
+	return api.GetRubricVersionView200JSONResponse(v), nil
+}

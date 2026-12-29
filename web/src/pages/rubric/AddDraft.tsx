@@ -66,7 +66,7 @@ export function AddDraftLive({ scene: wanted }: { scene?: SceneKey }) {
       onAdded={async (saved) => {
         snackbar.success(saved.message);
         await refresh(client);
-        toVersions(true);
+        void navigate({ to: "/rubric/$code", params: { code: saved.code }, replace: true });
       }}
     />
   );

@@ -1,0 +1,780 @@
+/* A version's page (phase 63, Bobi's picks in docs/design/rubric-version-picks.md). The band, the
+   title, the plates and an opened part are Rubric's (rubric.css). An outlined score belongs to this
+   version, a filled one to the Current version. Words are in rem; only transform and opacity move. */
+
+.vs-page {
+  /* From the middle of the second score back to the middle of the first: where it slides out of. */
+  --vs-slide: 7.8125rem;
+}
+
+.vs-page.sl-page .lg-band {
+  height: calc(330px + var(--shell-top));
+}
+
+.vs-way {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  padding-top: 0.75rem;
+}
+
+.vs-way button,
+.vs-do button {
+  background: color-mix(in srgb, var(--ground) var(--band-backing), transparent);
+}
+
+.vs-page .rb-offline {
+  margin-top: 1rem;
+  margin-bottom: 0;
+}
+
+.vs-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 0.75rem 1.5rem;
+  margin-top: 0.875rem;
+}
+
+.vs-head .rb-title {
+  flex: 0 1 auto;
+  min-width: 0;
+}
+
+.vs-do {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 0.625rem;
+  margin-left: auto;
+}
+
+/* --- The two kinds of score ------------------------------------------------------------------ */
+
+.vs-outlined {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 3.625rem;
+  min-height: 1.5rem;
+  padding-inline: 0.5rem;
+  border: 2px solid var(--text);
+  border-radius: 999px;
+  color: var(--text);
+  font-size: 0.9375rem;
+  font-variant-numeric: lining-nums tabular-nums;
+  font-weight: 500;
+  line-height: 1;
+}
+
+:is(.vs-filled, .vs-detail-score) [role="img"] {
+  min-width: 3.625rem;
+  min-height: 1.5rem;
+  padding-inline: 0.5rem;
+  font-size: 0.9375rem;
+  font-variant-numeric: lining-nums tabular-nums;
+  line-height: 1;
+}
+
+.vs-shift {
+  font-variant-numeric: lining-nums tabular-nums;
+  font-weight: 500;
+  white-space: nowrap;
+}
+
+/* --- Went up, went down, stayed ----------------------------------------------------------------- */
+
+.vs-three {
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 1rem;
+  margin-top: 1.75rem;
+}
+
+.vs-three [role="tab"] {
+  padding: 0.75rem 1rem 0.875rem;
+  border: 1px solid var(--line);
+  border-radius: 0.75rem;
+  background: var(--raised);
+  font-size: 1.0625rem;
+  font-weight: 500;
+  text-align: left;
+}
+
+.vs-three [role="tab"]:not(:disabled):hover {
+  border-color: var(--edge);
+}
+
+.vs-three [role="tab"][aria-selected="true"] {
+  border-color: var(--action-ink);
+  box-shadow: inset 0 0 0 1px var(--action-ink);
+}
+
+/* Nobody in it: the words fade, the card behind them stays so they read over the painting. */
+.vs-three [role="tab"]:disabled > * {
+  opacity: 0.5;
+}
+
+.vs-three b {
+  display: block;
+  font-family: var(--font-serif);
+  font-size: 2.375rem;
+  font-variant-numeric: lining-nums;
+  font-weight: 500;
+  line-height: 1.1;
+}
+
+/* --- The list ------------------------------------------------------------------------------------- */
+
+.vs-stage {
+  margin-top: 1.75rem;
+}
+
+.vs-open {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 380px;
+  align-items: start;
+  gap: 30px;
+}
+
+.vs-columns,
+.vs-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 4.625rem 1.125rem 5.25rem 5.625rem;
+  align-items: center;
+  gap: 0.875rem;
+  width: 100%;
+  padding-inline: 0.5rem;
+}
+
+.vs-columns {
+  min-height: 2rem;
+  color: var(--muted);
+  font-size: 0.875rem;
+  font-variant-numeric: lining-nums;
+  text-align: center;
+}
+
+.vs-columns > :last-child {
+  text-align: right;
+}
+
+.vs-row {
+  position: relative;
+  min-height: 52px;
+  padding-block: 0.375rem;
+  border-top: 1px solid var(--line);
+  text-align: left;
+}
+
+.vs-row:hover {
+  background: var(--raised);
+}
+
+.vs-row[aria-expanded="true"] {
+  background: var(--raised);
+}
+
+.vs-row[aria-expanded="true"]::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border: 2px solid var(--action-ink);
+  border-radius: 10px;
+  pointer-events: none;
+}
+
+.vs-name {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.vs-older,
+.vs-newer {
+  text-align: center;
+}
+
+.vs-arrow {
+  color: var(--muted);
+}
+
+.vs-row > .vs-shift {
+  text-align: right;
+}
+
+.vs-key {
+  position: relative;
+  isolation: isolate;
+  width: fit-content;
+  margin-bottom: 0.75rem;
+  color: var(--muted);
+  font-size: 0.9375rem;
+  font-variant-numeric: lining-nums;
+}
+
+.vs-all {
+  width: 100%;
+  min-height: 52px;
+  border-top: 1px solid var(--line);
+  color: var(--action-ink);
+  font-variant-numeric: lining-nums;
+  font-weight: 500;
+}
+
+.vs-all:hover {
+  text-decoration: underline;
+  text-underline-offset: 0.25em;
+}
+
+/* --- A Draft with few ratings -------------------------------------------------------------------------- */
+
+/* These two may still lie on the painting's foot: the title's soft shade, smaller. */
+:is(.vs-rated, .vs-key)::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: 0 -0.375rem;
+  border-radius: 0.75rem;
+  background: var(--band-shade);
+  box-shadow: 0 0 1rem 0.5rem var(--band-shade);
+  pointer-events: none;
+}
+
+.vs-rated {
+  position: relative;
+  isolation: isolate;
+  width: fit-content;
+  margin-top: 1.75rem;
+  font-size: 1.125rem;
+  font-variant-numeric: lining-nums;
+  font-weight: 500;
+}
+
+.vs-rated + .vs-stage {
+  margin-top: 0.875rem;
+}
+
+.vs-cards {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 14px;
+}
+
+.vs-open .vs-cards {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.vs-card {
+  display: flex;
+  flex-direction: column;
+  padding: 0.875rem 1.125rem;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: var(--raised);
+  text-align: left;
+}
+
+.vs-card:hover {
+  border-color: var(--edge);
+}
+
+.vs-card[aria-expanded="true"] {
+  border-color: var(--action-ink);
+  box-shadow: inset 0 0 0 1px var(--action-ink);
+}
+
+.vs-card strong {
+  flex: 1;
+  margin-bottom: 0.375rem;
+  font-family: var(--font-serif);
+  font-size: 1.3125rem;
+  font-weight: 500;
+  line-height: 1.25;
+  overflow-wrap: anywhere;
+}
+
+.vs-card-line {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  min-height: 2.5rem;
+  color: var(--text-2);
+  font-variant-numeric: lining-nums;
+}
+
+.vs-card-line b {
+  color: var(--text);
+}
+
+.vs-rate {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem 1rem;
+  margin-top: 1.125rem;
+  color: var(--text-2);
+  font-variant-numeric: lining-nums;
+}
+
+.vs-empty {
+  position: relative;
+  margin-top: 1.75rem;
+  padding: 1.75rem;
+  border: 1px solid var(--line);
+  border-radius: 1rem;
+  background: var(--raised);
+}
+
+.vs-empty h2 {
+  font-family: var(--font-serif);
+  font-size: 1.625rem;
+  font-variant-numeric: lining-nums;
+  font-weight: 500;
+}
+
+.vs-empty p {
+  margin: 0.375rem 0 1.125rem;
+  color: var(--text-2);
+}
+
+.vs-empty p:last-child {
+  margin-bottom: 0;
+}
+
+/* --- An opened story -------------------------------------------------------------------------------------- */
+
+.vs-panel {
+  position: sticky;
+  top: calc(var(--sl-stick) + 0.75rem);
+  max-height: calc(100dvh - var(--sl-stick) - 1.5rem);
+  overflow: auto;
+  padding: 1rem 1.25rem 1.125rem;
+  border: 1px solid var(--line);
+  border-radius: 1rem;
+  background: var(--raised);
+}
+
+.vs-panel header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+
+.vs-panel h3 {
+  padding-top: 0.5rem;
+  font-family: var(--font-serif);
+  font-size: 1.4375rem;
+  font-weight: 500;
+  line-height: 1.2;
+  overflow-wrap: anywhere;
+}
+
+.vs-panel header button {
+  margin-right: -0.625rem;
+  color: var(--text-2);
+}
+
+.vs-detail-score,
+.vs-detail-shift {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  min-height: 2.5rem;
+  margin-top: 0.375rem;
+  font-variant-numeric: lining-nums;
+  font-weight: 500;
+}
+
+.vs-detail-shift {
+  margin-top: 0.75rem;
+  border-top: 1px solid var(--line);
+}
+
+.vs-link {
+  display: flex;
+  align-items: center;
+  width: fit-content;
+  min-height: 2.75rem;
+  color: var(--action-ink);
+  font-weight: 500;
+}
+
+.vs-link:hover {
+  text-decoration: underline;
+  text-underline-offset: 0.25em;
+}
+
+.vs-bars li {
+  display: grid;
+  grid-template-columns: 5.75rem minmax(0, 1fr) 2.875rem;
+  align-items: center;
+  gap: 0.75rem;
+  min-height: 2rem;
+}
+
+.vs-bars li > span:first-child {
+  overflow-wrap: anywhere;
+}
+
+.vs-bars b {
+  font-variant-numeric: lining-nums tabular-nums;
+  font-weight: 400;
+  text-align: right;
+}
+
+.vs-plot {
+  position: relative;
+  align-self: stretch;
+}
+
+.vs-bar {
+  position: absolute;
+  top: 50%;
+  height: 11px;
+  margin-top: -5.5px;
+  border: 1px solid var(--band-outline);
+  border-radius: 999px;
+  background: var(--rb-above);
+}
+
+.vs-bar.vs-below {
+  background: var(--rb-below);
+}
+
+.vs-zero {
+  position: absolute;
+  inset-block: 5px;
+  left: 37.5%;
+  width: 2px;
+  margin-left: -1px;
+  background: var(--edge);
+}
+
+.vs-sheet {
+  max-width: 600px;
+  max-height: 88dvh;
+  margin-inline: auto;
+}
+
+.vs-sheet > [role="dialog"] {
+  overflow: hidden auto;
+}
+
+.vs-sheet > [role="dialog"]:focus-visible {
+  outline: none;
+}
+
+.vs-sheet-in {
+  padding-bottom: 0.5rem;
+}
+
+/* The bars' colours are the page's; the sheet stands outside it. */
+.vs-sheet-in {
+  --rb-above: var(--spirit-5);
+  --rb-below: var(--spirit-4);
+}
+
+/* --- Without a Shift, and the formula ------------------------------------------------------------------------ */
+
+.vs-without {
+  margin-top: 1.375rem;
+}
+
+.vs-without > button {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  min-height: 56px;
+  padding-inline: 0.5rem;
+  border-block: 1px solid var(--line);
+  color: var(--text-2);
+  font-variant-numeric: lining-nums;
+  text-align: left;
+}
+
+.vs-without > button[aria-expanded="true"] {
+  border-bottom-color: transparent;
+}
+
+.vs-without ul {
+  border-bottom: 1px solid var(--line);
+}
+
+.vs-without a {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.25rem 1rem;
+  min-height: 52px;
+  padding: 0.375rem 0.5rem;
+}
+
+.vs-without a:hover {
+  background: var(--raised);
+}
+
+.vs-without .vs-name {
+  flex: 1 1 14rem;
+}
+
+.vs-why {
+  color: var(--muted);
+  font-size: 0.9375rem;
+  font-variant-numeric: lining-nums;
+}
+
+.vs-formula {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  width: 100%;
+  min-height: 72px;
+  margin-top: 1.375rem;
+  padding: 0.75rem 1.25rem;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: var(--raised);
+  font-family: var(--font-serif);
+  font-size: 1.625rem;
+  font-variant-numeric: lining-nums;
+  font-weight: 500;
+  line-height: 1.25;
+  text-align: left;
+}
+
+.vs-formula:hover {
+  border-color: var(--edge);
+}
+
+.vs-formula > svg {
+  flex: none;
+  color: var(--text-2);
+}
+
+.vs-formula > span {
+  overflow-wrap: anywhere;
+}
+
+.vs-parts .rb-plates {
+  margin-top: 0.875rem;
+}
+
+/* --- Loading ---------------------------------------------------------------------------------------------------- */
+
+.vs-waiting {
+  margin-top: 0.875rem;
+}
+
+.vs-waiting-tab {
+  height: 5.5rem;
+}
+
+.vs-waiting-row {
+  height: 2.375rem;
+  margin-top: 0.875rem;
+}
+
+/* --- Phone -------------------------------------------------------------------------------------------------------- */
+
+@media (max-width: 700px) {
+  .vs-page {
+    --vs-slide: 5.875rem;
+  }
+
+  .vs-page.sl-page .lg-band {
+    height: calc(290px + var(--shell-top));
+  }
+
+  .vs-way {
+    padding-top: 0.25rem;
+  }
+
+  .vs-head {
+    margin-top: 0.75rem;
+  }
+
+  .vs-page .rb-title h1 {
+    font-size: 1.9375rem;
+  }
+
+  .vs-do {
+    margin-left: 0;
+  }
+
+  .vs-three {
+    gap: 8px;
+    margin-top: 1.5rem;
+  }
+
+  .vs-three [role="tab"] {
+    min-width: 0;
+    padding: 0.625rem 0.6875rem 0.75rem;
+    font-size: 1rem;
+    line-height: 1.2;
+  }
+
+  .vs-three b {
+    font-size: 1.875rem;
+  }
+
+  .vs-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.25rem 0.5625rem;
+    padding: 0.625rem 0.25rem 0.75rem;
+  }
+
+  .vs-row .vs-name {
+    flex: 1 0 100%;
+  }
+
+  .vs-row > .vs-shift {
+    margin-left: auto;
+  }
+
+  .vs-cards,
+  .vs-open .vs-cards {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .vs-rate > button,
+  .vs-rate > .st-off,
+  .vs-rate > .st-off button {
+    width: 100%;
+  }
+
+  .vs-formula {
+    min-height: 60px;
+    padding-inline: 1rem;
+    font-size: 1.1875rem;
+  }
+}
+
+/* The tablet: two cards beside each other. */
+@media (min-width: 701px) and (max-width: 1000px) {
+  .vs-cards {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 380px) {
+  .vs-page .rb-title h1 {
+    font-size: 1.625rem;
+  }
+
+  .vs-formula {
+    font-size: 1.0625rem;
+  }
+
+  .vs-three [role="tab"] {
+    padding-inline: 0.5rem;
+    font-size: 0.9375rem;
+  }
+}
+
+/* --- Motion --------------------------------------------------------------------------------------------------------- */
+
+@keyframes vs-slide {
+  from {
+    opacity: 0;
+    transform: translateX(calc(-1 * var(--vs-slide)));
+  }
+
+  35% {
+    opacity: 1;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  :root:not([data-motion="reduced"], [data-motion="off"]) {
+    /* The older score stands first; the newer one slides out of it into its place (the quick round, 10). */
+    & :is(.vs-opening-full .vs-rows, .vs-turned) {
+      --vs-at: calc(var(--vs-from) + var(--vs-i) * 45ms);
+
+      & .vs-row {
+        animation: rb-fade 300ms var(--vs-at) ease backwards;
+      }
+
+      & .vs-newer {
+        animation: vs-slide 620ms calc(var(--vs-at) + 260ms) var(--ease-glide) backwards;
+      }
+
+      & .vs-arrow {
+        animation: rb-fade 260ms calc(var(--vs-at) + 560ms) ease backwards;
+      }
+
+      & .vs-shift {
+        animation: rb-fade 260ms calc(var(--vs-at) + 700ms) ease backwards;
+      }
+    }
+
+    & .vs-turned {
+      --vs-from: 0ms;
+    }
+
+    & .vs-opening-full {
+      & .vs-rows {
+        --vs-from: 320ms;
+      }
+
+      & :is(.rb-title, .vs-do) {
+        animation: rb-rise 450ms var(--ease-glide) backwards;
+      }
+
+      & .vs-three [role="tab"] {
+        animation: rb-rise 420ms calc(60ms + var(--vs-i) * 50ms) var(--ease-glide) backwards;
+      }
+
+      & :is(.vs-columns, .vs-key, .vs-rated) {
+        animation: rb-fade 300ms 300ms ease backwards;
+      }
+
+      & .vs-card {
+        animation: rb-rise 420ms calc(200ms + var(--vs-i) * 80ms) var(--ease-glide) backwards;
+      }
+
+      & :is(.vs-all, .vs-rate, .vs-without, .vs-formula, .vs-empty) {
+        animation: rb-fade 400ms 700ms ease backwards;
+      }
+    }
+
+    & .vs-opening-quick .rb-wrap {
+      animation: rb-fade 400ms ease backwards;
+    }
+
+    & .vs-page:not(.vs-opening-full, .vs-opening-quick) .vs-row:nth-child(n + 11) {
+      animation: rb-rise 320ms calc((var(--vs-i) - 10) * 25ms) var(--ease-glide) backwards;
+    }
+
+    & .vs-panel {
+      animation: rb-rise 320ms var(--ease-glide) backwards;
+    }
+
+    & .vs-without ul {
+      animation: rb-rise 320ms var(--ease-glide) backwards;
+    }
+
+    & .vs-parts .rb-plate {
+      animation: rb-rise 320ms calc(var(--rb-i) * 40ms) var(--ease-glide) backwards;
+    }
+  }
+
+  /* Reduced: fades only. */
+  :root[data-motion="reduced"] {
+    & :is(.vs-opening-full, .vs-opening-quick) .rb-wrap,
+    &
+      .vs-page:not(.vs-opening-full, .vs-opening-quick)
+      :is(.vs-turned, .vs-panel, .vs-without ul, .vs-parts) {
+      animation: rb-fade 300ms ease backwards;
+    }
+  }
+}
