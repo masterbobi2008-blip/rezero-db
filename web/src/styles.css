@@ -48,3 +48,12 @@ html {
   outline: 3px solid var(--focus);
   outline-offset: 2px;
 }
+
+/* The gear is the current item on every page of Settings (phase 68). */
+.shell-gear[data-status]::after {
+  content: "";
+  position: absolute;
+  inset: auto 0 0;
+  height: 2px;
+  background: var(--action-edge);
+}

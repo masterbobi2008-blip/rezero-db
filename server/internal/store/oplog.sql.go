@@ -7,6 +7,8 @@ package store
 
 import (
 	"context"
+
+	"github.com/jackc/pgx/v5/pgtype"
 )
 
 const findLog = `-- name: FindLog :one
@@ -38,6 +40,62 @@ func (q *Queries) FindLog(ctx context.Context, errorID *string) (OpsLog, error) 
 		&i.Region,
 	)
 	return i, err
+}
+
+const recentLog = `-- name: RecentLog :many
+SELECT id, logged_at, level, event, error_id, method, route, cause
+  FROM ops.log
+ WHERE logged_at >= now() - interval '30 days'
+   AND (NOT $1::boolean OR level <> 'info')
+ ORDER BY logged_at DESC, id DESC
+ LIMIT $2
+`
+
+type RecentLogParams struct {
+	Problems bool
+	Most     int32
+}
+
+type RecentLogRow struct {
+	ID       string
+	LoggedAt pgtype.Timestamptz
+	Level    string
+	Event    string
+	ErrorID  *string
+	Method   *string
+	Route    *string
+	Cause    *string
+}
+
+// The last 30 days for the log page (phase 68), newest first. The lines older
+// than that wait for the next write to be deleted, so they are left out here.
+func (q *Queries) RecentLog(ctx context.Context, arg RecentLogParams) ([]RecentLogRow, error) {
+	rows, err := q.db.Query(ctx, recentLog, arg.Problems, arg.Most)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []RecentLogRow{}
+	for rows.Next() {
+		var i RecentLogRow
+		if err := rows.Scan(
+			&i.ID,
+			&i.LoggedAt,
+			&i.Level,
+			&i.Event,
+			&i.ErrorID,
+			&i.Method,
+			&i.Route,
+			&i.Cause,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
 }
 
 const writeLog = `-- name: WriteLog :one

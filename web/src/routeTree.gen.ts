@@ -36,6 +36,8 @@ import { Route as DevCrashRouteImport } from './routes/dev.crash'
 import { Route as DevTokensRouteImport } from './routes/dev.tokens'
 import { Route as RubricCodeRouteImport } from './routes/rubric_.$code'
 import { Route as RubricNewRouteImport } from './routes/rubric_.new'
+import { Route as SettingsRoomRouteImport } from './routes/settings_.$room'
+import { Route as SettingsLogRouteImport } from './routes/settings_.log'
 import { Route as SideContentIdRouteImport } from './routes/side-content_.$id'
 import { Route as SideContentNewRouteImport } from './routes/side-content_.new'
 import { Route as VolumesNumberRouteImport } from './routes/volumes_.$number'
@@ -179,6 +181,16 @@ const RubricNewRoute = RubricNewRouteImport.update({
   path: '/rubric/new',
   getParentRoute: () => rootRouteImport,
 } as any)
+const SettingsRoomRoute = SettingsRoomRouteImport.update({
+  id: '/settings_/$room',
+  path: '/settings/$room',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const SettingsLogRoute = SettingsLogRouteImport.update({
+  id: '/settings_/log',
+  path: '/settings/log',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const SideContentIdRoute = SideContentIdRouteImport.update({
   id: '/side-content_/$id',
   path: '/side-content/$id',
@@ -243,6 +255,8 @@ export interface FileRoutesByFullPath {
   '/dev/tokens': typeof DevTokensRoute
   '/rubric/$code': typeof RubricCodeRoute
   '/rubric/new': typeof RubricNewRoute
+  '/settings/$room': typeof SettingsRoomRoute
+  '/settings/log': typeof SettingsLogRoute
   '/side-content/$id': typeof SideContentIdRoute
   '/side-content/new': typeof SideContentNewRoute
   '/volumes/$number': typeof VolumesNumberRoute
@@ -279,6 +293,8 @@ export interface FileRoutesByTo {
   '/dev/tokens': typeof DevTokensRoute
   '/rubric/$code': typeof RubricCodeRoute
   '/rubric/new': typeof RubricNewRoute
+  '/settings/$room': typeof SettingsRoomRoute
+  '/settings/log': typeof SettingsLogRoute
   '/side-content/$id': typeof SideContentIdRoute
   '/side-content/new': typeof SideContentNewRoute
   '/volumes/$number': typeof VolumesNumberRoute
@@ -316,6 +332,8 @@ export interface FileRoutesById {
   '/dev/tokens': typeof DevTokensRoute
   '/rubric_/$code': typeof RubricCodeRoute
   '/rubric_/new': typeof RubricNewRoute
+  '/settings_/$room': typeof SettingsRoomRoute
+  '/settings_/log': typeof SettingsLogRoute
   '/side-content_/$id': typeof SideContentIdRoute
   '/side-content_/new': typeof SideContentNewRoute
   '/volumes_/$number': typeof VolumesNumberRoute
@@ -354,6 +372,8 @@ export interface FileRouteTypes {
     | '/dev/tokens'
     | '/rubric/$code'
     | '/rubric/new'
+    | '/settings/$room'
+    | '/settings/log'
     | '/side-content/$id'
     | '/side-content/new'
     | '/volumes/$number'
@@ -390,6 +410,8 @@ export interface FileRouteTypes {
     | '/dev/tokens'
     | '/rubric/$code'
     | '/rubric/new'
+    | '/settings/$room'
+    | '/settings/log'
     | '/side-content/$id'
     | '/side-content/new'
     | '/volumes/$number'
@@ -426,6 +448,8 @@ export interface FileRouteTypes {
     | '/dev/tokens'
     | '/rubric_/$code'
     | '/rubric_/new'
+    | '/settings_/$room'
+    | '/settings_/log'
     | '/side-content_/$id'
     | '/side-content_/new'
     | '/volumes_/$number'
@@ -463,6 +487,8 @@ export interface RootRouteChildren {
   DevTokensRoute: typeof DevTokensRoute
   RubricCodeRoute: typeof RubricCodeRoute
   RubricNewRoute: typeof RubricNewRoute
+  SettingsRoomRoute: typeof SettingsRoomRoute
+  SettingsLogRoute: typeof SettingsLogRoute
   SideContentIdRoute: typeof SideContentIdRoute
   SideContentNewRoute: typeof SideContentNewRoute
   VolumesNumberRoute: typeof VolumesNumberRoute
@@ -663,6 +689,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof RubricNewRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/settings_/$room': {
+      id: '/settings_/$room'
+      path: '/settings/$room'
+      fullPath: '/settings/$room'
+      preLoaderRoute: typeof SettingsRoomRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/settings_/log': {
+      id: '/settings_/log'
+      path: '/settings/log'
+      fullPath: '/settings/log'
+      preLoaderRoute: typeof SettingsLogRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/side-content_/$id': {
       id: '/side-content_/$id'
       path: '/side-content/$id'
@@ -743,6 +783,8 @@ const rootRouteChildren: RootRouteChildren = {
   DevTokensRoute: DevTokensRoute,
   RubricCodeRoute: RubricCodeRoute,
   RubricNewRoute: RubricNewRoute,
+  SettingsRoomRoute: SettingsRoomRoute,
+  SettingsLogRoute: SettingsLogRoute,
   SideContentIdRoute: SideContentIdRoute,
   SideContentNewRoute: SideContentNewRoute,
   VolumesNumberRoute: VolumesNumberRoute,

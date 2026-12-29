@@ -1217,6 +1217,11 @@
     margin-top: 28px;
   }
 
+  /* It stays inside its column with a larger text size. */
+  .rq-group-cover > * {
+    max-width: 48px;
+  }
+
   .rq-cover-number {
     border-radius: 5px;
     font-size: 1.25rem;
@@ -1295,6 +1300,10 @@
 }
 
 @media (max-width: 360px) {
+  .rq-group-cover > * {
+    max-width: 40px;
+  }
+
   .rq-group {
     grid-template-columns: 34px minmax(0, 1fr);
     gap: 12px;

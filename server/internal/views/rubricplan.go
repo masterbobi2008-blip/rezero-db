@@ -321,6 +321,22 @@ func (w *World) PlanRenameRubric(code, stamp, name string) (RubricRename, error)
 	return RubricRename{ID: r.ID, Code: r.Code, Old: r.Name, New: name}, nil
 }
 
+// PlanRubricSince is the date Settings shows (phase 68): the Current version's,
+// never after today. It changes no score (03, "Version rules").
+func (w *World) PlanRubricSince(code, stamp string, since calendar.Date) (*Rubric, error) {
+	r, err := w.findRubric(code)
+	if err != nil {
+		return nil, err
+	}
+	if since.After(w.today) {
+		return nil, refuse("since", "after_today", "This date can’t be after today.")
+	}
+	if r != w.current || stamp != w.versionStamp(r) {
+		return nil, versionChanged(r)
+	}
+	return r, nil
+}
+
 // RubricSwitch is another version made Current: the one that leaves, the one
 // that comes, and the dates they have afterwards.
 type RubricSwitch struct {

@@ -112,8 +112,11 @@ func (w *World) spineImage(n int) *string {
 func (w *World) Spines() api.SpinesView {
 	out := api.SpinesView{Volumes: []api.SpineSlot{}}
 	for _, v := range w.d.Volumes {
-		slot := api.SpineSlot{Number: v.Number, Stored: v.SpineFile != ""}
-		if w.gate.Reached(v.Number) {
+		slot := api.SpineSlot{Number: v.Number, Stored: v.SpineFile != "", Reached: w.gate.Reached(v.Number)}
+		if v.Number > w.d.Settings.EnglishVolumes && !slot.Stored && !slot.Reached {
+			continue
+		}
+		if slot.Reached {
 			slot.Image = w.spineImage(v.Number)
 		}
 		out.Volumes = append(out.Volumes, slot)

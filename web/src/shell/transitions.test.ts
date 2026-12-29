@@ -58,6 +58,12 @@ describe("the order of the sections", () => {
 });
 
 describe("which page transition a change gets", () => {
+  it("moves nothing between the rooms of Settings but the room itself", () => {
+    expect(pageTransitionTypes(change("/settings", "/settings/covers"), "full")).toBe(false);
+    expect(pageTransitionTypes(change("/settings/log", "/settings/app"), "reduced")).toBe(false);
+    expect(pageTransitionTypes(change("/settings", "/whats-new"), "full")).toEqual(["page-fade"]);
+  });
+
   it("is none at all when motion is Off", () => {
     expect(pageTransitionTypes(change("/", "/reading"), "off")).toBe(false);
   });

@@ -1,18 +1,24 @@
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
   applyMotion,
+  applyTextSize,
   effectiveMotion,
   getEffectiveMotion,
   getInstalledPreview,
   getMotionLevel,
+  getTextSize,
   motionConfigValue,
   setInstalledPreview,
   setMotionLevel,
+  setStartPage,
+  setTextSize,
+  startPrefs,
 } from "./prefs";
 
 afterEach(() => {
   localStorage.clear();
   delete document.documentElement.dataset.motion;
+  document.documentElement.style.fontSize = "";
   vi.unstubAllGlobals();
 });
 
@@ -86,5 +92,56 @@ describe("the installed-app preview", () => {
     expect(getInstalledPreview()).toBe(true);
     setInstalledPreview(false);
     expect(getInstalledPreview()).toBe(false);
+  });
+});
+
+describe("the text size", () => {
+  it("is 100% until chosen, and reaches the page's root only when it is applied", () => {
+    expect(getTextSize()).toBe("100");
+    setTextSize("130");
+    expect(getTextSize()).toBe("130");
+    expect(document.documentElement.style.fontSize).toBe("");
+    applyTextSize();
+    expect(document.documentElement.style.fontSize).toBe("130%");
+    setTextSize("100");
+    applyTextSize();
+    expect(document.documentElement.style.fontSize).toBe("");
+  });
+
+  it("falls back to 100% for a stored word it does not know", () => {
+    localStorage.setItem("rezero.text-size", "400");
+    expect(getTextSize()).toBe("100");
+  });
+});
+
+describe("the page the app opens on", () => {
+  const visit = (address: string) => {
+    window.history.replaceState(null, "", address);
+    startPrefs();
+    return window.location.pathname + window.location.search;
+  };
+  beforeEach(() => {
+    sessionStorage.clear();
+  });
+  afterEach(() => {
+    window.history.replaceState(null, "", "/");
+  });
+
+  it("is Home until chosen", () => {
+    expect(visit("/")).toBe("/");
+  });
+
+  it("opens the chosen page at the plain address, once per visit", () => {
+    setStartPage("/daily-log");
+    expect(visit("/")).toBe("/daily-log");
+    // Home, pressed or loaded again in the same visit, stays Home.
+    expect(visit("/")).toBe("/");
+  });
+
+  it("leaves a link or a shortcut alone", () => {
+    setStartPage("/side-content");
+    expect(visit("/stats")).toBe("/stats");
+    sessionStorage.clear();
+    expect(visit("/?scene=winter-day")).toBe("/?scene=winter-day");
   });
 });

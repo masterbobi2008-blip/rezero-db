@@ -11,7 +11,8 @@ export interface PageChange {
 /**
  * Which view transition a page change gets (D10 G3, phase 19), given the motion
  * level that applies. `false` means none at all.
- *  - Off: none, and none for a change that only moves the address's search part;
+ *  - Off: none, and none for a change that only moves the address's search part, nor between the
+ *    rooms of Settings: there only the room moves (phase 68);
  *  - Reduced: a fade;
  *  - Full: the new page slides in from the side the section lies on in the bottom
  *    bar's order (forward or back); inside one section, a fade.
@@ -19,8 +20,11 @@ export interface PageChange {
  */
 export function pageTransitionTypes(change: PageChange, level: MotionLevel): string[] | false {
   if (level === "off" || !change.pathChanged || change.fromLocation === undefined) return false;
+  const { pathname } = change.fromLocation;
+  if (pathname.startsWith("/settings") && change.toLocation.pathname.startsWith("/settings"))
+    return false;
   if (level === "reduced") return ["page-fade"];
-  const from = sectionIndex(change.fromLocation.pathname);
+  const from = sectionIndex(pathname);
   const to = sectionIndex(change.toLocation.pathname);
   if (from === to) return ["page-fade"];
   return [to > from ? "page-forward" : "page-back"];

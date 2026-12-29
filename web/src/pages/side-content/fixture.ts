@@ -455,6 +455,7 @@ const banner = (number: number, stories: number, scored: number, shown: string, 
 
 export const sampleView: SideView = {
   rubric: { code: "v3", name: "Made-up rubric", status: "current" },
+  density: "comfortable",
   stories: rows.map(story),
   arcs: [banner(1, 6, 5, "5.3", 4), banner(2, 10, 10, "3.7", 2), banner(3, 8, 8, "7.5", 5)],
   statuses: [],

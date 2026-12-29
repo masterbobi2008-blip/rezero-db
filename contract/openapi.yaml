@@ -29,7 +29,7 @@
 openapi: 3.1.0
 info:
   title: Re:Zero DB API
-  version: "0.66"
+  version: "0.68"
   description: >-
     Bobi's reading journey and side-story ratings. Every answer is filtered
     to his reading position.
@@ -368,6 +368,54 @@ paths:
           content:
             application/json:
               schema: { $ref: "#/components/schemas/CampsView" }
+        "401": { $ref: "#/components/responses/SignedOut" }
+        default: { $ref: "#/components/responses/Problem" }
+
+  /views/settings:
+    get:
+      operationId: getSettingsView
+      summary: What the Settings page shows of the account
+      description: >-
+        Phase 68. The account's settings with their version, the lowest number
+        "Volumes out in English" may have, and the Current rubric version with
+        its date. What a device keeps for itself (text size, start page, how
+        much moves) never comes here.
+      responses:
+        "200":
+          description: The settings.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/SettingsView" }
+        "401": { $ref: "#/components/responses/SignedOut" }
+        default: { $ref: "#/components/responses/Problem" }
+
+  /app-log:
+    get:
+      operationId: getAppLog
+      summary: The app's own log, in words
+      description: >-
+        Phase 68. The last 30 days of sign-ins, warnings and errors, newest
+        first, as sentences from a fixed list: never a name, a title, an
+        address or anything typed. `q` finds words of a line or an error ID.
+      parameters:
+        - name: q
+          in: query
+          description: Every word has to be in the line; an error ID is found by any part of it.
+          schema:
+            type: string
+            maxLength: 100
+            pattern: "^[^\\u0000]*$"
+        - name: problems
+          in: query
+          description: true for warnings and errors only.
+          schema: { type: boolean }
+      responses:
+        "200":
+          description: The lines by day.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/AppLog" }
+        "422": { $ref: "#/components/responses/Problem" }
         "401": { $ref: "#/components/responses/SignedOut" }
         default: { $ref: "#/components/responses/Problem" }
 
@@ -928,7 +976,7 @@ paths:
         default: { $ref: "#/components/responses/Problem" }
     patch:
       operationId: changeSettings
-      summary: Change the planning pace, the list density or whether all covers show
+      summary: Change the planning pace, the list density, whether all covers show or the volumes out in English
       description: >-
         Send only the fields that changed, and the version the page started
         from. Every changed field goes into the change log. A save that
@@ -1213,7 +1261,8 @@ paths:
       operationId: getSpinesView
       summary: Which volumes have a spine picture
       description: >-
-        Phase 39.1, for Settings. Every volume by its number. A volume not
+        Phase 39.1, for Settings. Every volume out in English by its number, and
+        a later one that has a picture. A volume not
         reached yet says only that a spine is stored, never its picture.
       responses:
         "200":
@@ -1250,6 +1299,22 @@ paths:
       operationId: removeVolumeSpine
       summary: Remove a volume's spine picture
       description: Phase 39.1. The stored file is kept; the invented spine is back.
+      parameters:
+        - { $ref: "#/components/parameters/VolumeInPath" }
+      responses:
+        "204":
+          description: Done (or nothing to change).
+        "401": { $ref: "#/components/responses/SignedOut" }
+        "403": { $ref: "#/components/responses/CrossSite" }
+        default: { $ref: "#/components/responses/Problem" }
+
+  /volumes/{number}/spine/restore:
+    post:
+      operationId: restoreVolumeSpine
+      summary: Undo removing a volume's spine picture
+      description: >-
+        Phase 68. The picture that was removed is back. A volume that has one,
+        or never had one, changes nothing.
       parameters:
         - { $ref: "#/components/parameters/VolumeInPath" }
       responses:
@@ -1963,6 +2028,32 @@ paths:
         "403": { $ref: "#/components/responses/CrossSite" }
         default: { $ref: "#/components/responses/Problem" }
 
+  /rubric/versions/{code}/since:
+    put:
+      operationId: changeRubricSince
+      summary: Change since when a version is Current
+      description: >-
+        Phase 68. Only the Current version's date, and never after today; it
+        changes no score. Safe to repeat with the same opId.
+      parameters:
+        - { $ref: "#/components/parameters/RubricCode" }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/RubricSince" }
+      responses:
+        "200":
+          description: Done (or done before, and then the first answer again).
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/RubricSaved" }
+        "409": { $ref: "#/components/responses/RubricConflict" }
+        "422": { $ref: "#/components/responses/Problem" }
+        "401": { $ref: "#/components/responses/SignedOut" }
+        "403": { $ref: "#/components/responses/CrossSite" }
+        default: { $ref: "#/components/responses/Problem" }
+
   /rubric/versions/{code}/current:
     put:
       operationId: makeRubricCurrent
@@ -2510,10 +2601,13 @@ components:
     SpineSlot:
       description: A volume's place for a spine picture (phase 39.1).
       type: object
-      required: [number, stored]
+      required: [number, stored, reached]
       properties:
         number: { type: integer }
         stored: { type: boolean }
+        reached:
+          description: He has begun it or it comes next (phase 68); only these stand on the shelf.
+          type: boolean
         image:
           description: The picture's address, only for a volume already reached.
           type: string
@@ -3077,8 +3171,9 @@ components:
 
     SideContentView:
       type: object
-      required: [rubric, stories, arcs, statuses, filters]
+      required: [rubric, stories, arcs, statuses, filters, density]
       properties:
+        density: { $ref: "#/components/schemas/ListDensity" }
         rubric: { $ref: "#/components/schemas/RubricRef" }
         stories:
           description: In banner order (arc, then the banner's sort key).
@@ -6342,6 +6437,14 @@ components:
           maxLength: 200
           pattern: "^[^\\u0000]*$"
 
+    RubricSince:
+      type: object
+      required: [opId, stamp, since]
+      properties:
+        opId: { $ref: "#/components/schemas/OpId" }
+        stamp: { $ref: "#/components/schemas/RubricStamp" }
+        since: { $ref: "#/components/schemas/Date" }
+
     RubricMakeCurrent:
       type: object
       required: [opId, stamp, now, undo, undated, draft]
@@ -6996,7 +7099,7 @@ components:
 
     Settings:
       type: object
-      required: [version, listDensity, showAllCovers]
+      required: [version, listDensity, showAllCovers, englishVolumes]
       properties:
         version: { type: integer }
         planningPace:
@@ -7008,6 +7111,71 @@ components:
             Covers of volumes not reached yet show too (phase 39). It changes
             covers and spines only, never a title or a name.
           type: boolean
+        englishVolumes:
+          description: How many volumes are out in English (phase 68).
+          type: integer
+
+    SettingsView:
+      type: object
+      required: [settings, englishLowest, englishMost]
+      properties:
+        settings: { $ref: "#/components/schemas/Settings" }
+        englishLowest:
+          description: The volume he is reading (or the last one finished); the number never goes below it.
+          type: integer
+        englishMost: { type: integer }
+        rubric: { $ref: "#/components/schemas/SettingsRubric" }
+
+    SettingsRubric:
+      description: The Current rubric version; missing when there is none.
+      type: object
+      required: [code, name, stamp]
+      properties:
+        code: { type: string }
+        name: { type: string }
+        stamp: { $ref: "#/components/schemas/RubricStamp" }
+        since: { $ref: "#/components/schemas/Date" }
+
+    AppLog:
+      type: object
+      required: [days]
+      properties:
+        days:
+          type: array
+          items: { $ref: "#/components/schemas/AppLogDay" }
+        more:
+          description: Said when there are more lines than one answer holds.
+          type: string
+
+    AppLogDay:
+      type: object
+      required: [date, name, lines]
+      properties:
+        date: { $ref: "#/components/schemas/Date" }
+        name:
+          description: '"Today", "Yesterday" or "12 Dec 2026".'
+          type: string
+        lines:
+          type: array
+          items: { $ref: "#/components/schemas/AppLogLine" }
+
+    AppLogLine:
+      description: One line of the log in words; every word is from a fixed list.
+      type: object
+      required: [id, time, what, result, problem, details]
+      properties:
+        id: { type: string }
+        time: { type: string, description: 'The time in Sofia, "21:38".' }
+        what: { type: string }
+        result: { type: string }
+        problem:
+          description: A warning or an error; it opens its details.
+          type: boolean
+        errorId: { type: string }
+        details:
+          description: What, Why, After that, Error ID; what isn't known is left out. Empty for a line without a problem.
+          type: array
+          items: { $ref: "#/components/schemas/PageFact" }
 
     SettingsChange:
       type: object
@@ -7025,6 +7193,11 @@ components:
         showAllCovers:
           description: Left out or null leaves it as it is.
           type: ["boolean", "null"]
+        englishVolumes:
+          description: Never below the volume he is reading. Left out or null leaves it as it is.
+          type: ["integer", "null"]
+          minimum: 1
+          maximum: 46
 
     BaseVersion:
       description: >-

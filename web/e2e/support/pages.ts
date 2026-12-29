@@ -21,6 +21,7 @@ import { aMerge, charactersView, locationsView, made as namesMade, mergePreview 
 import { campsView, made as campsMade } from "./camps.ts";
 import { guideView, made as guideMade } from "./guide.ts";
 import { made as rubricMade, rubricVersionView, rubricView, versions } from "./rubric.ts";
+import { made as settingsMade } from "./settings.ts";
 import { made as statsMade, statsView } from "./stats.ts";
 import { answerVolume, made as volumesMade, volumesView } from "./volumes.ts";
 
@@ -67,6 +68,7 @@ const sideAnswer = "**/api/v1/views/side-content";
 /** The first day's answer: the view with nothing in it. */
 const noStories = {
   rubric: { code: "v3", name: "Made-up rubric", status: "current" },
+  density: "comfortable",
   stories: [],
   arcs: [],
   statuses: [],
@@ -1927,9 +1929,177 @@ const story: readonly PageState[] = [
   },
 ];
 
-/** The settings have come from the server, so the switch can be used. */
-async function settingsIsDrawn(page: Page): Promise<void> {
+const settingsView = "**/api/v1/views/settings";
+
+/** The settings have come from the server, so the account's own can be changed. */
+async function displayIsDrawn(page: Page): Promise<void> {
+  const density = page.getByRole("radiogroup", { name: "Row density" });
+  await expect(density.getByRole("radio", { name: "Compact" })).toBeEnabled();
+}
+
+async function coversAreDrawn(page: Page): Promise<void> {
   await expect(page.getByRole("switch", { name: "Show all covers" })).toBeEnabled();
+  await expect(page.getByRole("group", { name: "The shelf" })).toBeVisible();
+}
+
+async function logIsDrawn(page: Page): Promise<void> {
+  await expect(page.locator(".se-days h2").first()).toBeVisible();
+}
+
+const settings: readonly PageState[] = [
+  { name: "Settings", path: "/settings", drawn: roomsAreDrawn },
+  {
+    name: "Settings, installed app",
+    path: "/settings",
+    drawn: roomsAreDrawn,
+    installed: true,
+    only: "phone",
+  },
+  { name: "Settings, Display", path: "/settings/display", drawn: displayIsDrawn },
+  {
+    name: "Settings, an explanation",
+    path: "/settings/display",
+    drawn: displayIsDrawn,
+    open: async (page) => {
+      await page.getByRole("button", { name: "What Text size does" }).click();
+      await dialogIsOpen(page);
+    },
+  },
+  {
+    name: "Settings, large text in the sample",
+    path: "/settings/display",
+    drawn: displayIsDrawn,
+    open: async (page) => {
+      const size = page.getByRole("radiogroup", { name: "Text size" });
+      await size.getByText("130%", { exact: true }).click();
+      await expect(size.getByRole("radio", { name: "130%" })).toBeChecked();
+      await expect(page.getByText("Saved")).toBeVisible();
+    },
+  },
+  {
+    name: "Settings, changed on another device",
+    path: "/settings/display",
+    before: (page) =>
+      page.route("**/api/v1/settings", (route) =>
+        route.fulfill({
+          status: 409,
+          contentType: "application/problem+json",
+          json: {
+            title: "x",
+            status: 409,
+            currentVersion: 90,
+            // Neither of the two: what another version of the app might hold.
+            current: { ...settingsMade.settings, version: 90, listDensity: "other" },
+          },
+        }),
+      ),
+    expects: /status of 409/,
+    drawn: displayIsDrawn,
+    open: async (page) => {
+      await page.getByText("Compact", { exact: true }).click();
+      await expect(page.getByText(/^This was changed on another device/)).toBeVisible();
+    },
+  },
+  {
+    name: "Settings, not loaded",
+    path: "/settings/display",
+    // Not a 500: that is what the guard fails a test for.
+    before: (page) => page.route(settingsView, (route) => route.fulfill({ status: 404 })),
+    expects: /status of 404/,
+    drawn: async (page) => {
+      await expect(page.getByText("Couldn’t load your settings")).toBeVisible({ timeout: 30_000 });
+    },
+  },
+  {
+    name: "Settings, offline",
+    path: "/settings/display",
+    drawn: displayIsDrawn,
+    offline: true,
+    open: async (page) => {
+      await goOffline(page);
+      await expect(page.getByText(/^You’re offline\. You can still change/)).toBeVisible();
+    },
+  },
+  {
+    name: "Settings, Reading",
+    path: "/settings/reading",
+    drawn: async (page) => {
+      await expect(page.getByRole("button", { name: "One more" })).toBeEnabled();
+    },
+  },
+  {
+    name: "Settings, Rubric with a wrong date",
+    path: "/settings/rubric",
+    drawn: async (page) => {
+      await expect(page.getByLabel(/ is Current since$/)).toBeEnabled();
+    },
+    open: async (page) => {
+      await page.getByLabel(/ is Current since$/).fill("");
+      await page.getByRole("link", { name: "Open Rubric" }).focus();
+      await expect(page.getByText("Type a date, for example 28 Nov 2026.")).toBeVisible();
+    },
+  },
+  { name: "Settings, Covers and spines", path: "/settings/covers", drawn: coversAreDrawn },
+  {
+    name: "Settings, Show all covers?",
+    path: "/settings/covers",
+    drawn: coversAreDrawn,
+    open: async (page) => {
+      await page.locator(".se-switch").click();
+      await dialogIsOpen(page);
+    },
+  },
+  {
+    name: "Settings, every volume",
+    path: "/settings/covers",
+    before: (page) =>
+      page.route("**/api/v1/views/spines", (route) => route.fulfill({ json: settingsMade.spines })),
+    drawn: coversAreDrawn,
+    open: async (page) => {
+      await page.getByRole("button", { name: /^Show all \d+ volumes$/ }).click();
+      await page.getByRole("button", { name: /, picture stored$/ }).click();
+      await expect(page.getByText("Picture stored", { exact: true })).toBeVisible();
+    },
+  },
+  {
+    name: "Settings, How the app is doing",
+    path: "/settings/app",
+    drawn: async (page) => {
+      await expect(page.getByRole("link", { name: /^Open the log/ })).toBeVisible();
+    },
+  },
+  { name: "Settings, About and credits", path: "/settings/about" },
+  { name: "The log", path: "/settings/log", drawn: logIsDrawn },
+  {
+    name: "The log, a problem open",
+    path: "/settings/log?open=E-7K2M4P",
+    before: (page) =>
+      page.route("**/api/v1/app-log*", (route) => route.fulfill({ json: settingsMade.log })),
+    drawn: async (page) => {
+      await expect(page.locator(".se-problem dl")).toBeVisible();
+    },
+  },
+  {
+    name: "The log, nothing found",
+    path: "/settings/log?q=E-ZZZZZZ&show=problems",
+    drawn: async (page) => {
+      await expect(page.getByRole("heading", { name: "Nothing found" })).toBeVisible();
+    },
+  },
+  {
+    name: "The installed app’s way to Settings",
+    path: "/camps",
+    installed: true,
+    only: "phone",
+    open: async (page) => {
+      await (await openSection(page, "Explore")).getByRole("link", { name: "Settings" }).focus();
+    },
+  },
+];
+
+async function roomsAreDrawn(page: Page): Promise<void> {
+  const rooms = page.getByRole("navigation", { name: "Settings" });
+  await expect(rooms.getByRole("link", { name: "Display" })).toBeVisible();
 }
 
 export const pageStates: readonly PageState[] = [
@@ -2017,17 +2187,7 @@ export const pageStates: readonly PageState[] = [
   },
   { name: "Waiting to send", path: "/waiting" },
   { name: "Account", path: "/account" },
-  { name: "Settings", path: "/settings", drawn: settingsIsDrawn },
-  {
-    name: "Settings, a volume's spine",
-    path: "/settings",
-    drawn: settingsIsDrawn,
-    open: async (page) => {
-      await page.getByRole("button", { name: "Choose… Volume" }).click();
-      await page.getByRole("option", { name: "Volume 9", exact: true }).click();
-      await expect(page.getByText("No spine yet.")).toBeVisible();
-    },
-  },
+  ...settings,
   { name: "What’s new", path: "/whats-new" },
   ...sideContent,
   ...rankings,

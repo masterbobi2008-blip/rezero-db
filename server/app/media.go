@@ -217,6 +217,21 @@ func (server) SetVolumeSpine(ctx context.Context, req api.SetVolumeSpineRequestO
 	return api.SetVolumeSpine204Response{}, nil
 }
 
+// RestoreVolumeSpine is the Undo of a removed spine (phase 68).
+func (server) RestoreVolumeSpine(ctx context.Context, req api.RestoreVolumeSpineRequestObject) (api.RestoreVolumeSpineResponseObject, error) {
+	n, ok := volumeNumber(req.Number)
+	if !ok {
+		return nil, views.ErrNotFound
+	}
+	err := mediaSave(ctx, func(ctx context.Context, s *saves.Save) error {
+		return saves.RestoreSpine(ctx, s, n)
+	})
+	if err != nil {
+		return nil, err
+	}
+	return api.RestoreVolumeSpine204Response{}, nil
+}
+
 // RemoveVolumeSpine takes a volume's spine off; the invented one is back.
 func (server) RemoveVolumeSpine(ctx context.Context, req api.RemoveVolumeSpineRequestObject) (api.RemoveVolumeSpineResponseObject, error) {
 	n, ok := volumeNumber(req.Number)

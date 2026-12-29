@@ -1,11 +1,17 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { requireSignIn } from "../auth/guard";
-import { Settings } from "../pages/Settings";
+import { SettingsRoom } from "../pages/settings/SettingsRoom";
+import { readSceneSearch } from "../scenes/scenes";
 
-// A small stand-in (phase 19): the motion switch (the installed-app preview moved to /dev/components in phase 20).
-// The full Settings page comes in phase 68.
+// Settings (phase 68, Bobi's picks in docs/design/settings-picks.md): on the laptop with Display
+// open beside the list, on the phone the list alone.
 export const Route = createFileRoute("/settings")({
   beforeLoad: requireSignIn,
-  staticData: { title: "Settings" },
-  component: Settings,
+  staticData: { title: "Settings", layout: "band", hideWideLog: true },
+  validateSearch: readSceneSearch,
+  component: SettingsRoute,
 });
+
+function SettingsRoute() {
+  return <SettingsRoom scene={Route.useSearch().scene} />;
+}

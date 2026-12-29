@@ -65,6 +65,10 @@ func HourInSofia(t time.Time) int {
 	return t.In(sofia).Hour()
 }
 
+// ClockInSofia is the time in Sofia at the moment t, as the log page writes it
+// ("21:38", phase 68).
+func ClockInSofia(t time.Time) string { return t.In(sofia).Format("15:04") }
+
 // Parse reads an ISO date ("2026-11-28"), as the API and the database write
 // them.
 func Parse(s string) (Date, error) {

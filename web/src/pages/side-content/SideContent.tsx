@@ -69,6 +69,8 @@ export interface SideContentProps {
   search: ListSearch;
   onSearch: (next: ListSearch, replace?: boolean) => void;
   onRetry: () => void;
+  /** Comfortable or Compact was pressed: the account's row density. */
+  onDensity: (density: "comfortable" | "compact") => void;
 }
 
 const offlineWords =
@@ -139,6 +141,7 @@ export function SideContentPage({
   search,
   onSearch,
   onRetry,
+  onDensity,
 }: SideContentProps) {
   const navigate = useNavigate();
   const phone = useMediaQuery("(max-width: 700px)");
@@ -148,7 +151,7 @@ export function SideContentPage({
 
   const filters = filtersFrom(search);
   const sort = sortFrom(search.sort);
-  const viewKey = viewFrom(search.view) ?? storedView();
+  const viewKey = viewFrom(search.view) ?? storedView() ?? view?.density ?? "comfortable";
   const together = search.together === undefined ? storedTogether() : search.together === 1;
 
   const [panel, setPanel] = useState(false);
@@ -187,6 +190,7 @@ export function SideContentPage({
   };
   const setView = (next: ViewKey) => {
     storeView(next);
+    if (next !== "covers") onDensity(next);
     onSearch({ ...search, view: next === "comfortable" ? undefined : next }, true);
   };
   const setTogether = (next: boolean) => {
@@ -197,7 +201,8 @@ export function SideContentPage({
   // A remembered view or "Keep arcs together" that isn't the default shows in the address.
   useEffect(() => {
     const next: ListSearch = { ...search };
-    if (search.view === undefined && storedView() !== "comfortable") next.view = storedView();
+    const stored = storedView();
+    if (search.view === undefined && stored !== "comfortable") next.view = stored;
     if (search.together === undefined && !storedTogether()) next.together = 0;
     if (next.view !== search.view || next.together !== search.together) onSearch(next, true);
     // Only when the page arrives.

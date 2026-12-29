@@ -25,6 +25,7 @@ type SettingsChange struct {
 	Pace     decimal.NullDecimal // empty: the measured pace
 	Density  *string             // nil: not sent
 	Covers   *bool               // show all covers (phase 39); nil: not sent
+	English  *int                // volumes out in English (phase 68); nil: not sent
 }
 
 // SettingsNow is the settings row as it is (after the save, or as found
@@ -34,6 +35,7 @@ type SettingsNow struct {
 	Pace    decimal.NullDecimal
 	Density string
 	Covers  bool
+	English int
 }
 
 // ChangeSettings saves a change to the settings. On ChangedElsewhere, the
@@ -47,7 +49,7 @@ func ChangeSettings(ctx context.Context, s *Save, c SettingsChange) (SettingsNow
 	if err != nil {
 		return SettingsNow{}, oplog.Coded("settings.pace", err)
 	}
-	now := SettingsNow{Version: int(row.Version), Pace: decimal.NullDecimal{Decimal: p, Valid: ok}, Density: row.ListDensity, Covers: row.ShowAllCovers}
+	now := SettingsNow{Version: int(row.Version), Pace: decimal.NullDecimal{Decimal: p, Valid: ok}, Density: row.ListDensity, Covers: row.ShowAllCovers, English: int(row.EnglishVolumesReleased)}
 	if err := Check(now.Version, c.Base); err != nil {
 		return now, err
 	}
@@ -61,15 +63,19 @@ func ChangeSettings(ctx context.Context, s *Save, c SettingsChange) (SettingsNow
 	if c.Covers != nil {
 		next.Covers = *c.Covers
 	}
+	if c.English != nil {
+		next.English = *c.English
+	}
 	changed := Changed(
 		Field{Name: "planning_pace", Old: decimalText(now.Pace), New: decimalText(next.Pace)},
 		Field{Name: "list_density", Old: &now.Density, New: &next.Density},
 		Field{Name: "show_all_covers", Old: ptr(strconv.FormatBool(now.Covers)), New: ptr(strconv.FormatBool(next.Covers))},
+		Field{Name: "english_volumes_released", Old: ptr(strconv.Itoa(now.English)), New: ptr(strconv.Itoa(next.English))},
 	)
 	if len(changed) == 0 {
 		return now, nil
 	}
-	params := store.UpdateSettingsParams{ListDensity: next.Density, ShowAllCovers: next.Covers, ID: row.ID}
+	params := store.UpdateSettingsParams{ListDensity: next.Density, ShowAllCovers: next.Covers, EnglishVolumesReleased: int16(next.English), ID: row.ID} //nolint:gosec // 1 to 46, checked
 	if next.Pace.Valid {
 		params.PlanningPace = store.Numeric(next.Pace.Decimal)
 	}

@@ -286,11 +286,18 @@ html:has(.sf-page) .shell-top {
 }
 
 .sf-four {
-  grid-template-columns: repeat(4, minmax(0, 1fr));
+  /* Four beside each other, or two and two where a larger text size leaves them too little room. */
+  grid-template-columns: repeat(
+    auto-fit,
+    minmax(max(25% - 0.875rem, min(45%, (26.5rem - 100%) * 999)), 1fr)
+  );
 }
 
 .sf-two {
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-columns: repeat(
+    auto-fit,
+    minmax(max(50% - 0.875rem, min(100%, (17rem - 100%) * 999)), 1fr)
+  );
   column-gap: 1.75rem;
 }
 
