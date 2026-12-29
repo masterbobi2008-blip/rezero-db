@@ -5,6 +5,7 @@ import { homeQuery } from "../../api/queries";
 import { CoverPicture } from "../../components/CoverPicture";
 import { ErrorState } from "../../components/ErrorState";
 import { Icon } from "../../components/icons";
+import { InfoIconLater } from "../../components/InfoIconLater";
 import { Loading } from "../../components/Skeleton";
 import { formatCount, formatLongDate, formatWhole } from "../../format/format";
 import { AsOf } from "../../outbox/AsOf";
@@ -109,18 +110,23 @@ function Hero({ view }: { view: HomeView }) {
       <p className="hm-greeting hm-hero-in" style={step(0)}>
         {greetings[view.greeting]}
       </p>
-      <h1 id="hm-day" className="hm-day hm-hero-in hm-hero-in--big" style={step(1)}>
-        <Link to="/journey" className="hm-day-link">
-          <span className="hm-day-num" aria-hidden="true">
-            {formatWhole(view.journeyDay)}
-          </span>
-          <span className="hm-day-words" aria-hidden="true">
-            <span>{view.journeyDay === 1 ? "day into" : "days into"}</span>
-            <span>your journey</span>
-          </span>
-          <span className="sr-only">{formatCount(view.journeyDay, "day")} into your journey</span>
-        </Link>
-      </h1>
+      <div className="hm-day-row">
+        <h1 id="hm-day" className="hm-day hm-hero-in hm-hero-in--big" style={step(1)}>
+          <Link to="/journey" className="hm-day-link">
+            <span className="hm-day-num" aria-hidden="true">
+              {formatWhole(view.journeyDay)}
+            </span>
+            <span className="hm-day-words" aria-hidden="true">
+              <span>{view.journeyDay === 1 ? "day into" : "days into"}</span>
+              <span>your journey</span>
+            </span>
+            <span className="sr-only">{formatCount(view.journeyDay, "day")} into your journey</span>
+          </Link>
+        </h1>
+        {view.info !== undefined && (
+          <InfoIconLater info={view.info} from="home" className="hm-day-info" />
+        )}
+      </div>
       <p className="hm-date hm-hero-in" style={step(2)}>
         {formatLongDate(view.today)}
       </p>

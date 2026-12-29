@@ -85,3 +85,55 @@ test("from an info icon a topic lies on its plate, and leads right back", async 
   await page.getByRole("button", { name: "Back to Stats" }).click();
   await expect(page).toHaveURL(/\/stats$/);
 });
+
+test("an info icon answers in a bubble, and Read more leads there and back", async ({
+  page,
+  guard,
+}) => {
+  await page.goto("/stats");
+  const icon = page.getByRole("button", { name: "How your reading days are calculated" });
+  await icon.scrollIntoViewIfNeeded();
+  await icon.click();
+  const bubble = page.getByRole("dialog", { name: "Streaks and rest days" });
+  const more = bubble.getByRole("link", { name: "Read more" });
+  await expect(more).toBeFocused();
+  await expect(bubble.getByText(/ days? − .* =\s.* rest days?$/)).toBeVisible();
+  await guard.scan("An info icon's bubble");
+  // Escape gives the focus back; a press anywhere else closes it too.
+  await page.keyboard.press("Escape");
+  await expect(bubble).toBeHidden();
+  await expect(icon).toBeFocused();
+  await icon.click();
+  await expect(bubble).toBeVisible();
+  await page.mouse.click(5, 300);
+  await expect(bubble).toBeHidden();
+
+  await icon.click();
+  const line = (await bubble.locator(".if-line").textContent())?.replace("\u00a0", " ");
+  const place = await page.evaluate(() => window.scrollY);
+  await more.click();
+  await expect(page).toHaveURL(/\/guide\?from=stats#streaks$/);
+  const topic = page.getByRole("region", { name: "Streaks and rest days" });
+  await expect(topic).toHaveClass(/gd-plate/);
+  await expect(topic.getByText(line ?? "?")).toBeVisible();
+  await topic.getByRole("button", { name: "Back to Stats" }).click();
+  await expect(page).toHaveURL(/\/stats$/);
+  await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(place);
+});
+
+test("every page's icon says its own number", async ({ page }) => {
+  await page.goto("/");
+  await page.getByRole("button", { name: "How the journey day is calculated" }).click();
+  const day = await page.getByRole("heading", { level: 1 }).textContent();
+  await expect(page.locator(".if-line")).toContainText(`= ${/[\d,]+/.exec(day ?? "")?.[0] ?? "?"}`);
+  await page.goto("/queue");
+  await page.getByRole("button", { name: "How the finish date is calculated" }).click();
+  const left = /^[\d,]+/.exec((await page.locator("#rq-title").textContent()) ?? "")?.[0] ?? "?";
+  await expect(page.locator(".if-line")).toContainText(`${left} ÷ `);
+  await page.goto("/volumes/6");
+  await page.getByRole("button", { name: "How the days read are calculated" }).click();
+  await page.getByRole("link", { name: "Read more" }).click();
+  await expect(page).toHaveURL(/from=volume-6#started-finished-days$/);
+  await page.getByRole("button", { name: "Back to Volume 6" }).click();
+  await expect(page).toHaveURL(/\/volumes\/6$/);
+});

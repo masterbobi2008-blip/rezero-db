@@ -506,6 +506,7 @@ func (w *World) pageRating(work string) (*api.PageRating, []api.PageOtherVersion
 			if rub.Status == "draft" {
 				from, to = res.Score, cur.Score // a Draft: Draft − Current
 			}
+			o.Info = shiftInfoOf(rub, w.current, res.Score, cur.Score)
 			sh := scoring.Shift(from, to)
 			switch sh.Direction {
 			case scoring.Same:
@@ -580,6 +581,6 @@ func (w *World) currentRating(rub *Rubric, r Rating) *api.PageRating {
 		out.Uncapped = some(rounding.Fixed(res.Uncapped, rub.Decimals))
 		total.Capped = some("Capped at " + rounding.Fixed(res.Score, rub.Decimals))
 	}
-	out.Total = &total
+	out.Total, out.Info = &total, scoreInfo(rub, r.Values)
 	return out
 }

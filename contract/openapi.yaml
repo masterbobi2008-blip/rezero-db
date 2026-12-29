@@ -29,7 +29,7 @@
 openapi: 3.1.0
 info:
   title: Re:Zero DB API
-  version: "0.65"
+  version: "0.66"
   description: >-
     Bobi's reading journey and side-story ratings. Every answer is filtered
     to his reading position.
@@ -2968,6 +2968,7 @@ components:
       type: object
       required: [today, journeyDay, greeting, readingPosition, shelf, week]
       properties:
+        info: { $ref: "#/components/schemas/GuideInfo" }
         today: { $ref: "#/components/schemas/Date" }
         journeyDay:
           description: Day N of the journey (1 Jul 2026 is day 1).
@@ -3491,6 +3492,7 @@ components:
       type: object
       required: [version, seen, title, items, suggestions, pace]
       properties:
+        info: { $ref: "#/components/schemas/GuideInfo" }
         version:
           description: The queue's order; a move sends it back.
           type: string
@@ -4007,6 +4009,7 @@ components:
       type: object
       required: [id, name, label, current, end, days, breaks, blocks, panel]
       properties:
+        info: { $ref: "#/components/schemas/GuideInfo" }
         id:
           description: '"arc-3".'
           type: string
@@ -4469,6 +4472,8 @@ components:
       type: object
       required: [started, title, pages, words, line, figures, weeks, total, scores]
       properties:
+        paceInfo: { $ref: "#/components/schemas/GuideInfo" }
+        daysInfo: { $ref: "#/components/schemas/GuideInfo" }
         started:
           description: Something was logged; without it the charts are empty.
           type: boolean
@@ -4689,6 +4694,9 @@ components:
           description: The example's lines of maths, in words.
           type: array
           items: { type: string }
+        score:
+          description: The score the maths ends in, beside its line.
+          allOf: [{ $ref: "#/components/schemas/Score" }]
         sentences:
           type: array
           items: { type: string }
@@ -4702,12 +4710,12 @@ components:
       properties:
         kind:
           type: string
-          enum: [line, pieces, pace, bars, dots]
+          enum: [line, pieces, pace, bars, dots, scale, steps, shelf, met, covers]
         marks:
           type: array
           items: { $ref: "#/components/schemas/GuideMark" }
         whole:
-          description: What the bar above the marks says; "2,214 pages".
+          description: What the drawing says beside its marks; "2,214 pages" on the bar, "▲ 0.48" at the older score.
           type: string
         from:
           description: The words at its left end.
@@ -4720,6 +4728,9 @@ components:
           type: string
         more:
           description: There are more marks than the drawing holds; the last one is the last of all.
+          type: boolean
+        flip:
+          description: Its words stand before the mark, as there is no room behind it.
           type: boolean
         ring:
           description: The marks in one outline, with its words.
@@ -4741,10 +4752,42 @@ components:
         under:
           description: The words under it.
           type: string
+        stories:
+          description: How many side stories stand after this volume, one dashed booklet each.
+          type: integer
+        score:
+          description: A mark that is a score, as its chip.
+          allOf: [{ $ref: "#/components/schemas/Score" }]
         look:
-          description: Dashed for side stories, rest for a day without pages, waiting for a day that isn't over.
+          description: >-
+            Dashed for side stories (and a cover still hidden), rest for a day
+            without pages, waiting for a day that isn't over, away for what a
+            score loses at the end, older for a score of another version, way
+            for the stretch between two scores.
           type: string
-          enum: [dashed, rest, waiting]
+          enum: [dashed, rest, waiting, away, older, way]
+
+    GuideInfo:
+      description: >-
+        What an info icon beside a page's main number says (phase 66): the
+        number's own line of maths and one sentence. It opens without asking
+        the server, offline too.
+      type: object
+      required: [topic, name, label, line, sentence]
+      properties:
+        topic:
+          description: Where "Read more" leads on the page How it's calculated, "pace".
+          type: string
+        name:
+          description: The topic's name, "Pace".
+          type: string
+        label:
+          description: The icon's spoken name, "How your pace is calculated".
+          type: string
+        line:
+          type: string
+        sentence:
+          type: string
 
     CampsView:
       description: The Camps page.
@@ -5173,6 +5216,7 @@ components:
       type: object
       required: [title, note, items, canAdd]
       properties:
+        info: { $ref: "#/components/schemas/GuideInfo" }
         title: { type: string }
         note:
           description: '"5 stories", or "3 in your queue" for a volume not started; empty for none.'
@@ -5224,6 +5268,7 @@ components:
       type: object
       required: [number, name, title, state, status, work, shelf, cover, canLog, facts, details, edit, moreEdit, addable]
       properties:
+        daysInfo: { $ref: "#/components/schemas/GuideInfo" }
         number: { type: integer }
         name: { type: string }
         title:
@@ -5864,6 +5909,7 @@ components:
       type: object
       required: [version, parts, ratedOn]
       properties:
+        info: { $ref: "#/components/schemas/GuideInfo" }
         version: { type: string }
         parts:
           type: array
@@ -6559,6 +6605,7 @@ components:
       type: object
       required: [code, tag, values]
       properties:
+        info: { $ref: "#/components/schemas/GuideInfo" }
         code: { type: string }
         tag: { type: string, enum: [Archived, Draft] }
         shift: { type: string }
@@ -7558,6 +7605,7 @@ components:
       type: object
       required: [label, value, unit, lines]
       properties:
+        info: { $ref: "#/components/schemas/GuideInfo" }
         label: { type: string }
         value: { type: string }
         unit: { type: string }
@@ -7587,6 +7635,7 @@ components:
       type: object
       required: [today, streaks, days, pages]
       properties:
+        info: { $ref: "#/components/schemas/GuideInfo" }
         today: { $ref: "#/components/schemas/DlStripTile" }
         streaks: { $ref: "#/components/schemas/DlStreakTile" }
         days: { $ref: "#/components/schemas/DlStripTile" }

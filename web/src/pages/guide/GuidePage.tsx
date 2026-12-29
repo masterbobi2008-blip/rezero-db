@@ -4,6 +4,7 @@ import { Button } from "../../components/Button";
 import { cx } from "../../components/cx";
 import { ErrorState } from "../../components/ErrorState";
 import { Icon } from "../../components/icons";
+import { ScoreChip } from "../../components/ScoreChip";
 import { Loading, Skeleton } from "../../components/Skeleton";
 import { formatAsOf } from "../../format/format";
 import type { SceneKey } from "../../scenes/scenes";
@@ -288,9 +289,15 @@ function Topic({
         {topic.about !== undefined && <p className="gd-about">{topic.about}</p>}
         {topic.waiting !== undefined && <p className="gd-no-example">{topic.waiting}</p>}
         {topic.drawing !== undefined && <TopicDrawing topic={topic.id} drawing={topic.drawing} />}
-        {topic.lines.map((line) => (
+        {topic.lines.map((line, i) => (
           <p key={line} className="gd-maths">
             {line}
+            {i === 0 && topic.score !== undefined && (
+              <>
+                {" "}
+                <ScoreChip score={topic.score} />
+              </>
+            )}
           </p>
         ))}
         <p className="gd-words">

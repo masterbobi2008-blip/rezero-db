@@ -45,6 +45,13 @@ const known: readonly {
     reason: "The same calendar, behind the open session.",
   },
   {
+    state: "Daily Log, an info icon's bubble",
+    project: "reflow-320",
+    where: "reflow",
+    problem: "text clipped in: div.lg-page.dl-page",
+    reason: "The same calendar, behind the open bubble (phase 66).",
+  },
+  {
     state: "Daily Log, a day open",
     project: "reflow-320",
     where: "focus",

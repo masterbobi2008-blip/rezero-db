@@ -343,7 +343,7 @@ func (w *World) Volume(n int) (api.VolumeView, error) {
 		v.Fill = c.fill()
 	}
 	if c.begun() {
-		v.Facts = volumeFacts(c)
+		v.Facts, v.DaysInfo = volumeFacts(c), bookInfo(c.progress)
 		v.Chapters = w.volumeChapters(c)
 	}
 	if c.state != api.VolumeStateFinished {
@@ -352,6 +352,9 @@ func (w *World) Volume(n int) (api.VolumeView, error) {
 	// One not reached says nothing more (the picks), not even what is queued after it.
 	if c.state != api.VolumeStateAhead {
 		v.Stories = w.volumeAfter(c, list)
+		if c.begun() {
+			v.Stories.Info = w.sideStoriesInfo()
+		}
 		if v.Stories.CanAdd {
 			v.Addable = w.addable(n)
 		}

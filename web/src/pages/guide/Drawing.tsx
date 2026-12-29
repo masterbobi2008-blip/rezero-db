@@ -1,6 +1,8 @@
 import { useEffect, useRef, useState, type CSSProperties } from "react";
 import type { Schemas } from "../../api/client";
 import { cx } from "../../components/cx";
+import { Icon } from "../../components/icons";
+import { ScoreChip } from "../../components/ScoreChip";
 import { hasDrawn, markDrawn } from "./address";
 
 type Drawing = Schemas["GuideDrawing"];
@@ -73,17 +75,35 @@ function Shape({ drawing }: { drawing: Drawing }) {
       );
     case "pieces":
       return (
-        <div className="gd-row">
-          {marks.map((mark) => (
-            <span
-              key={mark.at}
-              className={cx("gd-piece", mark.look === "dashed" && "gd-dashed")}
-              style={place(mark)}
-            >
-              <b>{mark.label}</b>
-            </span>
-          ))}
-        </div>
+        <>
+          <div className="gd-row">
+            {marks.map((mark) =>
+              mark.look === "away" ? (
+                <i key="away" className="gd-away" style={place(mark)} />
+              ) : (
+                <span
+                  key={mark.at}
+                  className={cx("gd-piece", mark.look === "dashed" && "gd-dashed")}
+                  style={place(mark)}
+                >
+                  <b>{mark.label}</b>
+                </span>
+              ),
+            )}
+          </div>
+          {marks.some((mark) => mark.under !== undefined) && (
+            <div className="gd-names">
+              {marks.map(
+                (mark) =>
+                  mark.under !== undefined && (
+                    <span key={mark.at} style={place(mark)}>
+                      {mark.under}
+                    </span>
+                  ),
+              )}
+            </div>
+          )}
+        </>
       );
     case "pace":
       return (
@@ -108,7 +128,121 @@ function Shape({ drawing }: { drawing: Drawing }) {
       );
     case "dots":
       return <Dots marks={marks} ring={drawing.ring} />;
+    case "scale":
+      return <Scale drawing={drawing} />;
+    case "steps":
+      return (
+        <div className="gd-stairs">
+          {marks.map((mark) => (
+            <i
+              key={mark.at}
+              className="gd-piece"
+              style={{ "--gd-at": mark.at, "--gd-high": mark.size } as CSSProperties}
+            />
+          ))}
+        </div>
+      );
+    case "shelf":
+      return <Shelf marks={marks} counted={drawing.more === true} />;
+    case "met":
+      return <Met before={marks[0]} after={marks[1]} />;
+    case "covers":
+      return (
+        <div className="gd-three">
+          {marks.map((mark) => (
+            <span key={mark.label}>
+              {mark.look === "dashed" ? (
+                <span className="gd-piece gd-dashed">
+                  <b>{mark.label}</b>
+                </span>
+              ) : (
+                <i className="gd-cover" />
+              )}
+              <span>{mark.under}</span>
+            </span>
+          ))}
+        </div>
+      );
   }
+}
+
+/** 0 to 10: the other version's score over the line, today's chip under it, the way between thick. */
+function Scale({ drawing: { marks, whole, flip } }: { drawing: Drawing }) {
+  return (
+    <div className="gd-ruler">
+      <i className="gd-rule" />
+      {[0, 50, 100].map((at) => (
+        <i key={at} className="gd-tick" style={{ "--gd-at": at } as CSSProperties} />
+      ))}
+      {marks.map((mark) =>
+        mark.look === "way" ? (
+          <i key="way" className="gd-way" style={place(mark)} />
+        ) : mark.look === "older" ? (
+          <div key="older" className="gd-over" style={place(mark)}>
+            <i className="gd-stem" />
+            <b className="gd-older">{mark.label}</b>
+            <b className={cx("gd-moved", flip === true && "gd-flip")}>{whole}</b>
+          </div>
+        ) : (
+          mark.score !== undefined && (
+            <div key="now" className="gd-below" style={place(mark)}>
+              <i className="gd-stem" />
+              <span className="gd-now">
+                <ScoreChip score={mark.score} size="compact" hint={false} />
+              </span>
+            </div>
+          )
+        ),
+      )}
+    </div>
+  );
+}
+
+/** The volumes as spines and the side stories after each as thin dashed ones. */
+function Shelf({ marks, counted }: { marks: readonly Mark[]; counted: boolean }) {
+  return (
+    <div className="gd-books">
+      {marks.map((mark) => [
+        <span key={mark.at} className="gd-piece gd-spine" style={place(mark)}>
+          <b>{mark.label}</b>
+        </span>,
+        counted
+          ? mark.stories !== 0 && (
+              <span
+                key={`${mark.at} stories`}
+                className="gd-piece gd-dashed gd-block"
+                style={place(mark)}
+              >
+                <b>{mark.stories}</b>
+              </span>
+            )
+          : Array.from({ length: mark.stories ?? 0 }, (_, i) => (
+              <span
+                key={`${mark.at} ${i}`}
+                className="gd-piece gd-dashed gd-thin"
+                style={place(mark)}
+              />
+            )),
+      ])}
+    </div>
+  );
+}
+
+/** A name before and after it is met; the name itself is only the word for one. */
+function Met({ before, after }: { before?: Mark; after?: Mark }) {
+  return (
+    <div className="gd-meeting">
+      <span className="gd-unmet">{before?.label}</span>
+      <Icon name="arrow-right" size={22} />
+      <span className="gd-piece">
+        <i>{after?.label?.charAt(0)}</i>
+        <b>{after?.label}</b>
+      </span>
+      <span>{before?.under}</span>
+      <span />
+      <span>{after?.under}</span>
+    </div>
+  );
 }
 
 /** A day's share as one box each: a few, then "…" and the last. A narrow drawing holds fewer. */

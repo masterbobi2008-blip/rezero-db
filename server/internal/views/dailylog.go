@@ -269,10 +269,10 @@ func (d *dailyLog) strip() api.DlStrip {
 	return api.DlStrip{
 		Today: api.DlStripTile{
 			Label: "Today", Value: "Day " + whole(journey.DayNumber(w.start, w.today)),
-			Lines: []string{w.today.Display(), seven},
+			Lines: []string{w.today.Display(), seven}, Info: w.weekInfo(st),
 		},
 		Streaks: api.DlStreakTile{
-			Label: "Streaks", Value: whole(st.CurrentStreak), Unit: streakUnit,
+			Label: "Streaks", Value: whole(st.CurrentStreak), Unit: streakUnit, Info: streakInfo(st),
 			Lines:  []string{"Longest: " + count(st.LongestStreak, "day"), streakLine},
 			Lights: lights, LightsLabel: label,
 		},

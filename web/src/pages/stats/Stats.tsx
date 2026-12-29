@@ -5,6 +5,7 @@ import { Button } from "../../components/Button";
 import { cx } from "../../components/cx";
 import { ErrorState } from "../../components/ErrorState";
 import { Icon } from "../../components/icons";
+import { InfoIcon } from "../../components/InfoIcon";
 import { Loading, Skeleton } from "../../components/Skeleton";
 import { formatAsOf } from "../../format/format";
 import type { SceneKey } from "../../scenes/scenes";
@@ -110,9 +111,15 @@ export function StatsPage(props: StatsProps) {
               onChange={onChange}
             />
             <dl className="sa-figures">
-              {view.figures.map((figure) => (
+              {view.figures.map((figure, i) => (
                 <div key={figure.label}>
-                  <dt>{figure.label}</dt>
+                  <dt>
+                    {figure.label}
+                    {/* The second one is the reading days. */}
+                    {i === 1 && view.daysInfo !== undefined && (
+                      <InfoIcon info={view.daysInfo} from="stats" />
+                    )}
+                  </dt>
                   <dd>{figure.value}</dd>
                 </div>
               ))}
@@ -151,7 +158,10 @@ function Top({ view, asOf }: { view: StatsView; asOf: string | undefined }) {
             ))}
           </span>
         </h1>
-        <p>{view.line}</p>
+        <p>
+          {view.line}
+          {view.paceInfo !== undefined && <InfoIcon info={view.paceInfo} from="stats" />}
+        </p>
       </div>
       {asOf !== undefined && (
         <p className="sl-asof sa-asof">

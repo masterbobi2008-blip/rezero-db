@@ -6,6 +6,7 @@ import type { Schemas } from "../../api/client";
 import { Button } from "../../components/Button";
 import { cx } from "../../components/cx";
 import { Icon } from "../../components/icons";
+import { InfoIcon } from "../../components/InfoIcon";
 import { ScoreChip } from "../../components/ScoreChip";
 import { SearchField } from "../../components/SearchField";
 import { formatWhole } from "../../format/format";
@@ -110,6 +111,7 @@ export function AfterVolume(props: AfterProps) {
           {stories.title}
         </h2>
         {stories.note !== "" && <span className="vl-note">{stories.note}</span>}
+        {stories.info !== undefined && <InfoIcon info={stories.info} from={`volume-${volume}`} />}
       </div>
       <div ref={list}>
         {items.length === 0 ? (

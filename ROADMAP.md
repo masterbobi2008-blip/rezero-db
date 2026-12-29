@@ -480,6 +480,7 @@ Left over for phase 1.1: Vercel's function region (Frankfurt, next to Neon).
 **Phase 66 · Build: How it's calculated 2** · Notable · 6/10
 - Builds: the other topics: scores, older versions with Shift and Drafts, when the queue will be finished, volumes and side stories, characters with locations and camps, covers and files (the Google Sheet's topic waits for phase 71); the info icons beside the pages' main numbers, with their bubble and the way back.
 - You check: examples use only Completed stories and finished volumes.
+- *Note (29 Dec 2026):* built in the run of phases 60, 61, 63, 65, 66 and 68, from the picks in `docs/design/how-its-calculated-picks.md`; The Google Sheet's topic waits for the sheet. Version 0.66.
 
 ## Block I: Settings, the sheet, backups
 

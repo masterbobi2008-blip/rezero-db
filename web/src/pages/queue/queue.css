@@ -55,6 +55,11 @@
   opacity: 0.9;
 }
 
+.rq-title-row {
+  display: flex;
+  align-items: center;
+}
+
 .rq-title-block h1 {
   font-family: var(--font-serif);
   font-size: 2.125rem;

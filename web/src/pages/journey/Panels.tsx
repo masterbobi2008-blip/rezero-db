@@ -3,6 +3,7 @@ import { useRef, useState, type CSSProperties } from "react";
 import type { Schemas } from "../../api/client";
 import { cx } from "../../components/cx";
 import { Icon } from "../../components/icons";
+import { InfoIcon } from "../../components/InfoIcon";
 import { BigDays } from "./BigDays";
 import { useNumbering } from "./numbering";
 
@@ -12,13 +13,16 @@ type Numbers = Schemas["JourneyDayNumbers"];
 const firstStories = 8;
 
 /** An opened arc: its dates and length, and how its days were spent, as one bar (pick 12C). */
-export function ArcPanel({ panel }: { panel: Schemas["JourneyArcPanel"] }) {
+export function ArcPanel({ arc: { panel, info } }: { arc: Schemas["JourneyArc"] }) {
   return (
     <section className="jn-opened jn-two" aria-labelledby="jn-open">
       <div>
         <h2 id="jn-open">{panel.title}</h2>
         <p className="jn-panel-dates">{panel.dates}</p>
-        <p className="jn-panel-line">{panel.line}</p>
+        <p className="jn-panel-line">
+          {panel.line}
+          {info !== undefined && <InfoIcon info={info} from="journey" />}
+        </p>
       </div>
       <div>
         <div aria-hidden="true" className="jn-bar">

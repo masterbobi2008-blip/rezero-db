@@ -269,6 +269,7 @@ export function StoryPage(props: StoryPageProps) {
 
   const body = () => {
     if (!ready) return null;
+    const from = `story-${story.id}`;
     const reading = (
       <ReadingPart
         reading={story.reading}
@@ -285,11 +286,14 @@ export function StoryPage(props: StoryPageProps) {
       <ChaptersPart chapters={story.chapters} onChapters={props.onChapters} />
     );
     const sessions = read && <SessionsPart reading={story.reading} story={story.id} />;
-    const rating = <RatingPart rating={story.rating} noteUnscored={story.noteUnscored} />;
+    const rating = (
+      <RatingPart rating={story.rating} noteUnscored={story.noteUnscored} from={from} />
+    );
     const others = (
       <OthersPart
         others={story.others}
         note={story.rating === undefined ? undefined : story.ratingNote}
+        from={from}
       />
     );
     const media: Media = { ...props.media, offline };

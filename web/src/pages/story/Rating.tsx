@@ -1,5 +1,6 @@
 import type { CSSProperties } from "react";
 import { cx } from "../../components/cx";
+import { InfoIcon } from "../../components/InfoIcon";
 import { ScoreChip } from "../../components/ScoreChip";
 import type { ComponentRow, OtherVersion, Rating, Span } from "./model";
 
@@ -33,10 +34,13 @@ function Row({ row, i }: { row: ComponentRow; i: number }) {
 export function RatingPart({
   rating,
   noteUnscored,
+  from,
 }: {
   rating: Rating | undefined;
   /** The note that stands where the score would be, while the story has none. */
   noteUnscored?: string | undefined;
+  /** This story, for the way back from How it's calculated. */
+  from: string;
 }) {
   const note = noteUnscored !== undefined && <p className="st-note">{noteUnscored}</p>;
   return (
@@ -80,7 +84,10 @@ export function RatingPart({
           )}
           <div className="st-total">
             <div>
-              <p className="st-strong">{rating.total?.worthIt ?? "No score yet"}</p>
+              <p className="st-strong">
+                {rating.total?.worthIt ?? "No score yet"}
+                {rating.info !== undefined && <InfoIcon info={rating.info} from={from} />}
+              </p>
               {rating.total?.capped !== undefined && (
                 <p className="st-text2">{rating.total.capped}</p>
               )}
@@ -103,9 +110,11 @@ export function RatingPart({
 export function OthersPart({
   others,
   note,
+  from,
 }: {
   others: readonly OtherVersion[];
   note: string | undefined;
+  from: string;
 }) {
   if (others.length === 0 && note === undefined) return null;
   return (
@@ -122,6 +131,7 @@ export function OthersPart({
                   <span className="st-shift">
                     <span aria-hidden="true">{other.shift}</span>
                     <span className="sr-only">{other.shiftSaid}</span>
+                    {other.info !== undefined && <InfoIcon info={other.info} from={from} />}
                   </span>
                   {other.score !== undefined && <ScoreChip score={other.score} size="compact" />}
                 </p>

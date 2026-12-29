@@ -221,10 +221,15 @@ func (e DlStreakTileLights) Valid() bool {
 // Defines values for GuideDrawingKind.
 const (
 	GuideDrawingKindBars   GuideDrawingKind = "bars"
+	GuideDrawingKindCovers GuideDrawingKind = "covers"
 	GuideDrawingKindDots   GuideDrawingKind = "dots"
 	GuideDrawingKindLine   GuideDrawingKind = "line"
+	GuideDrawingKindMet    GuideDrawingKind = "met"
 	GuideDrawingKindPace   GuideDrawingKind = "pace"
 	GuideDrawingKindPieces GuideDrawingKind = "pieces"
+	GuideDrawingKindScale  GuideDrawingKind = "scale"
+	GuideDrawingKindShelf  GuideDrawingKind = "shelf"
+	GuideDrawingKindSteps  GuideDrawingKind = "steps"
 )
 
 // Valid indicates whether the value is a known member of the GuideDrawingKind enum.
@@ -232,13 +237,23 @@ func (e GuideDrawingKind) Valid() bool {
 	switch e {
 	case GuideDrawingKindBars:
 		return true
+	case GuideDrawingKindCovers:
+		return true
 	case GuideDrawingKindDots:
 		return true
 	case GuideDrawingKindLine:
 		return true
+	case GuideDrawingKindMet:
+		return true
 	case GuideDrawingKindPace:
 		return true
 	case GuideDrawingKindPieces:
+		return true
+	case GuideDrawingKindScale:
+		return true
+	case GuideDrawingKindShelf:
+		return true
+	case GuideDrawingKindSteps:
 		return true
 	default:
 		return false
@@ -247,19 +262,28 @@ func (e GuideDrawingKind) Valid() bool {
 
 // Defines values for GuideMarkLook.
 const (
+	GuideMarkLookAway    GuideMarkLook = "away"
 	GuideMarkLookDashed  GuideMarkLook = "dashed"
+	GuideMarkLookOlder   GuideMarkLook = "older"
 	GuideMarkLookRest    GuideMarkLook = "rest"
 	GuideMarkLookWaiting GuideMarkLook = "waiting"
+	GuideMarkLookWay     GuideMarkLook = "way"
 )
 
 // Valid indicates whether the value is a known member of the GuideMarkLook enum.
 func (e GuideMarkLook) Valid() bool {
 	switch e {
+	case GuideMarkLookAway:
+		return true
 	case GuideMarkLookDashed:
+		return true
+	case GuideMarkLookOlder:
 		return true
 	case GuideMarkLookRest:
 		return true
 	case GuideMarkLookWaiting:
+		return true
+	case GuideMarkLookWay:
 		return true
 	default:
 		return false
@@ -2012,7 +2036,9 @@ type DlRibbon struct {
 
 // DlStreakTile The Streaks tile is a tile with the last 14 days as lights, and their one label.
 type DlStreakTile struct {
-	Label string `json:"label"`
+	// Info What an info icon beside a page's main number says (phase 66): the number's own line of maths and one sentence. It opens without asking the server, offline too.
+	Info  *GuideInfo `json:"info,omitempty"`
+	Label string     `json:"label"`
 
 	// Lights Oldest first, today last.
 	Lights []DlStreakTileLights `json:"lights"`
@@ -2032,6 +2058,9 @@ type DlStrip struct {
 	// Days One tile of the strip, with its label, the big value with its unit word, and two lines.
 	Days DlStripTile `json:"days"`
 
+	// Info What an info icon beside a page's main number says (phase 66): the number's own line of maths and one sentence. It opens without asking the server, offline too.
+	Info *GuideInfo `json:"info,omitempty"`
+
 	// Pages One tile of the strip, with its label, the big value with its unit word, and two lines.
 	Pages DlStripTile `json:"pages"`
 
@@ -2044,10 +2073,12 @@ type DlStrip struct {
 
 // DlStripTile One tile of the strip, with its label, the big value with its unit word, and two lines.
 type DlStripTile struct {
-	Label string   `json:"label"`
-	Lines []string `json:"lines"`
-	Unit  string   `json:"unit"`
-	Value string   `json:"value"`
+	// Info What an info icon beside a page's main number says (phase 66): the number's own line of maths and one sentence. It opens without asking the server, offline too.
+	Info  *GuideInfo `json:"info,omitempty"`
+	Label string     `json:"label"`
+	Lines []string   `json:"lines"`
+	Unit  string     `json:"unit"`
+	Value string     `json:"value"`
 }
 
 // DlTableRow defines model for DlTableRow.
@@ -2156,6 +2187,9 @@ type FormCheckResult struct {
 
 // GuideDrawing A small drawing of the example. It is hidden from screen readers: the lines and the sentences say it all.
 type GuideDrawing struct {
+	// Flip Its words stand before the mark, as there is no room behind it.
+	Flip *bool `json:"flip,omitempty"`
+
 	// From The words at its left end.
 	From *string `json:"from,omitempty"`
 
@@ -2173,12 +2207,26 @@ type GuideDrawing struct {
 	// To The words at its right end.
 	To *string `json:"to,omitempty"`
 
-	// Whole What the bar above the marks says; "2,214 pages".
+	// Whole What the drawing says beside its marks; "2,214 pages" on the bar, "▲ 0.48" at the older score.
 	Whole *string `json:"whole,omitempty"`
 }
 
 // GuideDrawingKind defines model for GuideDrawing.Kind.
 type GuideDrawingKind string
+
+// GuideInfo What an info icon beside a page's main number says (phase 66): the number's own line of maths and one sentence. It opens without asking the server, offline too.
+type GuideInfo struct {
+	// Label The icon's spoken name, "How your pace is calculated".
+	Label string `json:"label"`
+	Line  string `json:"line"`
+
+	// Name The topic's name, "Pace".
+	Name     string `json:"name"`
+	Sentence string `json:"sentence"`
+
+	// Topic Where "Read more" leads on the page How it's calculated, "pace".
+	Topic string `json:"topic"`
+}
 
 // GuideMark defines model for GuideMark.
 type GuideMark struct {
@@ -2188,19 +2236,25 @@ type GuideMark struct {
 	At    Decimal `json:"at"`
 	Label *string `json:"label,omitempty"`
 
-	// Look Dashed for side stories, rest for a day without pages, waiting for a day that isn't over.
+	// Look Dashed for side stories (and a cover still hidden), rest for a day without pages, waiting for a day that isn't over, away for what a score loses at the end, older for a score of another version, way for the stretch between two scores.
 	Look *GuideMarkLook `json:"look,omitempty"`
+
+	// Score A mark that is a score, as its chip.
+	Score *Score `json:"score,omitempty"`
 
 	// Size How wide it is, or how high a bar is, in percent.
 	//
 	// Examples: 5.075
 	Size Decimal `json:"size"`
 
+	// Stories How many side stories stand after this volume, one dashed booklet each.
+	Stories *int `json:"stories,omitempty"`
+
 	// Under The words under it.
 	Under *string `json:"under,omitempty"`
 }
 
-// GuideMarkLook Dashed for side stories, rest for a day without pages, waiting for a day that isn't over.
+// GuideMarkLook Dashed for side stories (and a cover still hidden), rest for a day without pages, waiting for a day that isn't over, away for what a score loses at the end, older for a score of another version, way for the stretch between two scores.
 type GuideMarkLook string
 
 // GuideTopic defines model for GuideTopic.
@@ -2215,8 +2269,11 @@ type GuideTopic struct {
 	Id string `json:"id"`
 
 	// Lines The example's lines of maths, in words.
-	Lines     []string `json:"lines"`
-	Name      string   `json:"name"`
+	Lines []string `json:"lines"`
+	Name  string   `json:"name"`
+
+	// Score The score the maths ends in, beside its line.
+	Score     *Score   `json:"score,omitempty"`
 	Sentences []string `json:"sentences"`
 
 	// Waiting What stands in place of the example until there is one.
@@ -2292,6 +2349,9 @@ type HomeView struct {
 	// Greeting By Sofia time (03, "Greeting").
 	Greeting HomeViewGreeting `json:"greeting"`
 
+	// Info What an info icon beside a page's main number says (phase 66): the number's own line of maths and one sentence. It opens without asking the server, offline too.
+	Info *GuideInfo `json:"info,omitempty"`
+
 	// JourneyDay Day N of the journey (1 Jul 2026 is day 1).
 	JourneyDay int `json:"journeyDay"`
 
@@ -2334,6 +2394,9 @@ type JourneyArc struct {
 
 	// Id "arc-3".
 	Id string `json:"id"`
+
+	// Info What an info icon beside a page's main number says (phase 66): the number's own line of maths and one sentence. It opens without asking the server, offline too.
+	Info *GuideInfo `json:"info,omitempty"`
 
 	// Label "Arc 3, 120 days so far".
 	Label string          `json:"label"`
@@ -3573,6 +3636,9 @@ type PageLibraryNotes struct {
 type PageOtherVersion struct {
 	Code string `json:"code"`
 
+	// Info What an info icon beside a page's main number says (phase 66): the number's own line of maths and one sentence. It opens without asking the server, offline too.
+	Info *GuideInfo `json:"info,omitempty"`
+
 	// Score A score as the API sends every score (D7 R2) - exact, shown and band.
 	Score     *Score              `json:"score,omitempty"`
 	Shift     *string             `json:"shift,omitempty"`
@@ -3624,7 +3690,10 @@ type PagePiece struct {
 
 // PageRating The rating on the Current version; missing when not rated.
 type PageRating struct {
-	Craft    *PageComponent  `json:"craft,omitempty"`
+	Craft *PageComponent `json:"craft,omitempty"`
+
+	// Info What an info icon beside a page's main number says (phase 66): the number's own line of maths and one sentence. It opens without asking the server, offline too.
+	Info     *GuideInfo      `json:"info,omitempty"`
 	NoScore  *string         `json:"noScore,omitempty"`
 	Parts    []PageComponent `json:"parts"`
 	RatedOn  string          `json:"ratedOn"`
@@ -4121,6 +4190,9 @@ type QueueView struct {
 	// Finish "Done by 30 Jan 2027", for the tab; not sent without a date.
 	Finish  *string       `json:"finish,omitempty"`
 	History *QueueHistory `json:"history,omitempty"`
+
+	// Info What an info icon beside a page's main number says (phase 66): the number's own line of maths and one sentence. It opens without asking the server, offline too.
+	Info *GuideInfo `json:"info,omitempty"`
 
 	// Items What is planned after the current item, in order.
 	Items []QueueItem `json:"items"`
@@ -5562,6 +5634,9 @@ type StatsView struct {
 	// Best "145 best week".
 	Best *string `json:"best,omitempty"`
 
+	// DaysInfo What an info icon beside a page's main number says (phase 66): the number's own line of maths and one sentence. It opens without asking the server, offline too.
+	DaysInfo *GuideInfo `json:"daysInfo,omitempty"`
+
 	// Figures The four figures under the chart; they always count everything.
 	Figures []StatsFigure `json:"figures"`
 
@@ -5570,6 +5645,9 @@ type StatsView struct {
 
 	// More More stats; missing before anything is logged.
 	More *StatsMore `json:"more,omitempty"`
+
+	// PaceInfo What an info icon beside a page's main number says (phase 66): the number's own line of maths and one sentence. It opens without asking the server, offline too.
+	PaceInfo *GuideInfo `json:"paceInfo,omitempty"`
 
 	// Pages The big number, "2,214".
 	Pages  string      `json:"pages"`
@@ -6363,8 +6441,11 @@ type VolumeAddable struct {
 
 // VolumeAfter defines model for VolumeAfter.
 type VolumeAfter struct {
-	CanAdd bool              `json:"canAdd"`
-	Items  []VolumeAfterItem `json:"items"`
+	CanAdd bool `json:"canAdd"`
+
+	// Info What an info icon beside a page's main number says (phase 66): the number's own line of maths and one sentence. It opens without asking the server, offline too.
+	Info  *GuideInfo        `json:"info,omitempty"`
+	Items []VolumeAfterItem `json:"items"`
 
 	// Note "5 stories", or "3 in your queue" for a volume not started; empty for none.
 	Note  string `json:"note"`
@@ -6621,6 +6702,9 @@ type VolumeView struct {
 
 	// Cover Whether a cover may be shown (the cover rule, 03). When the rule hides it, only the placeholder is sent ("Vol. 12", "Not reached yet"); nothing says whose cover it would be. Neither set means there is no cover file. The file itself comes from the media service (phase 38).
 	Cover Cover `json:"cover"`
+
+	// DaysInfo What an info icon beside a page's main number says (phase 66): the number's own line of maths and one sentence. It opens without asking the server, offline too.
+	DaysInfo *GuideInfo `json:"daysInfo,omitempty"`
 
 	// Details More details; a missing fact is left out.
 	Details []PageFact `json:"details"`

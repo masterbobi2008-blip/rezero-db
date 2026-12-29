@@ -296,7 +296,7 @@ function Opened({
             </Button>
           </section>
         )}
-        {view.started && arc !== undefined && <ArcPanel key={arc.id} panel={arc.panel} />}
+        {view.started && arc !== undefined && <ArcPanel key={arc.id} arc={arc} />}
         {block !== undefined && (
           <BlockPanel
             key={block.id}

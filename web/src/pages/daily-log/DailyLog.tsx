@@ -3,6 +3,7 @@ import { type ReactNode, useEffect, useRef, useState } from "react";
 import { EmptyState } from "../../components/EmptyState";
 import { ErrorState } from "../../components/ErrorState";
 import { Icon } from "../../components/icons";
+import { InfoIcon } from "../../components/InfoIcon";
 import { Loading, Skeleton } from "../../components/Skeleton";
 import { formatAsOf } from "../../format/format";
 import { OfflineBanner } from "../../shell/OfflineBanner";
@@ -272,7 +273,7 @@ export function DailyLogPage({
 function StripView({ strip }: { strip: Strip }) {
   return (
     <ul className="dl-strip" aria-label="Your reading in numbers">
-      <Tile tile={strip.today} />
+      <Tile tile={strip.today} week />
       <Tile tile={strip.streaks}>
         <span role="img" aria-label={strip.streaks.lightsLabel} className="dl-lights">
           {strip.streaks.lights.map((state, i) => (
@@ -286,7 +287,16 @@ function StripView({ strip }: { strip: Strip }) {
   );
 }
 
-function Tile({ tile, children }: { tile: StripTile; children?: ReactNode }) {
+function Tile({
+  tile,
+  week = false,
+  children,
+}: {
+  tile: StripTile;
+  /** Its info icon belongs to the last 7 days in its second line. */
+  week?: boolean;
+  children?: ReactNode;
+}) {
   return (
     <li className="dl-tile">
       <div className="dl-tile-head">
@@ -294,12 +304,16 @@ function Tile({ tile, children }: { tile: StripTile; children?: ReactNode }) {
         <p className="dl-tile-value">
           {tile.value}
           {tile.unit !== "" && <span className="dl-tile-unit"> {tile.unit}</span>}
+          {tile.info !== undefined && !week && <InfoIcon info={tile.info} from="daily-log" />}
         </p>
         {children}
       </div>
       <div className="dl-tile-lines">
         <p>{tile.lines[0]}</p>
-        <p>{tile.lines[1]}</p>
+        <p>
+          {tile.lines[1]}
+          {tile.info !== undefined && week && <InfoIcon info={tile.info} from="daily-log" />}
+        </p>
       </div>
     </li>
   );

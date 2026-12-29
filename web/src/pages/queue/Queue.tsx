@@ -5,6 +5,7 @@ import { Button } from "../../components/Button";
 import { cx } from "../../components/cx";
 import { ErrorState } from "../../components/ErrorState";
 import { Icon } from "../../components/icons";
+import { InfoIcon } from "../../components/InfoIcon";
 import { ScoreChip } from "../../components/ScoreChip";
 import { Loading, Skeleton } from "../../components/Skeleton";
 import { snackbar } from "../../components/Snackbar";
@@ -522,9 +523,15 @@ export function QueuePage(props: QueuePageProps) {
         <SectionTabs section="reading" />
         {!phone && banner}
         <header className="rq-title-block">
-          <h1 id="rq-title" tabIndex={-1}>
-            {ready && view !== undefined ? view.title : "Reading Queue"}
-          </h1>
+          <div className="rq-title-row">
+            <h1 id="rq-title" tabIndex={-1}>
+              {ready && view !== undefined ? view.title : "Reading Queue"}
+            </h1>
+            {/* While a pace is tried the title's date is the tried one. */}
+            {ready && view?.info !== undefined && !pacing && (
+              <InfoIcon info={view.info} from="queue" />
+            )}
+          </div>
           {status === "loading" && <Skeleton className="sl-sub-skeleton" />}
           {ready && view !== undefined && (
             <>
