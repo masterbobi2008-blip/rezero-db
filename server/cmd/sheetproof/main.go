@@ -21,9 +21,9 @@ import (
 	"os/exec"
 	"path/filepath"
 	"regexp"
+	"slices"
 	"strconv"
 	"strings"
-	"sync"
 	"time"
 
 	"github.com/jackc/pgx/v5/pgxpool"
@@ -75,19 +75,17 @@ func run() error {
 type proof struct {
 	address, dir, token string
 	db                  *pgxpool.Pool
-	asked               int
-	mu                  sync.Mutex
 }
 
-// ask sends one request the way health.sh does: `vercel curl` gets it past the
-// preview's sign-in wall.
-func (p *proof) ask(ctx context.Context, method, path, body string) (string, time.Duration, error) {
-	p.mu.Lock()
-	p.asked++
-	file := filepath.Join(p.dir, strconv.Itoa(p.asked))
-	p.mu.Unlock()
+// curl sends requests the way health.sh does: `vercel curl` gets them past the
+// preview's sign-in wall. An address with a range ([0-9]) is one request each, all at
+// once from one program: ten programs take half a minute to start here, and saves that
+// far apart are rightly more than one push.
+func (p *proof) curl(ctx context.Context, method, path, body string, want int) (string, []time.Duration, error) {
+	file := filepath.Join(p.dir, "answer")
 	args := []string{"--yes", "vercel@68", "curl", p.address + "/api/v1" + path, "--yes", "--",
-		"--silent", "--show-error", "--max-time", "60", "--output", file, "--write-out", "%{http_code} %{time_total}",
+		"--silent", "--show-error", "--max-time", "60", "--parallel", "--parallel-immediate",
+		"--output", file, "--write-out", "%{http_code} %{time_total}\n",
 		"--request", method, "--header", "Cookie: " + auth.CookieName + "=" + p.token}
 	if body != "" {
 		args = append(args, "--header", "Content-Type: application/json", "--data", body)
@@ -96,22 +94,27 @@ func (p *proof) ask(ctx context.Context, method, path, body string) (string, tim
 	var out bytes.Buffer
 	cmd.Stdout = &out
 	if err := cmd.Run(); err != nil {
-		return "", 0, fmt.Errorf("%s %s: no answer", method, path)
+		return "", nil, fmt.Errorf("%s %s: no answer", method, path)
 	}
-	said := strings.Fields(out.String())
-	if len(said) < 2 || said[len(said)-2] != "200" {
-		return "", 0, fmt.Errorf("%s %s answered %v, want 200", method, path, said)
+	var took []time.Duration
+	for _, m := range answered.FindAllStringSubmatch(out.String(), -1) {
+		seconds, err := strconv.ParseFloat(m[2], 64)
+		if err != nil || m[1] != "200" {
+			return "", nil, fmt.Errorf("%s %s answered %s, want 200", method, path, m[1])
+		}
+		took = append(took, time.Duration(seconds*float64(time.Second)))
 	}
-	seconds, err := strconv.ParseFloat(said[len(said)-1], 64)
-	if err != nil {
-		return "", 0, fmt.Errorf("%s %s: no time", method, path)
+	if len(took) != want {
+		return "", nil, fmt.Errorf("%s %s: %d answers, want %d", method, path, len(took), want)
 	}
 	answer, err := os.ReadFile(file) //nolint:gosec // written by curl a moment ago
-	return string(answer), time.Duration(seconds * float64(time.Second)), err
+	return string(answer), took, err
 }
 
+var answered = regexp.MustCompile(`(?m)^(\d{3}) (\d+\.\d+)\r?$`)
+
 func (p *proof) sheet(ctx context.Context, method, path, body, want string) error {
-	answer, took, err := p.ask(ctx, method, path, body)
+	answer, took, err := p.curl(ctx, method, path, body, 1)
 	if err != nil {
 		return err
 	}
@@ -119,7 +122,7 @@ func (p *proof) sheet(ctx context.Context, method, path, body, want string) erro
 	if err := json.Unmarshal([]byte(answer), &v); err != nil || v.State != want {
 		return fmt.Errorf("%s %s says %q, want %q", method, path, v.State, want)
 	}
-	fmt.Printf("%s %s: %s, after %.1f s\n", method, path, v.State, took.Seconds())
+	fmt.Printf("%s %s: %s, after %.1f s\n", method, path, v.State, took[0].Seconds())
 	return nil
 }
 
@@ -155,28 +158,24 @@ func (p *proof) waitFor(ctx context.Context, since time.Time, limit time.Duratio
 	}
 }
 
-type story struct {
-	id      string
-	version int
-}
+// madeUp are the ten stories the burst saves: IDs that differ in their last digit, so
+// one address with a range names them all.
+const madeUp = "5eed0f00-0071-4000-8000-00000000000"
 
-// stories makes the ten stories the burst saves. The preview's database is a copy of
-// production, so none of its own rows is touched.
-func (p *proof) stories(ctx context.Context) ([]story, error) {
-	var out []story
+// stories makes them. The preview's database is a copy of production, so none of its
+// own rows is touched.
+func (p *proof) stories(ctx context.Context) error {
 	for i := range saves {
-		var s story
-		err := p.db.QueryRow(ctx, `WITH made AS (
-				INSERT INTO core.work (kind, title) VALUES ('side_story', $1) RETURNING id)
-			INSERT INTO core.side_story (work_id, status, banner_arc, banner_sort_key)
-			SELECT id, 'upcoming', 1, 9000 + $2::integer FROM made
-			RETURNING work_id::text, version`, fmt.Sprintf("Sheet proof %d", i+1), i).Scan(&s.id, &s.version)
-		if err != nil {
-			return out, fmt.Errorf("making the stories: %w", err)
+		if _, err := p.db.Exec(ctx, `INSERT INTO core.work (id, kind, title) VALUES ($1, 'side_story', $2)`,
+			madeUp+strconv.Itoa(i), fmt.Sprintf("Sheet proof %d", i+1)); err != nil {
+			return fmt.Errorf("making the stories: %w", err)
 		}
-		out = append(out, s)
+		if _, err := p.db.Exec(ctx, `INSERT INTO core.side_story (work_id, status, banner_arc, banner_sort_key)
+			VALUES ($1, 'upcoming', 1, 9000 + $2::integer)`, madeUp+strconv.Itoa(i), i); err != nil {
+			return fmt.Errorf("making the stories: %w", err)
+		}
 	}
-	return out, nil
+	return nil
 }
 
 func (p *proof) all(ctx context.Context) (err error) {
@@ -190,21 +189,19 @@ func (p *proof) all(ctx context.Context) (err error) {
 	}
 	fmt.Printf("::add-mask::%s\n", token)
 	p.token = token
-	var made []story
 	defer func() {
 		end := context.WithoutCancel(ctx)
 		err = errors.Join(err, auth.End(end, p.db, session))
-		for _, s := range made {
-			_, e := p.db.Exec(end, `DELETE FROM core.side_story WHERE work_id = $1`, s.id)
-			_, f := p.db.Exec(end, `DELETE FROM core.work WHERE id = $1`, s.id)
-			err = errors.Join(err, e, f)
+		for i := range saves {
+			_, e := p.db.Exec(end, `DELETE FROM core.work WHERE id = $1`, madeUp+strconv.Itoa(i)) // its story goes with it
+			err = errors.Join(err, e)
 		}
 		_, e := p.db.Exec(end, `UPDATE sheet.link SET spreadsheet_id = NULL, title = NULL, linked_at = NULL, pushed_no = change_no,
 			behind_since = NULL, claim = NULL, claimed_no = NULL, claimed_until = NULL`)
 		err = errors.Join(err, e)
 	}()
 
-	if made, err = p.stories(ctx); err != nil {
+	if err := p.stories(ctx); err != nil {
 		return err
 	}
 
@@ -213,32 +210,21 @@ func (p *proof) all(ctx context.Context) (err error) {
 		return err
 	}
 
-	// The burst.
+	// The burst: every new story has version 1.
 	began := time.Now().Add(-time.Second)
-	took := make([]time.Duration, saves)
-	failed := make([]error, saves)
-	var wg sync.WaitGroup
-	for i, s := range made {
-		wg.Go(func() {
-			body := fmt.Sprintf(`{"baseVersion":%d,"focusNote":"A made-up note of the sheet proof"}`, s.version)
-			_, took[i], failed[i] = p.ask(ctx, "PATCH", "/side-stories/"+s.id, body)
-		})
-	}
-	wg.Wait()
-	if err := errors.Join(failed...); err != nil {
+	_, took, err := p.curl(ctx, "PATCH", fmt.Sprintf("/side-stories/%s[0-%d]", madeUp, saves-1),
+		`{"baseVersion":1,"focusNote":"A made-up note of the sheet proof"}`, saves)
+	if err != nil {
 		return err
 	}
 	saved := time.Now()
-	slowest := time.Duration(0)
-	for _, d := range took {
-		slowest = max(slowest, d)
-	}
+	slowest := slices.Max(took)
 	pushed, err := p.waitFor(ctx, began, within)
 	if err != nil {
 		return err
 	}
-	fmt.Printf("%d saves in %.1f s (the slowest answer took %.1f s): 1 push, done %.1f s after the last save\n",
-		saves, saved.Sub(began).Seconds(), slowest.Seconds(), pushed.Sub(saved).Seconds())
+	fmt.Printf("%d saves at once (the slowest answer took %.1f s): 1 push, done %.1f s after the last save\n",
+		saves, slowest.Seconds(), pushed.Sub(saved).Seconds())
 	if err := p.sheet(ctx, "GET", "/sheet", "", "good"); err != nil {
 		return err
 	}
