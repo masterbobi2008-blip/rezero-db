@@ -499,16 +499,16 @@ func (e NameGroupPlates) Valid() bool {
 
 // Defines values for NameKind.
 const (
-	Character NameKind = "character"
-	Location  NameKind = "location"
+	NameKindCharacter NameKind = "character"
+	NameKindLocation  NameKind = "location"
 )
 
 // Valid indicates whether the value is a known member of the NameKind enum.
 func (e NameKind) Valid() bool {
 	switch e {
-	case Character:
+	case NameKindCharacter:
 		return true
-	case Location:
+	case NameKindLocation:
 		return true
 	default:
 		return false
@@ -1031,6 +1031,126 @@ func (e ScorePreviewWorthIt) Valid() bool {
 	case ScorePreviewWorthItNo:
 		return true
 	case ScorePreviewWorthItYes:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for SheetBookType.
+const (
+	SheetBookTypeSideStory SheetBookType = "Side story"
+	SheetBookTypeVolume    SheetBookType = "Volume"
+)
+
+// Valid indicates whether the value is a known member of the SheetBookType enum.
+func (e SheetBookType) Valid() bool {
+	switch e {
+	case SheetBookTypeSideStory:
+		return true
+	case SheetBookTypeVolume:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for SheetNameKind.
+const (
+	SheetNameKindCamp      SheetNameKind = "Camp"
+	SheetNameKindCharacter SheetNameKind = "Character"
+	SheetNameKindLocation  SheetNameKind = "Location"
+)
+
+// Valid indicates whether the value is a known member of the SheetNameKind enum.
+func (e SheetNameKind) Valid() bool {
+	switch e {
+	case SheetNameKindCamp:
+		return true
+	case SheetNameKindCharacter:
+		return true
+	case SheetNameKindLocation:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for SheetNameStoryRole.
+const (
+	SheetNameStoryRoleMain       SheetNameStoryRole = "Main"
+	SheetNameStoryRoleSupporting SheetNameStoryRole = "Supporting"
+)
+
+// Valid indicates whether the value is a known member of the SheetNameStoryRole enum.
+func (e SheetNameStoryRole) Valid() bool {
+	switch e {
+	case SheetNameStoryRoleMain:
+		return true
+	case SheetNameStoryRoleSupporting:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for SheetQueueItemKind.
+const (
+	SheetQueueItemKindSideContent   SheetQueueItemKind = "Side content"
+	SheetQueueItemKindSomethingElse SheetQueueItemKind = "Something else"
+	SheetQueueItemKindVolume        SheetQueueItemKind = "Volume"
+)
+
+// Valid indicates whether the value is a known member of the SheetQueueItemKind enum.
+func (e SheetQueueItemKind) Valid() bool {
+	switch e {
+	case SheetQueueItemKindSideContent:
+		return true
+	case SheetQueueItemKindSomethingElse:
+		return true
+	case SheetQueueItemKindVolume:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for SheetSessionType.
+const (
+	SheetSessionTypeMainline    SheetSessionType = "Mainline"
+	SheetSessionTypeOther       SheetSessionType = "Other"
+	SheetSessionTypeReRead      SheetSessionType = "Re-read"
+	SheetSessionTypeSideContent SheetSessionType = "Side content"
+)
+
+// Valid indicates whether the value is a known member of the SheetSessionType enum.
+func (e SheetSessionType) Valid() bool {
+	switch e {
+	case SheetSessionTypeMainline:
+		return true
+	case SheetSessionTypeOther:
+		return true
+	case SheetSessionTypeReRead:
+		return true
+	case SheetSessionTypeSideContent:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for SheetStoryWorthIt.
+const (
+	SheetStoryWorthItNo  SheetStoryWorthIt = "No"
+	SheetStoryWorthItYes SheetStoryWorthIt = "Yes"
+)
+
+// Valid indicates whether the value is a known member of the SheetStoryWorthIt enum.
+func (e SheetStoryWorthIt) Valid() bool {
+	switch e {
+	case SheetStoryWorthItNo:
+		return true
+	case SheetStoryWorthItYes:
 		return true
 	default:
 		return false
@@ -5375,6 +5495,320 @@ type SettingsView struct {
 	Settings Settings        `json:"settings"`
 }
 
+// SheetBook A volume or a side story with its chapter map.
+type SheetBook struct {
+	Book   string        `json:"book"`
+	Map    string        `json:"map"`
+	Parts  []SheetPart   `json:"parts"`
+	Story  *string       `json:"story,omitempty"`
+	Type   SheetBookType `json:"type"`
+	Volume *int          `json:"volume,omitempty"`
+}
+
+// SheetBookType defines model for SheetBook.Type.
+type SheetBookType string
+
+// SheetClaim A push that may start.
+type SheetClaim struct {
+	// Claim Send it back at the end.
+	Claim string `json:"claim"`
+}
+
+// SheetData What the push writes, each list in its tab's order (docs/spec/06b-sheet-layout.md).
+type SheetData struct {
+	Chapters []SheetBook `json:"chapters"`
+	Index    []SheetName `json:"index"`
+
+	// Meta app_Meta's eighteen values.
+	Meta     SheetMeta        `json:"meta"`
+	Queue    []SheetQueueItem `json:"queue"`
+	Ratings  []SheetRating    `json:"ratings"`
+	Sessions []SheetSession   `json:"sessions"`
+
+	// Spreadsheet The linked spreadsheet's ID; missing when none is linked.
+	Spreadsheet *string       `json:"spreadsheet,omitempty"`
+	Stories     []SheetStory  `json:"stories"`
+	Volumes     []SheetVolume `json:"volumes"`
+}
+
+// SheetMeta app_Meta's eighteen values.
+type SheetMeta struct {
+	// DaysPerVolume An exact decimal as text, such as "5.075" (D8). Never a JSON number.
+	//
+	// Examples: 5.075
+	DaysPerVolume      *Decimal `json:"daysPerVolume,omitempty"`
+	JourneyStart       string   `json:"journeyStart"`
+	LastFinishedVolume *int     `json:"lastFinishedVolume,omitempty"`
+	LastLoggedDay      *int     `json:"lastLoggedDay,omitempty"`
+	MainlinePages      int      `json:"mainlinePages"`
+
+	// PagesPerDay An exact decimal as text, such as "5.075" (D8). Never a JSON number.
+	//
+	// Examples: 5.075
+	PagesPerDay *Decimal `json:"pagesPerDay,omitempty"`
+
+	// PagesPerMainlineDay An exact decimal as text, such as "5.075" (D8). Never a JSON number.
+	//
+	// Examples: 5.075
+	PagesPerMainlineDay *Decimal `json:"pagesPerMainlineDay,omitempty"`
+	PushedAt            string   `json:"pushedAt"`
+	SidePages           int      `json:"sidePages"`
+	SidePagesLeft       int      `json:"sidePagesLeft"`
+
+	// SideShare An exact decimal as text, such as "5.075" (D8). Never a JSON number.
+	//
+	// Examples: 5.075
+	SideShare         *Decimal `json:"sideShare,omitempty"`
+	Stories           int      `json:"stories"`
+	ToConfirm         int      `json:"toConfirm"`
+	Today             int      `json:"today"`
+	TotalPages        int      `json:"totalPages"`
+	VolumesFinished   int      `json:"volumesFinished"`
+	WorthReading      int      `json:"worthReading"`
+	WorthReadingPages int      `json:"worthReadingPages"`
+}
+
+// SheetName A met name with its stories.
+type SheetName struct {
+	Aliases []string         `json:"aliases"`
+	Kind    SheetNameKind    `json:"kind"`
+	Name    string           `json:"name"`
+	Stories []SheetNameStory `json:"stories"`
+}
+
+// SheetNameKind defines model for SheetName.Kind.
+type SheetNameKind string
+
+// SheetNameStory A story a name is in.
+type SheetNameStory struct {
+	Id   string              `json:"id"`
+	Name string              `json:"name"`
+	Role *SheetNameStoryRole `json:"role,omitempty"`
+}
+
+// SheetNameStoryRole defines model for SheetNameStory.Role.
+type SheetNameStoryRole string
+
+// SheetPart One part of a chapter map; a hidden title is not there.
+type SheetPart struct {
+	Chapter *int `json:"chapter,omitempty"`
+
+	// Days An exact decimal as text, such as "5.075" (D8). Never a JSON number.
+	//
+	// Examples: 5.075
+	Days *Decimal `json:"days,omitempty"`
+	End  *int     `json:"end,omitempty"`
+
+	// FinishedOn A plain date, such as "2026-11-28".
+	//
+	// Examples: 2026-11-28
+	FinishedOn *Date  `json:"finishedOn,omitempty"`
+	Kind       string `json:"kind"`
+	Name       string `json:"name"`
+	Pages      *int   `json:"pages,omitempty"`
+
+	// PagesPerDay An exact decimal as text, such as "5.075" (D8). Never a JSON number.
+	//
+	// Examples: 5.075
+	PagesPerDay *Decimal `json:"pagesPerDay,omitempty"`
+	PagesRead   *int     `json:"pagesRead,omitempty"`
+	Start       *int     `json:"start,omitempty"`
+	Title       *string  `json:"title,omitempty"`
+}
+
+// SheetPushEnded The push as it was written down.
+type SheetPushEnded struct {
+	// Behind A save made meanwhile isn't in the sheet yet.
+	Behind bool `json:"behind"`
+
+	// ErrorId The failed push's error ID, as the log has it.
+	ErrorId *string `json:"errorId,omitempty"`
+	Run     string  `json:"run"`
+}
+
+// SheetPushResult How a push ended. A push without a code went well.
+type SheetPushResult struct {
+	Claim string `json:"claim"`
+
+	// Code Why it failed; missing when it went well.
+	Code *string         `json:"code,omitempty"`
+	Tabs []SheetTabCount `json:"tabs"`
+}
+
+// SheetQueueItem One item of the Reading Queue, finished ones included.
+type SheetQueueItem struct {
+	Counted bool `json:"counted"`
+
+	// CumulativeDays An exact decimal as text, such as "5.075" (D8). Never a JSON number.
+	//
+	// Examples: 5.075
+	CumulativeDays *Decimal `json:"cumulativeDays,omitempty"`
+
+	// Date A plain date, such as "2026-11-28".
+	//
+	// Examples: 2026-11-28
+	Date *Date `json:"date,omitempty"`
+	Day  *int  `json:"day,omitempty"`
+
+	// DaysNeeded An exact decimal as text, such as "5.075" (D8). Never a JSON number.
+	//
+	// Examples: 5.075
+	DaysNeeded *Decimal           `json:"daysNeeded,omitempty"`
+	Heading    *string            `json:"heading,omitempty"`
+	Item       string             `json:"item"`
+	Kind       SheetQueueItemKind `json:"kind"`
+	Note       *string            `json:"note,omitempty"`
+	Pages      *int               `json:"pages,omitempty"`
+	PagesLeft  *int               `json:"pagesLeft,omitempty"`
+	PagesRead  int                `json:"pagesRead"`
+
+	// Score An exact decimal as text, such as "5.075" (D8). Never a JSON number.
+	//
+	// Examples: 5.075
+	Score  *Decimal `json:"score,omitempty"`
+	Status string   `json:"status"`
+	Story  *string  `json:"story,omitempty"`
+	Volume *int     `json:"volume,omitempty"`
+}
+
+// SheetQueueItemKind defines model for SheetQueueItem.Kind.
+type SheetQueueItemKind string
+
+// SheetRating One rating with its parts, in the rubric's order.
+type SheetRating struct {
+	Id    string       `json:"id"`
+	Parts []SheetValue `json:"parts"`
+
+	// RatedOn A plain date, such as "2026-11-28".
+	//
+	// Examples: 2026-11-28
+	RatedOn *Date `json:"ratedOn,omitempty"`
+
+	// Score An exact decimal as text, such as "5.075" (D8). Never a JSON number.
+	//
+	// Examples: 5.075
+	Score         *Decimal `json:"score,omitempty"`
+	Story         string   `json:"story"`
+	StoryName     string   `json:"storyName"`
+	Version       string   `json:"version"`
+	VersionStatus string   `json:"versionStatus"`
+}
+
+// SheetSession One logged session.
+type SheetSession struct {
+	Arc    *int `json:"arc,omitempty"`
+	ArcDay *int `json:"arcDay,omitempty"`
+
+	// Date A plain date, such as "2026-11-28".
+	//
+	// Examples: 2026-11-28
+	Date      Date             `json:"date"`
+	Day       int              `json:"day"`
+	Estimated bool             `json:"estimated"`
+	From      int              `json:"from"`
+	Id        string           `json:"id"`
+	Item      string           `json:"item"`
+	Note      *string          `json:"note,omitempty"`
+	Pages     int              `json:"pages"`
+	Story     *string          `json:"story,omitempty"`
+	To        int              `json:"to"`
+	Type      SheetSessionType `json:"type"`
+	Volume    *int             `json:"volume,omitempty"`
+}
+
+// SheetSessionType defines model for SheetSession.Type.
+type SheetSessionType string
+
+// SheetStory One side story as its row says it.
+type SheetStory struct {
+	Arc            int      `json:"arc"`
+	Camp           *string  `json:"camp,omitempty"`
+	DaysTaken      *int     `json:"daysTaken,omitempty"`
+	Focus          *string  `json:"focus,omitempty"`
+	Id             string   `json:"id"`
+	Locations      []string `json:"locations"`
+	MainCharacters []string `json:"mainCharacters"`
+	Name           string   `json:"name"`
+	Notes          *string  `json:"notes,omitempty"`
+	Pages          *int     `json:"pages,omitempty"`
+	PagesLeft      *int     `json:"pagesLeft,omitempty"`
+
+	// PagesPerDay An exact decimal as text, such as "5.075" (D8). Never a JSON number.
+	//
+	// Examples: 5.075
+	PagesPerDay *Decimal     `json:"pagesPerDay,omitempty"`
+	PagesRead   int          `json:"pagesRead"`
+	Parts       []SheetValue `json:"parts"`
+	Period      *string      `json:"period,omitempty"`
+	RatingNote  *string      `json:"ratingNote,omitempty"`
+	ReadDay     *int         `json:"readDay,omitempty"`
+	Reading     *string      `json:"reading,omitempty"`
+
+	// Score An exact decimal as text, such as "5.075" (D8). Never a JSON number.
+	//
+	// Examples: 5.075
+	Score *Decimal `json:"score,omitempty"`
+
+	// Shift An exact decimal as text, such as "5.075" (D8). Never a JSON number.
+	//
+	// Examples: 5.075
+	Shift                *Decimal `json:"shift,omitempty"`
+	Source               *string  `json:"source,omitempty"`
+	Status               string   `json:"status"`
+	SupportingCharacters []string `json:"supportingCharacters"`
+	ToConfirm            bool     `json:"toConfirm"`
+
+	// Uncapped An exact decimal as text, such as "5.075" (D8). Never a JSON number.
+	//
+	// Examples: 5.075
+	Uncapped *Decimal `json:"uncapped,omitempty"`
+
+	// V2Score An exact decimal as text, such as "5.075" (D8). Never a JSON number.
+	//
+	// Examples: 5.075
+	V2Score *Decimal           `json:"v2Score,omitempty"`
+	WorthIt *SheetStoryWorthIt `json:"worthIt,omitempty"`
+}
+
+// SheetStoryWorthIt defines model for SheetStory.WorthIt.
+type SheetStoryWorthIt string
+
+// SheetTabCount One tab's part of a push.
+type SheetTabCount struct {
+	Cells int    `json:"cells"`
+	Rows  int    `json:"rows"`
+	Tab   string `json:"tab"`
+}
+
+// SheetValue One of a rating's parts, by its name on the rubric.
+type SheetValue struct {
+	Name string `json:"name"`
+
+	// Value An exact decimal as text, such as "5.075" (D8). Never a JSON number.
+	//
+	// Examples: 5.075
+	Value Decimal `json:"value"`
+}
+
+// SheetVolume One of the 46 volumes; its days are journey days.
+type SheetVolume struct {
+	Arc           int     `json:"arc"`
+	DaysRead      *int    `json:"daysRead,omitempty"`
+	Edition       *string `json:"edition,omitempty"`
+	Finished      *int    `json:"finished,omitempty"`
+	FirstTextPage int     `json:"firstTextPage"`
+	Notes         *string `json:"notes,omitempty"`
+	Number        int     `json:"number"`
+	Pages         *int    `json:"pages,omitempty"`
+
+	// PagesPerDay An exact decimal as text, such as "5.075" (D8). Never a JSON number.
+	//
+	// Examples: 5.075
+	PagesPerDay *Decimal `json:"pagesPerDay,omitempty"`
+	PagesRead   *int     `json:"pagesRead,omitempty"`
+	Started     *int     `json:"started,omitempty"`
+}
+
 // Shelf defines model for Shelf.
 type Shelf struct {
 	CompletedStories int `json:"completedStories"`
@@ -6985,6 +7419,9 @@ type QueueConflict = Problem
 // RubricConflict defines model for RubricConflict.
 type RubricConflict = RubricRefused
 
+// SheetRefused One error format for every route: RFC 9457 problem details, plus gen 1's error ID and, for forms, the fields to fix (D8). Not-found and wrong-method answers carry no error ID and write no log line (phase 8, pick 3a), so a hidden item's answer is byte-identical to a missing one's (phase 10).
+type SheetRefused = Problem
+
 // SignedOut One error format for every route: RFC 9457 problem details, plus gen 1's error ID and, for forms, the fields to fix (D8). Not-found and wrong-method answers carry no error ID and write no log line (phase 8, pick 3a), so a hidden item's answer is byte-identical to a missing one's (phase 10).
 type SignedOut = Problem
 
@@ -7156,6 +7593,9 @@ type SignInJSONRequestBody = SignIn
 
 // ChangeSettingsJSONRequestBody defines body for ChangeSettings for application/json ContentType.
 type ChangeSettingsJSONRequestBody = SettingsChange
+
+// FinishSheetPushJSONRequestBody defines body for FinishSheetPush for application/json ContentType.
+type FinishSheetPushJSONRequestBody = SheetPushResult
 
 // AddSideStoryJSONRequestBody defines body for AddSideStory for application/json ContentType.
 type AddSideStoryJSONRequestBody = StoryFormAdd
@@ -7339,6 +7779,15 @@ type ServerInterface interface {
 	// ChangeSettings Change the planning pace, the list density, whether all covers show or the volumes out in English
 	// (PATCH /settings)
 	ChangeSettings(w http.ResponseWriter, r *http.Request)
+	// GetSheetData Everything the push writes into the Google Sheet (asked by the jobs service)
+	// (GET /sheet/data)
+	GetSheetData(w http.ResponseWriter, r *http.Request)
+	// ClaimSheetPush Take the sheet for one push (asked by the jobs service)
+	// (POST /sheet/push/claim)
+	ClaimSheetPush(w http.ResponseWriter, r *http.Request)
+	// FinishSheetPush Say how a push ended (asked by the jobs service)
+	// (POST /sheet/push/finish)
+	FinishSheetPush(w http.ResponseWriter, r *http.Request)
 	// AddSideStory Add a side story
 	// (POST /side-stories)
 	AddSideStory(w http.ResponseWriter, r *http.Request)
@@ -8488,6 +8937,48 @@ func (siw *ServerInterfaceWrapper) ChangeSettings(w http.ResponseWriter, r *http
 
 	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		siw.Handler.ChangeSettings(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// GetSheetData operation middleware
+func (siw *ServerInterfaceWrapper) GetSheetData(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.GetSheetData(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// ClaimSheetPush operation middleware
+func (siw *ServerInterfaceWrapper) ClaimSheetPush(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ClaimSheetPush(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// FinishSheetPush operation middleware
+func (siw *ServerInterfaceWrapper) FinishSheetPush(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.FinishSheetPush(w, r)
 	}))
 
 	for _, middleware := range siw.HandlerMiddlewares {
@@ -9777,6 +10268,9 @@ func HandlerWithOptions(si ServerInterface, options StdHTTPServerOptions) http.H
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/volumes/{number}/stories", wrapper.PlaceStory)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/volumes/{number}/stories/undo", wrapper.PutStoryBack)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/media-access/{id}", wrapper.CheckMediaAccess)
+	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/sheet/data", wrapper.GetSheetData)
+	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/sheet/push/claim", wrapper.ClaimSheetPush)
+	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/sheet/push/finish", wrapper.FinishSheetPush)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/views/story-form", wrapper.GetNewStoryForm)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/views/story-form/{id}", wrapper.GetStoryForm)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/previews/name-merge", wrapper.PreviewNameMerge)
@@ -9813,6 +10307,8 @@ type QueueConflictApplicationProblemPlusJSONResponse Problem
 type QueueSavedJSONResponse QueueSaved
 
 type RubricConflictApplicationProblemPlusJSONResponse RubricRefused
+
+type SheetRefusedApplicationProblemPlusJSONResponse Problem
 
 type SignedOutApplicationProblemPlusJSONResponse Problem
 
@@ -13906,6 +14402,217 @@ func (response ChangeSettingsdefaultApplicationProblemPlusJSONResponse) VisitCha
 	return err
 }
 
+type GetSheetDataRequestObject struct {
+}
+
+type GetSheetDataResponseObject interface {
+	VisitGetSheetDataResponse(w http.ResponseWriter) error
+}
+
+type GetSheetData200JSONResponse SheetData
+
+func (response GetSheetData200JSONResponse) VisitGetSheetDataResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetSheetData401ApplicationProblemPlusJSONResponse struct {
+	SignedOutApplicationProblemPlusJSONResponse
+}
+
+func (response GetSheetData401ApplicationProblemPlusJSONResponse) VisitGetSheetDataResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.SignedOutApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetSheetDatadefaultApplicationProblemPlusJSONResponse struct {
+	Body       Problem
+	StatusCode int
+}
+
+func (response GetSheetDatadefaultApplicationProblemPlusJSONResponse) VisitGetSheetDataResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(response.StatusCode)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ClaimSheetPushRequestObject struct {
+}
+
+type ClaimSheetPushResponseObject interface {
+	VisitClaimSheetPushResponse(w http.ResponseWriter) error
+}
+
+type ClaimSheetPush200JSONResponse SheetClaim
+
+func (response ClaimSheetPush200JSONResponse) VisitClaimSheetPushResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ClaimSheetPush401ApplicationProblemPlusJSONResponse struct {
+	SignedOutApplicationProblemPlusJSONResponse
+}
+
+func (response ClaimSheetPush401ApplicationProblemPlusJSONResponse) VisitClaimSheetPushResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.SignedOutApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ClaimSheetPush409ApplicationProblemPlusJSONResponse struct {
+	SheetRefusedApplicationProblemPlusJSONResponse
+}
+
+func (response ClaimSheetPush409ApplicationProblemPlusJSONResponse) VisitClaimSheetPushResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.SheetRefusedApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(409)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ClaimSheetPushdefaultApplicationProblemPlusJSONResponse struct {
+	Body       Problem
+	StatusCode int
+}
+
+func (response ClaimSheetPushdefaultApplicationProblemPlusJSONResponse) VisitClaimSheetPushResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(response.StatusCode)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type FinishSheetPushRequestObject struct {
+	Body *FinishSheetPushJSONRequestBody
+}
+
+type FinishSheetPushResponseObject interface {
+	VisitFinishSheetPushResponse(w http.ResponseWriter) error
+}
+
+type FinishSheetPush200JSONResponse SheetPushEnded
+
+func (response FinishSheetPush200JSONResponse) VisitFinishSheetPushResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type FinishSheetPush401ApplicationProblemPlusJSONResponse struct {
+	SignedOutApplicationProblemPlusJSONResponse
+}
+
+func (response FinishSheetPush401ApplicationProblemPlusJSONResponse) VisitFinishSheetPushResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.SignedOutApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type FinishSheetPush409ApplicationProblemPlusJSONResponse struct {
+	SheetRefusedApplicationProblemPlusJSONResponse
+}
+
+func (response FinishSheetPush409ApplicationProblemPlusJSONResponse) VisitFinishSheetPushResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.SheetRefusedApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(409)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type FinishSheetPush422ApplicationProblemPlusJSONResponse struct {
+	ProblemApplicationProblemPlusJSONResponse
+}
+
+func (response FinishSheetPush422ApplicationProblemPlusJSONResponse) VisitFinishSheetPushResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.ProblemApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(422)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type FinishSheetPushdefaultApplicationProblemPlusJSONResponse struct {
+	Body       Problem
+	StatusCode int
+}
+
+func (response FinishSheetPushdefaultApplicationProblemPlusJSONResponse) VisitFinishSheetPushResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(response.StatusCode)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type AddSideStoryRequestObject struct {
 	Body *AddSideStoryJSONRequestBody
 }
@@ -17329,6 +18036,15 @@ type StrictServerInterface interface {
 	// ChangeSettings Change the planning pace, the list density, whether all covers show or the volumes out in English
 	// (PATCH /settings)
 	ChangeSettings(ctx context.Context, request ChangeSettingsRequestObject) (ChangeSettingsResponseObject, error)
+	// GetSheetData Everything the push writes into the Google Sheet (asked by the jobs service)
+	// (GET /sheet/data)
+	GetSheetData(ctx context.Context, request GetSheetDataRequestObject) (GetSheetDataResponseObject, error)
+	// ClaimSheetPush Take the sheet for one push (asked by the jobs service)
+	// (POST /sheet/push/claim)
+	ClaimSheetPush(ctx context.Context, request ClaimSheetPushRequestObject) (ClaimSheetPushResponseObject, error)
+	// FinishSheetPush Say how a push ended (asked by the jobs service)
+	// (POST /sheet/push/finish)
+	FinishSheetPush(ctx context.Context, request FinishSheetPushRequestObject) (FinishSheetPushResponseObject, error)
 	// AddSideStory Add a side story
 	// (POST /side-stories)
 	AddSideStory(ctx context.Context, request AddSideStoryRequestObject) (AddSideStoryResponseObject, error)
@@ -18869,6 +19585,85 @@ func (sh *strictHandler) ChangeSettings(w http.ResponseWriter, r *http.Request) 
 		sh.options.ResponseErrorHandlerFunc(w, r, err)
 	} else if validResponse, ok := response.(ChangeSettingsResponseObject); ok {
 		if err := validResponse.VisitChangeSettingsResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// GetSheetData operation middleware
+func (sh *strictHandler) GetSheetData(w http.ResponseWriter, r *http.Request) {
+	var request GetSheetDataRequestObject
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.GetSheetData(ctx, request.(GetSheetDataRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "GetSheetData")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(GetSheetDataResponseObject); ok {
+		if err := validResponse.VisitGetSheetDataResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// ClaimSheetPush operation middleware
+func (sh *strictHandler) ClaimSheetPush(w http.ResponseWriter, r *http.Request) {
+	var request ClaimSheetPushRequestObject
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.ClaimSheetPush(ctx, request.(ClaimSheetPushRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "ClaimSheetPush")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(ClaimSheetPushResponseObject); ok {
+		if err := validResponse.VisitClaimSheetPushResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// FinishSheetPush operation middleware
+func (sh *strictHandler) FinishSheetPush(w http.ResponseWriter, r *http.Request) {
+	var request FinishSheetPushRequestObject
+
+	var body FinishSheetPushJSONRequestBody
+	if err := runtime.BindJSONBody(r, &body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.FinishSheetPush(ctx, request.(FinishSheetPushRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "FinishSheetPush")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(FinishSheetPushResponseObject); ok {
+		if err := validResponse.VisitFinishSheetPushResponse(w); err != nil {
 			sh.options.ResponseErrorHandlerFunc(w, r, err)
 		}
 	} else if response != nil {

@@ -738,6 +738,49 @@ Then load `.env` again in the same window.
 - **`db.42P01`:** migration 18 isn't on this database: `go run ./server/cmd/migrate -env MIGRATE_DATABASE_URL up`.
 - **`db.28P01`:** the password is wrong; do the set-up again.
 
+## The Google Sheet (phase 69)
+The app writes into the sheet's **test copy** only: until phase 78 it refuses any spreadsheet whose title doesn't end with `(gen 2 test)`. The jobs service (`jobs/`) does it, with gen 1's service account.
+
+### Once on the laptop
+Load `.env` first ("Load `.env` into PowerShell").
+
+1. **The tables on `dev`:**
+   ```powershell
+   cd C:\dev\rezero-db
+   go run ./server/cmd/migrate -env MIGRATE_DATABASE_URL up
+   ```
+2. **The jobs' own key and Google's key file, in `.env`.** Put the path of gen 1's key file between the quotes of the first line; the file stays where it is, outside the repository. The second part makes the jobs' key and shows nothing:
+   ```powershell
+   $file = 'PUT THE PATH HERE'
+   if (-not (Test-Path $file)) { throw 'There is no file at that path.' }
+   $b = New-Object byte[] 32; [Security.Cryptography.RandomNumberGenerator]::Create().GetBytes($b); $key = -join ($b | ForEach-Object { $_.ToString('x2') })
+   $lines = @(Get-Content .env | Where-Object { $_ -notmatch '^(GOOGLE_KEY_FILE|JOBS_API_KEY|JOBS_API_URL)=' })
+   [IO.File]::WriteAllLines("$PWD\.env", [string[]]($lines + "GOOGLE_KEY_FILE=$file" + "JOBS_API_KEY=$key" + "JOBS_API_URL=http://127.0.0.1:8080"), (New-Object Text.UTF8Encoding $false)); Remove-Variable file, b, key, lines
+   ```
+3. **The key's hash in the database** (load `.env` again first):
+   ```powershell
+   go run ./server/cmd/account -env MIGRATE_DATABASE_URL jobs-key
+   ```
+
+### A push by hand
+The API must run in another window (`go run ./server/cmd/serve`, with `.env` loaded).
+```powershell
+uv run --locked --project jobs python -m rezero_jobs push --check
+```
+reads the sheet, writes nothing, and says per tab how many cells would change. Without `--check` it writes them.
+
+### If it stops
+It prints `Stopped:` and a code; a push that failed also has an error ID, which the log in Settings knows.
+- **`sheet.not_the_test_copy`:** the linked spreadsheet's title doesn't end with `(gen 2 test)`. That is the lock doing its work.
+- **`sheet.not_linked`:** no sheet is linked yet.
+- **`sheet.busy`:** another push is running. After 4 minutes at most the sheet is free again.
+- **`sheet.tab_missing`, `sheet.tab_too_small`:** one of the app's eight `app_` tabs isn't there, or is smaller than what goes in.
+- **`google.no_key`, `google.bad_key`:** `GOOGLE_KEY_FILE` isn't set, or isn't a service account's key file.
+- **`google.key_refused`, `google.refused`:** Google doesn't take the key, or the service account may not edit this sheet: share the sheet with its address as an editor.
+- **`google.not_found`:** there is no such spreadsheet, or it isn't shared.
+- **`google.too_many`, `google.server`, `google.no_answer`, `google.out_of_time`:** Google was busy or out of reach. Try again in a minute.
+- **`api.key_refused`:** the key in `.env` isn't the one whose hash is stored: do step 3 again. **`api.unreachable`:** the API isn't running.
+
 ## The browser tests (phase 30)
 
 ### What runs, and where

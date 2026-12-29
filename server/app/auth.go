@@ -40,6 +40,21 @@ var openRoutes = map[string]bool{
 	"POST " + BaseURL + "/session": true,
 }
 
+// jobsRoutes are the routes only the jobs service may ask (phase 69, D8 A4): its
+// key opens them, a session doesn't, and its key opens nothing else.
+var jobsRoutes = map[string]bool{
+	"GET " + BaseURL + "/sheet/data":         true,
+	"POST " + BaseURL + "/sheet/push/claim":  true,
+	"POST " + BaseURL + "/sheet/push/finish": true,
+}
+
+// JobsKeyHeader carries the jobs service's key.
+const JobsKeyHeader = "X-Jobs-Key"
+
+// jobsKeyOK checks the jobs service's key. Tests that run without a database
+// stand in for it.
+var jobsKeyOK = func(ctx context.Context, key string) (bool, error) { return serviceKeyOK(ctx, jobsPart, key) }
+
 // signInTimeout covers a sleeping Neon branch waking up and one passphrase
 // check.
 const signInTimeout = 30 * time.Second
@@ -85,7 +100,21 @@ func requireSession(next http.Handler) http.Handler {
 			source: auth.Source(r.Header.Get("X-Real-Ip"), r.RemoteAddr),
 			device: auth.Device(r.UserAgent()),
 		}
-		if !openRoutes[r.Pattern] {
+		if jobsRoutes[r.Pattern] {
+			key := r.Header.Get(JobsKeyHeader)
+			ok := false
+			if key != "" {
+				var err error
+				if ok, err = jobsKeyOK(r.Context(), key); err != nil {
+					writeProblem(w, serverError(r.Context(), oplog.Cause(err)))
+					return
+				}
+			}
+			if !ok {
+				writeSignedOut(w) // whoever asked, session or not
+				return
+			}
+		} else if !openRoutes[r.Pattern] {
 			if req.token == "" {
 				writeSignedOut(w)
 				return

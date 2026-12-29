@@ -1270,6 +1270,66 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/sheet/data": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Everything the push writes into the Google Sheet (asked by the jobs service)
+         * @description Phase 69 (D9 W1). Every value worked out and every name through the reveal rules, in the order the sheet's tabs hold them; the jobs service only decides which cell a value goes into. Only its own key opens this: a session alone gets the plain 401.
+         */
+        get: operations["getSheetData"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/sheet/push/claim": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Take the sheet for one push (asked by the jobs service)
+         * @description Phase 69. Two pushes never run at once: the claim is refused (409) while another holds it, and runs out by itself if a push dies on the way. Also 409 when no sheet is linked. Read the data after the claim, never before.
+         */
+        post: operations["claimSheetPush"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/sheet/push/finish": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Say how a push ended (asked by the jobs service)
+         * @description Phase 69. Gives the claim back and writes the run down: counts, tab names, codes and IDs, never a name. 409 when the claim isn't held any more; the run is then not written down.
+         */
+        post: operations["finishSheetPush"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/media/uploads": {
         parameters: {
             query?: never;
@@ -1841,6 +1901,204 @@ export interface components {
         };
         MediaStatus: {
             missing: boolean;
+        };
+        /** @description What the push writes, each list in its tab's order (docs/spec/06b-sheet-layout.md). */
+        SheetData: {
+            /** @description The linked spreadsheet's ID; missing when none is linked. */
+            spreadsheet?: string;
+            meta: components["schemas"]["SheetMeta"];
+            stories: components["schemas"]["SheetStory"][];
+            ratings: components["schemas"]["SheetRating"][];
+            sessions: components["schemas"]["SheetSession"][];
+            volumes: components["schemas"]["SheetVolume"][];
+            queue: components["schemas"]["SheetQueueItem"][];
+            index: components["schemas"]["SheetName"][];
+            chapters: components["schemas"]["SheetBook"][];
+        };
+        /** @description app_Meta's eighteen values. */
+        SheetMeta: {
+            pushedAt: string;
+            journeyStart: string;
+            today: number;
+            lastLoggedDay?: number;
+            volumesFinished: number;
+            lastFinishedVolume?: number;
+            mainlinePages: number;
+            daysPerVolume?: components["schemas"]["Decimal"];
+            pagesPerMainlineDay?: components["schemas"]["Decimal"];
+            stories: number;
+            toConfirm: number;
+            sidePages: number;
+            sidePagesLeft: number;
+            worthReading: number;
+            worthReadingPages: number;
+            totalPages: number;
+            pagesPerDay?: components["schemas"]["Decimal"];
+            sideShare?: components["schemas"]["Decimal"];
+        };
+        /** @description One of a rating's parts, by its name on the rubric. */
+        SheetValue: {
+            name: string;
+            value: components["schemas"]["Decimal"];
+        };
+        /** @description One side story as its row says it. */
+        SheetStory: {
+            id: string;
+            name: string;
+            arc: number;
+            parts: components["schemas"]["SheetValue"][];
+            score?: components["schemas"]["Decimal"];
+            uncapped?: components["schemas"]["Decimal"];
+            v2Score?: components["schemas"]["Decimal"];
+            shift?: components["schemas"]["Decimal"];
+            period?: string;
+            reading?: string;
+            /** @enum {string} */
+            worthIt?: "Yes" | "No";
+            status: string;
+            pages?: number;
+            pagesRead: number;
+            pagesLeft?: number;
+            readDay?: number;
+            daysTaken?: number;
+            pagesPerDay?: components["schemas"]["Decimal"];
+            source?: string;
+            focus?: string;
+            toConfirm: boolean;
+            camp?: string;
+            mainCharacters: string[];
+            supportingCharacters: string[];
+            locations: string[];
+            ratingNote?: string;
+            notes?: string;
+        };
+        /** @description One rating with its parts, in the rubric's order. */
+        SheetRating: {
+            id: string;
+            story: string;
+            storyName: string;
+            version: string;
+            versionStatus: string;
+            ratedOn?: components["schemas"]["Date"];
+            score?: components["schemas"]["Decimal"];
+            parts: components["schemas"]["SheetValue"][];
+        };
+        /** @description One logged session. */
+        SheetSession: {
+            id: string;
+            date: components["schemas"]["Date"];
+            day: number;
+            arc?: number;
+            arcDay?: number;
+            /** @enum {string} */
+            type: "Mainline" | "Side content" | "Re-read" | "Other";
+            item: string;
+            volume?: number;
+            story?: string;
+            from: number;
+            to: number;
+            pages: number;
+            estimated: boolean;
+            note?: string;
+        };
+        /** @description One of the 46 volumes; its days are journey days. */
+        SheetVolume: {
+            number: number;
+            arc: number;
+            pages?: number;
+            firstTextPage: number;
+            edition?: string;
+            started?: number;
+            finished?: number;
+            daysRead?: number;
+            pagesRead?: number;
+            pagesPerDay?: components["schemas"]["Decimal"];
+            notes?: string;
+        };
+        /** @description One item of the Reading Queue, finished ones included. */
+        SheetQueueItem: {
+            heading?: string;
+            item: string;
+            /** @enum {string} */
+            kind: "Volume" | "Side content" | "Something else";
+            volume?: number;
+            story?: string;
+            status: string;
+            score?: components["schemas"]["Decimal"];
+            pages?: number;
+            pagesRead: number;
+            pagesLeft?: number;
+            counted: boolean;
+            daysNeeded?: components["schemas"]["Decimal"];
+            cumulativeDays?: components["schemas"]["Decimal"];
+            day?: number;
+            date?: components["schemas"]["Date"];
+            note?: string;
+        };
+        /** @description A story a name is in. */
+        SheetNameStory: {
+            id: string;
+            name: string;
+            /** @enum {string} */
+            role?: "Main" | "Supporting";
+        };
+        /** @description A met name with its stories. */
+        SheetName: {
+            /** @enum {string} */
+            kind: "Character" | "Camp" | "Location";
+            name: string;
+            aliases: string[];
+            stories: components["schemas"]["SheetNameStory"][];
+        };
+        /** @description One part of a chapter map; a hidden title is not there. */
+        SheetPart: {
+            kind: string;
+            chapter?: number;
+            name: string;
+            title?: string;
+            start?: number;
+            end?: number;
+            pages?: number;
+            pagesRead?: number;
+            days?: components["schemas"]["Decimal"];
+            pagesPerDay?: components["schemas"]["Decimal"];
+            finishedOn?: components["schemas"]["Date"];
+        };
+        /** @description A volume or a side story with its chapter map. */
+        SheetBook: {
+            book: string;
+            /** @enum {string} */
+            type: "Volume" | "Side story";
+            volume?: number;
+            story?: string;
+            map: string;
+            parts: components["schemas"]["SheetPart"][];
+        };
+        /** @description A push that may start. */
+        SheetClaim: {
+            /** @description Send it back at the end. */
+            claim: string;
+        };
+        /** @description One tab's part of a push. */
+        SheetTabCount: {
+            tab: string;
+            rows: number;
+            cells: number;
+        };
+        /** @description How a push ended. A push without a code went well. */
+        SheetPushResult: {
+            claim: string;
+            /** @description Why it failed; missing when it went well. */
+            code?: string;
+            tabs: components["schemas"]["SheetTabCount"][];
+        };
+        /** @description The push as it was written down. */
+        SheetPushEnded: {
+            run: string;
+            /** @description A save made meanwhile isn't in the sheet yet. */
+            behind: boolean;
+            /** @description The failed push's error ID, as the log has it. */
+            errorId?: string;
         };
         /**
          * @description An exact decimal as text, such as "5.075" (D8). Never a JSON number.
@@ -5306,6 +5564,15 @@ export interface components {
                 "application/problem+json": components["schemas"]["RubricRefused"];
             };
         };
+        /** @description Not now: no sheet is linked, another push is running, or this push's claim is over. The problem's type says which. */
+        SheetRefused: {
+            headers: {
+                [name: string]: unknown;
+            };
+            content: {
+                "application/problem+json": components["schemas"]["Problem"];
+            };
+        };
         /** @description Nothing was saved: the name is taken or hidden by him, the row changed on another device, or this opId was used for a different request. */
         NameConflict: {
             headers: {
@@ -7268,6 +7535,79 @@ export interface operations {
                 content?: never;
             };
             401: components["responses"]["SignedOut"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    getSheetData: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The data as they are now. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SheetData"];
+                };
+            };
+            401: components["responses"]["SignedOut"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    claimSheetPush: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The sheet is this push's. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SheetClaim"];
+                };
+            };
+            401: components["responses"]["SignedOut"];
+            409: components["responses"]["SheetRefused"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    finishSheetPush: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SheetPushResult"];
+            };
+        };
+        responses: {
+            /** @description Written down. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SheetPushEnded"];
+                };
+            };
+            401: components["responses"]["SignedOut"];
+            409: components["responses"]["SheetRefused"];
+            422: components["responses"]["Problem"];
             default: components["responses"]["Problem"];
         };
     };

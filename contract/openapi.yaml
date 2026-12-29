@@ -29,7 +29,7 @@
 openapi: 3.1.0
 info:
   title: Re:Zero DB API
-  version: "0.68"
+  version: "0.69"
   description: >-
     Bobi's reading journey and side-story ratings. Every answer is filtered
     to his reading position.
@@ -1727,6 +1727,70 @@ paths:
         "401": { $ref: "#/components/responses/SignedOut" }
         default: { $ref: "#/components/responses/Problem" }
 
+  # Only the jobs service (jobs/, Python) asks these, with its own key (phase 69).
+  /sheet/data:
+    get:
+      operationId: getSheetData
+      summary: Everything the push writes into the Google Sheet (asked by the jobs service)
+      description: >-
+        Phase 69 (D9 W1). Every value worked out and every name through the
+        reveal rules, in the order the sheet's tabs hold them; the jobs service
+        only decides which cell a value goes into. Only its own key opens this:
+        a session alone gets the plain 401.
+      security: [{ jobsKey: [] }]
+      responses:
+        "200":
+          description: The data as they are now.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/SheetData" }
+        "401": { $ref: "#/components/responses/SignedOut" }
+        default: { $ref: "#/components/responses/Problem" }
+
+  /sheet/push/claim:
+    post:
+      operationId: claimSheetPush
+      summary: Take the sheet for one push (asked by the jobs service)
+      description: >-
+        Phase 69. Two pushes never run at once: the claim is refused (409) while
+        another holds it, and runs out by itself if a push dies on the way. Also
+        409 when no sheet is linked. Read the data after the claim, never before.
+      security: [{ jobsKey: [] }]
+      responses:
+        "200":
+          description: The sheet is this push's.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/SheetClaim" }
+        "409": { $ref: "#/components/responses/SheetRefused" }
+        "401": { $ref: "#/components/responses/SignedOut" }
+        default: { $ref: "#/components/responses/Problem" }
+
+  /sheet/push/finish:
+    post:
+      operationId: finishSheetPush
+      summary: Say how a push ended (asked by the jobs service)
+      description: >-
+        Phase 69. Gives the claim back and writes the run down: counts, tab
+        names, codes and IDs, never a name. 409 when the claim isn't held any
+        more; the run is then not written down.
+      security: [{ jobsKey: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/SheetPushResult" }
+      responses:
+        "200":
+          description: Written down.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/SheetPushEnded" }
+        "409": { $ref: "#/components/responses/SheetRefused" }
+        "422": { $ref: "#/components/responses/Problem" }
+        "401": { $ref: "#/components/responses/SignedOut" }
+        default: { $ref: "#/components/responses/Problem" }
+
   # Served by the media service (media/, Python), not by the Go API.
   /media/uploads:
     post:
@@ -2441,6 +2505,13 @@ components:
         The session cookie sign-in sets. Locked down by the browser's rules
         for a __Host- cookie (Secure, no Domain, Path=/), plus HttpOnly and
         SameSite=Strict.
+    jobsKey:
+      type: apiKey
+      in: header
+      name: X-Jobs-Key
+      description: >-
+        The jobs service's own key (phase 69). It opens the /sheet routes that
+        name it and nothing else.
 
   parameters:
     StoryId:
@@ -2540,6 +2611,13 @@ components:
       content:
         application/problem+json:
           schema: { $ref: "#/components/schemas/RubricRefused" }
+    SheetRefused:
+      description: >-
+        Not now: no sheet is linked, another push is running, or this push's
+        claim is over. The problem's type says which.
+      content:
+        application/problem+json:
+          schema: { $ref: "#/components/schemas/Problem" }
     NameConflict:
       description: >-
         Nothing was saved: the name is taken or hidden by him, the row changed
@@ -2627,6 +2705,260 @@ components:
       required: [missing]
       properties:
         missing: { type: boolean }
+
+    # --- The Google Sheet (phase 69) ---------------------------------------------
+    # A field that isn't there is an empty cell, never 0 or a dash.
+
+    SheetData:
+      description: >-
+        What the push writes, each list in its tab's order (docs/spec/06b-sheet-layout.md).
+      type: object
+      required: [meta, stories, ratings, sessions, volumes, queue, index, chapters]
+      properties:
+        spreadsheet: { type: string, description: "The linked spreadsheet's ID; missing when none is linked." }
+        meta: { $ref: "#/components/schemas/SheetMeta" }
+        stories: { type: array, items: { $ref: "#/components/schemas/SheetStory" } }
+        ratings: { type: array, items: { $ref: "#/components/schemas/SheetRating" } }
+        sessions: { type: array, items: { $ref: "#/components/schemas/SheetSession" } }
+        volumes: { type: array, items: { $ref: "#/components/schemas/SheetVolume" } }
+        queue: { type: array, items: { $ref: "#/components/schemas/SheetQueueItem" } }
+        index: { type: array, items: { $ref: "#/components/schemas/SheetName" } }
+        chapters: { type: array, items: { $ref: "#/components/schemas/SheetBook" } }
+
+    SheetMeta:
+      description: >-
+        app_Meta's eighteen values.
+      type: object
+      required: [pushedAt, journeyStart, today, volumesFinished, mainlinePages, stories, toConfirm, sidePages, sidePagesLeft, worthReading, worthReadingPages, totalPages]
+      properties:
+        pushedAt: { type: string }
+        journeyStart: { type: string }
+        today: { type: integer }
+        lastLoggedDay: { type: integer }
+        volumesFinished: { type: integer }
+        lastFinishedVolume: { type: integer }
+        mainlinePages: { type: integer }
+        daysPerVolume: { $ref: "#/components/schemas/Decimal" }
+        pagesPerMainlineDay: { $ref: "#/components/schemas/Decimal" }
+        stories: { type: integer }
+        toConfirm: { type: integer }
+        sidePages: { type: integer }
+        sidePagesLeft: { type: integer }
+        worthReading: { type: integer }
+        worthReadingPages: { type: integer }
+        totalPages: { type: integer }
+        pagesPerDay: { $ref: "#/components/schemas/Decimal" }
+        sideShare: { $ref: "#/components/schemas/Decimal" }
+
+    SheetValue:
+      description: >-
+        One of a rating's parts, by its name on the rubric.
+      type: object
+      required: [name, value]
+      properties:
+        name: { type: string }
+        value: { $ref: "#/components/schemas/Decimal" }
+
+    SheetStory:
+      description: >-
+        One side story as its row says it.
+      type: object
+      required: [id, name, arc, parts, status, pagesRead, toConfirm, mainCharacters, supportingCharacters, locations]
+      properties:
+        id: { type: string }
+        name: { type: string }
+        arc: { type: integer }
+        parts: { type: array, items: { $ref: "#/components/schemas/SheetValue" } }
+        score: { $ref: "#/components/schemas/Decimal" }
+        uncapped: { $ref: "#/components/schemas/Decimal" }
+        v2Score: { $ref: "#/components/schemas/Decimal" }
+        shift: { $ref: "#/components/schemas/Decimal" }
+        period: { type: string }
+        reading: { type: string }
+        worthIt: { type: string, enum: ["Yes", "No"] }
+        status: { type: string }
+        pages: { type: integer }
+        pagesRead: { type: integer }
+        pagesLeft: { type: integer }
+        readDay: { type: integer }
+        daysTaken: { type: integer }
+        pagesPerDay: { $ref: "#/components/schemas/Decimal" }
+        source: { type: string }
+        focus: { type: string }
+        toConfirm: { type: boolean }
+        camp: { type: string }
+        mainCharacters: { type: array, items: { type: string } }
+        supportingCharacters: { type: array, items: { type: string } }
+        locations: { type: array, items: { type: string } }
+        ratingNote: { type: string }
+        notes: { type: string }
+
+    SheetRating:
+      description: >-
+        One rating with its parts, in the rubric's order.
+      type: object
+      required: [id, story, storyName, version, versionStatus, parts]
+      properties:
+        id: { type: string }
+        story: { type: string }
+        storyName: { type: string }
+        version: { type: string }
+        versionStatus: { type: string }
+        ratedOn: { $ref: "#/components/schemas/Date" }
+        score: { $ref: "#/components/schemas/Decimal" }
+        parts: { type: array, items: { $ref: "#/components/schemas/SheetValue" } }
+
+    SheetSession:
+      description: >-
+        One logged session.
+      type: object
+      required: [id, date, day, type, item, from, to, pages, estimated]
+      properties:
+        id: { type: string }
+        date: { $ref: "#/components/schemas/Date" }
+        day: { type: integer }
+        arc: { type: integer }
+        arcDay: { type: integer }
+        type: { type: string, enum: ["Mainline", "Side content", "Re-read", "Other"] }
+        item: { type: string }
+        volume: { type: integer }
+        story: { type: string }
+        from: { type: integer }
+        to: { type: integer }
+        pages: { type: integer }
+        estimated: { type: boolean }
+        note: { type: string }
+
+    SheetVolume:
+      description: >-
+        One of the 46 volumes; its days are journey days.
+      type: object
+      required: [number, arc, firstTextPage]
+      properties:
+        number: { type: integer }
+        arc: { type: integer }
+        pages: { type: integer }
+        firstTextPage: { type: integer }
+        edition: { type: string }
+        started: { type: integer }
+        finished: { type: integer }
+        daysRead: { type: integer }
+        pagesRead: { type: integer }
+        pagesPerDay: { $ref: "#/components/schemas/Decimal" }
+        notes: { type: string }
+
+    SheetQueueItem:
+      description: >-
+        One item of the Reading Queue, finished ones included.
+      type: object
+      required: [item, kind, status, pagesRead, counted]
+      properties:
+        heading: { type: string }
+        item: { type: string }
+        kind: { type: string, enum: ["Volume", "Side content", "Something else"] }
+        volume: { type: integer }
+        story: { type: string }
+        status: { type: string }
+        score: { $ref: "#/components/schemas/Decimal" }
+        pages: { type: integer }
+        pagesRead: { type: integer }
+        pagesLeft: { type: integer }
+        counted: { type: boolean }
+        daysNeeded: { $ref: "#/components/schemas/Decimal" }
+        cumulativeDays: { $ref: "#/components/schemas/Decimal" }
+        day: { type: integer }
+        date: { $ref: "#/components/schemas/Date" }
+        note: { type: string }
+
+    SheetNameStory:
+      description: >-
+        A story a name is in.
+      type: object
+      required: [id, name]
+      properties:
+        id: { type: string }
+        name: { type: string }
+        role: { type: string, enum: ["Main", "Supporting"] }
+
+    SheetName:
+      description: >-
+        A met name with its stories.
+      type: object
+      required: [kind, name, aliases, stories]
+      properties:
+        kind: { type: string, enum: ["Character", "Camp", "Location"] }
+        name: { type: string }
+        aliases: { type: array, items: { type: string } }
+        stories: { type: array, items: { $ref: "#/components/schemas/SheetNameStory" } }
+
+    SheetPart:
+      description: >-
+        One part of a chapter map; a hidden title is not there.
+      type: object
+      required: [kind, name]
+      properties:
+        kind: { type: string }
+        chapter: { type: integer }
+        name: { type: string }
+        title: { type: string }
+        start: { type: integer }
+        end: { type: integer }
+        pages: { type: integer }
+        pagesRead: { type: integer }
+        days: { $ref: "#/components/schemas/Decimal" }
+        pagesPerDay: { $ref: "#/components/schemas/Decimal" }
+        finishedOn: { $ref: "#/components/schemas/Date" }
+
+    SheetBook:
+      description: >-
+        A volume or a side story with its chapter map.
+      type: object
+      required: [book, type, map, parts]
+      properties:
+        book: { type: string }
+        type: { type: string, enum: ["Volume", "Side story"] }
+        volume: { type: integer }
+        story: { type: string }
+        map: { type: string }
+        parts: { type: array, items: { $ref: "#/components/schemas/SheetPart" } }
+
+    SheetClaim:
+      description: >-
+        A push that may start.
+      type: object
+      required: [claim]
+      properties:
+        claim: { type: string, description: "Send it back at the end." }
+
+    SheetTabCount:
+      description: >-
+        One tab's part of a push.
+      type: object
+      required: [tab, rows, cells]
+      properties:
+        tab: { type: string, minLength: 1, maxLength: 40, pattern: "^[A-Za-z_ ]+$" }
+        rows: { type: integer, minimum: 0, maximum: 1000000 }
+        cells: { type: integer, minimum: 0, maximum: 1000000 }
+
+    SheetPushResult:
+      description: >-
+        How a push ended. A push without a code went well.
+      type: object
+      required: [claim, tabs]
+      properties:
+        claim: { type: string, maxLength: 64 }
+        code: { type: string, pattern: "^[a-z0-9_.]{1,60}$", description: "Why it failed; missing when it went well." }
+        tabs: { type: array, maxItems: 40, items: { $ref: "#/components/schemas/SheetTabCount" } }
+
+    SheetPushEnded:
+      description: >-
+        The push as it was written down.
+      type: object
+      required: [run, behind]
+      properties:
+        run: { type: string }
+        behind: { type: boolean, description: "A save made meanwhile isn't in the sheet yet." }
+        errorId: { type: string, description: "The failed push's error ID, as the log has it." }
 
     Decimal:
       description: An exact decimal as text, such as "5.075" (D8). Never a JSON number.

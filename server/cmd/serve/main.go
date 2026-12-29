@@ -16,6 +16,9 @@
 // never printed), so a test can sign in through the real form. It belongs to
 // the throwaway account of one CI run and dies with the runner.
 //
+// -ci-jobs-key FILE (phase 69, with -ci-session only): a made-up key for the jobs
+// service's routes, stored as its hash and written to FILE the same way.
+//
 // The database comes from DATABASE_URL, as on Vercel (on the laptop: load
 // .env first, see docs/runbook.md); without it every route that reads data
 // answers 500. It listens on this computer only, never on the network.
@@ -24,7 +27,9 @@ package main
 import (
 	"context"
 	"crypto/rand"
+	"crypto/sha256"
 	"encoding/base64"
+	"encoding/hex"
 	"errors"
 	"flag"
 	"fmt"
@@ -47,12 +52,21 @@ func main() {
 	addr := flag.String("addr", "127.0.0.1:8080", "the address to listen on (this computer only)")
 	ciSession := flag.String("ci-session", "", "CI only: make a made-up account and one session in a database with no account, and write the session's cookie value to this file")
 	ciPassphrase := flag.String("ci-passphrase", "", "CI only, with -ci-session: also write the made-up account's passphrase to this file (for the browser tests' sign-in)")
+	ciJobsKey := flag.String("ci-jobs-key", "", "CI only, with -ci-session: also make a key for the jobs service's routes and write it to this file")
 	flag.Parse()
+	if *ciJobsKey != "" && *ciSession == "" {
+		log.Fatal("-ci-jobs-key only works together with -ci-session")
+	}
 	if *ciPassphrase != "" && *ciSession == "" {
 		log.Fatal("-ci-passphrase only works together with -ci-session")
 	}
 	if *ciSession != "" {
 		if err := madeUpSession(*ciSession, *ciPassphrase); err != nil {
+			log.Fatal(err)
+		}
+	}
+	if *ciJobsKey != "" {
+		if err := madeUpJobsKey(*ciJobsKey); err != nil {
 			log.Fatal(err)
 		}
 	}
@@ -65,6 +79,29 @@ func main() {
 	if err := srv.ListenAndServe(); err != nil && !errors.Is(err, http.ErrServerClosed) {
 		log.Fatal(err)
 	}
+}
+
+// madeUpJobsKey stores the hash of a made-up key for the jobs service and writes
+// the key to path (mode 0600, never printed).
+func madeUpJobsKey(path string) error {
+	ctx, cancel := context.WithTimeout(context.Background(), time.Minute)
+	defer cancel()
+	db, err := database.Pool()
+	if err != nil {
+		return err
+	}
+	secret := make([]byte, 32)
+	_, _ = rand.Read(secret)
+	key := hex.EncodeToString(secret)
+	sum := sha256.Sum256([]byte(key))
+	if err := store.New(db).PutServiceKey(ctx, store.PutServiceKeyParams{Part: "jobs", KeySha256: hex.EncodeToString(sum[:])}); err != nil {
+		return err
+	}
+	if err := os.WriteFile(path, []byte(key), 0o600); err != nil {
+		return fmt.Errorf("write the made-up jobs key: %w", err)
+	}
+	log.Printf("A made-up jobs key is in %s", path)
+	return nil
 }
 
 // madeUpSession makes the made-up account and session for CI's Schemathesis

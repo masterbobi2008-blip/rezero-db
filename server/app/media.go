@@ -40,20 +40,20 @@ func worldNow(ctx context.Context) (*views.World, error) {
 	return views.Build(data, now()), nil
 }
 
-// mediaKeyOK compares the sent key's hash with the stored one.
-func mediaKeyOK(ctx context.Context, key string) (bool, error) {
+// serviceKeyOK compares the hash of the key a service sent with the stored one.
+func serviceKeyOK(ctx context.Context, part, key string) (bool, error) {
 	pool, err := database.Pool()
 	if err != nil {
-		return false, oplog.Coded("media.pool", err)
+		return false, oplog.Coded("service_key.pool", err)
 	}
 	ctx, cancel := context.WithTimeout(ctx, dbTimeout)
 	defer cancel()
-	want, err := store.New(pool).GetServiceKey(ctx, mediaPart)
+	want, err := store.New(pool).GetServiceKey(ctx, part)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return false, nil
 	}
 	if err != nil {
-		return false, oplog.Coded("media.key", err)
+		return false, oplog.Coded("service_key.read", err)
 	}
 	got := sha256.Sum256([]byte(key))
 	return subtle.ConstantTimeCompare([]byte(hex.EncodeToString(got[:])), []byte(want)) == 1, nil
@@ -65,7 +65,7 @@ func (server) CheckMediaAccess(ctx context.Context, req api.CheckMediaAccessRequ
 	if req.Params.XMediaKey == nil || !uuidText.MatchString(req.Id) {
 		return nil, views.ErrNotFound
 	}
-	ok, err := mediaKeyOK(ctx, *req.Params.XMediaKey)
+	ok, err := serviceKeyOK(ctx, mediaPart, *req.Params.XMediaKey)
 	if err != nil {
 		return nil, err
 	}

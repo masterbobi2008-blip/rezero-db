@@ -170,11 +170,11 @@ func MadeUp() *Data {
 			for j, v := range r.typed {
 				values[r.rubric.Components[j].ID] = rounding.MustParse(v)
 			}
-			d.Ratings[id] = append(d.Ratings[id], Rating{Rubric: r.rubric.ID, RatedOn: fakedata.JourneyStart.AddDays(lastDay[i]), Values: values})
+			d.Ratings[id] = append(d.Ratings[id], Rating{ID: "rating-" + r.rubric.ID + "-" + strconv.Itoa(i), Rubric: r.rubric.ID, RatedOn: fakedata.JourneyStart.AddDays(lastDay[i]), Values: values})
 		}
 	}
 	for i, it := range g.Queue {
-		d.Queue = append(d.Queue, QueueEntry{ID: fmt.Sprintf("entry-%d", i), Key: decimal.NewFromInt(int64(10 * (i + 1))), Work: workOf(it.Volume, it.Story), Heading: it.Heading})
+		d.Queue = append(d.Queue, QueueEntry{ID: fmt.Sprintf("entry-%d", i), Key: decimal.NewFromInt(int64(10 * (i + 1))), Work: workOf(it.Volume, it.Story), Heading: it.Heading, Note: fakedata.Marker})
 	}
 	for _, m := range g.Maps {
 		mp := Map{ID: "map-" + m.Key, Track: m.Track}

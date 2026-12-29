@@ -10,9 +10,10 @@
 //	go run ./server/cmd/account clear-tries             end a slow-down after wrong tries
 //	go run ./server/cmd/account status                  who, and on which devices
 //	go run ./server/cmd/account service-key             store the media service's key
+//	go run ./server/cmd/account jobs-key                store the jobs service's key
 //
 // service-key (phase 38) reads the key from MEDIA_API_KEY and keeps only its
-// hash. It prints neither.
+// hash. jobs-key (phase 69) does the same with JOBS_API_KEY. They print neither.
 //
 // The name is typed in the open; the passphrase is typed twice with nothing
 // shown. It goes straight into the hash: never into PowerShell's history, a
@@ -54,7 +55,7 @@ func main() {
 func run() error {
 	envName := flag.String("env", "DATABASE_URL", "the environment variable holding the connection string")
 	flag.Usage = func() {
-		fmt.Fprintln(os.Stderr, "usage: account [-env NAME] create | password | sign-out-everywhere | clear-tries | status | service-key")
+		fmt.Fprintln(os.Stderr, "usage: account [-env NAME] create | password | sign-out-everywhere | clear-tries | status | service-key | jobs-key")
 	}
 	flag.Parse()
 	if flag.NArg() != 1 {
@@ -63,7 +64,7 @@ func run() error {
 	}
 	command := flag.Arg(0)
 	switch command {
-	case "create", "password", "sign-out-everywhere", "clear-tries", "status", "service-key":
+	case "create", "password", "sign-out-everywhere", "clear-tries", "status", "service-key", "jobs-key":
 	default:
 		flag.Usage()
 		return fmt.Errorf("unknown command %q", command)
@@ -106,24 +107,27 @@ func run() error {
 	case "status":
 		return status(ctx, pool)
 	case "service-key":
-		return serviceKey(ctx, pool, os.Getenv("MEDIA_API_KEY"))
+		return serviceKey(ctx, pool, "media", "MEDIA_API_KEY")
+	case "jobs-key":
+		return serviceKey(ctx, pool, "jobs", "JOBS_API_KEY")
 	}
 	return nil
 }
 
-// serviceKey stores the media service's key as its hash (D8 A4).
-func serviceKey(ctx context.Context, pool database.DB, key string) error {
+// serviceKey stores a service's key as its hash (D8 A4).
+func serviceKey(ctx context.Context, pool database.DB, part, env string) error {
+	key := os.Getenv(env)
 	if len(key) < 32 {
-		return errors.New("MEDIA_API_KEY is not set, or shorter than 32 characters (docs/runbook.md)")
+		return fmt.Errorf("%s is not set, or shorter than 32 characters (docs/runbook.md)", env)
 	}
 	if v, err := database.Migrated(ctx, pool); err != nil || v < 16 {
 		return errors.New("the database needs migration 16 first (go run ./server/cmd/migrate up)")
 	}
 	sum := sha256.Sum256([]byte(key))
-	if err := store.New(pool).PutServiceKey(ctx, store.PutServiceKeyParams{Part: "media", KeySha256: hex.EncodeToString(sum[:])}); err != nil {
+	if err := store.New(pool).PutServiceKey(ctx, store.PutServiceKeyParams{Part: part, KeySha256: hex.EncodeToString(sum[:])}); err != nil {
 		return errors.New("the key could not be stored")
 	}
-	fmt.Println("The media service's key is stored (only its hash).")
+	fmt.Printf("The %s service's key is stored (only its hash).\n", part)
 	return nil
 }
 

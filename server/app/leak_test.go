@@ -47,6 +47,7 @@ type call struct {
 	form         bool // the body is a form (the dev page), not JSON
 	notFound     bool // the answer must be the plain "not found"
 	signedOut    bool // sent without the session cookie (phase 12)
+	jobs         bool // asked by the jobs service, with its key (phase 69)
 	locked       bool // a route that must be locked, though it isn't in the contract (a planted one)
 }
 
@@ -100,6 +101,9 @@ func send(c call) answer {
 	}
 	if !c.signedOut {
 		r.AddCookie(&http.Cookie{Name: auth.CookieName, Value: sessionToken})
+	}
+	if c.jobs && !c.signedOut {
+		r.Header.Set(JobsKeyHeader, stubJobsKey)
 	}
 	rec := httptest.NewRecorder()
 	Handler(rec, r)
@@ -257,6 +261,18 @@ func everyCall(x ids) []call {
 		missing(api("RestoreVolumeSpine", http.MethodPost, "/volumes/not-a-number/spine/restore", "")),
 		missing(api("RemoveVolumeSpine", http.MethodDelete, "/volumes/999/spine", "")),
 		missing(api("RemoveVolumeSpine", http.MethodDelete, "/volumes/not-a-number/spine", "")),
+	)
+
+	// The Google Sheet's push (phase 69): what it writes, asked with the jobs
+	// service's key; no sheet is linked in this journey, so no claim is given.
+	jobs := func(c call) call { c.jobs = true; return c }
+	add(
+		jobs(api("GetSheetData", http.MethodGet, "/sheet/data", "")),
+		jobs(api("ClaimSheetPush", http.MethodPost, "/sheet/push/claim", "")),
+		jobs(api("FinishSheetPush", http.MethodPost, "/sheet/push/finish", `{"claim":"`+nothing+`","tabs":[{"tab":"app_Meta","rows":19,"cells":38}]}`)),
+		jobs(api("FinishSheetPush", http.MethodPost, "/sheet/push/finish", `{"claim":"not-a-claim","code":"google.refused","tabs":[]}`)),
+		jobs(api("FinishSheetPush", http.MethodPost, "/sheet/push/finish", `{"claim":"","code":"Not a code","tabs":[{"tab":"A story","rows":1,"cells":1}]}`)),
+		jobs(api("FinishSheetPush", http.MethodPost, "/sheet/push/finish", `{"claim":5}`)),
 	)
 
 	add(api("GetHealth", http.MethodGet, "/health", ""))

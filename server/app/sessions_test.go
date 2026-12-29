@@ -39,7 +39,14 @@ func stubAuthenticate(_ context.Context, token string) (auth.Session, error) {
 	return auth.Session{}, auth.ErrSignedOut
 }
 
-func init() { authenticate = stubAuthenticate }
+// stubJobsKey is the jobs service's key in the tests: the only right one without a
+// database, and the stored one in the database tests' journey.
+const stubJobsKey = "a-made-up-jobs-key-for-the-tests-0123456789"
+
+func init() {
+	authenticate = stubAuthenticate
+	jobsKeyOK = func(_ context.Context, key string) (bool, error) { return key == stubJobsKey, nil }
+}
 
 // useRealSessions puts the database's session lookup back for a test, with
 // the cookie of a session made in it.
