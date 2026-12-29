@@ -289,6 +289,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/views/guide": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * How it's calculated
+         * @description Phase 65. Every topic with its sentences and an example from today's real numbers: a drawing, whose places are percents, and its lines of maths in words. The examples come from the functions of the pages they explain. Nothing hidden is counted, and no name of a person or a place is in it.
+         */
+        get: operations["getGuideView"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/views/rubric": {
         parameters: {
             query?: never;
@@ -2991,6 +3011,55 @@ export interface components {
             /** @description Everyone but the leads. */
             groups: components["schemas"]["NameGroup"][];
         };
+        GuideView: {
+            /** @description The topics in the page's order. */
+            topics: components["schemas"]["GuideTopic"][];
+        };
+        GuideTopic: {
+            /** @description Its part of the address, "journey-day". */
+            id: string;
+            name: string;
+            /** @description What the example is about, when it is one thing; "Volume 3". */
+            about?: string;
+            /** @description What stands in place of the example until there is one. */
+            waiting?: string;
+            drawing?: components["schemas"]["GuideDrawing"];
+            /** @description The example's lines of maths, in words. */
+            lines: string[];
+            sentences: string[];
+        };
+        /** @description A small drawing of the example. It is hidden from screen readers: the lines and the sentences say it all. */
+        GuideDrawing: {
+            /** @enum {string} */
+            kind: "line" | "pieces" | "pace" | "bars" | "dots";
+            marks: components["schemas"]["GuideMark"][];
+            /** @description What the bar above the marks says; "2,214 pages". */
+            whole?: string;
+            /** @description The words at its left end. */
+            from?: string;
+            /** @description The words at its right end. */
+            to?: string;
+            /** @description What a dashed piece is, or which piece is what. */
+            key?: string;
+            /** @description There are more marks than the drawing holds; the last one is the last of all. */
+            more?: boolean;
+            /** @description The marks in one outline, with its words. */
+            ring?: components["schemas"]["GuideMark"];
+        };
+        GuideMark: {
+            /** @description Where it starts, as a percent of the drawing's width. */
+            at: components["schemas"]["Decimal"];
+            /** @description How wide it is, or how high a bar is, in percent. */
+            size: components["schemas"]["Decimal"];
+            label?: string;
+            /** @description The words under it. */
+            under?: string;
+            /**
+             * @description Dashed for side stories, rest for a day without pages, waiting for a day that isn't over.
+             * @enum {string}
+             */
+            look?: "dashed" | "rest" | "waiting";
+        };
         /** @description The Camps page. */
         CampsView: {
             /** @description "106 stories, 99 of them in a camp"; "" without a story. */
@@ -5512,6 +5581,28 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["CampsView"];
+                };
+            };
+            401: components["responses"]["SignedOut"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    getGuideView: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description How it's calculated. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GuideView"];
                 };
             };
             401: components["responses"]["SignedOut"];

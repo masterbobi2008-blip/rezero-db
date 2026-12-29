@@ -23,7 +23,7 @@ import (
 func (w *World) Rubric() api.RubricView {
 	v := api.RubricView{
 		Title: "Rubric", Rules: []string{}, Parts: []api.RubricPart{}, Stories: []api.RubricStory{},
-		Formula: api.RubricFormula{Form: api.Line}, Versions: w.rubricCards(), Like: w.rubricLike(),
+		Formula: api.RubricFormula{Form: api.RubricFormulaFormLine}, Versions: w.rubricCards(), Like: w.rubricLike(),
 	}
 	if w.current == nil {
 		v.Scoring = api.RubricScoring{
@@ -126,12 +126,12 @@ func modifierName(r *Rubric) string {
 func rubricFormula(r *Rubric) api.RubricFormula {
 	if r.Formula == "v3" {
 		return api.RubricFormula{
-			Form: api.Fraction, Line: formulaLine(r),
+			Form: api.RubricFormulaFormFraction, Line: formulaLine(r),
 			Said: "Score equals 5 times Top plus 2 times Mid plus Low, divided by 4, plus " + modifierName(r) + ". The fraction is called Yield.",
 		}
 	}
 	return api.RubricFormula{
-		Form: api.Line, Line: formulaLine(r), Said: "Score equals " + strings.Join(partNames(r), " plus ") + ".",
+		Form: api.RubricFormulaFormLine, Line: formulaLine(r), Said: "Score equals " + strings.Join(partNames(r), " plus ") + ".",
 	}
 }
 

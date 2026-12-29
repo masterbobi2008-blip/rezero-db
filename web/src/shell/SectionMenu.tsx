@@ -13,7 +13,7 @@ import { Popover } from "react-aria-components/Popover";
 import { createPortal } from "react-dom";
 import { cx } from "../components/cx";
 import { Icon } from "../components/icons";
-import { isBuilt, type Door } from "./sections";
+import { isBuilt, type Door, type SectionPage } from "./sections";
 import "./section-menu.css";
 
 /** A button that opens a menu carries this, so pressing it never counts as pressing outside. */
@@ -144,7 +144,7 @@ export default function SectionMenu({
         <div {...pull.on} onKeyDown={onKeyDown}>
           {sheet && <div className="sm-handle" data-testid="menu-handle" />}
           <ul ref={list} aria-label={section.label}>
-            {section.pages.map((page) => (
+            {(section.pages as readonly SectionPage[]).map((page) => (
               <li key={page.key}>
                 {isBuilt(page) ? (
                   <Link

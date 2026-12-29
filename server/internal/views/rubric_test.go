@@ -35,7 +35,7 @@ func TestTheRulesOfTheCurrentVersion(t *testing.T) {
 	if v.Code != "v3" || v.Title != "Sidecontent Rating Index" || v.Line != "v3, Current since 28 Nov 2026" {
 		t.Errorf("%q, %q, %q", v.Code, v.Title, v.Line)
 	}
-	if v.Formula.Form != api.Fraction || v.Formula.Line != "Score = Yield + Craft" || len(v.Rules) != 2 {
+	if v.Formula.Form != api.RubricFormulaFormFraction || v.Formula.Line != "Score = Yield + Craft" || len(v.Rules) != 2 {
 		t.Errorf("%+v, %q", v.Formula, v.Rules)
 	}
 	if v.Tabs.Parts != "4 parts" || v.Tabs.Current != "v3 Current" {
@@ -191,7 +191,7 @@ func TestASumAsTheCurrentVersion(t *testing.T) {
 	d.Rubrics[0].Status, d.Rubrics[1].Status = "current", "archived"
 	d.Rubrics[0].Components[0].Definition = "Made-up words about it.\n\nAnd more."
 	v := Build(d, testNow).Rubric()
-	if v.Formula.Form != api.Line || v.Formula.Line != "Score = Psychology + Lore + Delivery" || v.Line != "v2, Current" || v.Title != "The Observer's Refined Index" {
+	if v.Formula.Form != api.RubricFormulaFormLine || v.Formula.Line != "Score = Psychology + Lore + Delivery" || v.Line != "v2, Current" || v.Title != "The Observer's Refined Index" {
 		t.Errorf("%+v, %q, %q", v.Formula, v.Line, v.Title)
 	}
 	if p := v.Parts[0]; len(p.Items) != 0 || len(p.Text) != 2 {

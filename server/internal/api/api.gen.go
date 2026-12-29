@@ -218,6 +218,54 @@ func (e DlStreakTileLights) Valid() bool {
 	}
 }
 
+// Defines values for GuideDrawingKind.
+const (
+	GuideDrawingKindBars   GuideDrawingKind = "bars"
+	GuideDrawingKindDots   GuideDrawingKind = "dots"
+	GuideDrawingKindLine   GuideDrawingKind = "line"
+	GuideDrawingKindPace   GuideDrawingKind = "pace"
+	GuideDrawingKindPieces GuideDrawingKind = "pieces"
+)
+
+// Valid indicates whether the value is a known member of the GuideDrawingKind enum.
+func (e GuideDrawingKind) Valid() bool {
+	switch e {
+	case GuideDrawingKindBars:
+		return true
+	case GuideDrawingKindDots:
+		return true
+	case GuideDrawingKindLine:
+		return true
+	case GuideDrawingKindPace:
+		return true
+	case GuideDrawingKindPieces:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for GuideMarkLook.
+const (
+	GuideMarkLookDashed  GuideMarkLook = "dashed"
+	GuideMarkLookRest    GuideMarkLook = "rest"
+	GuideMarkLookWaiting GuideMarkLook = "waiting"
+)
+
+// Valid indicates whether the value is a known member of the GuideMarkLook enum.
+func (e GuideMarkLook) Valid() bool {
+	switch e {
+	case GuideMarkLookDashed:
+		return true
+	case GuideMarkLookRest:
+		return true
+	case GuideMarkLookWaiting:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for HealthStatus.
 const (
 	HealthStatusOk        HealthStatus = "ok"
@@ -769,16 +817,16 @@ func (e RubricChangeWay) Valid() bool {
 
 // Defines values for RubricFormulaForm.
 const (
-	Fraction RubricFormulaForm = "fraction"
-	Line     RubricFormulaForm = "line"
+	RubricFormulaFormFraction RubricFormulaForm = "fraction"
+	RubricFormulaFormLine     RubricFormulaForm = "line"
 )
 
 // Valid indicates whether the value is a known member of the RubricFormulaForm enum.
 func (e RubricFormulaForm) Valid() bool {
 	switch e {
-	case Fraction:
+	case RubricFormulaFormFraction:
 		return true
-	case Line:
+	case RubricFormulaFormLine:
 		return true
 	default:
 		return false
@@ -2104,6 +2152,81 @@ type FormCheckResult struct {
 
 	// ScoreShown Rounded to two decimals, half away from zero ("5.075" shows "5.08").
 	ScoreShown string `json:"scoreShown"`
+}
+
+// GuideDrawing A small drawing of the example. It is hidden from screen readers: the lines and the sentences say it all.
+type GuideDrawing struct {
+	// From The words at its left end.
+	From *string `json:"from,omitempty"`
+
+	// Key What a dashed piece is, or which piece is what.
+	Key   *string          `json:"key,omitempty"`
+	Kind  GuideDrawingKind `json:"kind"`
+	Marks []GuideMark      `json:"marks"`
+
+	// More There are more marks than the drawing holds; the last one is the last of all.
+	More *bool `json:"more,omitempty"`
+
+	// Ring The marks in one outline, with its words.
+	Ring *GuideMark `json:"ring,omitempty"`
+
+	// To The words at its right end.
+	To *string `json:"to,omitempty"`
+
+	// Whole What the bar above the marks says; "2,214 pages".
+	Whole *string `json:"whole,omitempty"`
+}
+
+// GuideDrawingKind defines model for GuideDrawing.Kind.
+type GuideDrawingKind string
+
+// GuideMark defines model for GuideMark.
+type GuideMark struct {
+	// At Where it starts, as a percent of the drawing's width.
+	//
+	// Examples: 5.075
+	At    Decimal `json:"at"`
+	Label *string `json:"label,omitempty"`
+
+	// Look Dashed for side stories, rest for a day without pages, waiting for a day that isn't over.
+	Look *GuideMarkLook `json:"look,omitempty"`
+
+	// Size How wide it is, or how high a bar is, in percent.
+	//
+	// Examples: 5.075
+	Size Decimal `json:"size"`
+
+	// Under The words under it.
+	Under *string `json:"under,omitempty"`
+}
+
+// GuideMarkLook Dashed for side stories, rest for a day without pages, waiting for a day that isn't over.
+type GuideMarkLook string
+
+// GuideTopic defines model for GuideTopic.
+type GuideTopic struct {
+	// About What the example is about, when it is one thing; "Volume 3".
+	About *string `json:"about,omitempty"`
+
+	// Drawing A small drawing of the example. It is hidden from screen readers: the lines and the sentences say it all.
+	Drawing *GuideDrawing `json:"drawing,omitempty"`
+
+	// Id Its part of the address, "journey-day".
+	Id string `json:"id"`
+
+	// Lines The example's lines of maths, in words.
+	Lines     []string `json:"lines"`
+	Name      string   `json:"name"`
+	Sentences []string `json:"sentences"`
+
+	// Waiting What stands in place of the example until there is one.
+	Waiting *string `json:"waiting,omitempty"`
+}
+
+// GuideView defines model for GuideView.
+type GuideView struct {
+	// Topics The topics in the page's order.
+	Topics []GuideTopic `json:"topics"`
 }
 
 // Health defines model for Health.
@@ -7076,6 +7199,9 @@ type ServerInterface interface {
 	// GetDailyLogDiary A page of the Daily Log's diary
 	// (GET /views/daily-log/diary)
 	GetDailyLogDiary(w http.ResponseWriter, r *http.Request, params GetDailyLogDiaryParams)
+	// GetGuideView How it's calculated
+	// (GET /views/guide)
+	GetGuideView(w http.ResponseWriter, r *http.Request)
 	// GetHomeView Home
 	// (GET /views/home)
 	GetHomeView(w http.ResponseWriter, r *http.Request)
@@ -8544,6 +8670,20 @@ func (siw *ServerInterfaceWrapper) GetDailyLogDiary(w http.ResponseWriter, r *ht
 	handler.ServeHTTP(w, r)
 }
 
+// GetGuideView operation middleware
+func (siw *ServerInterfaceWrapper) GetGuideView(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.GetGuideView(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
 // GetHomeView operation middleware
 func (siw *ServerInterfaceWrapper) GetHomeView(w http.ResponseWriter, r *http.Request) {
 
@@ -9277,6 +9417,7 @@ func HandlerWithOptions(si ServerInterface, options StdHTTPServerOptions) http.H
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/views/characters", wrapper.GetCharactersView)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/views/locations", wrapper.GetLocationsView)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/views/camps", wrapper.GetCampsView)
+	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/views/guide", wrapper.GetGuideView)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/views/rubric", wrapper.GetRubricView)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/views/rubric/{code}", wrapper.GetRubricVersionView)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/views/volumes", wrapper.GetVolumesView)
@@ -14607,6 +14748,60 @@ func (response GetDailyLogDiarydefaultApplicationProblemPlusJSONResponse) VisitG
 	return err
 }
 
+type GetGuideViewRequestObject struct {
+}
+
+type GetGuideViewResponseObject interface {
+	VisitGetGuideViewResponse(w http.ResponseWriter) error
+}
+
+type GetGuideView200JSONResponse GuideView
+
+func (response GetGuideView200JSONResponse) VisitGetGuideViewResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetGuideView401ApplicationProblemPlusJSONResponse struct {
+	SignedOutApplicationProblemPlusJSONResponse
+}
+
+func (response GetGuideView401ApplicationProblemPlusJSONResponse) VisitGetGuideViewResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.SignedOutApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetGuideViewdefaultApplicationProblemPlusJSONResponse struct {
+	Body       Problem
+	StatusCode int
+}
+
+func (response GetGuideViewdefaultApplicationProblemPlusJSONResponse) VisitGetGuideViewResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(response.StatusCode)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type GetHomeViewRequestObject struct {
 }
 
@@ -16572,6 +16767,9 @@ type StrictServerInterface interface {
 	// GetDailyLogDiary A page of the Daily Log's diary
 	// (GET /views/daily-log/diary)
 	GetDailyLogDiary(ctx context.Context, request GetDailyLogDiaryRequestObject) (GetDailyLogDiaryResponseObject, error)
+	// GetGuideView How it's calculated
+	// (GET /views/guide)
+	GetGuideView(ctx context.Context, request GetGuideViewRequestObject) (GetGuideViewResponseObject, error)
 	// GetHomeView Home
 	// (GET /views/home)
 	GetHomeView(ctx context.Context, request GetHomeViewRequestObject) (GetHomeViewResponseObject, error)
@@ -18469,6 +18667,30 @@ func (sh *strictHandler) GetDailyLogDiary(w http.ResponseWriter, r *http.Request
 		sh.options.ResponseErrorHandlerFunc(w, r, err)
 	} else if validResponse, ok := response.(GetDailyLogDiaryResponseObject); ok {
 		if err := validResponse.VisitGetDailyLogDiaryResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// GetGuideView operation middleware
+func (sh *strictHandler) GetGuideView(w http.ResponseWriter, r *http.Request) {
+	var request GetGuideViewRequestObject
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.GetGuideView(ctx, request.(GetGuideViewRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "GetGuideView")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(GetGuideViewResponseObject); ok {
+		if err := validResponse.VisitGetGuideViewResponse(w); err != nil {
 			sh.options.ResponseErrorHandlerFunc(w, r, err)
 		}
 	} else if response != nil {

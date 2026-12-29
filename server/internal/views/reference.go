@@ -152,6 +152,9 @@ func (w *World) EveryView() ([]ViewAnswer, error) {
 	if err := add("GET /views/stats", w.Stats()); err != nil {
 		return nil, err
 	}
+	if err := add("GET /views/guide", w.Guide()); err != nil {
+		return nil, err
+	}
 	if err := add("GET /views/journey", w.Journey()); err != nil {
 		return nil, err
 	}

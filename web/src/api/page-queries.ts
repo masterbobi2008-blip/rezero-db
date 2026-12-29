@@ -9,6 +9,7 @@ import {
   fetchJourney,
   fetchStats,
   fetchCharacters,
+  fetchGuide,
   fetchLocations,
   fetchCamps,
   fetchRubric,
@@ -92,6 +93,13 @@ const campsKey = ["views", "camps"] as const;
 export const campsQuery = queryOptions({
   queryKey: campsKey,
   queryFn: () => kept(campsKey, fetchCamps),
+  networkMode: "always",
+});
+// How it's calculated (phase 65): every topic with its example.
+const guideKey = ["views", "guide"] as const;
+export const guideQuery = queryOptions({
+  queryKey: guideKey,
+  queryFn: () => kept(guideKey, fetchGuide),
   networkMode: "always",
 });
 // Rubric (phase 60): the Current version's rules, every rated story in them, and the versions.

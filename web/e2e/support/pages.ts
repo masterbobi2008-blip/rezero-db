@@ -19,6 +19,7 @@ import { answerForm, editPath, formView } from "./story-form.ts";
 import { journeyView, made as journeyMade } from "./journey.ts";
 import { aMerge, charactersView, locationsView, made as namesMade, mergePreview } from "./names.ts";
 import { campsView, made as campsMade } from "./camps.ts";
+import { guideView, made as guideMade } from "./guide.ts";
 import { made as rubricMade, rubricVersionView, rubricView, versions } from "./rubric.ts";
 import { made as statsMade, statsView } from "./stats.ts";
 import { answerVolume, made as volumesMade, volumesView } from "./volumes.ts";
@@ -981,6 +982,118 @@ const camps: readonly PageState[] = [
   },
 ];
 
+/** How it's calculated (phase 65): the topics, the search, the phone's sheet, the plate. */
+async function guideIsDrawn(page: Page): Promise<void> {
+  await expect(page.getByRole("heading", { level: 1, name: "How it’s calculated" })).toBeVisible();
+  await expect(page.getByRole("region", { name: "Pace" })).toBeVisible();
+}
+const guideShow =
+  (view: typeof guideMade.guideView) =>
+  async (page: Page): Promise<void> => {
+    await page.route(guideView, (route) => route.fulfill({ json: view }));
+  };
+/** The search field: at the side, or in the phone's sheet. */
+async function searchTopics(page: Page, words: string): Promise<void> {
+  const button = page.getByRole("button", { name: /^Topics: / });
+  if (await button.isVisible()) await button.click();
+  await page.getByRole("searchbox", { name: "Search the topics" }).fill(words);
+}
+
+const guide: readonly PageState[] = [
+  { name: "How it's calculated", path: "/guide", drawn: guideIsDrawn },
+  {
+    name: "How it's calculated, every example",
+    path: "/guide",
+    before: guideShow(guideMade.guideView),
+    drawn: guideIsDrawn,
+  },
+  {
+    name: "How it's calculated, installed app",
+    path: "/guide#home-and-stats",
+    before: guideShow(guideMade.guideView),
+    drawn: guideIsDrawn,
+    installed: true,
+    only: "phone",
+  },
+  {
+    name: "How it's calculated, the topics open",
+    path: "/guide",
+    drawn: guideIsDrawn,
+    only: "phone",
+    open: async (page) => {
+      await page.getByRole("button", { name: /^Topics: / }).click();
+      await expect(page.getByRole("dialog", { name: "Topics" })).toBeVisible();
+    },
+  },
+  {
+    name: "How it's calculated, searching",
+    path: "/guide",
+    drawn: guideIsDrawn,
+    open: async (page) => {
+      await searchTopics(page, "rest day");
+      await expect(page.locator(".gd-results li")).not.toHaveCount(0);
+    },
+  },
+  {
+    name: "How it's calculated, nothing found",
+    path: "/guide",
+    drawn: guideIsDrawn,
+    open: async (page) => {
+      await searchTopics(page, "dragon fruit");
+      await expect(page.locator(".gd-nothing")).toBeVisible();
+    },
+  },
+  {
+    // The other topics are faint until the first movement, on purpose (the picks, "Colours"), so
+    // the page is looked at after it; flows/guide.spec.ts holds that it ends.
+    name: "How it's calculated, come from an info icon",
+    path: "/guide?from=stats#pace",
+    before: guideShow(guideMade.guideView),
+    drawn: guideIsDrawn,
+    open: async (page) => {
+      await expect(page.getByRole("button", { name: "Back to Stats" })).toBeVisible();
+      await page.keyboard.press("Shift");
+      await expect(page.locator(".gd-topic").first()).toHaveCSS("opacity", "1");
+    },
+  },
+  {
+    name: "How it's calculated, day 1",
+    path: "/guide",
+    before: guideShow(guideMade.dayOne),
+    drawn: guideIsDrawn,
+  },
+  {
+    name: "How it's calculated, nothing logged yet",
+    path: "/guide",
+    before: guideShow(guideMade.nothingYet),
+    drawn: guideIsDrawn,
+  },
+  {
+    name: "How it's calculated, loading",
+    path: "/guide",
+    before: (page) => page.route(guideView, () => new Promise<void>(() => undefined)),
+  },
+  {
+    name: "How it's calculated, failed",
+    path: "/guide",
+    before: (page) => page.route(guideView, (route) => route.fulfill({ status: 404 })),
+    expects: /status of 404/,
+    drawn: async (page) => {
+      await expect(page.getByText("Couldn't load this page")).toBeVisible({ timeout: 30_000 });
+    },
+  },
+  {
+    name: "How it's calculated, offline",
+    path: "/guide",
+    drawn: guideIsDrawn,
+    offline: true,
+    open: async (page) => {
+      await goOffline(page);
+      await expect(page.getByText(/You’re offline/).first()).toBeVisible();
+    },
+  },
+];
+
 /** Rubric (phase 60): the rules, a story in them, the parts, the scoring, the versions. */
 async function rubricIsDrawn(page: Page): Promise<void> {
   await expect(page.getByRole("heading", { level: 1, name: /^Rubric: / })).toBeVisible();
@@ -1874,6 +1987,7 @@ export const pageStates: readonly PageState[] = [
   ...characters,
   ...locations,
   ...camps,
+  ...guide,
   ...rubric,
   ...rubricVersion,
   { name: "Page not found", path: "/no-such-page" },

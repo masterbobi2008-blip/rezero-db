@@ -1,0 +1,774 @@
+/* How it's calculated (phase 65, Bobi's picks in docs/design/how-its-calculated-picks.md). The band,
+   the column, the title's shade and the sheet are those of the pages before it. Tokens only. A
+   filled piece is a volume, a dashed outline a side story; only a score chip is filled brightly.
+   Every place on a drawing is a percent the server sends (`--gd-at`, `--gd-size`). Only transform
+   and opacity move. */
+
+.gd-page {
+  --gd-ink: var(--spirit-5);
+  --gd-line: var(--gd-ink);
+  --gd-fill: color-mix(in srgb, var(--gd-ink) 25%, transparent);
+  --gd-under: var(--ground);
+  /* Where a topic's heading stops under the bars. */
+  --gd-top: calc(var(--shell-top) + 2.75rem);
+}
+
+:root[data-theme="light"] .gd-page {
+  --gd-line: var(--band-outline);
+}
+
+@media (prefers-color-scheme: light) {
+  :root:not([data-theme]) .gd-page {
+    --gd-line: var(--band-outline);
+  }
+}
+
+html:has(.gd-page.sl-page) {
+  scroll-padding-top: calc(var(--shell-top) + 2.75rem);
+}
+
+.gd-page.sl-page .lg-band {
+  height: 320px;
+}
+
+/* The first topic stands on the painting's lower edge, so the painting ends sooner. */
+.gd-page.sl-page .lg-band::after {
+  height: 70%;
+  background: linear-gradient(to bottom, transparent, var(--ground) 84%);
+}
+
+.gd-wrap {
+  padding-bottom: 6.875rem;
+}
+
+.gd-offline {
+  position: relative;
+  margin-bottom: 1.5rem;
+}
+
+.gd-state {
+  position: relative;
+  margin-top: 2rem;
+  border-radius: 1rem;
+  background: var(--sl-back);
+}
+
+.gd-title {
+  width: fit-content;
+}
+
+.gd-title h1 {
+  font-family: var(--font-serif);
+  font-size: 2.875rem;
+  font-weight: 500;
+  line-height: 1.1;
+}
+
+.gd-title .sl-asof {
+  font-size: 0.9375rem;
+}
+
+/* --- The two columns --------------------------------------------------------------------- */
+
+.gd-columns {
+  position: relative;
+  display: grid;
+  grid-template-columns: 266px minmax(0, 720px);
+  gap: 56px;
+  align-items: start;
+  margin-top: 34px;
+}
+
+.gd-side {
+  position: sticky;
+  top: calc(var(--shell-top) + 1rem);
+  max-height: calc(100svh - var(--shell-top) - 2rem);
+  overflow-y: auto;
+  /* Room for the focus ring, which the scrolling box would cut off. */
+  margin: -6px;
+  padding: 6px;
+}
+
+.gd-topics-in input {
+  background: color-mix(in srgb, black 22%, var(--ground));
+}
+
+:root[data-theme="light"] .gd-topics-in input {
+  background: color-mix(in srgb, white 55%, var(--ground));
+}
+
+@media (prefers-color-scheme: light) {
+  :root:not([data-theme]) .gd-topics-in input {
+    background: color-mix(in srgb, white 55%, var(--ground));
+  }
+}
+
+.gd-nav {
+  margin-top: 0.5rem;
+}
+
+.gd-list a {
+  display: flex;
+  align-items: center;
+  min-height: 2.75rem;
+  padding: 0.25rem 0 0.25rem 1rem;
+  border-left: 2px solid var(--line);
+  color: var(--text-2);
+  font-size: 1.0625rem;
+  line-height: 1.2;
+}
+
+.gd-list a:hover {
+  color: var(--text);
+}
+
+.gd-list a[aria-current] {
+  border-color: var(--action-ink);
+  color: var(--text);
+  font-weight: 500;
+}
+
+.gd-results li + li {
+  border-top: 1px solid var(--line);
+}
+
+.gd-results a {
+  display: block;
+  min-height: 2.75rem;
+  padding: 0.5rem 0.25rem 0.625rem;
+}
+
+.gd-results a:hover b {
+  color: var(--action-ink);
+}
+
+.gd-results b {
+  display: block;
+  font-size: 1.0625rem;
+  font-weight: 500;
+}
+
+.gd-results a > span {
+  display: block;
+  color: var(--muted);
+  font-size: 0.9375rem;
+  line-height: 1.35;
+}
+
+.gd-nothing {
+  padding: 0.625rem 0.25rem;
+  color: var(--text-2);
+  overflow-wrap: anywhere;
+}
+
+.gd-found {
+  background: none;
+  color: var(--text);
+  text-decoration: underline;
+  text-decoration-color: var(--action-ink);
+  text-decoration-thickness: 2px;
+  text-underline-offset: 3px;
+}
+
+.gd-nav a:focus-visible,
+.gd-bar button:focus-visible {
+  border-radius: 0.375rem;
+  outline: 2px solid var(--focus);
+  outline-offset: 3px;
+}
+
+.gd-nav a:focus-visible {
+  outline-offset: 0;
+}
+
+/* --- The phone's button ---------------------------------------------------------------------- */
+
+.gd-bar {
+  position: sticky;
+  z-index: 5;
+  top: calc(var(--sl-top) + 10px);
+}
+
+.gd-bar button {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  width: 100%;
+  min-height: 50px;
+  padding: 0.375rem 1rem;
+  border: 1px solid var(--line);
+  border-radius: 0.75rem;
+  background: var(--raised);
+  font-size: 1.0625rem;
+  font-weight: 500;
+  text-align: left;
+}
+
+/* Once it stands over the text: a strip of ground that fades out below it. */
+.gd-stuck::before {
+  content: "";
+  position: absolute;
+  inset: -10px -1.25rem -22px;
+  background: linear-gradient(to bottom, var(--ground) 72%, transparent);
+  pointer-events: none;
+}
+
+/* The sheet of the topics (3). */
+.lg-sheet.gd-sheet {
+  inset: 18% 0 0;
+}
+
+.gd-sheet .gd-topics-in {
+  display: flex;
+  min-height: 0;
+  flex: 1;
+  flex-direction: column;
+  padding-top: 0.75rem;
+}
+
+.gd-sheet .gd-nav {
+  min-height: 0;
+  flex: 1;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+/* --- A topic ------------------------------------------------------------------------------- */
+
+.gd-topic + .gd-topic {
+  margin-top: 54px;
+}
+
+/* So the last one can stand at the top too. */
+.gd-topic:last-child {
+  min-height: calc(100svh - var(--gd-top) - 1rem);
+}
+
+.gd-topic h2 {
+  width: fit-content;
+  font-family: var(--font-serif);
+  font-size: 1.875rem;
+  font-weight: 500;
+  line-height: 1.2;
+}
+
+.gd-topic h2:focus {
+  outline: none;
+}
+
+.gd-topic h2:focus-visible {
+  border-radius: 0.375rem;
+  outline: 2px solid var(--focus);
+  outline-offset: 3px;
+}
+
+.gd-about {
+  color: var(--muted);
+  font-variant-numeric: lining-nums;
+}
+
+.gd-no-example {
+  margin: 0.875rem 0;
+  padding: 0.875rem 1.125rem;
+  border: 1px dashed var(--edge);
+  border-radius: 0.75rem;
+  max-width: 640px;
+}
+
+.gd-maths {
+  margin: 0.375rem 0 0;
+  font-family: var(--font-serif);
+  font-size: 1.875rem;
+  font-variant-numeric: lining-nums;
+  font-weight: 500;
+  line-height: 1.3;
+}
+
+.gd-maths + .gd-maths {
+  margin-top: 0.125rem;
+}
+
+.gd-words {
+  max-width: 640px;
+  margin-top: 0.875rem;
+  color: var(--text-2);
+  font-size: 1.125rem;
+  line-height: 1.5;
+}
+
+/* Come from an info icon: the topic on a plate of its own (4B). */
+.gd-plate .gd-topic-in {
+  position: relative;
+  isolation: isolate;
+  --gd-under: var(--raised);
+}
+
+.gd-plate .gd-topic-in::before {
+  content: "";
+  position: absolute;
+  inset: -20px -26px;
+  z-index: -1;
+  border: 1px solid var(--action-ink);
+  border-radius: 18px;
+  background: var(--raised);
+}
+
+.gd-topic + .gd-plate,
+.gd-plate + .gd-topic {
+  margin-top: 74px;
+}
+
+.gd-back {
+  margin-top: 1rem;
+}
+
+.gd-topic:not(.gd-plate) {
+  transition: opacity 300ms ease;
+}
+
+/* On purpose below 4.5 to 1, and only until the first movement (the picks, "Colours"). */
+.gd-faint .gd-topic:not(.gd-plate) {
+  opacity: 0.42;
+}
+
+/* --- The drawings ---------------------------------------------------------------------------- */
+
+.gd-drawing {
+  margin: 1rem 0 0.625rem;
+  container-type: inline-size;
+  font-variant-numeric: lining-nums;
+}
+
+.gd-drawing b {
+  font-weight: 500;
+}
+
+.gd-ends,
+.gd-key {
+  color: var(--text-2);
+  font-size: 1rem;
+  line-height: 1.3;
+}
+
+.gd-ends {
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+  margin-top: 0.5rem;
+}
+
+.gd-key {
+  margin-top: 0.125rem;
+}
+
+.gd-piece {
+  display: grid;
+  place-items: center;
+  border: 1.5px solid var(--gd-line);
+  border-radius: 7px;
+  background: var(--gd-fill);
+  overflow: hidden;
+  white-space: nowrap;
+}
+
+.gd-dashed {
+  border-style: dashed;
+  background: none;
+}
+
+/* A line with ticks. */
+.gd-track {
+  position: relative;
+  height: 24px;
+  margin-inline: 8px;
+}
+
+.gd-rule {
+  position: absolute;
+  inset: 11px 0 auto;
+  height: 2px;
+  background: var(--edge);
+}
+
+.gd-tick,
+.gd-end {
+  position: absolute;
+  left: calc(var(--gd-at) * 1%);
+  transform: translateX(-50%);
+}
+
+.gd-tick {
+  top: 6px;
+  width: 2px;
+  height: 12px;
+  background: var(--edge);
+}
+
+.gd-end {
+  top: 4px;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: var(--text);
+}
+
+/* A bar cut in pieces. */
+.gd-row {
+  position: relative;
+  height: 45px;
+  /* The last piece's own gap lies outside. */
+  margin-right: -3px;
+}
+
+.gd-row .gd-piece {
+  position: absolute;
+  inset-block: 0;
+  left: calc(var(--gd-at) * 1%);
+  width: max(3px, calc(var(--gd-size) * 1% - 3px));
+}
+
+/* The whole, and under it a day's share as often as there are days. */
+.gd-whole {
+  height: 39px;
+}
+
+.gd-boxes {
+  display: flex;
+  gap: 5px;
+  margin-top: 0.75rem;
+}
+
+.gd-boxes .gd-piece {
+  flex: 1 1 0;
+  min-width: 0;
+  max-width: 7rem;
+  height: 37px;
+}
+
+.gd-more {
+  display: none;
+  flex: 1 1 0;
+  place-items: center;
+}
+
+.gd-boxes[data-more] .gd-more {
+  display: grid;
+}
+
+/* The week as bars. */
+.gd-week {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 7px;
+  max-width: 440px;
+}
+
+.gd-day {
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  text-align: center;
+}
+
+.gd-day > i {
+  height: max(6px, calc(72px * var(--gd-size) / 100));
+  margin-top: 0.125rem;
+}
+
+.gd-day > .gd-none {
+  height: 2px;
+  background: var(--edge);
+}
+
+.gd-day > span {
+  margin-top: 0.5rem;
+  color: var(--text-2);
+  line-height: 1.3;
+}
+
+/* A dot a day. */
+.gd-days,
+.gd-dots .gd-ends {
+  width: min(100%, calc(var(--gd-count) * 46px));
+}
+
+.gd-dots .gd-ends {
+  white-space: nowrap;
+}
+
+.gd-dot-row {
+  position: relative;
+  display: flex;
+  height: 34px;
+}
+
+.gd-cell {
+  display: grid;
+  flex: 1 1 0;
+  min-width: 0;
+  place-items: center;
+}
+
+.gd-dot {
+  width: min(26px, 100% - 3px);
+  aspect-ratio: 1;
+  border: 1.5px solid var(--gd-line);
+  border-radius: 50%;
+  background: var(--gd-fill);
+}
+
+.gd-dot.gd-rest {
+  width: min(11px, 60%);
+  border-color: var(--edge);
+  background: none;
+}
+
+.gd-dot.gd-waiting {
+  border-style: dashed;
+  background: none;
+}
+
+.gd-ring {
+  position: absolute;
+  inset-block: 1px;
+  left: calc(var(--gd-at) * 1%);
+  width: calc(var(--gd-size) * 1%);
+  border: 1.5px solid var(--text);
+  border-radius: 99px;
+}
+
+/* Its words end where it ends. */
+.gd-ring-words {
+  width: max-content;
+  min-width: 100%;
+  margin-bottom: 0.25rem;
+  padding-right: calc(100% - (var(--gd-at) + var(--gd-size)) * 1%);
+  font-weight: 500;
+  line-height: 1.3;
+  text-align: right;
+}
+
+@container (max-width: 640px) {
+  .gd-boxes[data-many] .gd-piece:nth-child(n + 6):not(:last-child) {
+    display: none;
+  }
+
+  .gd-boxes[data-many] .gd-more {
+    display: grid;
+  }
+}
+
+/* --- What is coming ---------------------------------------------------------------------------- */
+
+.gd-wait-bar {
+  height: 46px;
+  border-radius: 0.75rem;
+}
+
+.gd-wait-row {
+  width: 70%;
+  height: 1rem;
+  margin: 1.75rem 0 0 1rem;
+}
+
+.gd-wait-topic + .gd-wait-topic {
+  margin-top: 54px;
+}
+
+.gd-wait-name {
+  width: 12rem;
+  height: 2rem;
+}
+
+.gd-wait-drawing {
+  height: 45px;
+  margin-top: 1rem;
+}
+
+.gd-wait-words {
+  max-width: 640px;
+  height: 5rem;
+  margin-top: 1rem;
+}
+
+/* --- Narrower ------------------------------------------------------------------------------------ */
+
+@media (max-width: 1000px) {
+  .gd-wrap.sl-wrap {
+    width: calc(100% - 3.5rem);
+  }
+
+  .gd-title h1 {
+    font-size: 2.625rem;
+  }
+
+  .gd-columns {
+    grid-template-columns: 232px minmax(0, 1fr);
+    gap: 32px;
+  }
+
+  .gd-maths {
+    font-size: 1.6875rem;
+  }
+}
+
+@media (max-width: 700px) {
+  .gd-page {
+    --gd-top: calc(var(--sl-top) + 5.25rem);
+  }
+
+  html:has(.gd-page.sl-page) {
+    scroll-padding-top: calc(var(--shell-top) + 5.75rem);
+  }
+
+  .gd-page.sl-page .lg-band {
+    height: calc(250px + var(--shell-top));
+  }
+
+  .gd-wrap.sl-wrap {
+    width: calc(100% - 2.5rem);
+    padding-bottom: calc(10rem + env(safe-area-inset-bottom, 0px));
+  }
+
+  .gd-title h1 {
+    font-size: 1.9375rem;
+  }
+
+  .gd-columns {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 2rem;
+    margin-top: 1.625rem;
+  }
+
+  .gd-topic h2 {
+    font-size: 1.5625rem;
+  }
+
+  .gd-maths {
+    font-size: 1.4375rem;
+  }
+
+  .gd-words {
+    font-size: 1.0625rem;
+  }
+
+  .gd-drawing,
+  .gd-ends,
+  .gd-key {
+    font-size: 0.9375rem;
+  }
+
+  .gd-plate .gd-topic-in::before {
+    inset: -16px -12px;
+  }
+}
+
+@media (max-width: 380px) {
+  .gd-title h1 {
+    font-size: 1.625rem;
+  }
+
+  .gd-maths {
+    font-size: 1.25rem;
+  }
+}
+
+/* A low window (200% zoom): the button scrolls away with the page. */
+@media (max-height: 500px) {
+  .gd-bar {
+    position: static;
+  }
+
+  .gd-stuck::before {
+    display: none;
+  }
+
+  html:has(.gd-page.sl-page) {
+    scroll-padding-top: calc(var(--shell-top) + 1rem);
+  }
+}
+
+/* --- Motion ---------------------------------------------------------------------------------------- */
+
+@keyframes gd-fade {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes gd-rise {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+}
+
+@keyframes gd-grow {
+  from {
+    transform: scaleX(0);
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  :root:not([data-motion="reduced"], [data-motion="off"]) {
+    & .gd-opening-full {
+      & .gd-title {
+        animation: gd-rise 450ms var(--ease-glide) backwards;
+      }
+
+      & :is(.gd-side, .gd-bar) {
+        animation: gd-rise 450ms var(--ease-glide) 120ms backwards;
+      }
+
+      & .gd-topics {
+        animation: gd-fade 420ms ease 240ms backwards;
+      }
+    }
+
+    & .gd-opening-quick .gd-wrap {
+      animation: gd-fade 260ms ease backwards;
+    }
+
+    /* The pieces grow from their left edge, one after another; the words and the dots fade in. */
+    & .gd-waits > * {
+      opacity: 0;
+    }
+
+    & .gd-builds {
+      & :is(.gd-piece, .gd-rule, .gd-none) {
+        transform-origin: 0 50%;
+        animation: gd-grow 380ms var(--ease-glide) backwards;
+        animation-delay: calc(var(--gd-at, 0) * 5.2ms);
+      }
+
+      & :is(b, .gd-tick, .gd-end, .gd-dot, .gd-day > span) {
+        animation: gd-fade 380ms ease backwards;
+        animation-delay: calc(var(--gd-at, 0) * 5.2ms);
+      }
+
+      & :is(.gd-ring, .gd-ring-words, .gd-ends, .gd-key, .gd-more) {
+        animation: gd-fade 380ms ease 520ms backwards;
+      }
+    }
+  }
+
+  :root[data-motion="reduced"] {
+    & :is(.gd-opening-full, .gd-opening-quick) .gd-wrap {
+      animation: gd-fade 300ms ease backwards;
+    }
+
+    & .gd-waits > * {
+      opacity: 0;
+    }
+
+    & .gd-builds {
+      animation: gd-fade 300ms ease backwards;
+    }
+  }
+}
+
+:root[data-motion="off"] .gd-topic {
+  transition: none;
+}

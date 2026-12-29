@@ -475,6 +475,7 @@ Left over for phase 1.1: Vercel's function region (Frankfurt, next to Neon).
 **Phase 65 · Build: How it's calculated 1** · Notable · 6/10
 - Builds: one long page to read, with the list of topics and a search beside it; each topic a small drawing, its line of maths and a few sentences, from today's real data: journey day, pages read, pace, Home and Stats, started, finished and days, arcs and the timeline, streaks and rest days.
 - You check: every example's numbers match the pages they explain.
+- *Note (29 Dec 2026):* built in the run of phases 60, 61, 63, 65, 66 and 68, from the picks in `docs/design/how-its-calculated-picks.md`. Version 0.65.
 
 **Phase 66 · Build: How it's calculated 2** · Notable · 6/10
 - Builds: the other topics: scores, older versions with Shift and Drafts, when the queue will be finished, volumes and side stories, characters with locations and camps, covers and files (the Google Sheet's topic waits for phase 71); the info icons beside the pages' main numbers, with their bubble and the way back.

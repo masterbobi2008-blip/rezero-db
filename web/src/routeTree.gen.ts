@@ -15,6 +15,7 @@ import { Route as CampsRouteImport } from './routes/camps'
 import { Route as CharactersRouteImport } from './routes/characters'
 import { Route as DailyLogRouteImport } from './routes/daily-log'
 import { Route as ExploreRouteImport } from './routes/explore'
+import { Route as GuideRouteImport } from './routes/guide'
 import { Route as JourneyRouteImport } from './routes/journey'
 import { Route as LocationsRouteImport } from './routes/locations'
 import { Route as LogRouteImport } from './routes/log'
@@ -71,6 +72,11 @@ const DailyLogRoute = DailyLogRouteImport.update({
 const ExploreRoute = ExploreRouteImport.update({
   id: '/explore',
   path: '/explore',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const GuideRoute = GuideRouteImport.update({
+  id: '/guide',
+  path: '/guide',
   getParentRoute: () => rootRouteImport,
 } as any)
 const JourneyRoute = JourneyRouteImport.update({
@@ -216,6 +222,7 @@ export interface FileRoutesByFullPath {
   '/characters': typeof CharactersRoute
   '/daily-log': typeof DailyLogRoute
   '/explore': typeof ExploreRoute
+  '/guide': typeof GuideRoute
   '/journey': typeof JourneyRoute
   '/locations': typeof LocationsRoute
   '/log': typeof LogRoute
@@ -251,6 +258,7 @@ export interface FileRoutesByTo {
   '/characters': typeof CharactersRoute
   '/daily-log': typeof DailyLogRoute
   '/explore': typeof ExploreRoute
+  '/guide': typeof GuideRoute
   '/journey': typeof JourneyRoute
   '/locations': typeof LocationsRoute
   '/log': typeof LogRoute
@@ -287,6 +295,7 @@ export interface FileRoutesById {
   '/characters': typeof CharactersRoute
   '/daily-log': typeof DailyLogRoute
   '/explore': typeof ExploreRoute
+  '/guide': typeof GuideRoute
   '/journey': typeof JourneyRoute
   '/locations': typeof LocationsRoute
   '/log': typeof LogRoute
@@ -324,6 +333,7 @@ export interface FileRouteTypes {
     | '/characters'
     | '/daily-log'
     | '/explore'
+    | '/guide'
     | '/journey'
     | '/locations'
     | '/log'
@@ -359,6 +369,7 @@ export interface FileRouteTypes {
     | '/characters'
     | '/daily-log'
     | '/explore'
+    | '/guide'
     | '/journey'
     | '/locations'
     | '/log'
@@ -394,6 +405,7 @@ export interface FileRouteTypes {
     | '/characters'
     | '/daily-log'
     | '/explore'
+    | '/guide'
     | '/journey'
     | '/locations'
     | '/log'
@@ -430,6 +442,7 @@ export interface RootRouteChildren {
   CharactersRoute: typeof CharactersRoute
   DailyLogRoute: typeof DailyLogRoute
   ExploreRoute: typeof ExploreRoute
+  GuideRoute: typeof GuideRoute
   JourneyRoute: typeof JourneyRoute
   LocationsRoute: typeof LocationsRoute
   LogRoute: typeof LogRoute
@@ -501,6 +514,13 @@ declare module '@tanstack/react-router' {
       path: '/explore'
       fullPath: '/explore'
       preLoaderRoute: typeof ExploreRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/guide': {
+      id: '/guide'
+      path: '/guide'
+      fullPath: '/guide'
+      preLoaderRoute: typeof GuideRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/journey': {
@@ -702,6 +722,7 @@ const rootRouteChildren: RootRouteChildren = {
   CharactersRoute: CharactersRoute,
   DailyLogRoute: DailyLogRoute,
   ExploreRoute: ExploreRoute,
+  GuideRoute: GuideRoute,
   JourneyRoute: JourneyRoute,
   LocationsRoute: LocationsRoute,
   LogRoute: LogRoute,
