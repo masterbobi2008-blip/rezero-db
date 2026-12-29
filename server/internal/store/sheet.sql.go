@@ -49,17 +49,30 @@ const claimSheet = `-- name: ClaimSheet :one
 UPDATE sheet.link
    SET claim = uuidv4(), claimed_no = change_no, claimed_until = $1
  WHERE spreadsheet_id IS NOT NULL AND (claimed_until IS NULL OR claimed_until <= $2)
+   AND (push_after_save OR NOT $3::boolean)
+   AND ($4::bigint IS NULL
+        OR (change_no > pushed_no
+            AND (change_no <= $4::bigint OR behind_since <= $2::timestamptz - interval '30 seconds')))
 RETURNING claim::uuid AS claim
 `
 
 type ClaimSheetParams struct {
-	Until pgtype.Timestamptz
-	Now   pgtype.Timestamptz
+	Until  pgtype.Timestamptz
+	Now    pgtype.Timestamptz
+	Own    bool
+	Change *int64
 }
 
-// One push at a time: the claim is free, or the push that held it died.
+// One push at a time: the claim is free, or the push that held it died. What the
+// app starts by itself (own) needs "Push after each save"; a push after a save
+// leaves a newer save to that one's own push, for 30 seconds at most.
 func (q *Queries) ClaimSheet(ctx context.Context, arg ClaimSheetParams) (string, error) {
-	row := q.db.QueryRow(ctx, claimSheet, arg.Until, arg.Now)
+	row := q.db.QueryRow(ctx, claimSheet,
+		arg.Until,
+		arg.Now,
+		arg.Own,
+		arg.Change,
+	)
 	var claim string
 	err := row.Scan(&claim)
 	return claim, err
@@ -106,6 +119,92 @@ func (q *Queries) GetSheetLink(ctx context.Context) (GetSheetLinkRow, error) {
 	return i, err
 }
 
+const lastSheetPushes = `-- name: LastSheetPushes :many
+SELECT DISTINCT ON (status) status, finished_at, code, error_id
+  FROM ops.job_run
+ WHERE job = 'sheet_push' AND finished_at >= $1 AND status IN ('succeeded', 'failed')
+ ORDER BY status, finished_at DESC
+`
+
+type LastSheetPushesRow struct {
+	Status     string
+	FinishedAt pgtype.Timestamptz
+	Code       *string
+	ErrorID    *string
+}
+
+// The last push that went well and the last that didn't, since the sheet was linked.
+func (q *Queries) LastSheetPushes(ctx context.Context, since pgtype.Timestamptz) ([]LastSheetPushesRow, error) {
+	rows, err := q.db.Query(ctx, lastSheetPushes, since)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []LastSheetPushesRow{}
+	for rows.Next() {
+		var i LastSheetPushesRow
+		if err := rows.Scan(
+			&i.Status,
+			&i.FinishedAt,
+			&i.Code,
+			&i.ErrorID,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const linkSheet = `-- name: LinkSheet :exec
+UPDATE sheet.link
+   SET version = version + 1,
+       title = $1,
+       linked_at    = CASE WHEN spreadsheet_id = $2 THEN linked_at ELSE $3 END,
+       pushed_no    = CASE WHEN spreadsheet_id = $2 THEN pushed_no ELSE change_no END,
+       behind_since = CASE WHEN spreadsheet_id = $2 THEN behind_since END,
+       claim        = CASE WHEN spreadsheet_id = $2 THEN claim END,
+       claimed_no   = CASE WHEN spreadsheet_id = $2 THEN claimed_no END,
+       claimed_until = CASE WHEN spreadsheet_id = $2 THEN claimed_until END,
+       last_pull_at = CASE WHEN spreadsheet_id = $2 THEN last_pull_at END,
+       spreadsheet_id = $2
+`
+
+type LinkSheetParams struct {
+	Title       *string
+	Spreadsheet *string
+	Now         pgtype.Timestamptz
+}
+
+// Another sheet starts anew: nothing is written yet and nothing waits, and a push
+// into the old one is over. The same sheet only gets its name again.
+func (q *Queries) LinkSheet(ctx context.Context, arg LinkSheetParams) error {
+	_, err := q.db.Exec(ctx, linkSheet, arg.Title, arg.Spreadsheet, arg.Now)
+	return err
+}
+
+const markSheet = `-- name: MarkSheet :one
+UPDATE sheet.link
+   SET change_no = change_no + 1, changed_at = now(), behind_since = COALESCE(behind_since, now())
+RETURNING change_no, (spreadsheet_id IS NOT NULL AND push_after_save)::boolean AS push
+`
+
+type MarkSheetRow struct {
+	ChangeNo int64
+	Push     bool
+}
+
+// A save changed something the sheet shows (in the save's own transaction).
+func (q *Queries) MarkSheet(ctx context.Context) (MarkSheetRow, error) {
+	row := q.db.QueryRow(ctx, markSheet)
+	var i MarkSheetRow
+	err := row.Scan(&i.ChangeNo, &i.Push)
+	return i, err
+}
+
 const releaseSheet = `-- name: ReleaseSheet :one
 UPDATE sheet.link
    SET pushed_no = CASE WHEN $1::boolean THEN claimed_no ELSE pushed_no END,
@@ -115,7 +214,7 @@ UPDATE sheet.link
        END,
        claim = NULL, claimed_no = NULL, claimed_until = NULL
  WHERE claim = $2
-RETURNING (change_no > pushed_no)::boolean AS behind
+RETURNING (change_no > pushed_no)::boolean AS behind, change_no
 `
 
 type ReleaseSheetParams struct {
@@ -123,13 +222,28 @@ type ReleaseSheetParams struct {
 	Claim *string
 }
 
+type ReleaseSheetRow struct {
+	Behind   bool
+	ChangeNo int64
+}
+
 // The push is over. After a good one the sheet holds what was there when it was
 // claimed; a save made meanwhile leaves it behind, since that save.
-func (q *Queries) ReleaseSheet(ctx context.Context, arg ReleaseSheetParams) (bool, error) {
+func (q *Queries) ReleaseSheet(ctx context.Context, arg ReleaseSheetParams) (ReleaseSheetRow, error) {
 	row := q.db.QueryRow(ctx, releaseSheet, arg.Good, arg.Claim)
-	var behind bool
-	err := row.Scan(&behind)
-	return behind, err
+	var i ReleaseSheetRow
+	err := row.Scan(&i.Behind, &i.ChangeNo)
+	return i, err
+}
+
+const setSheetPush = `-- name: SetSheetPush :exec
+UPDATE sheet.link SET push_after_save = $1, version = version + 1
+ WHERE push_after_save <> $1
+`
+
+func (q *Queries) SetSheetPush(ctx context.Context, push bool) error {
+	_, err := q.db.Exec(ctx, setSheetPush, push)
+	return err
 }
 
 const sheetClaimedUntil = `-- name: SheetClaimedUntil :one

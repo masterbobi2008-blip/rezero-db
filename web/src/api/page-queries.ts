@@ -4,6 +4,7 @@ import { keepPreviousData, queryOptions } from "@tanstack/react-query";
 import {
   fetchAppLog,
   fetchSettingsView,
+  fetchSheet,
   fetchSpines,
   fetchSideContent,
   fetchRankings,
@@ -104,6 +105,17 @@ export const settingsQuery = queryOptions({
   queryKey: settingsKey,
   queryFn: () => kept(settingsKey, fetchSettingsView),
   networkMode: "always",
+});
+// The Google Sheet (phase 71): its state holds nothing of the reading position. While a push runs
+// it is asked again every moment, while a save waits every few seconds, and else never by itself.
+const sheetKey = ["sheet"] as const;
+export const sheetQuery = queryOptions({
+  queryKey: sheetKey,
+  queryFn: () => kept(sheetKey, fetchSheet),
+  networkMode: "always",
+  staleTime: 0,
+  refetchInterval: ({ state: { data } }) =>
+    data?.state === "pushing" ? 1500 : data?.state === "waiting" && data.again ? 5000 : false,
 });
 const spinesKey = ["views", "spines"] as const;
 export const spinesQuery = queryOptions({

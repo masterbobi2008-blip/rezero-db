@@ -7,6 +7,7 @@ import (
 	"github.com/shopspring/decimal"
 
 	"github.com/masterbobi2008-blip/rezero-db/server/internal/api"
+	"github.com/masterbobi2008-blip/rezero-db/server/internal/rules/calendar"
 	"github.com/masterbobi2008-blip/rezero-db/server/internal/rules/journey"
 	"github.com/masterbobi2008-blip/rezero-db/server/internal/rules/rounding"
 	"github.com/masterbobi2008-blip/rezero-db/server/internal/rules/scoring"
@@ -517,4 +518,36 @@ func (g *guide) covers() api.GuideTopic {
 	}
 	t.Drawing = &d
 	return t
+}
+
+// --- The Google Sheet ---------------------------------------------------------------------
+
+// sheet is the fourteenth topic (phase 71). The page draws the app and the sheet
+// with an arrow each way; there is nothing of his in it but the last push.
+func (g *guide) sheet() api.GuideTopic {
+	return api.GuideTopic{
+		Id: "sheet", Name: "The Google Sheet", Lines: []string{},
+		Drawing: &api.GuideDrawing{Kind: api.GuideDrawingKindSheet, Marks: []api.GuideMark{}},
+		Sentences: []string{
+			"The app is the original, and your sheet is its copy.",
+			"A few seconds after every change the app writes your reading and your scores into it.",
+			"Back into the app comes only what you pull and tick yourself.",
+			"The app never writes into cells that are yours.",
+		},
+	}
+}
+
+// GuidePushed adds the last push to the sheet's topic; a sheet never written has none.
+// It says the whole date, because a kept copy of the page may be read later.
+func GuidePushed(v api.GuideView, s SheetNow) api.GuideView {
+	if !s.Linked || s.Good == nil {
+		return v
+	}
+	line := "Last push: " + calendar.InSofia(s.Good.At).Display() + ", " + calendar.ClockInSofia(s.Good.At)
+	for i := range v.Topics {
+		if v.Topics[i].Id == "sheet" {
+			v.Topics[i].Lines = []string{line}
+		}
+	}
+	return v
 }

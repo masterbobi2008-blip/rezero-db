@@ -738,7 +738,7 @@ Then load `.env` again in the same window.
 - **`db.42P01`:** migration 18 isn't on this database: `go run ./server/cmd/migrate -env MIGRATE_DATABASE_URL up`.
 - **`db.28P01`:** the password is wrong; do the set-up again.
 
-## The Google Sheet (phases 69 and 70)
+## The Google Sheet (phases 69 to 71)
 The app writes into the sheet's **test copy** only: until phase 78 it refuses any spreadsheet whose title doesn't end with `(gen 2 test)`. The jobs service (`jobs/`) does it, with gen 1's service account.
 
 ### Once on the laptop
@@ -762,6 +762,21 @@ Load `.env` first ("Load `.env` into PowerShell").
    go run ./server/cmd/account -env MIGRATE_DATABASE_URL jobs-key
    ```
 
+### Run it on the laptop
+Three windows, each with `.env` loaded, in this order:
+```powershell
+go run ./server/cmd/serve
+```
+```powershell
+uv run --locked --project jobs python -m rezero_jobs serve
+```
+```powershell
+cd web; npm run dev
+```
+The second is the jobs service. The app asks it after every save and when you link a sheet; without it the room says that the app's own service didn't answer.
+
+**Link the sheet** in the app: share the test copy with the service account's address as an editor, then Settings → Google Sheet → `Link your sheet`, and paste the address. Linking writes nothing.
+
 ### A push by hand
 The API must run in another window (`go run ./server/cmd/serve`, with `.env` loaded).
 ```powershell
@@ -777,6 +792,14 @@ Once, and again after you add a story's row by hand:
 uv run --locked --project jobs python -m rezero_jobs link --check
 ```
 says how many rows of Sidecontent fit a story and which rows don't, by their number. Without `--check` it writes each story's App Id into column X, over gen 1's number. Only the same name counts (big or small letters and double spaces don't matter), and only if it stands once. Every other row is left alone: correct its name in the sheet and run it again. Then push.
+
+### On the live app
+It starts once these three are in Vercel (Settings → Environment Variables, only `Production`, all as Sensitive); until then the live app says it has no Google key:
+- **`GOOGLE_SERVICE_ACCOUNT`:** the whole text of the key file.
+- **`JOBS_API_KEY`:** a key of its own, not the laptop's. Its hash goes into the production database with `go run ./server/cmd/account … jobs-key`, as on the laptop.
+- **`CRON_SECRET`:** any long random text. With it Vercel's clock may start the night's push (between 1 and 2 in the night in winter, an hour later in summer).
+
+After adding them, publish again (they count only for a new deployment), then link the sheet in the live app. A preview never has them: its sheet is a made-up one that takes everything and keeps nothing.
 
 ### If it stops
 It prints `Stopped:` and a code; a push that failed also has an error ID, which the log in Settings knows.

@@ -63,7 +63,7 @@ func (w *World) Guide() api.GuideView {
 	return api.GuideView{Topics: []api.GuideTopic{
 		g.journeyDay(), g.pagesRead(), g.pace(), g.homeAndStats(),
 		g.startedFinished(), g.arcs(), g.streaks(),
-		g.scores(), g.shift(), g.queue(), g.sideStories(), g.names(), g.covers(),
+		g.scores(), g.shift(), g.queue(), g.sideStories(), g.names(), g.covers(), g.sheet(),
 	}}
 }
 

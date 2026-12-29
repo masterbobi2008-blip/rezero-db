@@ -29,7 +29,7 @@
 openapi: 3.1.0
 info:
   title: Re:Zero DB API
-  version: "0.70"
+  version: "0.71"
   description: >-
     Bobi's reading journey and side-story ratings. Every answer is filtered
     to his reading position.
@@ -1755,7 +1755,15 @@ paths:
         Phase 69. Two pushes never run at once: the claim is refused (409) while
         another holds it, and runs out by itself if a push dies on the way. Also
         409 when no sheet is linked. Read the data after the claim, never before.
+        Phase 71: a push after a save says which change it answers; it is refused
+        when a newer one came (that one pushes for both), except when the sheet
+        has been behind for 30 seconds, and when there is nothing to write.
       security: [{ jobsKey: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/SheetClaimRequest" }
       responses:
         "200":
           description: The sheet is this push's.
@@ -1763,6 +1771,7 @@ paths:
             application/json:
               schema: { $ref: "#/components/schemas/SheetClaim" }
         "409": { $ref: "#/components/responses/SheetRefused" }
+        "422": { $ref: "#/components/responses/Problem" }
         "401": { $ref: "#/components/responses/SignedOut" }
         default: { $ref: "#/components/responses/Problem" }
 
@@ -1788,6 +1797,80 @@ paths:
               schema: { $ref: "#/components/schemas/SheetPushEnded" }
         "409": { $ref: "#/components/responses/SheetRefused" }
         "422": { $ref: "#/components/responses/Problem" }
+        "401": { $ref: "#/components/responses/SignedOut" }
+        default: { $ref: "#/components/responses/Problem" }
+
+  /sheet:
+    get:
+      operationId: getSheet
+      summary: How the Google Sheet is doing
+      description: >-
+        Phase 71. The Google Sheet's room of Settings, the line at the top of
+        Settings and the Push plate, in words. The spreadsheet's ID is never sent.
+      responses:
+        "200":
+          description: The sheet as it is now.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/SheetView" }
+        "401": { $ref: "#/components/responses/SignedOut" }
+        default: { $ref: "#/components/responses/Problem" }
+    patch:
+      operationId: changeSheet
+      summary: Turn "Push after each save" on or off
+      description: Phase 71. The last press counts.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/SheetChange" }
+      responses:
+        "200":
+          description: The sheet as it is now.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/SheetView" }
+        "401": { $ref: "#/components/responses/SignedOut" }
+        default: { $ref: "#/components/responses/Problem" }
+
+  /sheet/link:
+    put:
+      operationId: linkSheet
+      summary: Link a Google Sheet
+      description: >-
+        Phase 71. Takes the sheet's address (or its ID). The jobs service opens it
+        first; what doesn't open, or isn't the test copy, is a 422 on "link" and
+        nothing changes. Linking writes nothing into the sheet.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/SheetLinkRequest" }
+      responses:
+        "200":
+          description: Linked.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/SheetView" }
+        "422": { $ref: "#/components/responses/Problem" }
+        "401": { $ref: "#/components/responses/SignedOut" }
+        default: { $ref: "#/components/responses/Problem" }
+
+  /sheet/push:
+    post:
+      operationId: pushSheet
+      summary: Push now
+      description: >-
+        Phase 71. Takes the sheet and asks the jobs service to write it; the answer
+        doesn't wait for that, so the page asks again until it isn't "pushing" any
+        more. While a push runs, or when no sheet is linked, it only answers how
+        things are.
+      responses:
+        "200":
+          description: The sheet as it is now.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/SheetView" }
         "401": { $ref: "#/components/responses/SignedOut" }
         default: { $ref: "#/components/responses/Problem" }
 
@@ -2948,6 +3031,77 @@ components:
         map: { type: string }
         parts: { type: array, items: { $ref: "#/components/schemas/SheetPart" } }
 
+    SheetClaimRequest:
+      type: object
+      required: [why]
+      properties:
+        why:
+          type: string
+          enum: [save, daily, now]
+          description: >-
+            After a save, the daily push, or one asked for. The first two are refused
+            while "Push after each save" is off.
+        change:
+          description: After a save, the change it answers.
+          type: integer
+          format: int64
+          minimum: 0
+
+    SheetView:
+      description: How the sheet is doing, in words (phase 71).
+      type: object
+      required: [state, title, text, pushAfterSave, behind, again, plate]
+      properties:
+        state:
+          type: string
+          enum: [none, linked, good, waiting, pushing, behind, lost]
+          description: >-
+            No sheet; linked and never written; up to date; a save waits; a push runs;
+            the last push failed; the app may no longer open the sheet.
+        title: { type: string }
+        text: { type: string }
+        errorId: { type: string }
+        name: { type: string, description: The linked spreadsheet's name; missing while none is. }
+        lastPull: { type: string }
+        pushAfterSave: { type: boolean }
+        behind: { type: boolean, description: "A save isn't in the sheet yet." }
+        again:
+          description: Whether an open app should ask for the push again in a minute.
+          type: boolean
+        line: { $ref: "#/components/schemas/SettingsLine" }
+        plate: { $ref: "#/components/schemas/JobPlate" }
+
+    SettingsLine:
+      description: The line at the top of Settings; missing until a sheet is linked.
+      type: object
+      required: [problem, title, text]
+      properties:
+        problem: { type: boolean }
+        title: { type: string }
+        text: { type: string }
+
+    JobPlate:
+      description: How a job is doing (How the app is doing).
+      type: object
+      required: [text]
+      properties:
+        when: { type: string, description: When it last went well; missing when it never did. }
+        text: { type: string }
+        failed: { type: string, description: 'A failure of today, such as "20:52 failed".' }
+        errorId: { type: string }
+
+    SheetChange:
+      type: object
+      required: [pushAfterSave]
+      properties:
+        pushAfterSave: { type: boolean }
+
+    SheetLinkRequest:
+      type: object
+      required: [link]
+      properties:
+        link: { type: string, minLength: 1, maxLength: 500 }
+
     SheetClaim:
       description: >-
         A push that may start.
@@ -2998,9 +3152,13 @@ components:
       description: >-
         The push as it was written down.
       type: object
-      required: [run, behind]
+      required: [run, behind, change]
       properties:
         run: { type: string }
+        change:
+          description: The newest change there is; the next push answers it when the sheet is behind.
+          type: integer
+          format: int64
         behind: { type: boolean, description: "A save made meanwhile isn't in the sheet yet." }
         errorId: { type: string, description: "The failed push's error ID, as the log has it." }
 
@@ -5181,7 +5339,7 @@ components:
       properties:
         kind:
           type: string
-          enum: [line, pieces, pace, bars, dots, scale, steps, shelf, met, covers]
+          enum: [line, pieces, pace, bars, dots, scale, steps, shelf, met, covers, sheet]
         marks:
           type: array
           items: { $ref: "#/components/schemas/GuideMark" }

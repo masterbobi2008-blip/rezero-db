@@ -45,7 +45,16 @@ html:has(.se-page.sl-page) {
 
 /* Every pressable thing of these pages has the picks' focus ring. */
 .se-page
-  :is(.se-list a, .se-open, .se-book, .se-entry, .se-date):is(:focus-visible, [data-focus-visible]),
+  :is(
+    .se-list a,
+    .se-topline,
+    .se-plate-failed,
+    .se-sheet-title,
+    .se-open,
+    .se-book,
+    .se-entry,
+    .se-date
+  ):is(:focus-visible, [data-focus-visible]),
 .se-switch[data-focus-visible] {
   outline: 2px solid var(--focus);
   outline-offset: 3px;
@@ -420,6 +429,166 @@ html:has(.se-page.sl-page) {
 .se-band-6 {
   background: var(--band-6);
   color: var(--band-6-ink);
+}
+
+/* --- The Google Sheet -------------------------------------------------------------------------- */
+
+.se-sheet {
+  display: grid;
+  grid-template-columns: 31px minmax(0, 1fr);
+  gap: 0 14px;
+  padding-block: 18px 4px;
+  color: var(--text-2);
+}
+
+.se-sheet > svg {
+  width: 31px;
+  height: 31px;
+  color: var(--action-ink);
+}
+
+.se-sheet-title {
+  margin-bottom: 4px;
+  color: var(--text);
+  font-family: var(--font-serif);
+  font-size: 1.625rem;
+  font-weight: 500;
+  line-height: 1.2;
+  outline: none;
+}
+
+.se-trouble > svg:first-child,
+.se-trouble :is(.se-sheet-title, b) {
+  color: var(--danger-ink);
+}
+
+.se-rows > .se-sheet-acts {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 14px;
+  padding-block: 14px 20px;
+  border-top: 0;
+}
+
+.se-sheet-acts [aria-disabled="true"] {
+  opacity: 0.5;
+  cursor: progress;
+}
+
+button.se-open {
+  width: 100%;
+  text-align: start;
+  cursor: pointer;
+}
+
+button.se-open:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+button.se-open .se-aside {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+/* How everything is, at the top of Settings. */
+.se-topline {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  min-height: 64px;
+  margin-top: 1.875rem;
+  padding: 10px 18px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: var(--raised);
+}
+
+.se-topline.se-trouble {
+  border-color: var(--danger);
+}
+
+.se-topline > svg {
+  flex: none;
+}
+
+.se-topline > svg:first-child {
+  width: 25px;
+  height: 25px;
+}
+
+.se-topline:not(.se-trouble) > svg:first-child {
+  color: var(--action-ink);
+}
+
+.se-topline > svg:last-child {
+  margin-left: auto;
+  color: var(--muted);
+}
+
+.se-topline > span {
+  min-width: 0;
+  line-height: 1.35;
+}
+
+.se-topline b {
+  display: block;
+  font-weight: 500;
+}
+
+.se-topline span span {
+  color: var(--text-2);
+  font-size: 1rem;
+}
+
+.se-topline:hover b {
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+
+.se-plates {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr));
+  gap: 14px;
+  padding-block: 14px 18px;
+}
+
+.se-plate {
+  padding: 14px 18px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: var(--ground);
+  color: var(--text-2);
+}
+
+.se-plate h3 {
+  font-size: 0.9375rem;
+}
+
+.se-when {
+  color: var(--text);
+  font-family: var(--font-serif);
+  font-size: 1.5625rem;
+  font-weight: 500;
+  line-height: 1.25;
+}
+
+.se-plate-failed {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  margin-top: 10px;
+  padding-top: 6px;
+  border-top: 1px solid var(--line);
+  color: var(--danger-ink);
+}
+
+.se-plate-failed:hover {
+  text-decoration: underline;
+  text-underline-offset: 4px;
 }
 
 /* --- Rows that lead somewhere, and the quiet rooms --------------------------------------------- */

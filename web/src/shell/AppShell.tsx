@@ -52,6 +52,26 @@ export function AppShell({ children, wide }: { children: ReactNode; wide: boolea
   useEffect(() => (signedIn ? startOutbox(client) : undefined), [signedIn, client]);
   // The same for moves made in the Reading Queue without a connection (phase 43).
   useEffect(() => (signedIn ? startMoves(client) : undefined), [signedIn, client]);
+  // A push into the Google Sheet that didn't work is asked for again while the app is open
+  // (phase 71). It isn't in a hurry: the page comes first.
+  useEffect(() => {
+    if (!signedIn) return undefined;
+    let stop: (() => void) | undefined;
+    let gone = false;
+    const timer = setTimeout(() => {
+      void import("./keep-up").then(
+        (m) => {
+          if (!gone) stop = m.startKeepUp(client);
+        },
+        () => undefined, // not reached: the next opening tries again
+      );
+    }, 8000);
+    return () => {
+      gone = true;
+      clearTimeout(timer);
+      stop?.();
+    };
+  }, [signedIn, client]);
   const narrow = useMediaQuery(phoneQuery);
   const installed = useInstalledApp();
   const mode = shellMode(signedIn, narrow, installed);

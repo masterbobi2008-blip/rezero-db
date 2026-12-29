@@ -161,3 +161,25 @@ test("What’s new takes the dot off the gear", async ({ page }) => {
   await page.goBack();
   await expect(page.getByRole("link", { name: "What’s new", exact: true })).toBeVisible();
 });
+
+test("a sheet can't be linked without the app's Google key, and it says so", async ({
+  page,
+  guard,
+}) => {
+  guard.allowConsole(/status of 422/);
+  await page.goto("/settings");
+  await page.getByRole("link", { name: "Google Sheet" }).click();
+  await expect(page.getByText("No sheet linked yet")).toBeVisible();
+  await page.getByRole("button", { name: "Link your sheet" }).click();
+  const asked = page.getByRole("dialog", { name: "Link your sheet" });
+  await asked.getByLabel("Link to the sheet").fill("a made-up address");
+  await asked.getByRole("button", { name: "Link sheet" }).click();
+  await expect(asked.getByText("This isn’t the address of a Google Sheet.")).toBeVisible();
+  await asked
+    .getByLabel("Link to the sheet")
+    .fill("https://docs.google.com/spreadsheets/d/made-up-made-up-made-up-made-up-made-up/edit");
+  await asked.getByRole("button", { name: "Link sheet" }).click();
+  await expect(asked.getByText(/^The app has no Google key yet/)).toBeVisible();
+  await asked.getByRole("button", { name: "Cancel" }).click();
+  await expect(page.getByText("No sheet linked yet")).toBeVisible();
+});

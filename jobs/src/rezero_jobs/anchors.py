@@ -87,7 +87,7 @@ def ranges(layout: Layout) -> dict[str, str]:
 
 # The words each written column must have above it. If one was moved, the app would
 # write into another column: it stops instead, and the code says which tab.
-_HEADERS = {
+HEADERS: dict[str, tuple[int, dict[int, str]]] = {
     LOG: (3, {0: "date", 2: "item", 3: "type"}),
     VOLUMES: (0, {1: "pages", 6: "notes"}),
     SIDE: (0, {11: "status", 14: "read day", 15: "days taken", 16: "pages", 23: "app id"}),
@@ -95,7 +95,7 @@ _HEADERS = {
 
 
 def check_headers(seen: Seen) -> None:
-    for tab, (row, words) in _HEADERS.items():
+    for tab, (row, words) in HEADERS.items():
         if any(word not in folded(cell(seen[tab], row, column)) for column, word in words.items()):
             raise SheetError("sheet.header_" + tab.lower().replace(" ", "_"))
 

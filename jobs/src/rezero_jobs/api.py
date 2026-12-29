@@ -16,6 +16,7 @@ _REFUSED = {
     "urn:rezero-db:problem:sheet-busy": "sheet.busy",
     "urn:rezero-db:problem:sheet-not-linked": "sheet.not_linked",
     "urn:rezero-db:problem:sheet-claim-over": "sheet.claim_over",
+    "urn:rezero-db:problem:sheet-nothing-to-do": "sheet.nothing_to_do",
 }
 
 
@@ -70,8 +71,12 @@ class Api:
         value: dict[str, Any] = self._ask("GET", "/sheet/data")
         return value
 
-    def claim(self) -> str:
-        return str(self._ask("POST", "/sheet/push/claim")["claim"])
+    def claim(self, why: str, change: int | None = None) -> str:
+        """The sheet for one push. After a save, ``change`` is the one it answers."""
+        body: dict[str, Any] = {"why": why}
+        if change is not None:
+            body["change"] = change
+        return str(self._ask("POST", "/sheet/push/claim", body)["claim"])
 
     def finish(self, result: Mapping[str, Any]) -> dict[str, Any]:
         value: dict[str, Any] = self._ask("POST", "/sheet/push/finish", result)

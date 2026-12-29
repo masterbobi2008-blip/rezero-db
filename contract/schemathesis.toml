@@ -113,6 +113,13 @@ api_key = "${JOBS_KEY}"
 include-operation-id = ["finishSheetPush"]
 checks.positive_data_acceptance.expected-statuses = ["2xx", "404", "409", "413", "422", "5xx"]
 
+# A push after a save needs the change's number (phase 71), and linking takes a
+# sheet's address and asks the jobs service, which doesn't run here: every good
+# text is refused with words and nothing is written.
+[[operations]]
+include-operation-id = ["claimSheetPush", "linkSheet"]
+checks.positive_data_acceptance.expected-statuses = ["2xx", "404", "409", "413", "422", "5xx"]
+
 # Signing in itself, with whatever Schemathesis invents: the name and
 # passphrase are never right, so 401 is the answer, and after three wrong
 # tries in a row the answer is 429 (the slow-down), which is the point.

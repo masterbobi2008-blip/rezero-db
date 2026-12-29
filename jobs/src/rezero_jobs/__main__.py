@@ -4,6 +4,7 @@
     uv run --locked --project jobs python -m rezero_jobs push           write it
     uv run --locked --project jobs python -m rezero_jobs link --check   App Ids by name: what fits
     uv run --locked --project jobs python -m rezero_jobs link           write them into Sidecontent
+    uv run --locked --project jobs python -m rezero_jobs serve          pushes when the app asks
 
 Settings come from the environment only: JOBS_API_KEY, GOOGLE_KEY_FILE (the path of
 the service account's key file, outside the repository) and JOBS_API_URL (the Go
@@ -16,6 +17,8 @@ from __future__ import annotations
 import argparse
 import os
 import sys
+from socketserver import ThreadingMixIn
+from wsgiref.simple_server import WSGIRequestHandler, WSGIServer, make_server
 
 from rezero_jobs.api import Api, ApiError
 from rezero_jobs.google import GoogleError, Sheets, signed_in
@@ -53,6 +56,25 @@ def _tell_links(links: Links) -> None:
             _say(f"Left alone, {words}: rows {', '.join(map(str, rows))}")
 
 
+class _Server(ThreadingMixIn, WSGIServer):
+    daemon_threads = True
+
+
+class _Quiet(WSGIRequestHandler):
+    def log_message(self, format: str, *args: object) -> None:  # noqa: A002
+        """No request line."""
+
+
+def _serve() -> int:
+    from rezero_jobs.web import app
+
+    with make_server("127.0.0.1", 8082, app, _Server, _Quiet) as server:
+        _say("The jobs service is on http://127.0.0.1:8082")
+        sys.stdout.flush()
+        server.serve_forever()
+    return 0
+
+
 def main(arguments: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(prog="rezero_jobs")
     commands = parser.add_subparsers(dest="command", required=True)
@@ -60,7 +82,10 @@ def main(arguments: list[str] | None = None) -> int:
     pushing.add_argument("--check", action="store_true", help="only count what would change")
     linking = commands.add_parser("link", help="write each story's App Id beside its name")
     linking.add_argument("--check", action="store_true", help="only say what fits")
+    commands.add_parser("serve", help="the jobs service on the laptop, for Settings' room")
     chosen = parser.parse_args(arguments)
+    if chosen.command == "serve":
+        return _serve()
     env = dict(os.environ)
     try:
         go = Api(env.get("JOBS_API_URL", "http://127.0.0.1:8080"), env.get("JOBS_API_KEY", ""))

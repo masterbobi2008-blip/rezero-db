@@ -6,11 +6,17 @@
   "regions": ["fra1"],
   "functions": {
     "api/media.py": {
-      "excludeFiles": "{web,server,tools,db,contract,docs,media/tests,media/.venv}/**"
+      "excludeFiles": "{web,server,tools,db,contract,docs,jobs,media/tests,media/.venv}/**"
+    },
+    "api/jobs.py": {
+      "maxDuration": 300,
+      "excludeFiles": "{web,server,tools,db,contract,docs,media,jobs/tests,jobs/.venv}/**"
     }
   },
+  "crons": [{ "path": "/api/jobs", "schedule": "5 23 * * *" }],
   "rewrites": [
     { "source": "/api/v1/media/(.*)", "destination": "/api/media" },
+    { "source": "/api/v1/jobs/(.*)", "destination": "/api/jobs" },
     { "source": "/api/v1/(.*)", "destination": "/api" },
     { "source": "/golden", "destination": "/api" },
     { "source": "/dev/views", "destination": "/api" },

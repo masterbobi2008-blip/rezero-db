@@ -244,3 +244,82 @@ func TestChanged(t *testing.T) {
 		t.Errorf("version 4 against 3: %v", err)
 	}
 }
+
+// TestWhatMarksTheSheet: a change the Google Sheet shows counts, one it doesn't
+// show doesn't, and a table nobody has thought of counts (phase 71).
+func TestWhatMarksTheSheet(t *testing.T) {
+	one := func(name string) []Field { return []Field{{Name: name}} }
+	for _, c := range []struct {
+		table  string
+		fields []Field
+		want   bool
+	}{
+		{"core.reading_session", nil, true},
+		{"core.rating_value", one("value"), true},
+		{"core.settings", one("planning_pace"), true},
+		{"core.settings", one("list_density"), false},
+		{"core.settings", []Field{{Name: "show_all_covers"}, {Name: "planning_pace"}}, true},
+		{"core.side_story", one("cover_file_id"), false},
+		{"core.side_story", one("status"), true},
+		{"core.volume_spine", nil, false},
+		{"core.work_attachment", nil, false},
+		{"core.rubric_item", one("worth"), false},
+		{"core.rubric_component", one("note"), false},
+		{"core.rubric_component", one("name"), true},
+		{"core.something_new", nil, true},
+	} {
+		s := &Save{}
+		if s.shows(c.table, c.fields); s.sheet != c.want {
+			t.Errorf("%s %v: marks %v, want %v", c.table, c.fields, s.sheet, c.want)
+		}
+	}
+}
+
+// TestTheMarkIsPartOfTheSave: the sheet is behind from the save's own transaction
+// on, and only once it is committed does the caller hear of it.
+func TestTheMarkIsPartOfTheSave(t *testing.T) {
+	inAPITx(t, func(ctx context.Context, tx pgx.Tx) {
+		read := func() (change int64, behind bool) {
+			t.Helper()
+			if err := tx.QueryRow(ctx, `SELECT change_no, behind_since IS NOT NULL FROM sheet.link`).Scan(&change, &behind); err != nil {
+				t.Fatal(err)
+			}
+			return change, behind
+		}
+		before, _ := read()
+		var mark SheetMark
+		marked := WithSheetMark(ctx, &mark)
+		db := database.InTx{Tx: tx}
+		save := func(fn func(context.Context, *Save) error) error { return Run(marked, db, fn) }
+		row := "00000000-0000-4000-8000-000000000001"
+		if err := save(func(ctx context.Context, s *Save) error {
+			return s.LogInsert(ctx, "core.reading_session", row)
+		}); err != nil {
+			t.Fatal(err)
+		}
+		if n, behind := read(); n != before+1 || !behind || mark.Change != n || mark.Push {
+			t.Errorf("after a save: change %d (was %d), behind %v, mark %+v", n, before, behind, mark)
+		}
+		mark = SheetMark{}
+		if err := save(func(ctx context.Context, s *Save) error {
+			return s.LogInsert(ctx, "core.volume_spine", row)
+		}); err != nil {
+			t.Fatal(err)
+		}
+		if n, _ := read(); n != before+1 || mark.Change != 0 {
+			t.Errorf("a picture marked the sheet: %d, %+v", n, mark)
+		}
+		wrong := errors.New("made up")
+		if err := save(func(ctx context.Context, s *Save) error {
+			if err := s.LogInsert(ctx, "core.reading_session", row); err != nil {
+				return err
+			}
+			return wrong
+		}); !errors.Is(err, wrong) {
+			t.Fatal(err)
+		}
+		if n, _ := read(); n != before+1 || mark.Change != 0 {
+			t.Errorf("a save that failed marked the sheet: %d, %+v", n, mark)
+		}
+	})
+}

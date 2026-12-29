@@ -124,7 +124,10 @@ describe("How it's calculated", () => {
     await waitFor(() => {
       expect(router.state.location.hash).toBe("pace");
     });
-    expect(document.activeElement).toBe(screen.getByRole("heading", { name: "Pace" }));
+    // The focus moves a frame later, once a closing sheet would have let go of it.
+    await waitFor(() => {
+      expect(document.activeElement).toBe(screen.getByRole("heading", { name: "Pace" }));
+    });
     act(() => {
       router.history.back();
     });

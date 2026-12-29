@@ -143,6 +143,12 @@ if [ "$(status_of "$tmp/signin.h")" != "422" ] || ! jq -e '[.errors[].field] | s
   echo "::error::Signing in with an empty form answered $(status_of "$tmp/signin.h"); it must be 422 naming name and passphrase."
   failed=1
 fi
+# The jobs service (phase 71) is up, and answers nobody without its key.
+fetch /api/v1/jobs/push jobs '{}' || failed=1
+if [ "$(status_of "$tmp/jobs.h")" != "401" ]; then
+  echo "::error::/api/v1/jobs/push answered $(status_of "$tmp/jobs.h") without a key; it must be 401."
+  failed=1
+fi
 # The golden page stays open.
 fetch /golden golden || failed=1
 if [ "$(status_of "$tmp/golden.h")" != "200" ]; then

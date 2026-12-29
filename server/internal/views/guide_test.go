@@ -105,7 +105,7 @@ func lastPart(line string) string { return line[strings.LastIndex(line, " = ")+3
 func drawn(t *testing.T, day int, topic api.GuideTopic) {
 	t.Helper()
 	d := topic.Drawing
-	still := topic.Id == "characters" || topic.Id == "covers" // nothing to add up
+	still := topic.Id == "characters" || topic.Id == "covers" || topic.Id == "sheet" // nothing to add up
 	if (d == nil) == (topic.Waiting == nil) || (!still && (d == nil) != (len(topic.Lines) == 0)) {
 		t.Errorf("day %d: %s has an example and waits for one, or neither", day, topic.Id)
 	}
@@ -442,5 +442,22 @@ func TestTheGuidesNamesAndCovers(t *testing.T) {
 	d.Settings.ShowAllCovers = true
 	if s := topicOf(t, Build(d, testNow).Guide(), "covers").Sentences; !strings.Contains(s[len(s)-1], "show all covers") {
 		t.Error("the setting isn't said")
+	}
+}
+
+func TestTheGuideSaysTheLastPush(t *testing.T) {
+	w := Build(MadeUp(), testNow)
+	pushed := &SheetRun{At: time.Date(2026, 12, 16, 19, 38, 0, 0, time.UTC)}
+	for name, c := range map[string]struct {
+		sheet SheetNow
+		want  []string
+	}{
+		"none linked":                       {SheetNow{Good: pushed}, nil},
+		"never written":                     {SheetNow{Linked: true}, nil},
+		"the day and the clock are Sofia's": {SheetNow{Linked: true, Good: pushed}, []string{"Last push: 16 Dec 2026, 21:38"}},
+	} {
+		if got := topicOf(t, GuidePushed(w.Guide(), c.sheet), "sheet").Lines; !slices.Equal(got, c.want) {
+			t.Errorf("%s: %q, want %q", name, got, c.want)
+		}
 	}
 }

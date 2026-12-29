@@ -8,9 +8,11 @@ written in full every time, so the next push repairs whatever this one left.
 from __future__ import annotations
 
 import re
+import time
 from collections.abc import Callable, Mapping
 from dataclasses import asdict, dataclass, field, replace
 from decimal import Decimal
+from functools import partial
 from typing import Any, Protocol
 
 from rezero_jobs.anchors import (
@@ -45,7 +47,7 @@ class Sheet(Protocol):
 
 class Go(Protocol):
     def data(self) -> dict[str, Any]: ...
-    def claim(self) -> str: ...
+    def claim(self, why: str, change: int | None = None) -> str: ...
     def finish(self, result: Mapping[str, Any]) -> dict[str, Any]: ...
 
 
@@ -70,6 +72,7 @@ class Outcome:
     code: str | None = None  # None when it went well
     error_id: str | None = None
     behind: bool = False
+    change: int | None = None  # the newest there is, for the push that follows
     tabs: list[TabCount] = field(default_factory=list)
     missing: list[Missing] = field(default_factory=list)
     links: Links | None = None
@@ -139,11 +142,11 @@ def _linked(data: Mapping[str, Any]) -> str:
     return str(spreadsheet)
 
 
-def _claimed(go: Go, job: str, work: Callable[[], Outcome]) -> Outcome:
+def _claimed(go: Go, job: str, take: Callable[[], str], work: Callable[[], Outcome]) -> Outcome:
     """Does the work while the sheet is this run's, and writes its end down whatever
     happened. Never raises: how it ended is the answer."""
     try:
-        claim = go.claim()
+        claim = take()
     except ApiError as exc:
         return Outcome(code=str(exc))
     try:
@@ -162,15 +165,20 @@ def _claimed(go: Go, job: str, work: Callable[[], Outcome]) -> Outcome:
         ended = go.finish(result)
     except ApiError as exc:
         return replace(done, code=done.code or str(exc), behind=True)
-    return replace(done, error_id=ended.get("errorId"), behind=bool(ended.get("behind")))
+    return replace(
+        done,
+        error_id=ended.get("errorId"),
+        behind=bool(ended.get("behind")),
+        change=ended.get("change"),
+    )
 
 
 def _ids(layout: Layout) -> dict[str, int]:
     return {name: tab.sheet_id for name, tab in layout.tabs.items()}
 
 
-def push(go: Go, opens: Opens) -> Outcome:
-    """One push."""
+def push(go: Go, opens: Opens, take: Callable[[], str] | None = None) -> Outcome:
+    """One push. ``take`` gets it the sheet: one asked for just takes it."""
 
     def work() -> Outcome:
         data = go.data()  # after the claim, so nothing saved before it is missed
@@ -180,7 +188,33 @@ def push(go: Go, opens: Opens) -> Outcome:
         sheet.write(requests_of(planned.writes, _ids(layout)))
         return Outcome(tabs=planned.tabs, missing=planned.missing)
 
-    return _claimed(go, "push", work)
+    return _claimed(go, "push", take or (lambda: go.claim("now")), work)
+
+
+QUIET = 5.0
+"""Seconds of quiet after a save before it is pushed (D9 W2). Every save starts its own
+request; the Go API gives the sheet to the last one, or after 30 seconds to any."""
+_FOLLOWS = 60.0
+"""How long after its start a run still pushes what was saved while it was writing."""
+
+
+def push_after_saves(
+    go: Go,
+    opens: Opens,
+    change: int,
+    *,
+    sleep: Callable[[float], None] = time.sleep,
+    clock: Callable[[], float] = time.monotonic,
+) -> Outcome:
+    """Waits for quiet, then pushes, unless a newer save's own request will. A save made
+    while it wrote found the sheet taken and gave up: this run then pushes once more."""
+    began = clock()
+    while True:
+        sleep(QUIET)
+        done = push(go, opens, partial(go.claim, "save", change))
+        if done.code or not done.behind or done.change is None or clock() - began > _FOLLOWS:
+            return done
+        change = done.change
 
 
 def _linking(go: Go, opens: Opens, write: bool) -> Outcome:
@@ -198,7 +232,7 @@ def _linking(go: Go, opens: Opens, write: bool) -> Outcome:
 def link(go: Go, opens: Opens) -> Outcome:
     """Writes each story's App Id beside its name (Sidecontent, column X). A command of
     its own, never part of a push."""
-    return _claimed(go, "link", lambda: _linking(go, opens, write=True))
+    return _claimed(go, "link", lambda: go.claim("now"), lambda: _linking(go, opens, write=True))
 
 
 def check_link(go: Go, opens: Opens) -> Outcome:

@@ -105,6 +105,7 @@ func TestGoRoutesComeBeforeTheWebApp(t *testing.T) {
 	}
 	want := []struct{ Source, Destination string }{
 		{"/api/v1/media/(.*)", "/api/media"},
+		{"/api/v1/jobs/(.*)", "/api/jobs"},
 		{"/api/v1/(.*)", "/api"},
 		{"/golden", "/api"},
 		{"/dev/views", "/api"},
