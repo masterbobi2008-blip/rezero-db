@@ -42,7 +42,7 @@ func everyScoredView(t *testing.T) string {
 		if a.status != 200 {
 			t.Fatalf("%s answered %d", path, a.status)
 		}
-		out = append(out, a.body)
+		out = append(out, strings.TrimSpace(a.body)) // one line each
 	}
 	return strings.Join(out, "\n")
 }
@@ -132,7 +132,7 @@ func TestTheRubricSaves(t *testing.T) {
 			ask[api.RubricSaved](t, http.MethodPut, path, body, 200)
 			after := theRubric(t)
 			now := after.Parts[0]
-			if len(now.Items) != 2 || now.Items[1].Worth != "−1.25" || now.Edit.Note != "A made-up note" || now.Edit.Stamp == p.Edit.Stamp {
+			if len(now.Items) != 2 || now.Items[0].Worth != "−1.25" || now.Edit.Note != "A made-up note" || now.Edit.Stamp == p.Edit.Stamp {
 				t.Errorf("%+v", now)
 			}
 			for i, s := range after.Stories {
