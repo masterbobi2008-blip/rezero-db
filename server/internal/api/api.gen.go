@@ -4442,9 +4442,9 @@ type RubricPartEdit struct {
 
 // RubricPartHalf A part while it is being typed; what isn't there yet may be left out.
 type RubricPartHalf struct {
-	From *string `json:"from,omitempty"`
-	Name *string `json:"name,omitempty"`
-	To   *string `json:"to,omitempty"`
+	From *string `json:"from"`
+	Name *string `json:"name"`
+	To   *string `json:"to"`
 }
 
 // RubricPartTyped defines model for RubricPartTyped.
