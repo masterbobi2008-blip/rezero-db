@@ -372,8 +372,13 @@ describe("pages and the pace", () => {
     expect(sent.some((s) => s.method === "PUT")).toBe(false);
     await user.click(press("Back to 13.0"));
     await title();
+    // The focus goes back a frame later; opened before that, the field would lose what is typed.
+    await waitFor(() => {
+      expect(document.activeElement).toBe(press("at 13.0 pages a day (measured)"));
+    });
     await user.click(press("at 13.0 pages a day (measured)"));
     await user.type(screen.getByRole("textbox", { name: "Pages a day" }), "20");
+    expect(screen.getByRole("textbox", { name: "Pages a day" })).toHaveProperty("value", "20");
     await user.click(await screen.findByRole("button", { name: "Save 20 a day" }));
     await screen.findByText("Saved. Planning with 20 pages a day");
     expect(lastSent(sent, "PUT", "/queue/pace")).toMatchObject({ pace: "20" });
