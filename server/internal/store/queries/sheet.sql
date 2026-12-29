@@ -61,10 +61,11 @@ UPDATE sheet.link SET push_after_save = sqlc.arg(push), version = version + 1
 
 -- name: LastSheetRuns :many
 -- A job's last run that went well and its last that didn't, since the sheet was linked.
+-- Of two that ended at the same moment the later ID counts (they go up with time).
 SELECT DISTINCT ON (status) status, finished_at, code, error_id, rows_written
   FROM ops.job_run
  WHERE job = sqlc.arg(job) AND finished_at >= sqlc.arg(since) AND status IN ('succeeded', 'failed')
- ORDER BY status, finished_at DESC;
+ ORDER BY status, finished_at DESC, id DESC;
 
 -- name: AddJobRun :one
 INSERT INTO ops.job_run (job, started_at, finished_at, status, rows_written, report, code, error_id)

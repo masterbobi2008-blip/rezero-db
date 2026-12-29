@@ -143,7 +143,7 @@ const lastSheetRuns = `-- name: LastSheetRuns :many
 SELECT DISTINCT ON (status) status, finished_at, code, error_id, rows_written
   FROM ops.job_run
  WHERE job = $1 AND finished_at >= $2 AND status IN ('succeeded', 'failed')
- ORDER BY status, finished_at DESC
+ ORDER BY status, finished_at DESC, id DESC
 `
 
 type LastSheetRunsParams struct {
@@ -160,6 +160,7 @@ type LastSheetRunsRow struct {
 }
 
 // A job's last run that went well and its last that didn't, since the sheet was linked.
+// Of two that ended at the same moment the later ID counts (they go up with time).
 func (q *Queries) LastSheetRuns(ctx context.Context, arg LastSheetRunsParams) ([]LastSheetRunsRow, error) {
 	rows, err := q.db.Query(ctx, lastSheetRuns, arg.Job, arg.Since)
 	if err != nil {
