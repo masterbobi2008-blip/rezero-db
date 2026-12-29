@@ -70,16 +70,16 @@ export function StatsPage(props: StatsProps) {
   return (
     <div
       className={cx(
-        "lg-page sl-page st-page",
+        "lg-page sl-page sa-page",
         installed && "sl-installed",
-        opening !== "done" && motion !== "off" && `st-opening-${opening}`,
+        opening !== "done" && motion !== "off" && `sa-opening-${opening}`,
       )}
     >
       <Band scene={scene} />
-      <div className="lg-wrap sl-wrap st-wrap">
+      <div className="lg-wrap sl-wrap sa-wrap">
         <SectionTabs section="reading" />
         {offline && (
-          <OfflineBanner force className="st-offline">
+          <OfflineBanner force className="sa-offline">
             You’re offline. This is the copy saved on this device.
           </OfflineBanner>
         )}
@@ -109,7 +109,7 @@ export function StatsPage(props: StatsProps) {
               arriving={opening === "full"}
               onChange={onChange}
             />
-            <dl className="st-figures">
+            <dl className="sa-figures">
               {view.figures.map((figure) => (
                 <div key={figure.label}>
                   <dt>{figure.label}</dt>
@@ -138,14 +138,14 @@ export function StatsPage(props: StatsProps) {
 function Top({ view, asOf }: { view: StatsView; asOf: string | undefined }) {
   const navigate = useNavigate();
   return (
-    <header className="st-top">
-      <div className="sl-head-text st-big">
+    <header className="sa-top">
+      <div className="sl-head-text sa-big">
         <h1>
           <span className="sr-only">{view.title}</span>
-          <span aria-hidden="true" className="st-number">
+          <span aria-hidden="true" className="sa-number">
             {view.pages}
           </span>
-          <span aria-hidden="true" className="st-number-words">
+          <span aria-hidden="true" className="sa-number-words">
             {view.words.map((line) => (
               <span key={line}>{line}</span>
             ))}
@@ -154,13 +154,13 @@ function Top({ view, asOf }: { view: StatsView; asOf: string | undefined }) {
         <p>{view.line}</p>
       </div>
       {asOf !== undefined && (
-        <p className="sl-asof st-asof">
+        <p className="sl-asof sa-asof">
           <Icon name="history" size={16} />
           {formatAsOf(asOf)}
         </p>
       )}
       {!view.started && (
-        <div className="st-start">
+        <div className="sa-start">
           <Button variant="primary" onPress={() => void navigate({ to: "/log" })}>
             <Icon name="plus" />
             Log reading
@@ -177,22 +177,22 @@ function Waiting() {
     <>
       <h1 className="sr-only">Stats</h1>
       <Loading>
-        <div className="st-waiting">
-          <div className="st-waiting-top">
-            <Skeleton className="st-waiting-number" />
-            <Skeleton className="st-waiting-words" />
+        <div className="sa-waiting">
+          <div className="sa-waiting-top">
+            <Skeleton className="sa-waiting-number" />
+            <Skeleton className="sa-waiting-words" />
           </div>
-          <Skeleton className="st-waiting-line" />
-          <div className="st-tabs">
+          <Skeleton className="sa-waiting-line" />
+          <div className="sa-tabs">
             {[0, 1, 2].map((i) => (
-              <Skeleton key={i} className="st-waiting-tab" />
+              <Skeleton key={i} className="sa-waiting-tab" />
             ))}
           </div>
-          <Skeleton className="st-waiting-title" />
-          <Skeleton className="st-waiting-chart" />
-          <div className="st-figures">
+          <Skeleton className="sa-waiting-title" />
+          <Skeleton className="sa-waiting-chart" />
+          <div className="sa-figures">
             {[0, 1, 2, 3].map((i) => (
-              <Skeleton key={i} className="st-waiting-figure" />
+              <Skeleton key={i} className="sa-waiting-figure" />
             ))}
           </div>
         </div>

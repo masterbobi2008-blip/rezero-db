@@ -2,49 +2,49 @@
    column and its title shade from the pages before it. A height or place in a chart is a percent
    the server sends; only what fits beside what is worked out here and in the page. */
 
-.st-page {
-  --st-bar: var(--heat-2);
-  --st-side: var(--heat-side-3);
-  --st-total-line: var(--spirit-5);
+.sa-page {
+  --sa-bar: var(--heat-2);
+  --sa-side: var(--heat-side-3);
+  --sa-total-line: var(--spirit-5);
   /* The charts: the values at the left, the drawing, its height. */
-  --st-tall: 240px;
-  --st-values: 34px;
-  --st-gap: 1rem;
+  --sa-tall: 240px;
+  --sa-values: 34px;
+  --sa-gap: 1rem;
 }
 
-:root[data-theme="light"] .st-page {
-  --st-bar: var(--heat-3);
-  --st-total-line: var(--action-ink);
+:root[data-theme="light"] .sa-page {
+  --sa-bar: var(--heat-3);
+  --sa-total-line: var(--action-ink);
 }
 
 @media (prefers-color-scheme: light) {
-  :root:not([data-theme]) .st-page {
-    --st-bar: var(--heat-3);
-    --st-total-line: var(--action-ink);
+  :root:not([data-theme]) .sa-page {
+    --sa-bar: var(--heat-3);
+    --sa-total-line: var(--action-ink);
   }
 }
 
 /* Only side stories: the lilac. */
-.st-of-side {
-  --st-bar: var(--st-side);
-  --st-total-line: var(--st-side);
+.sa-of-side {
+  --sa-bar: var(--sa-side);
+  --sa-total-line: var(--sa-side);
 }
 
-.st-page.sl-page .lg-band {
+.sa-page.sl-page .lg-band {
   height: calc(364px + var(--shell-top));
 }
 
-.st-wrap {
+.sa-wrap {
   padding-bottom: 6.875rem;
 }
 
-.st-offline {
+.sa-offline {
   position: relative;
   margin-bottom: 1.5rem;
 }
 
 /* It stands on the scene, so its words get a ground of their own. */
-.st-wrap .sl-state {
+.sa-wrap .sl-state {
   position: relative;
   border-radius: 1rem;
   background: var(--sl-back);
@@ -52,11 +52,11 @@
 
 /* --- The top ----------------------------------------------------------------------------- */
 
-.st-big {
+.sa-big {
   width: fit-content;
 }
 
-.st-big h1 {
+.sa-big h1 {
   display: flex;
   align-items: flex-end;
   gap: 1.25rem;
@@ -66,22 +66,22 @@
   line-height: 1.15;
 }
 
-.st-number {
+.sa-number {
   font-family: var(--font-display);
   font-size: 7.5rem;
   font-variant-numeric: lining-nums;
   line-height: 0.86;
 }
 
-.st-number-words {
+.sa-number-words {
   padding-bottom: 4px;
 }
 
-.st-number-words > span {
+.sa-number-words > span {
   display: block;
 }
 
-.st-big p {
+.sa-big p {
   margin-top: 1rem;
   color: var(--text-2);
   font-size: 1.125rem;
@@ -89,7 +89,7 @@
   font-variant-numeric: lining-nums;
 }
 
-.st-asof {
+.sa-asof {
   position: relative;
   width: fit-content;
   margin-top: 0.75rem;
@@ -100,22 +100,22 @@
   font-size: 0.9375rem;
 }
 
-.st-start {
+.sa-start {
   position: relative;
   margin-top: 1.125rem;
 }
 
 /* --- The three buttons --------------------------------------------------------------------- */
 
-.st-tabs {
+.sa-tabs {
   position: relative;
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: var(--st-gap);
+  gap: var(--sa-gap);
   margin-top: 1.75rem;
 }
 
-.st-tabs [role="tab"] {
+.sa-tabs [role="tab"] {
   padding: 0.75rem 1rem 0.875rem;
   border: 1px solid var(--line);
   border-radius: 0.75rem;
@@ -124,73 +124,73 @@
   text-align: left;
 }
 
-.st-tabs [role="tab"]:hover {
+.sa-tabs [role="tab"]:hover {
   border-color: var(--edge);
 }
 
-.st-tabs [role="tab"][aria-selected="true"] {
+.sa-tabs [role="tab"][aria-selected="true"] {
   border-color: var(--action-ink);
   box-shadow: inset 0 0 0 1px var(--action-ink);
 }
 
-.st-tab-words {
+.sa-tab-words {
   display: flex;
   justify-content: space-between;
   gap: 0.625rem;
 }
 
-.st-tab-words small {
+.sa-tab-words small {
   color: var(--muted);
   font-size: 0.9375rem;
   font-weight: 400;
   font-variant-numeric: lining-nums tabular-nums;
 }
 
-.st-mini {
+.sa-mini {
   display: block;
   height: 42px;
   margin-top: 0.625rem;
 }
 
-.st-mini-none {
+.sa-mini-none {
   border-bottom: 2px solid var(--line);
 }
 
-.st-mini-weeks {
+.sa-mini-weeks {
   display: flex;
   align-items: flex-end;
 }
 
 /* A young journey's weeks are as narrow here as in the chart. */
-.st-mini-weeks i {
-  flex: 0 0 calc(70% / max(var(--st-count), 12));
-  margin-right: calc(30% / max(var(--st-count), 12));
+.sa-mini-weeks i {
+  flex: 0 0 calc(70% / max(var(--sa-count), 12));
+  margin-right: calc(30% / max(var(--sa-count), 12));
   min-height: 1.5px;
-  background: var(--st-bar);
+  background: var(--sa-bar);
 }
 
-.st-mini-weeks .st-flat {
+.sa-mini-weeks .sa-flat {
   background: var(--edge);
 }
 
-.st-mini-scores {
+.sa-mini-scores {
   display: grid;
   grid-template-rows: repeat(7, minmax(0, 1fr));
   gap: 1.6px;
 }
 
-.st-mini-scores i {
+.sa-mini-scores i {
   width: 60%;
   background: var(--line);
 }
 
 /* --- The head of the stage ------------------------------------------------------------------ */
 
-.st-stage {
+.sa-stage {
   margin-top: 1.625rem;
 }
 
-.st-head {
+.sa-head {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
@@ -198,7 +198,7 @@
   min-height: 46px;
 }
 
-.st-head h2 {
+.sa-head h2 {
   flex: 1;
   font-size: 1.125rem;
   font-weight: 500;
@@ -206,18 +206,18 @@
   line-height: 1.25;
 }
 
-.st-scored {
+.sa-scored {
   color: var(--text-2);
   font-variant-numeric: lining-nums;
 }
 
-.st-switch {
+.sa-switch {
   display: inline-flex;
   border: 1px solid var(--edge);
   border-radius: 0.75rem;
 }
 
-.st-switch button {
+.sa-switch button {
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -227,60 +227,60 @@
   font-weight: 500;
 }
 
-.st-switch button:first-child {
+.sa-switch button:first-child {
   border-radius: 0.6875rem 0 0 0.6875rem;
 }
 
-.st-switch button:last-child {
+.sa-switch button:last-child {
   border-radius: 0 0.6875rem 0.6875rem 0;
 }
 
-.st-switch button:hover {
+.sa-switch button:hover {
   color: var(--text);
 }
 
-.st-switch button[aria-pressed="true"] {
+.sa-switch button[aria-pressed="true"] {
   background: var(--action-deep);
   color: var(--on-action-deep);
 }
 
-.st-ways button {
+.sa-ways button {
   width: 46px;
   padding: 0;
 }
 
 /* --- The stage: a chart, and what is open beside it ------------------------------------------- */
 
-.st-body {
+.sa-body {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   align-items: start;
   margin-top: 0.875rem;
 }
 
-.st-body-total {
+.sa-body-total {
   margin-top: 1.875rem;
 }
 
-.st-beside {
+.sa-beside {
   grid-template-columns: minmax(0, 1fr) 372px;
   gap: 2.5rem;
 }
 
-.st-chart {
+.sa-chart {
   position: relative;
 }
 
-.st-first-words {
+.sa-first-words {
   margin-top: 0.625rem;
   color: var(--text-2);
 }
 
 /* The grid is as tall as the drawing, with the values beside it. */
-.st-grid {
+.sa-grid {
   position: absolute;
-  inset: 0 0 auto var(--st-values);
-  height: var(--st-tall);
+  inset: 0 0 auto var(--sa-values);
+  height: var(--sa-tall);
   border-bottom: 1px solid var(--edge);
   color: var(--muted);
   font-size: 0.875rem;
@@ -288,80 +288,80 @@
   line-height: 1;
 }
 
-.st-line {
+.sa-line {
   position: absolute;
   inset: auto 0 0;
   border-top: 1px solid color-mix(in srgb, var(--line) 60%, transparent);
 }
 
-.st-line > span {
+.sa-line > span {
   position: absolute;
   top: -8px;
   right: calc(100% + 8px);
 }
 
-.st-plot {
+.sa-plot {
   position: relative;
-  height: var(--st-tall);
-  margin-left: var(--st-values);
+  height: var(--sa-tall);
+  margin-left: var(--sa-values);
 }
 
-.st-year {
+.sa-year {
   display: block;
   color: var(--text-2);
 }
 
 /* --- Weeks ------------------------------------------------------------------------------------ */
 
-.st-weeks {
+.sa-weeks {
   padding-bottom: 26px;
 }
 
-.st-weeks-long {
-  --st-tall: 210px;
+.sa-weeks-long {
+  --sa-tall: 210px;
   padding-bottom: 42px;
 }
 
-.st-weeks .st-plot {
+.sa-weeks .sa-plot {
   container-type: inline-size;
 }
 
 /* The whole column is the button, down to the month under it. */
-.st-week {
-  --st-foot: 24px;
+.sa-week {
+  --sa-foot: 24px;
   position: absolute;
   top: 0;
-  left: calc(var(--st-i) * 100cqw / var(--st-room));
-  width: calc(100cqw / var(--st-room));
-  height: calc(var(--st-tall) + var(--st-foot));
+  left: calc(var(--sa-i) * 100cqw / var(--sa-room));
+  width: calc(100cqw / var(--sa-room));
+  height: calc(var(--sa-tall) + var(--sa-foot));
   border-radius: 6px;
 }
 
-.st-bar,
-.st-first {
-  --st-wide: min(46px, 100cqw / var(--st-room) * 0.72);
-  --st-round: min(4px, 100cqw / var(--st-room) * 0.18);
+.sa-bar,
+.sa-first {
+  --sa-wide: min(46px, 100cqw / var(--sa-room) * 0.72);
+  --sa-round: min(4px, 100cqw / var(--sa-room) * 0.18);
   position: absolute;
   left: 50%;
-  width: var(--st-wide);
-  margin-left: calc(var(--st-wide) / -2);
-  border-radius: var(--st-round) var(--st-round) 0 0;
+  width: var(--sa-wide);
+  margin-left: calc(var(--sa-wide) / -2);
+  border-radius: var(--sa-round) var(--sa-round) 0 0;
 }
 
-.st-bar {
-  bottom: var(--st-foot);
-  height: calc(var(--st-tall) * var(--st-h) / 100);
-  background: var(--st-bar);
+.sa-bar {
+  bottom: var(--sa-foot);
+  height: calc(var(--sa-tall) * var(--sa-h) / 100);
+  background: var(--sa-bar);
   transform-origin: 50% 100%;
 }
 
-.st-bar-part {
-  border: 1px solid color-mix(in srgb, var(--st-bar) 80%, transparent);
+.sa-bar-part {
+  border: 1px solid color-mix(in srgb, var(--sa-bar) 80%, transparent);
   border-bottom: 0;
-  background: color-mix(in srgb, var(--st-bar) 45%, transparent);
+  background: color-mix(in srgb, var(--sa-bar) 45%, transparent);
 }
 
-.st-bar-none {
+.sa-bar-none {
   height: 2px;
   margin-bottom: 1px;
   border-radius: 0;
@@ -369,27 +369,27 @@
 }
 
 /* While a week is open the others step back. */
-.st-has-open .st-week:not([aria-pressed="true"]) .st-bar:not(.st-bar-none) {
-  background: color-mix(in srgb, var(--st-bar) 42%, transparent);
+.sa-has-open .sa-week:not([aria-pressed="true"]) .sa-bar:not(.sa-bar-none) {
+  background: color-mix(in srgb, var(--sa-bar) 42%, transparent);
 }
 
-.st-has-open .st-week:not([aria-pressed="true"]) .st-bar-part:not(.st-bar-none) {
-  border-color: color-mix(in srgb, var(--st-bar) 40%, transparent);
-  background: color-mix(in srgb, var(--st-bar) 25%, transparent);
+.sa-has-open .sa-week:not([aria-pressed="true"]) .sa-bar-part:not(.sa-bar-none) {
+  border-color: color-mix(in srgb, var(--sa-bar) 40%, transparent);
+  background: color-mix(in srgb, var(--sa-bar) 25%, transparent);
 }
 
-.st-week[aria-pressed="true"] .st-bar {
+.sa-week[aria-pressed="true"] .sa-bar {
   border: 0;
   background: var(--action-ink);
 }
 
-.st-week:hover .st-bar:not(.st-bar-none) {
+.sa-week:hover .sa-bar:not(.sa-bar-none) {
   filter: brightness(1.15);
 }
 
-.st-best {
+.sa-best {
   position: absolute;
-  bottom: calc(var(--st-foot) + var(--st-tall) * var(--st-h) / 100 + 5px);
+  bottom: calc(var(--sa-foot) + var(--sa-tall) * var(--sa-h) / 100 + 5px);
   left: 50%;
   font-size: 0.9375rem;
   font-weight: 500;
@@ -399,16 +399,16 @@
 }
 
 /* On day 1: where the first bar will stand. */
-.st-first {
+.sa-first {
   bottom: 0;
-  left: calc(50cqw / var(--st-room));
+  left: calc(50cqw / var(--sa-room));
   height: 70px;
   border: 1px dashed var(--edge);
 }
 
-.st-tip {
+.sa-tip {
   position: absolute;
-  left: clamp(6rem, (var(--st-i) + 0.5) * 100cqw / var(--st-room), 100cqw - 6rem);
+  left: clamp(6rem, (var(--sa-i) + 0.5) * 100cqw / var(--sa-room), 100cqw - 6rem);
   z-index: 5;
   margin-bottom: 8px;
   padding: 5px 11px;
@@ -423,18 +423,18 @@
   translate: -50%;
 }
 
-.st-tip-best {
+.sa-tip-best {
   margin-bottom: 28px;
 }
 
-.st-tip b {
+.sa-tip b {
   margin-right: 4px;
   font-weight: 500;
 }
 
-.st-months {
+.sa-months {
   position: absolute;
-  inset: calc(var(--st-tall) + 6px) 0 auto var(--st-values);
+  inset: calc(var(--sa-tall) + 6px) 0 auto var(--sa-values);
   color: var(--muted);
   font-size: 0.875rem;
   font-variant-numeric: lining-nums;
@@ -442,22 +442,22 @@
   pointer-events: none;
 }
 
-.st-months > span {
+.sa-months > span {
   position: absolute;
 }
 
 /* --- The strip under a long journey ------------------------------------------------------------ */
 
-.st-strip {
+.sa-strip {
   margin-top: 0.875rem;
 }
 
-.st-strip p {
+.sa-strip p {
   color: var(--muted);
   font-size: 0.875rem;
 }
 
-.st-strip-box {
+.sa-strip-box {
   position: relative;
   height: 52px;
   margin-top: 6px;
@@ -465,7 +465,7 @@
   touch-action: pan-y;
 }
 
-.st-strip-bars {
+.sa-strip-bars {
   position: absolute;
   inset: 4px 0 3px;
   display: flex;
@@ -473,22 +473,22 @@
   border-bottom: 1px solid var(--line);
 }
 
-.st-strip-bars i {
-  flex: 0 0 calc(72% / var(--st-all));
-  margin-right: calc(28% / var(--st-all));
-  background: var(--st-bar);
+.sa-strip-bars i {
+  flex: 0 0 calc(72% / var(--sa-all));
+  margin-right: calc(28% / var(--sa-all));
+  background: var(--sa-bar);
   opacity: 0.45;
 }
 
-.st-strip-bars .st-in {
+.sa-strip-bars .sa-in {
   opacity: 1;
 }
 
-.st-frame {
+.sa-frame {
   position: absolute;
   inset-block: 0;
-  left: calc(var(--st-at) * 100% / var(--st-all));
-  width: calc(26 * 100% / var(--st-all));
+  left: calc(var(--sa-at) * 100% / var(--sa-all));
+  width: calc(26 * 100% / var(--sa-all));
   border: 2px solid var(--action-ink);
   border-radius: 8px;
   cursor: grab;
@@ -497,20 +497,20 @@
 
 /* --- An opened week or group ---------------------------------------------------------------------- */
 
-.st-panel {
+.sa-panel {
   padding: 0.875rem 1.125rem 0.5rem;
   border: 1px solid var(--line);
   border-radius: 1rem;
   background: var(--raised);
 }
 
-.st-panel header {
+.sa-panel header {
   display: flex;
   align-items: center;
   gap: 0.75rem;
 }
 
-.st-panel h3 {
+.sa-panel h3 {
   flex: 1;
   font-family: var(--font-serif);
   font-size: 1.25rem;
@@ -519,12 +519,12 @@
   line-height: 1.2;
 }
 
-.st-panel-buttons {
+.sa-panel-buttons {
   display: flex;
   margin-right: -10px;
 }
 
-.st-panel-button {
+.sa-panel-button {
   display: grid;
   place-items: center;
   width: 2.75rem;
@@ -532,22 +532,22 @@
   color: var(--text-2);
 }
 
-.st-panel-button:hover {
+.sa-panel-button:hover {
   color: var(--text);
 }
 
-.st-panel-button[aria-disabled="true"] {
+.sa-panel-button[aria-disabled="true"] {
   opacity: 0.3;
   cursor: default;
 }
 
-.st-panel-line {
+.sa-panel-line {
   margin-top: 2px;
   color: var(--text-2);
   font-variant-numeric: lining-nums;
 }
 
-.st-days {
+.sa-days {
   display: grid;
   grid-template-columns: repeat(7, minmax(0, 1fr));
   margin-top: 0.875rem;
@@ -555,7 +555,7 @@
   text-align: center;
 }
 
-.st-days > span {
+.sa-days > span {
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -563,40 +563,40 @@
   height: 132px;
 }
 
-.st-days b {
+.sa-days b {
   margin-bottom: 3px;
   font-size: 0.9375rem;
   font-weight: 500;
   line-height: 1.35;
 }
 
-.st-days .st-rest {
+.sa-days .sa-rest {
   color: var(--muted);
   font-size: 0.8125rem;
   font-weight: 400;
 }
 
-.st-days i {
+.sa-days i {
   width: 70%;
   max-width: 56px;
-  height: calc(86px * var(--st-share) / 100);
+  height: calc(86px * var(--sa-share) / 100);
   border-radius: 4px;
-  background: var(--st-bar);
+  background: var(--sa-bar);
   transform-origin: 50% 100%;
 }
 
-.st-days .st-flat {
+.sa-days .sa-flat {
   height: 2px;
   background: var(--edge);
 }
 
-.st-day {
+.sa-day {
   padding-top: 5px;
   color: var(--muted);
   font-size: 0.875rem;
 }
 
-.st-sources {
+.sa-sources {
   margin: 0.625rem 0 0;
   padding: 0.5rem 0 0;
   border-top: 1px solid color-mix(in srgb, var(--line) 70%, transparent);
@@ -605,20 +605,20 @@
   list-style: none;
 }
 
-.st-sources li {
+.sa-sources li {
   display: flex;
   justify-content: space-between;
   gap: 1rem;
   padding-block: 2px;
 }
 
-.st-stories {
+.sa-stories {
   margin: 0.5rem 0 0;
   padding: 0;
   list-style: none;
 }
 
-.st-stories a {
+.sa-stories a {
   display: flex;
   align-items: center;
   gap: 0.75rem;
@@ -627,18 +627,18 @@
   border-top: 1px solid color-mix(in srgb, var(--line) 60%, transparent);
 }
 
-.st-stories a:hover span:last-child,
-.st-link:hover,
-.st-statuses a:hover {
+.sa-stories a:hover span:last-child,
+.sa-link:hover,
+.sa-statuses a:hover {
   text-decoration: underline;
   text-underline-offset: 3px;
 }
 
-.st-stories a > :first-child {
+.sa-stories a > :first-child {
   flex: none;
 }
 
-.st-link {
+.sa-link {
   display: inline-flex;
   align-items: center;
   min-height: 2.75rem;
@@ -648,29 +648,29 @@
 
 /* --- The total ------------------------------------------------------------------------------------- */
 
-.st-total {
-  --st-values: 52px;
-  --st-under: 30px;
+.sa-total {
+  --sa-values: 52px;
+  --sa-under: 30px;
   --spine-h: 60px;
   --spine-no: 0.875rem;
   padding-right: 8px;
   padding-bottom: 28px;
 }
 
-.st-total-long {
-  --st-under: 48px;
+.sa-total-long {
+  --sa-under: 48px;
   padding-bottom: 44px;
 }
 
-.st-has-books {
-  padding-bottom: calc(var(--st-under) + var(--spine-h) + 12px);
+.sa-has-books {
+  padding-bottom: calc(var(--sa-under) + var(--spine-h) + 12px);
 }
 
-.st-has-books.st-thin {
-  padding-bottom: calc(var(--st-under) + var(--spine-h) + 30px);
+.sa-has-books.sa-thin {
+  padding-bottom: calc(var(--sa-under) + var(--spine-h) + 30px);
 }
 
-.st-drawing {
+.sa-drawing {
   position: absolute;
   inset: 0;
   display: block;
@@ -679,23 +679,23 @@
   overflow: visible;
 }
 
-.st-mini .st-drawing {
+.sa-mini .sa-drawing {
   position: static;
 }
 
-.st-drawing polyline {
+.sa-drawing polyline {
   fill: none;
-  stroke: var(--st-total-line);
+  stroke: var(--sa-total-line);
   stroke-width: 2.5;
   stroke-linejoin: round;
 }
 
-.st-curtain {
+.sa-curtain {
   transform-box: fill-box;
   transform-origin: 0 50%;
 }
 
-.st-thread {
+.sa-thread {
   position: absolute;
   bottom: 0;
   width: 1px;
@@ -704,30 +704,30 @@
   opacity: 0.85;
 }
 
-.st-thin .st-thread {
+.sa-thin .sa-thread {
   opacity: 0.4;
 }
 
-.st-threads .st-on {
+.sa-threads .sa-on {
   width: 2px;
   margin-left: -1px;
   background: var(--action-ink);
   opacity: 1;
 }
 
-.st-month {
+.sa-month {
   position: absolute;
   top: 0;
-  height: calc(var(--st-tall) + 22px);
+  height: calc(var(--sa-tall) + 22px);
   border-radius: 6px;
 }
 
-.st-point {
+.sa-point {
   position: absolute;
   pointer-events: none;
 }
 
-.st-point > i {
+.sa-point > i {
   position: absolute;
   width: 11px;
   height: 11px;
@@ -737,14 +737,14 @@
   background: var(--ground);
 }
 
-.st-points-small .st-point > i {
+.sa-points-small .sa-point > i {
   width: 8.5px;
   height: 8.5px;
   margin: -4.25px;
   border-width: 1.5px;
 }
 
-.st-points .st-on > i {
+.sa-points .sa-on > i {
   width: 16px;
   height: 16px;
   margin: -8px;
@@ -753,7 +753,7 @@
 }
 
 /* The total stands at the upper left of its point, clear of the line. */
-.st-point-total {
+.sa-point-total {
   position: absolute;
   right: 6px;
   bottom: 9px;
@@ -768,11 +768,11 @@
     0 0 3px var(--ground);
 }
 
-.st-point-total.st-at-end {
+.sa-point-total.sa-at-end {
   right: -8px;
 }
 
-.st-month-names {
+.sa-month-names {
   position: absolute;
   inset: calc(100% + 6px) 0 auto;
   color: var(--muted);
@@ -782,25 +782,25 @@
   pointer-events: none;
 }
 
-.st-month-names > span {
+.sa-month-names > span {
   position: absolute;
   text-align: center;
   white-space: nowrap;
   translate: -50%;
 }
 
-.st-month-names > .st-at-end {
+.sa-month-names > .sa-at-end {
   margin-left: 8px;
   translate: -100%;
 }
 
-.st-shelf {
+.sa-shelf {
   position: absolute;
-  inset: calc(100% + var(--st-under)) 0 auto;
+  inset: calc(100% + var(--sa-under)) 0 auto;
   height: var(--spine-h);
 }
 
-.st-plank {
+.sa-plank {
   position: absolute;
   inset: 100% -8px auto 0;
   height: 6px;
@@ -808,7 +808,7 @@
   background: linear-gradient(var(--wood-top) 0 2px, var(--wood) 2px);
 }
 
-.st-book {
+.sa-book {
   position: absolute;
   top: -4px;
   height: calc(var(--spine-h) + 10px);
@@ -816,40 +816,40 @@
 }
 
 /* The thread's last piece, under the month's name. */
-.st-book::before {
+.sa-book::before {
   content: "";
   position: absolute;
   top: -3px;
-  left: calc(var(--st-x) - 0.5px);
+  left: calc(var(--sa-x) - 0.5px);
   width: 1px;
   height: 7px;
   background: var(--edge);
 }
 
-.st-spine {
+.sa-spine {
   position: absolute;
   top: 4px;
-  left: calc(var(--st-x) - var(--spine-w) / 2);
+  left: calc(var(--sa-x) - var(--spine-w) / 2);
 }
 
-.st-book[aria-pressed="true"]::before {
+.sa-book[aria-pressed="true"]::before {
   width: 2px;
   background: var(--action-ink);
 }
 
-.st-book[aria-pressed="true"] .st-spine {
+.sa-book[aria-pressed="true"] .sa-spine {
   outline: 2px solid var(--action-ink);
   outline-offset: 2px;
 }
 
-.st-thin .ss-no {
+.sa-thin .ss-no {
   display: none;
 }
 
-.st-book-number {
+.sa-book-number {
   position: absolute;
   top: calc(100% + 5px);
-  left: var(--st-x);
+  left: var(--sa-x);
   color: var(--text-2);
   font-size: 0.875rem;
   font-variant-numeric: lining-nums;
@@ -858,7 +858,7 @@
 }
 
 /* What was pressed, said under the chart. */
-.st-info {
+.sa-info {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
@@ -869,22 +869,22 @@
   font-variant-numeric: lining-nums tabular-nums;
 }
 
-.st-info b {
+.sa-info b {
   color: var(--text);
   font-weight: 500;
 }
 
-.st-info span {
+.sa-info span {
   color: var(--text-2);
 }
 
 /* --- Scores ------------------------------------------------------------------------------------------- */
 
-.st-scores {
+.sa-scores {
   display: grid;
 }
 
-.st-score {
+.sa-score {
   display: flex;
   align-items: center;
   min-height: 2.75rem;
@@ -893,14 +893,14 @@
   text-align: left;
 }
 
-.st-range {
+.sa-range {
   flex: 0 0 72px;
   color: var(--text-2);
 }
 
 /* The longest fills the row, less the room of its count. */
-.st-score-bar {
-  width: calc((100% - 72px - 44px) * var(--st-share) / 100);
+.sa-score-bar {
+  width: calc((100% - 72px - 44px) * var(--sa-share) / 100);
   height: 28px;
   margin-right: 11px;
   border-radius: 6px;
@@ -908,104 +908,104 @@
   transform-origin: 0 50%;
 }
 
-.st-score b {
+.sa-score b {
   font-weight: 500;
 }
 
-.st-score:disabled {
+.sa-score:disabled {
   cursor: default;
 }
 
-.st-score:disabled b {
+.sa-score:disabled b {
   color: var(--muted);
 }
 
-.st-score:enabled:hover .st-range {
+.sa-score:enabled:hover .sa-range {
   color: var(--text);
   text-decoration: underline;
   text-underline-offset: 3px;
 }
 
-.st-has-open .st-score[aria-pressed="false"] .st-score-bar {
+.sa-has-open .sa-score[aria-pressed="false"] .sa-score-bar {
   opacity: 0.38;
 }
 
-.st-score[aria-pressed="true"] .st-range {
+.sa-score[aria-pressed="true"] .sa-range {
   color: var(--text);
   font-weight: 500;
 }
 
-.st-score[aria-pressed="true"] .st-score-bar {
+.sa-score[aria-pressed="true"] .sa-score-bar {
   outline: 2px solid var(--text);
   outline-offset: 2px;
 }
 
-.st-empty {
+.sa-empty {
   padding: 2.125rem 0 1.25rem;
   text-align: center;
 }
 
-.st-empty h3 {
+.sa-empty h3 {
   font-family: var(--font-serif);
   font-size: 1.5rem;
   font-weight: 500;
 }
 
-.st-empty p {
+.sa-empty p {
   margin: 0.375rem 0 1rem;
   color: var(--text-2);
 }
 
 /* --- As a table ------------------------------------------------------------------------------------------ */
 
-.st-table {
+.sa-table {
   margin-top: -0.5rem;
   font-variant-numeric: lining-nums tabular-nums;
 }
 
-.st-body-total .st-table {
+.sa-body-total .sa-table {
   margin-top: 0;
 }
 
-.st-table table {
+.sa-table table {
   width: 100%;
   border-collapse: collapse;
 }
 
-.st-table table:focus {
+.sa-table table:focus {
   outline: none;
 }
 
-.st-table :is(th, td) {
+.sa-table :is(th, td) {
   padding: 0.625rem 0 0.625rem 0.75rem;
   border-top: 1px solid color-mix(in srgb, var(--line) 60%, transparent);
   font-weight: 400;
   text-align: right;
 }
 
-.st-table th:first-child {
+.sa-table th:first-child {
   padding-left: 0;
   text-align: left;
 }
 
-.st-table thead th {
+.sa-table thead th {
   border: 0;
   color: var(--muted);
   font-size: 0.875rem;
 }
 
-.st-table td {
+.sa-table td {
   color: var(--text-2);
 }
 
-.st-table td:last-child {
+.sa-table td:last-child {
   color: var(--text);
   font-weight: 500;
 }
 
 /* --- The four figures --------------------------------------------------------------------------------------- */
 
-.st-figures {
+.sa-figures {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 1.125rem 1.5rem;
@@ -1014,19 +1014,19 @@
   border-top: 1px solid var(--line);
 }
 
-.st-figures > div {
+.sa-figures > div {
   display: flex;
   flex-direction: column-reverse;
   justify-content: flex-end;
 }
 
-.st-figures dt {
+.sa-figures dt {
   color: var(--muted);
   font-size: 0.9375rem;
   font-variant-numeric: lining-nums;
 }
 
-.st-figures dd {
+.sa-figures dd {
   font-family: var(--font-serif);
   font-size: 2.125rem;
   font-weight: 500;
@@ -1036,7 +1036,7 @@
 
 /* --- More stats ----------------------------------------------------------------------------------------------- */
 
-.st-fold {
+.sa-fold {
   display: flex;
   align-items: center;
   gap: 0.75rem;
@@ -1048,32 +1048,32 @@
   text-align: left;
 }
 
-.st-fold-open {
+.sa-fold-open {
   border-bottom: 0;
 }
 
-.st-fold > span {
+.sa-fold > span {
   flex: 1;
 }
 
-.st-fold svg {
+.sa-fold svg {
   color: var(--muted);
 }
 
-.st-more ul {
+.sa-more ul {
   margin: 0;
   padding: 0;
   list-style: none;
 }
 
-.st-more .st-facts {
+.sa-more .sa-facts {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 14px;
   margin-top: 0.25rem;
 }
 
-.st-facts a {
+.sa-facts a {
   position: relative;
   display: block;
   height: 100%;
@@ -1086,12 +1086,12 @@
   line-height: 1.25;
 }
 
-.st-facts a:hover,
-.st-best-three a:hover {
+.sa-facts a:hover,
+.sa-best-three a:hover {
   border-color: var(--edge);
 }
 
-.st-facts b {
+.sa-facts b {
   display: block;
   color: var(--text);
   font-family: var(--font-serif);
@@ -1100,21 +1100,21 @@
   line-height: 1.15;
 }
 
-.st-facts svg {
+.sa-facts svg {
   position: absolute;
   top: 14px;
   right: 10px;
   color: var(--muted);
 }
 
-.st-more .st-statuses {
+.sa-more .sa-statuses {
   display: flex;
   flex-wrap: wrap;
   gap: 0 1.625rem;
   margin-top: 0.625rem;
 }
 
-.st-statuses a {
+.sa-statuses a {
   display: inline-flex;
   align-items: center;
   gap: 0.4375rem;
@@ -1122,18 +1122,18 @@
   color: var(--text-2);
 }
 
-.st-statuses svg {
+.sa-statuses svg {
   width: 18px;
   height: 18px;
 }
 
-.st-statuses b {
+.sa-statuses b {
   color: var(--text);
   font-weight: 500;
   font-variant-numeric: lining-nums;
 }
 
-.st-best-title {
+.sa-best-title {
   margin-top: 1.375rem;
   font-family: var(--font-serif);
   font-size: 1.375rem;
@@ -1141,14 +1141,14 @@
   line-height: 1.2;
 }
 
-.st-more .st-best-three {
+.sa-more .sa-best-three {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 1rem;
   margin-top: 0.75rem;
 }
 
-.st-best-three a {
+.sa-best-three a {
   display: flex;
   align-items: center;
   gap: 1rem;
@@ -1159,7 +1159,7 @@
   background: var(--raised);
 }
 
-.st-cover {
+.sa-cover {
   position: relative;
   display: flex;
   flex: none;
@@ -1170,95 +1170,95 @@
   border-radius: 0.5rem;
 }
 
-.st-best-words {
+.sa-best-words {
   display: grid;
   justify-items: start;
   gap: 7px;
   min-width: 0;
 }
 
-.st-best-words strong {
+.sa-best-words strong {
   font-family: var(--font-serif);
   font-size: 1.25rem;
   font-weight: 500;
   line-height: 1.2;
 }
 
-.st-best-status {
+.sa-best-status {
   color: var(--muted);
   font-size: 0.9375rem;
 }
 
 /* --- Focus ------------------------------------------------------------------------------------------------------- */
 
-.st-page
-  :is(.st-tabs, .st-fold, .st-panel, .st-more, .st-scores, .st-strip, .st-table, .st-info)
+.sa-page
+  :is(.sa-tabs, .sa-fold, .sa-panel, .sa-more, .sa-scores, .sa-strip, .sa-table, .sa-info)
   :focus-visible,
-.st-fold:focus-visible,
-.st-link:focus-visible {
+.sa-fold:focus-visible,
+.sa-link:focus-visible {
   outline: 2px solid var(--focus);
   outline-offset: 3px;
 }
 
-.st-link:focus-visible {
+.sa-link:focus-visible {
   border-radius: 6px;
 }
 
-.st-switch button:focus-visible {
+.sa-switch button:focus-visible {
   outline: 2px solid var(--focus);
   outline-offset: -4px;
 }
 
-.st-page :is(.st-week, .st-month, .st-book):focus-visible {
+.sa-page :is(.sa-week, .sa-month, .sa-book):focus-visible {
   outline: 2px solid var(--focus);
   outline-offset: 0;
 }
 
 /* --- Loading ------------------------------------------------------------------------------------------------------- */
 
-.st-waiting {
+.sa-waiting {
   position: relative;
 }
 
-.st-waiting-top {
+.sa-waiting-top {
   display: flex;
   align-items: flex-end;
   gap: 1.125rem;
 }
 
-.st-waiting-number {
+.sa-waiting-number {
   width: 290px;
   height: 98px;
 }
 
-.st-waiting-words {
+.sa-waiting-words {
   width: 150px;
   height: 44px;
 }
 
-.st-waiting-line {
+.sa-waiting-line {
   width: 260px;
   height: 20px;
   margin-top: 1.125rem;
 }
 
-.st-waiting-tab {
+.sa-waiting-tab {
   height: 96px;
 }
 
-.st-waiting-title {
+.sa-waiting-title {
   width: 200px;
   height: 24px;
   margin-top: 2.125rem;
 }
 
-.st-waiting-chart {
+.sa-waiting-chart {
   height: 250px;
   margin-top: 1.125rem;
   opacity: 0.6;
 }
 
-.st-figures > .st-waiting-figure {
+.sa-figures > .sa-waiting-figure {
   display: block;
   height: 52px;
 }
@@ -1266,24 +1266,24 @@
 /* --- A tablet: what opens stands under the chart ---------------------------------------------------------------------- */
 
 @media (max-width: 1000px) {
-  .st-page.sl-page .lg-band {
+  .sa-page.sl-page .lg-band {
     height: calc(354px + var(--shell-top));
   }
 
-  .st-beside {
+  .sa-beside {
     grid-template-columns: minmax(0, 1fr);
     gap: 1rem;
   }
 
-  .st-more .st-best-three {
+  .sa-more .sa-best-three {
     gap: 0.75rem;
   }
 
-  .st-cover {
+  .sa-cover {
     width: 58px;
   }
 
-  .st-best-words strong {
+  .sa-best-words strong {
     font-size: 1.125rem;
   }
 }
@@ -1291,200 +1291,200 @@
 /* --- The phone ---------------------------------------------------------------------------------------------------------- */
 
 @media (max-width: 700px) {
-  .st-page {
-    --st-tall: 200px;
-    --st-gap: 0.5rem;
+  .sa-page {
+    --sa-tall: 200px;
+    --sa-gap: 0.5rem;
   }
 
-  .st-page.sl-page .lg-band {
+  .sa-page.sl-page .lg-band {
     height: 325px;
   }
 
-  .st-wrap {
+  .sa-wrap {
     padding-bottom: calc(9.375rem + env(safe-area-inset-bottom, 0px));
   }
 
-  .st-big h1 {
+  .sa-big h1 {
     gap: 0.75rem;
     font-size: 1.375rem;
   }
 
-  .st-number {
+  .sa-number {
     font-size: 5rem;
   }
 
-  .st-big p {
+  .sa-big p {
     margin-top: 0.75rem;
     font-size: 1rem;
   }
 
-  .st-tabs {
+  .sa-tabs {
     margin-top: 1.375rem;
   }
 
-  .st-tabs [role="tab"] {
+  .sa-tabs [role="tab"] {
     padding: 9px 11px 11px;
     font-size: 0.9375rem;
   }
 
-  .st-mini {
+  .sa-mini {
     height: 30px;
     margin-top: 7px;
   }
 
-  .st-stage {
+  .sa-stage {
     margin-top: 1.25rem;
   }
 
-  .st-head h2 {
+  .sa-head h2 {
     font-size: 1.0625rem;
   }
 
   /* The switch under the title, over the full width. */
-  .st-kinds {
+  .sa-kinds {
     order: 9;
     width: 100%;
   }
 
-  .st-kinds button {
+  .sa-kinds button {
     flex: 1;
     padding-inline: 6px;
     font-size: 0.9375rem;
   }
 
-  .st-body-total {
+  .sa-body-total {
     margin-top: 1.625rem;
   }
 
-  .st-weeks-long {
-    --st-tall: 200px;
+  .sa-weeks-long {
+    --sa-tall: 200px;
   }
 
-  .st-total {
-    --st-tall: 210px;
-    --st-values: 46px;
+  .sa-total {
+    --sa-tall: 210px;
+    --sa-values: 46px;
     --spine-h: 54px;
     --spine-no: 0.75rem;
   }
 
-  .st-point-total {
+  .sa-point-total {
     font-size: 0.875rem;
   }
 
-  .st-info {
+  .sa-info {
     align-content: center;
     min-height: 72px;
   }
 
-  .st-range {
+  .sa-range {
     flex-basis: 64px;
   }
 
-  .st-score-bar {
-    width: calc((100% - 64px - 44px) * var(--st-share) / 100);
+  .sa-score-bar {
+    width: calc((100% - 64px - 44px) * var(--sa-share) / 100);
   }
 
-  .st-panel {
+  .sa-panel {
     padding: 0.75rem 0.875rem 0.375rem;
   }
 
-  .st-panel h3 {
+  .sa-panel h3 {
     font-size: 1.125rem;
   }
 
-  .st-figures {
+  .sa-figures {
     grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 0.875rem 0.75rem;
     margin-top: 1.25rem;
     padding-top: 1rem;
   }
 
-  .st-figures dt {
+  .sa-figures dt {
     font-size: 0.875rem;
   }
 
-  .st-figures dd {
+  .sa-figures dd {
     font-size: 1.625rem;
   }
 
-  .st-more .st-facts {
+  .sa-more .sa-facts {
     grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 0.625rem;
   }
 
-  .st-facts a {
+  .sa-facts a {
     padding: 0.625rem 1.5rem 0.75rem 0.8125rem;
     font-size: 0.9375rem;
   }
 
-  .st-facts b {
+  .sa-facts b {
     font-size: 1.625rem;
   }
 
-  .st-facts svg {
+  .sa-facts svg {
     top: 12px;
     right: 7px;
   }
 
-  .st-more .st-statuses {
+  .sa-more .sa-statuses {
     gap: 0 1.25rem;
   }
 
-  .st-more .st-best-three {
+  .sa-more .sa-best-three {
     grid-template-columns: minmax(0, 1fr);
     gap: 0.625rem;
   }
 
-  .st-best-title {
+  .sa-best-title {
     font-size: 1.25rem;
   }
 
-  .st-table :is(th, td) {
+  .sa-table :is(th, td) {
     padding-left: 6px;
     font-size: 0.9375rem;
   }
 
-  .st-table thead th {
+  .sa-table thead th {
     font-size: 0.8125rem;
   }
 
-  .st-waiting-number {
+  .sa-waiting-number {
     width: 170px;
     height: 66px;
   }
 
-  .st-waiting-words {
+  .sa-waiting-words {
     width: 110px;
   }
 
-  .st-waiting-tab {
+  .sa-waiting-tab {
     height: 74px;
   }
 
-  .st-waiting-chart {
+  .sa-waiting-chart {
     height: 210px;
   }
 }
 
 @media (max-width: 360px) {
-  .st-page .st-wrap {
+  .sa-page .sa-wrap {
     width: calc(100% - 2rem);
   }
 
-  .st-big h1 {
+  .sa-big h1 {
     gap: 0.5625rem;
     font-size: 1.125rem;
   }
 
-  .st-number {
+  .sa-number {
     font-size: 4rem;
   }
 
-  .st-tabs [role="tab"] {
+  .sa-tabs [role="tab"] {
     padding: 8px 9px 10px;
   }
 
-  .st-table :is(th, td) {
+  .sa-table :is(th, td) {
     padding-left: 4px;
     font-size: 0.875rem;
   }
@@ -1492,32 +1492,32 @@
 
 /* --- Motion ---------------------------------------------------------------------------------------------------------------- */
 
-@keyframes st-fade {
+@keyframes sa-fade {
   from {
     opacity: 0;
   }
 }
 
-@keyframes st-rise {
+@keyframes sa-rise {
   from {
     opacity: 0;
     transform: translateY(12px);
   }
 }
 
-@keyframes st-grow {
+@keyframes sa-grow {
   from {
     transform: scaleY(0);
   }
 }
 
-@keyframes st-widen {
+@keyframes sa-widen {
   from {
     transform: scaleX(0);
   }
 }
 
-@keyframes st-drop {
+@keyframes sa-drop {
   from {
     opacity: 0;
     transform: translateY(-26px);
@@ -1526,100 +1526,100 @@
 
 @media (prefers-reduced-motion: no-preference) {
   :root:not([data-motion="reduced"], [data-motion="off"]) {
-    & .st-opening-full {
-      & .st-big {
-        animation: st-rise 450ms var(--ease-glide) backwards;
+    & .sa-opening-full {
+      & .sa-big {
+        animation: sa-rise 450ms var(--ease-glide) backwards;
       }
 
       & [role="tab"] {
-        animation: st-rise 420ms var(--ease-glide) backwards;
-        animation-delay: calc(60ms + var(--st-i) * 50ms);
+        animation: sa-rise 420ms var(--ease-glide) backwards;
+        animation-delay: calc(60ms + var(--sa-i) * 50ms);
       }
 
-      & :is(.st-head, .st-figures, .st-fold) {
-        animation: st-fade 400ms 120ms ease backwards;
+      & :is(.sa-head, .sa-figures, .sa-fold) {
+        animation: sa-fade 400ms 120ms ease backwards;
       }
     }
 
-    & .st-opening-quick .st-wrap {
-      animation: st-rise 450ms var(--ease-glide) backwards;
+    & .sa-opening-quick .sa-wrap {
+      animation: sa-rise 450ms var(--ease-glide) backwards;
     }
 
     /* A chart plays in: one second in all, however many bars, months or books it has. */
-    & .st-plays {
-      & .st-week .st-bar {
-        animation: st-grow 420ms var(--ease-glide) backwards;
-        animation-delay: calc(var(--st-i) * 580ms / max(var(--st-count) - 1, 1));
+    & .sa-plays {
+      & .sa-week .sa-bar {
+        animation: sa-grow 420ms var(--ease-glide) backwards;
+        animation-delay: calc(var(--sa-i) * 580ms / max(var(--sa-count) - 1, 1));
       }
 
-      & .st-best {
-        animation: st-fade 250ms 820ms ease backwards;
+      & .sa-best {
+        animation: sa-fade 250ms 820ms ease backwards;
       }
 
-      & .st-curtain {
-        animation: st-widen 900ms cubic-bezier(0.4, 0.1, 0.3, 1) backwards;
+      & .sa-curtain {
+        animation: sa-widen 900ms cubic-bezier(0.4, 0.1, 0.3, 1) backwards;
       }
 
-      & .st-point {
-        animation: st-fade 250ms ease backwards;
-        animation-delay: calc(150ms + var(--st-i) * 750ms / var(--st-months));
+      & .sa-point {
+        animation: sa-fade 250ms ease backwards;
+        animation-delay: calc(150ms + var(--sa-i) * 750ms / var(--sa-months));
       }
 
-      & .st-thread {
-        animation: st-fade 300ms ease backwards;
-        animation-delay: calc(250ms + var(--st-i) * 750ms / var(--st-books));
+      & .sa-thread {
+        animation: sa-fade 300ms ease backwards;
+        animation-delay: calc(250ms + var(--sa-i) * 750ms / var(--sa-books));
       }
 
-      & .st-spine {
-        animation: st-drop 380ms var(--ease-spring) backwards;
-        animation-delay: calc(150ms + var(--st-i) * 750ms / var(--st-books));
+      & .sa-spine {
+        animation: sa-drop 380ms var(--ease-spring) backwards;
+        animation-delay: calc(150ms + var(--sa-i) * 750ms / var(--sa-books));
       }
 
-      & .st-score-bar {
-        animation: st-widen 480ms var(--ease-glide) backwards;
-        animation-delay: calc(var(--st-i) * 55ms);
+      & .sa-score-bar {
+        animation: sa-widen 480ms var(--ease-glide) backwards;
+        animation-delay: calc(var(--sa-i) * 55ms);
       }
 
-      & .st-score b {
-        animation: st-fade 250ms ease backwards;
-        animation-delay: calc(300ms + var(--st-i) * 55ms);
+      & .sa-score b {
+        animation: sa-fade 250ms ease backwards;
+        animation-delay: calc(300ms + var(--sa-i) * 55ms);
       }
 
-      & :is(.st-table, .st-empty) {
-        animation: st-fade 250ms ease backwards;
+      & :is(.sa-table, .sa-empty) {
+        animation: sa-fade 250ms ease backwards;
       }
     }
 
-    & .st-panel {
-      animation: st-rise 320ms var(--ease-glide) backwards;
+    & .sa-panel {
+      animation: sa-rise 320ms var(--ease-glide) backwards;
     }
 
-    & .st-days i {
-      animation: st-grow 320ms var(--ease-glide) backwards;
-      animation-delay: calc(40ms + var(--st-i) * 25ms);
+    & .sa-days i {
+      animation: sa-grow 320ms var(--ease-glide) backwards;
+      animation-delay: calc(40ms + var(--sa-i) * 25ms);
     }
 
-    & .st-info > * {
-      animation: st-fade 220ms ease backwards;
+    & .sa-info > * {
+      animation: sa-fade 220ms ease backwards;
     }
 
-    & .st-more :is(.st-facts, .st-best-three) li {
-      animation: st-rise 360ms var(--ease-glide) backwards;
-      animation-delay: calc(var(--st-i) * 30ms);
+    & .sa-more :is(.sa-facts, .sa-best-three) li {
+      animation: sa-rise 360ms var(--ease-glide) backwards;
+      animation-delay: calc(var(--sa-i) * 30ms);
     }
 
-    & .st-more :is(.st-statuses, .st-best-title) {
-      animation: st-fade 300ms 120ms ease backwards;
+    & .sa-more :is(.sa-statuses, .sa-best-title) {
+      animation: sa-fade 300ms 120ms ease backwards;
     }
   }
 
   /* Reduced: fades only. */
   :root[data-motion="reduced"] {
-    & :is(.st-opening-full, .st-opening-quick) .st-wrap,
+    & :is(.sa-opening-full, .sa-opening-quick) .sa-wrap,
     &
-      .st-page:not(.st-opening-full, .st-opening-quick)
-      :is(.st-plays, .st-panel, .st-more, .st-info > *) {
-      animation: st-fade 300ms ease backwards;
+      .sa-page:not(.sa-opening-full, .sa-opening-quick)
+      :is(.sa-plays, .sa-panel, .sa-more, .sa-info > *) {
+      animation: sa-fade 300ms ease backwards;
     }
   }
 }

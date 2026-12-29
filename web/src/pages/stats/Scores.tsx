@@ -19,7 +19,7 @@ export function ScoresChart({
 }) {
   return (
     <>
-      <div className={cx("st-chart st-scores", open !== undefined && "st-has-open")}>
+      <div className={cx("sa-chart sa-scores", open !== undefined && "sa-has-open")}>
         {scores.groups.map((g, i) => (
           <button
             key={g.key}
@@ -27,26 +27,26 @@ export function ScoresChart({
             data-group={g.key}
             disabled={g.count === 0}
             aria-pressed={g === open}
-            className="st-score"
-            style={{ "--st-i": i, "--st-share": g.share } as CSSProperties}
+            className="sa-score"
+            style={{ "--sa-i": i, "--sa-share": g.share } as CSSProperties}
             onClick={() => {
               onChange({ group: g === open ? undefined : g.key });
             }}
           >
             {/* The name in words, "6 to 7.99: 6 stories"; the row shows it shortly. */}
             <span className="sr-only">{g.label}</span>
-            <span aria-hidden="true" className="st-range">
+            <span aria-hidden="true" className="sa-range">
               {g.range}
             </span>
             {g.count > 0 && (
-              <i style={{ background: `var(--band-${String(g.band)})` }} className="st-score-bar" />
+              <i style={{ background: `var(--band-${String(g.band)})` }} className="sa-score-bar" />
             )}
             <b aria-hidden="true">{g.count}</b>
           </button>
         ))}
       </div>
       {scores.unscored !== undefined && (
-        <Link to="/side-content" search={{ score: "un" }} className="st-link">
+        <Link to="/side-content" search={{ score: "un" }} className="sa-link">
           {scores.unscored}
         </Link>
       )}
@@ -57,7 +57,7 @@ export function ScoresChart({
 export function NoScores() {
   const navigate = useNavigate();
   return (
-    <div className="st-empty">
+    <div className="sa-empty">
       <h3>No scores yet</h3>
       <p>Score a side story and it shows up here.</p>
       <Button onPress={() => void navigate({ to: "/side-content" })}>Open Side content</Button>

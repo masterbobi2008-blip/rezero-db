@@ -78,7 +78,7 @@ describe("the page", () => {
     expect(await heading("614 pages read in 47 days", 1)).toBeTruthy();
     expect(document.title).toBe("Stats · Re:Zero DB");
     expect(screen.getByText("13.1 pages a day, 19.3 per reading day")).toBeTruthy();
-    const figures = document.querySelector(".st-figures");
+    const figures = document.querySelector(".sa-figures");
     expect(figures?.textContent).toBe(
       "days so far47reading days, 15 rest days32pages614pages per reading day19.3",
     );
@@ -104,7 +104,7 @@ describe("the page", () => {
     await user.keyboard("{ArrowRight}");
     expect(await heading("Scores of the side stories")).toBeTruthy();
     expect(address()).toBe("/stats?chart=scores");
-    expect(document.activeElement?.id).toBe("st-tab-scores");
+    expect(document.activeElement?.id).toBe("sa-tab-scores");
     back();
     expect(await heading("Total pages at the end of each month")).toBeTruthy();
     back();
@@ -184,7 +184,7 @@ describe("the weeks", () => {
   it("writes the number over the best week alone, the earliest of a tie, for what is counted", async () => {
     const { user } = open();
     await heading("Pages per week");
-    const best = () => [...document.querySelectorAll(".st-best")].map((b) => b.textContent);
+    const best = () => [...document.querySelectorAll(".sa-best")].map((b) => b.textContent);
     expect(best()).toEqual(["145"]);
     await user.click(button("Volumes"));
     await waitFor(() => {
@@ -235,8 +235,8 @@ describe("a long journey", () => {
   it("stands many books thinner, and numbers only every fifth", async () => {
     open("/stats?chart=total");
     await heading("Total pages at the end of each month");
-    expect(document.querySelector(".st-thin")).not.toBeNull();
-    expect([...document.querySelectorAll(".st-book-number")].map((n) => n.textContent)).toEqual([
+    expect(document.querySelector(".sa-thin")).not.toBeNull();
+    expect([...document.querySelectorAll(".sa-book-number")].map((n) => n.textContent)).toEqual([
       "5",
       "10",
       "15",
@@ -294,16 +294,16 @@ describe("the scores", () => {
     const { user, address } = open("/stats?chart=scores");
     expect(await screen.findByText("26 scored")).toBeTruthy();
     expect(
-      [...document.querySelectorAll(".st-score")].map(
+      [...document.querySelectorAll(".sa-score")].map(
         (r) =>
-          `${r.querySelector(".st-range")?.textContent ?? ""}${r.querySelector("b")?.textContent ?? ""}`,
+          `${r.querySelector(".sa-range")?.textContent ?? ""}${r.querySelector("b")?.textContent ?? ""}`,
       ),
     ).toEqual(["9–104", "8–8.993", "6–7.999", "5–5.994", "4–4.990", "2–3.993", "0–1.993"]);
     expect(button("4 to 4.99: 0 stories").hasAttribute("disabled")).toBe(true);
     await user.click(button("6 to 7.99: 9 stories"));
     expect(await heading("6 to 7.99", 3)).toBeTruthy();
     expect(address()).toBe("/stats?chart=scores&group=6-7.99");
-    const panel = document.querySelector<HTMLElement>(".st-stories");
+    const panel = document.querySelector<HTMLElement>(".sa-stories");
     expect(within(panel ?? document.body).getAllByRole("link")).toHaveLength(8);
     expect(goesTo("All 9 in Rankings")).toBe("/rankings?group=6-7.99");
     await user.click(button("Close"));

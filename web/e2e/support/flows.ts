@@ -43,6 +43,22 @@ export async function openSection(page: Page, name: "Reading" | "Explore"): Prom
   return list;
 }
 
+/** Goes to Side content inside the visit: by the top bar, the bottom bar or the browser tab's Menu. */
+export async function openSideContent(page: Page): Promise<void> {
+  const menu = page.getByRole("button", { name: "Menu", exact: true });
+  const own = page
+    .getByRole("navigation", { name: "Main" })
+    .getByRole("link", { name: "Side content" });
+  await expect(own.or(menu).first()).toBeVisible();
+  if (await menu.isVisible()) {
+    await menu.click();
+    await page.getByRole("menuitem", { name: "Side content" }).click();
+  } else {
+    await own.click();
+  }
+  await expect(page).toHaveURL(/\/side-content/);
+}
+
 /** The Daily Log's "Pages … in total" tile as a number. */
 export async function totalPagesOnDailyLog(page: Page): Promise<number> {
   const value = page.locator("li.dl-tile", { hasText: "in total" }).locator(".dl-tile-value");

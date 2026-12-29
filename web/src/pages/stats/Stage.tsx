@@ -65,25 +65,25 @@ function Tabs({
     if (to === undefined) return;
     e.preventDefault();
     onChart(to);
-    e.currentTarget.querySelector<HTMLElement>(`#st-tab-${to}`)?.focus({ preventScroll: true });
+    e.currentTarget.querySelector<HTMLElement>(`#sa-tab-${to}`)?.focus({ preventScroll: true });
   };
   return (
-    <div role="tablist" aria-label="Charts" className="st-tabs" onKeyDown={onKeyDown}>
+    <div role="tablist" aria-label="Charts" className="sa-tabs" onKeyDown={onKeyDown}>
       {charts.map((c, i) => (
         <button
           key={c}
           type="button"
           role="tab"
-          id={`st-tab-${c}`}
-          aria-controls="st-stage"
+          id={`sa-tab-${c}`}
+          aria-controls="sa-stage"
           aria-selected={c === chart}
           tabIndex={c === chart ? 0 : -1}
-          style={{ "--st-i": i } as CSSProperties}
+          style={{ "--sa-i": i } as CSSProperties}
           onClick={() => {
             onChart(c);
           }}
         >
-          <span className="st-tab-words">
+          <span className="sa-tab-words">
             <span>{names[c]}</span>
             {size === "laptop" && says[c] !== undefined && <small>{says[c]}</small>}
           </span>
@@ -100,7 +100,7 @@ function Mini({ view, chart }: { view: StatsView; chart: Chart }) {
   if (chart === "scores") {
     const none = view.scores.scored === undefined;
     return (
-      <span aria-hidden="true" className="st-mini st-mini-scores">
+      <span aria-hidden="true" className="sa-mini sa-mini-scores">
         {view.scores.groups.map((g) => (
           <i
             key={g.key}
@@ -114,11 +114,11 @@ function Mini({ view, chart }: { view: StatsView; chart: Chart }) {
       </span>
     );
   }
-  if (!view.started) return <span aria-hidden="true" className="st-mini st-mini-none" />;
+  if (!view.started) return <span aria-hidden="true" className="sa-mini sa-mini-none" />;
   if (chart === "total") {
     return (
-      <span aria-hidden="true" className="st-mini">
-        <svg viewBox="0 0 100 100" preserveAspectRatio="none" className="st-drawing">
+      <span aria-hidden="true" className="sa-mini">
+        <svg viewBox="0 0 100 100" preserveAspectRatio="none" className="sa-drawing">
           <polyline points={view.total.all} vectorEffect="non-scaling-stroke" />
         </svg>
       </span>
@@ -127,13 +127,13 @@ function Mini({ view, chart }: { view: StatsView; chart: Chart }) {
   return (
     <span
       aria-hidden="true"
-      className="st-mini st-mini-weeks"
-      style={{ "--st-count": weeks.length } as CSSProperties}
+      className="sa-mini sa-mini-weeks"
+      style={{ "--sa-count": weeks.length } as CSSProperties}
     >
       {weeks.map((w) => (
         <i
           key={w.monday}
-          className={cx(w.all.pages === "0" && "st-flat")}
+          className={cx(w.all.pages === "0" && "sa-flat")}
           style={{ height: `${w.all.height}%` }}
         />
       ))}
@@ -296,18 +296,18 @@ export function Stage({
       />
       <section
         ref={root}
-        id="st-stage"
+        id="sa-stage"
         role="tabpanel"
-        aria-labelledby={`st-tab-${chart}`}
-        className="st-stage"
+        aria-labelledby={`sa-tab-${chart}`}
+        className="sa-stage"
       >
-        <div className="st-head">
+        <div className="sa-head">
           <h2>{title}</h2>
           {chart === "scores" && scored && !(size === "phone" && table) && (
-            <span className="st-scored">{view.scores.scored}</span>
+            <span className="sa-scored">{view.scores.scored}</span>
           )}
           {chart !== "scores" && started && !table && (
-            <div role="group" aria-label="What is counted" className="st-switch st-kinds">
+            <div role="group" aria-label="What is counted" className="sa-switch sa-kinds">
               {kinds.map((k) => (
                 <button
                   key={k.kind}
@@ -328,7 +328,7 @@ export function Stage({
             </div>
           )}
           {drawable && (
-            <div role="group" aria-label="Show as" className="st-switch st-ways">
+            <div role="group" aria-label="Show as" className="sa-switch sa-ways">
               {ways.map((way) => (
                 <button
                   key={way.as}
@@ -348,12 +348,12 @@ export function Stage({
         </div>
         <div
           className={cx(
-            "st-body",
-            beside && "st-beside",
-            chart === "total" && !table && "st-body-total",
+            "sa-body",
+            beside && "sa-beside",
+            chart === "total" && !table && "sa-body-total",
           )}
         >
-          <div key={drawn} className={cx("st-drawn", (arriving || changed) && "st-plays")}>
+          <div key={drawn} className={cx("sa-drawn", (arriving || changed) && "sa-plays")}>
             {chart === "scores" && !scored ? (
               <NoScores />
             ) : table ? (
@@ -387,7 +387,7 @@ export function Stage({
               <ScoresChart scores={view.scores} open={group} onChange={onChange} />
             )}
             {!started && chart !== "scores" && (
-              <p className="st-first-words">
+              <p className="sa-first-words">
                 Your first session draws the first {chart === "weeks" ? "bar" : "line"}.
               </p>
             )}

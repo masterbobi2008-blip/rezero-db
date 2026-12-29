@@ -19,7 +19,7 @@ const leadsTo = {
   toReadRanked: { to: "/rankings", search: { status: "upcoming,reading" } },
 } as const satisfies Record<Schemas["StatsFact"]["to"], object>;
 
-const nth = (i: number) => ({ "--st-i": i }) as CSSProperties;
+const nth = (i: number) => ({ "--sa-i": i }) as CSSProperties;
 
 /** The smaller facts, behind a line you open (13A, 14B, 15B). */
 export function MoreStats({
@@ -46,7 +46,7 @@ export function MoreStats({
       <button
         type="button"
         aria-expanded={open}
-        className={cx("st-fold", open && "st-fold-open")}
+        className={cx("sa-fold", open && "sa-fold-open")}
         onClick={() => {
           pressed.current = !open;
           onOpen(!open);
@@ -56,8 +56,8 @@ export function MoreStats({
         <Icon name={open ? "chevron-up" : "chevron-down"} />
       </button>
       {open && (
-        <div ref={box} className="st-more">
-          <ul className="st-facts">
+        <div ref={box} className="sa-more">
+          <ul className="sa-facts">
             {more.facts.map((fact, i) => (
               <li key={fact.label} style={nth(i)}>
                 <Link {...leadsTo[fact.to]}>
@@ -67,7 +67,7 @@ export function MoreStats({
               </li>
             ))}
           </ul>
-          <ul aria-label="By status" className="st-statuses">
+          <ul aria-label="By status" className="sa-statuses">
             {more.statuses.map(({ status, count }) => (
               <li key={status}>
                 <Link to="/side-content" search={{ status }}>
@@ -79,25 +79,25 @@ export function MoreStats({
           </ul>
           {more.best.length > 0 && (
             <>
-              <h3 className="st-best-title">Best stories still to read</h3>
-              <ul className="st-best-three">
+              <h3 className="sa-best-title">Best stories still to read</h3>
+              <ul className="sa-best-three">
                 {more.best.map((story, i) => (
                   <li key={story.id} style={nth(i + more.facts.length)}>
                     <Link to="/side-content/$id" params={{ id: story.id }}>
-                      <span aria-hidden="true" className="st-cover">
+                      <span aria-hidden="true" className="sa-cover">
                         <CoverBox story={story} />
                       </span>
-                      <span className="st-best-words">
+                      <span className="sa-best-words">
                         <strong>{story.title}</strong>
                         <ScoreChip score={story.score} size="compact" />
-                        <span className="st-best-status">{statusWords[story.status]}</span>
+                        <span className="sa-best-status">{statusWords[story.status]}</span>
                       </span>
                     </Link>
                   </li>
                 ))}
               </ul>
               {more.bestLink !== undefined && (
-                <Link {...leadsTo.toReadRanked} className="st-link">
+                <Link {...leadsTo.toReadRanked} className="sa-link">
                   {more.bestLink}
                 </Link>
               )}

@@ -59,7 +59,7 @@ export function AsTable({
   const { heads, rows } = tableOf(view, chart, phone);
   const cut = rows.length > most && !all;
   return (
-    <div className="st-table">
+    <div className="sa-table">
       <table ref={table} tabIndex={-1}>
         <caption className="sr-only">{caption}</caption>
         <thead>
@@ -85,7 +85,7 @@ export function AsTable({
       {cut && (
         <button
           type="button"
-          className="st-link"
+          className="sa-link"
           onClick={() => {
             setAll(true);
             // The button goes away with the press; the reader stays at the table.
