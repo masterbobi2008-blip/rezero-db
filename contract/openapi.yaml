@@ -5968,8 +5968,8 @@ components:
           items: { $ref: "#/components/schemas/RubricPartHalf" }
 
     RubricPartHalf:
-      description: A part while it is being typed; what isn't there yet may be left out.
-      type: object
+      description: A part while it is being typed; what isn't there yet may be left out. A null is a row with nothing in it.
+      type: [object, "null"]
       properties:
         name:
           type: [string, "null"]

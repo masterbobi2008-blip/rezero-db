@@ -57,6 +57,9 @@ func (server) PreviewRubricDraft(ctx context.Context, req api.PreviewRubricDraft
 		parts = make([]api.RubricPartTyped, len(req.Body.Parts))
 	}
 	for i, p := range req.Body.Parts {
+		if p == nil {
+			continue // a row with nothing in it
+		}
 		parts[i] = api.RubricPartTyped{Name: orEmpty(p.Name), From: orEmpty(p.From), To: orEmpty(p.To)}
 	}
 	c.rubricParts(parts)

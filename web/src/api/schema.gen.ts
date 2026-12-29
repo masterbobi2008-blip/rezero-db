@@ -3745,12 +3745,12 @@ export interface components {
         RubricDraftAsk: {
             parts: components["schemas"]["RubricPartHalf"][];
         };
-        /** @description A part while it is being typed; what isn't there yet may be left out. */
+        /** @description A part while it is being typed; what isn't there yet may be left out. A null is a row with nothing in it. */
         RubricPartHalf: {
             name?: string | null;
             from?: string | null;
             to?: string | null;
-        };
+        } | null;
         RubricDraftFormula: {
             /** @description "Score = Mood + Pace"; "" before a part has a name. */
             line: string;
