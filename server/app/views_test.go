@@ -27,6 +27,7 @@ var phase9Routes = []struct{ method, path, body string }{
 	{http.MethodGet, "/api/v1/views/characters", ""},
 	{http.MethodGet, "/api/v1/views/locations", ""},
 	{http.MethodGet, "/api/v1/views/camps", ""},
+	{http.MethodGet, "/api/v1/views/guide", ""},
 	{http.MethodPost, "/api/v1/previews/name-merge", `{"from":"x","into":"y"}`},
 	{http.MethodPost, "/api/v1/names", `{"opId":"0192f3a8-5b1c-7c3e-9a4d-2f6e8b1d0c57","kind":"character","name":"x","also":"","first":""}`},
 	{http.MethodPut, "/api/v1/names/0b6c1f43-6d8e-4a7c-9a51-3f2a1d0e9b7c/name", `{"opId":"0192f3a8-5b1c-7c3e-9a4d-2f6e8b1d0c57","stamp":"","name":"x"}`},

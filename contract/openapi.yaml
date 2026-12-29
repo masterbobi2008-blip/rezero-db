@@ -29,7 +29,7 @@
 openapi: 3.1.0
 info:
   title: Re:Zero DB API
-  version: "0.63"
+  version: "0.65"
   description: >-
     Bobi's reading journey and side-story ratings. Every answer is filtered
     to his reading position.
@@ -368,6 +368,25 @@ paths:
           content:
             application/json:
               schema: { $ref: "#/components/schemas/CampsView" }
+        "401": { $ref: "#/components/responses/SignedOut" }
+        default: { $ref: "#/components/responses/Problem" }
+
+  /views/guide:
+    get:
+      operationId: getGuideView
+      summary: How it's calculated
+      description: >-
+        Phase 65. Every topic with its sentences and an example from today's
+        real numbers: a drawing, whose places are percents, and its lines of
+        maths in words. The examples come from the functions of the pages they
+        explain. Nothing hidden is counted, and no name of a person or a place
+        is in it.
+      responses:
+        "200":
+          description: How it's calculated.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/GuideView" }
         "401": { $ref: "#/components/responses/SignedOut" }
         default: { $ref: "#/components/responses/Problem" }
 
@@ -4640,6 +4659,92 @@ components:
           description: Everyone but the leads.
           type: array
           items: { $ref: "#/components/schemas/NameGroup" }
+
+    GuideView:
+      type: object
+      required: [topics]
+      properties:
+        topics:
+          description: The topics in the page's order.
+          type: array
+          items: { $ref: "#/components/schemas/GuideTopic" }
+
+    GuideTopic:
+      type: object
+      required: [id, name, lines, sentences]
+      properties:
+        id:
+          description: Its part of the address, "journey-day".
+          type: string
+        name:
+          type: string
+        about:
+          description: What the example is about, when it is one thing; "Volume 3".
+          type: string
+        waiting:
+          description: What stands in place of the example until there is one.
+          type: string
+        drawing: { $ref: "#/components/schemas/GuideDrawing" }
+        lines:
+          description: The example's lines of maths, in words.
+          type: array
+          items: { type: string }
+        sentences:
+          type: array
+          items: { type: string }
+
+    GuideDrawing:
+      description: >-
+        A small drawing of the example. It is hidden from screen readers: the
+        lines and the sentences say it all.
+      type: object
+      required: [kind, marks]
+      properties:
+        kind:
+          type: string
+          enum: [line, pieces, pace, bars, dots]
+        marks:
+          type: array
+          items: { $ref: "#/components/schemas/GuideMark" }
+        whole:
+          description: What the bar above the marks says; "2,214 pages".
+          type: string
+        from:
+          description: The words at its left end.
+          type: string
+        to:
+          description: The words at its right end.
+          type: string
+        key:
+          description: What a dashed piece is, or which piece is what.
+          type: string
+        more:
+          description: There are more marks than the drawing holds; the last one is the last of all.
+          type: boolean
+        ring:
+          description: The marks in one outline, with its words.
+          allOf:
+            - $ref: "#/components/schemas/GuideMark"
+
+    GuideMark:
+      type: object
+      required: [at, size]
+      properties:
+        at:
+          description: Where it starts, as a percent of the drawing's width.
+          $ref: "#/components/schemas/Decimal"
+        size:
+          description: How wide it is, or how high a bar is, in percent.
+          $ref: "#/components/schemas/Decimal"
+        label:
+          type: string
+        under:
+          description: The words under it.
+          type: string
+        look:
+          description: Dashed for side stories, rest for a day without pages, waiting for a day that isn't over.
+          type: string
+          enum: [dashed, rest, waiting]
 
     CampsView:
       description: The Camps page.

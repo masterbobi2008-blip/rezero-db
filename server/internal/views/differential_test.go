@@ -51,6 +51,7 @@ func everyAnswer(t *testing.T, d *Data, stories, askAlso []string) map[string]st
 	put("characters", characters, nil)
 	put("camps", w.Camps(), nil)
 	put("rubric", w.Rubric(), nil)
+	put("guide", w.Guide(), nil)
 	for _, r := range w.d.Rubrics {
 		page, err := w.RubricVersion(r.Code)
 		put("rubric "+r.Code, page, err)

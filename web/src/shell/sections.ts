@@ -45,7 +45,13 @@ export const sections = [
       { key: "locations", label: "Locations", to: "/locations", icon: "place" },
       { key: "camps", label: "Camps", to: "/camps", icon: "camp" },
       { key: "rubric", label: "Rubric", to: "/rubric", icon: "sliders" },
-      { key: "calculated", label: "How it’s calculated", short: "Maths", icon: "calculator" },
+      {
+        key: "calculated",
+        label: "How it’s calculated",
+        short: "Maths",
+        to: "/guide",
+        icon: "calculator",
+      },
     ],
   },
 ] as const satisfies readonly {
@@ -72,11 +78,11 @@ export type Section = (typeof sections)[number];
 /** A section with a menu: Reading or Explore. */
 export type Door = Extract<Section, { pages: unknown }>;
 
-/** One page of a section, as the menu and the tabs read it. */
-export type SectionPage = Door["pages"][number];
-
 /** A page that is built: it has an address. */
-export type BuiltPage = Extract<SectionPage, { to: string }>;
+export type BuiltPage = Extract<Door["pages"][number], { to: string }>;
+
+/** One page of a section, as the menu and the tabs read it; one without an address comes later. */
+export type SectionPage = BuiltPage | { key: string; label: string; icon: IconName };
 
 export const isBuilt = (page: SectionPage): page is BuiltPage => "to" in page;
 

@@ -322,6 +322,7 @@ describe("page titles (NAV-8)", () => {
       "/locations": "Locations",
       "/camps": "Camps",
       "/explore": "Characters",
+      "/guide": "How it’s calculated",
       "/journey": "Journey",
       "/log": "Log reading",
       "/log_/$id/edit": "Edit session",

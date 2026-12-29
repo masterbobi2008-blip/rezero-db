@@ -115,14 +115,17 @@ test("the menu of Reading: the keyboard, a page, its tabs, and Back", async ({ p
   await expect(page).toHaveURL(/\/volumes$/);
 });
 
-test("Explore's menu says what comes later, and the old address of Reading leads on", async ({
+test("Explore's menu leads to its last page, and the old address of Reading leads on", async ({
   page,
 }) => {
   await page.goto("/reading");
   await expect(page).toHaveURL(/\/daily-log$/);
   const list = await openSection(page, "Explore");
   await expect(list.getByRole("listitem")).toHaveCount(5);
-  await expect(list.getByText("Comes later").first()).toBeVisible();
+  // Since phase 65 every page of both menus is built.
+  await expect(list.getByText("Comes later")).toHaveCount(0);
+  await list.getByRole("link", { name: "How it’s calculated" }).click();
+  await expect(page).toHaveURL(/\/guide$/);
 });
 
 test.describe("the installed app on a phone", () => {
