@@ -29,7 +29,7 @@
 openapi: 3.1.0
 info:
   title: Re:Zero DB API
-  version: "0.69"
+  version: "0.70"
   description: >-
     Bobi's reading journey and side-story ratings. Every answer is filtered
     to his reading position.
@@ -2713,7 +2713,7 @@ components:
       description: >-
         What the push writes, each list in its tab's order (docs/spec/06b-sheet-layout.md).
       type: object
-      required: [meta, stories, ratings, sessions, volumes, queue, index, chapters]
+      required: [meta, stories, ratings, sessions, volumes, queue, index, chapters, timeline]
       properties:
         spreadsheet: { type: string, description: "The linked spreadsheet's ID; missing when none is linked." }
         meta: { $ref: "#/components/schemas/SheetMeta" }
@@ -2724,6 +2724,32 @@ components:
         queue: { type: array, items: { $ref: "#/components/schemas/SheetQueueItem" } }
         index: { type: array, items: { $ref: "#/components/schemas/SheetName" } }
         chapters: { type: array, items: { $ref: "#/components/schemas/SheetBook" } }
+        timeline: { $ref: "#/components/schemas/SheetTimeline" }
+
+    SheetTimeline:
+      description: What the Journey Timeline tab gets (phase 70).
+      type: object
+      required: [days, arcs]
+      properties:
+        days: { type: integer, description: "The journey's days so far." }
+        arcs: { type: array, items: { $ref: "#/components/schemas/SheetArc" } }
+
+    SheetArc:
+      description: An arc that has begun, with its length in days; the running one's so far.
+      type: object
+      required: [number, length, blocks]
+      properties:
+        number: { type: integer }
+        length: { type: integer }
+        blocks: { type: array, items: { $ref: "#/components/schemas/SheetArcBlock" } }
+
+    SheetArcBlock:
+      description: A volume or the side stories after it, by the words its row has in the sheet.
+      type: object
+      required: [name]
+      properties:
+        name: { type: string }
+        days: { type: string, description: "The days read in the arc's own count, such as 1, 3-4; missing when none." }
 
     SheetMeta:
       description: >-
@@ -2948,7 +2974,25 @@ components:
       properties:
         claim: { type: string, maxLength: 64 }
         code: { type: string, pattern: "^[a-z0-9_.]{1,60}$", description: "Why it failed; missing when it went well." }
+        job:
+          type: string
+          enum: [push, link]
+          description: A push, or App Ids linked by name (phase 70); a push when missing.
         tabs: { type: array, maxItems: 40, items: { $ref: "#/components/schemas/SheetTabCount" } }
+        missing: { type: array, maxItems: 40, items: { $ref: "#/components/schemas/SheetMissing" } }
+
+    SheetMissing:
+      description: What a tab of his has no row for; it is told, never guessed.
+      type: object
+      required: [tab, count, rows]
+      properties:
+        tab: { type: string, minLength: 1, maxLength: 40, pattern: "^[A-Za-z_ ]+$" }
+        count: { type: integer, minimum: 0, maximum: 1000000 }
+        rows:
+          description: Volumes, blocks and settings by the sheet's own words, stories by ID.
+          type: array
+          maxItems: 50
+          items: { type: string, maxLength: 60 }
 
     SheetPushEnded:
       description: >-

@@ -214,6 +214,9 @@ func TestTheRowsOfAPush(t *testing.T) {
 		`{"arc":2,"daysRead":1,"firstTextPage":9,"number":2,"pages":200,"pagesPerDay":"25","pagesRead":25,"started":6},`+
 		`{"arc":2,"firstTextPage":1,"number":3}]`)
 
+	eq("the timeline", d.Timeline, `{"arcs":[{"blocks":[{"days":"1, 3","name":"Volume 1"},{"days":"3","name":"Side content after Volume 1"}],"length":5,"number":1},`+
+		`{"blocks":[{"days":"1","name":"Volume 2"},{"days":"3","name":"Side content after Volume 2"},{"name":"Volume 3"},{"name":"Side content after Volume 3"}],"length":5,"number":2}],"days":10}`)
+
 	var queue [][]any
 	for _, q := range d.Queue {
 		queue = append(queue, []any{q.Heading, q.Item, q.Kind, q.Volume, q.Story, q.Status, q.Pages, q.PagesRead, q.PagesLeft, q.Counted, q.Day != nil, q.Note})
@@ -224,6 +227,16 @@ func TestTheRowsOfAPush(t *testing.T) {
 		`[null,"Story C","Side content",null,"c","Upcoming",null,0,null,true,false,null],`+
 		`[null,"A typed book","Something else",null,null,"Reading",50,20,30,true,true,null],`+
 		`[null,"Story D","Side content",null,"d","Completed",9,9,0,false,false,null]]`)
+}
+
+// TestARunsReportHoldsNoName: tabs, counts, and rows by the sheet's own words.
+func TestARunsReportHoldsNoName(t *testing.T) {
+	got := SheetRunWords([]api.SheetTabCount{{Tab: "app_Meta", Rows: 18, Cells: 36}, {Tab: "Mainline Volumes", Rows: 6, Cells: 12}},
+		[]api.SheetMissing{{Tab: "Mainline Volumes", Count: 1, Rows: []string{"Volume 10"}}, {Tab: "Daily Log", Count: 3}, {Tab: "Sidecontent"}})
+	want := "2 tabs, 48 cells: app_Meta 18, Mainline Volumes 6; Mainline Volumes has no row for 1 (Volume 10); Daily Log has no row for 3"
+	if got != want {
+		t.Errorf("%q, want %q", got, want)
+	}
 }
 
 // TestTheMadeUpPushHoldsWhatIsMet: the names and maps of the made-up journey.

@@ -30,6 +30,7 @@ func (w *World) Sheet(now time.Time) api.SheetData {
 	d := api.SheetData{
 		Meta: w.sheetMeta(now), Stories: []api.SheetStory{}, Ratings: w.sheetRatings(), Sessions: w.sheetSessions(),
 		Volumes: w.sheetVolumes(), Queue: w.sheetQueue(), Index: w.sheetIndex(), Chapters: w.sheetChapters(),
+		Timeline: w.sheetTimeline(),
 	}
 	for _, s := range w.d.Stories {
 		d.Stories = append(d.Stories, w.sheetStory(s))
@@ -436,13 +437,40 @@ func (w *World) sheetBook(book journey.Work, titled func(chapters.Reading) bool)
 	return b, true
 }
 
+// --- Journey Timeline (phase 70) --------------------------------------------------------------
+
+// sheetTimeline is what the app writes into his Journey Timeline: each begun arc's
+// blocks with the days read in the arc's own count, and the lengths.
+func (w *World) sheetTimeline() api.SheetTimeline {
+	out := api.SheetTimeline{Days: journey.DayNumber(w.start, w.today), Arcs: []api.SheetArc{}}
+	for _, a := range journey.Timeline(w.start, w.today, w.volumes, w.sessions) {
+		arc := api.SheetArc{Number: a.Number, Length: a.Length(), Blocks: []api.SheetArcBlock{}}
+		for _, b := range a.Blocks {
+			arc.Blocks = append(arc.Blocks, api.SheetArcBlock{
+				Name: b.Name(), Days: some(journey.Ranges(a.OwnDays(b.Days), journey.SheetDash)),
+			})
+		}
+		out.Arcs = append(out.Arcs, arc)
+	}
+	return out
+}
+
 // SheetRunWords is a push's report as the log and Settings keep it: counts and
 // tab names only (settled 17 of the run).
-func SheetRunWords(tabs []api.SheetTabCount) string {
+func SheetRunWords(tabs []api.SheetTabCount, missing []api.SheetMissing) string {
 	cells, list := 0, []string{}
 	for _, t := range tabs {
 		cells += t.Cells
 		list = append(list, t.Tab+" "+strconv.Itoa(t.Rows))
 	}
-	return strconv.Itoa(len(tabs)) + " tabs, " + strconv.Itoa(cells) + " cells: " + strings.Join(list, ", ")
+	words := strconv.Itoa(len(tabs)) + " tabs, " + strconv.Itoa(cells) + " cells: " + strings.Join(list, ", ")
+	for _, m := range missing {
+		if m.Count > 0 {
+			words += "; " + m.Tab + " has no row for " + strconv.Itoa(m.Count)
+			if len(m.Rows) > 0 {
+				words += " (" + strings.Join(m.Rows, ", ") + ")"
+			}
+		}
+	}
+	return words
 }

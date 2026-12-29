@@ -1,4 +1,5 @@
-"""The push: claim, read, build, check, write, give back (phase 69, D9 W1).
+"""The push and the linking by name: claim, read, build, check, write, give back
+(phases 69 and 70, D9 W1).
 
 A push that fails anywhere gives the sheet back with a code; the app's tabs are
 written in full every time, so the next push repairs whatever this one left.
@@ -8,23 +9,32 @@ from __future__ import annotations
 
 import re
 from collections.abc import Callable, Mapping
-from dataclasses import dataclass, field
+from dataclasses import asdict, dataclass, field, replace
 from decimal import Decimal
 from typing import Any, Protocol
 
+from rezero_jobs.anchors import (
+    LOG,
+    LOG_FIRST,
+    LOG_ROWS,
+    SIDE,
+    Anchors,
+    SheetError,
+    cell,
+    check_headers,
+    find,
+    ranges,
+)
 from rezero_jobs.api import ApiError
 from rezero_jobs.cells import Block, Cell, Day, Rows, column_letters
 from rezero_jobs.google import GoogleError, Layout
+from rezero_jobs.own import NAMED, Links, Missing, links, own_tabs
 from rezero_jobs.tabs import COLUMNS, ROWS, app_tabs
 from rezero_jobs.writes import DateColumn, RuleError, Write, checked, requests_of
 
 TEST_COPY = "(gen 2 test)"
 """Until phase 78 the app writes only to a spreadsheet whose title ends like this
 (F11): gen 1's service account can write to the real sheet too."""
-
-
-class SheetError(Exception):
-    """A short code only."""
 
 
 class Sheet(Protocol):
@@ -52,6 +62,7 @@ class Plan:
 
     writes: list[Write]
     tabs: list[TabCount]
+    missing: list[Missing] = field(default_factory=list)
 
 
 @dataclass(frozen=True)
@@ -60,6 +71,8 @@ class Outcome:
     error_id: str | None = None
     behind: bool = False
     tabs: list[TabCount] = field(default_factory=list)
+    missing: list[Missing] = field(default_factory=list)
+    links: Links | None = None
 
 
 def is_test_copy(title: str) -> bool:
@@ -67,13 +80,25 @@ def is_test_copy(title: str) -> bool:
 
 
 def _filled(rows: Rows) -> int:
-    return sum(cell is not None for row in rows for cell in row)
+    return sum(one is not None for row in rows for one in row)
 
 
-def plan(data: Mapping[str, Any], layout: Layout) -> Plan:
-    """The cells of one push, checked against the write rule and the tabs there are."""
+def look(sheet: Sheet) -> tuple[Layout, Anchors]:
+    """The layout, then the keys and headers of his tabs. Stops at a sheet that isn't
+    the test copy before anything of it is read."""
+    layout = sheet.layout()
     if not is_test_copy(layout.title):
         raise SheetError("sheet.not_the_test_copy")
+    wanted = ranges(layout)
+    if layout.tabs[LOG].rows < LOG_FIRST + LOG_ROWS or layout.tabs[SIDE].columns < 24:
+        raise SheetError("sheet.tab_too_small")
+    seen = dict(zip(wanted, sheet.read(list(wanted.values())), strict=True))
+    check_headers(seen)
+    return layout, find(seen)
+
+
+def plan(data: Mapping[str, Any], layout: Layout, at: Anchors) -> Plan:
+    """The cells of one push, checked against the write rule and the tabs there are."""
     writes: list[Write] = []
     counts: list[TabCount] = []
     for tab in app_tabs(data):
@@ -87,7 +112,13 @@ def plan(data: Mapping[str, Any], layout: Layout) -> Plan:
         writes.append(Block(tab.name, 0, 0, height, tab.width, rows))
         writes += [DateColumn(tab.name, column, height - 1) for column in tab.dates]
         counts.append(TabCount(tab.name, len(tab.rows), _filled(tab.rows)))
-    return Plan(checked(writes), counts)
+    own = own_tabs(data, at)
+    writes += own.blocks
+    counts += [
+        TabCount(tab, rows, sum(_filled(b.rows) for b in own.blocks if b.tab == tab))
+        for tab, rows in own.rows.items()
+    ]
+    return Plan(checked(writes, at), counts, own.missing)
 
 
 def _code(error: Exception) -> str:
@@ -108,35 +139,74 @@ def _linked(data: Mapping[str, Any]) -> str:
     return str(spreadsheet)
 
 
-def push(go: Go, opens: Opens) -> Outcome:
-    """One push. Never raises: how it ended is the answer."""
+def _claimed(go: Go, job: str, work: Callable[[], Outcome]) -> Outcome:
+    """Does the work while the sheet is this run's, and writes its end down whatever
+    happened. Never raises: how it ended is the answer."""
     try:
         claim = go.claim()
     except ApiError as exc:
         return Outcome(code=str(exc))
-    code: str | None = None
-    counts: list[TabCount] = []
     try:
-        data = go.data()  # after the claim, so nothing saved before it is missed
-        sheet = opens(_linked(data))
-        layout = sheet.layout()
-        planned = plan(data, layout)
-        ids = {name: tab.sheet_id for name, tab in layout.tabs.items()}
-        sheet.write(requests_of(planned.writes, ids))
-        counts = planned.tabs
+        done = work()
     except Exception as exc:  # noqa: BLE001 - every end is written down, by its code
-        code = _code(exc)
+        done = Outcome(code=_code(exc))
     result: dict[str, Any] = {
         "claim": claim,
-        "tabs": [{"tab": t.tab, "rows": t.rows, "cells": t.cells} for t in counts],
+        "job": job,
+        "tabs": [asdict(tab) for tab in done.tabs],
+        "missing": [asdict(missing) for missing in done.missing],
     }
-    if code:
-        result["code"] = code
+    if done.code:
+        result["code"] = done.code
     try:
         ended = go.finish(result)
     except ApiError as exc:
-        return Outcome(code=code or str(exc), behind=True, tabs=counts)
-    return Outcome(code, ended.get("errorId"), bool(ended.get("behind")), counts)
+        return replace(done, code=done.code or str(exc), behind=True)
+    return replace(done, error_id=ended.get("errorId"), behind=bool(ended.get("behind")))
+
+
+def _ids(layout: Layout) -> dict[str, int]:
+    return {name: tab.sheet_id for name, tab in layout.tabs.items()}
+
+
+def push(go: Go, opens: Opens) -> Outcome:
+    """One push."""
+
+    def work() -> Outcome:
+        data = go.data()  # after the claim, so nothing saved before it is missed
+        sheet = opens(_linked(data))
+        layout, at = look(sheet)
+        planned = plan(data, layout, at)
+        sheet.write(requests_of(planned.writes, _ids(layout)))
+        return Outcome(tabs=planned.tabs, missing=planned.missing)
+
+    return _claimed(go, "push", work)
+
+
+def _linking(go: Go, opens: Opens, write: bool) -> Outcome:
+    data = go.data()
+    sheet = opens(_linked(data))
+    layout, at = look(sheet)
+    found = links(data["stories"], at)
+    changes = checked(found.blocks, at, linking=True)
+    if write and changes:
+        sheet.write(requests_of(changes, _ids(layout)))
+    missing = [Missing(SIDE, len(found.no_row), found.no_row[:NAMED])] if found.no_row else []
+    return Outcome(tabs=[TabCount(SIDE, len(changes), len(changes))], missing=missing, links=found)
+
+
+def link(go: Go, opens: Opens) -> Outcome:
+    """Writes each story's App Id beside its name (Sidecontent, column X). A command of
+    its own, never part of a push."""
+    return _claimed(go, "link", lambda: _linking(go, opens, write=True))
+
+
+def check_link(go: Go, opens: Opens) -> Outcome:
+    """What linking by name would do. Writes nothing and leaves no trace."""
+    try:
+        return _linking(go, opens, write=False)
+    except Exception as exc:  # noqa: BLE001 - only its code is told
+        return Outcome(code=_code(exc))
 
 
 # --- The dry run ----------------------------------------------------------------------
@@ -155,33 +225,35 @@ def _same(want: Cell, there: Any) -> bool:
     return want is not None and str(want) == there
 
 
-def _cell(rows: list[list[Any]], row: int, column: int) -> Any:
-    return rows[row][column] if row < len(rows) and column < len(rows[row]) else None
-
-
 def check(go: Go, opens: Opens) -> Outcome:
     """What a push would change, counted cell by cell. Writes nothing, claims
     nothing and leaves no trace."""
     try:
         data = go.data()
         sheet = opens(_linked(data))
-        planned = plan(data, sheet.layout())
+        planned = plan(data, *look(sheet))
         blocks = [write for write in planned.writes if isinstance(write, Block)]
-        there = sheet.read([_range(block) for block in blocks])
-        counts = []
-        for block, rows in zip(blocks, there, strict=True):
-            changes = sum(
-                not _same(_cell(block.rows, r, c), _cell(rows, r, c))
-                for r in range(max(len(rows), len(block.rows)))
+        tabs = list(dict.fromkeys(block.tab for block in blocks))
+        there = dict(
+            zip(tabs, sheet.read([_reach(tab, blocks) for tab in tabs]), strict=True),
+        )
+        changes = dict.fromkeys(tabs, 0)
+        for block in blocks:
+            rows = there[block.tab]
+            last = max(len(rows) - block.row, len(block.rows))
+            changes[block.tab] += sum(
+                not _same(cell(block.rows, r, c), cell(rows, block.row + r, block.column + c))
+                for r in range(min(last, block.height))
                 for c in range(block.width)
             )
-            counts.append(TabCount(block.tab, len(block.rows) - 1, changes))
     except Exception as exc:  # noqa: BLE001 - only its code is told
         return Outcome(code=_code(exc))
-    return Outcome(tabs=counts)
+    counts = [replace(tab, cells=changes.get(tab.tab, 0)) for tab in planned.tabs]
+    return Outcome(tabs=counts, missing=planned.missing)
 
 
-def _range(block: Block) -> str:
-    first = f"{column_letters(block.column)}{block.row + 1}"
-    last = f"{column_letters(block.column + block.width - 1)}{block.row + block.height}"
-    return f"'{block.tab}'!{first}:{last}"
+def _reach(tab: str, blocks: list[Block]) -> str:
+    """One range from A1 over every block of a tab."""
+    of_tab = [block for block in blocks if block.tab == tab]
+    column = max(block.column + block.width for block in of_tab) - 1
+    return f"'{tab}'!A1:{column_letters(column)}{max(b.row + b.height for b in of_tab)}"

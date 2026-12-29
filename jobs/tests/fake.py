@@ -43,6 +43,17 @@ def made_up_data() -> dict[str, Any]:
     return value
 
 
+def with_real_ids() -> dict[str, Any]:
+    """The same data with IDs of the app's shape: his tabs tell them from gen 1's
+    numbers by it."""
+    text = json.dumps(made_up_data())
+    shaped = re.sub(
+        r'"story-(\d+)"', lambda m: f'"{int(m[1]):08x}-1111-4222-8333-444455556666"', text
+    )
+    value: dict[str, Any] = json.loads(shaped)
+    return value
+
+
 class OutsideTheRuleError(AssertionError):
     """A cell the app may never write was touched."""
 
@@ -54,6 +65,20 @@ class Grid:
     columns: int
     cells: dict[tuple[int, int], Any] = field(default_factory=dict)
     formats: dict[tuple[int, int], Any] = field(default_factory=dict)
+    formulas: set[tuple[int, int]] = field(default_factory=set)
+    merged: set[int] = field(default_factory=set)
+    """Rows that are one cell from A on: a banner."""
+
+    def put(self, row: int, *cells: Any, at: int = 0) -> None:
+        """Writes a row as he would, counted as the sheet shows it (from 1)."""
+        for i, value in enumerate(cells):
+            if value is not None:
+                self.cells[row - 1, at + i] = value
+
+    def formula(self, value: Any, *places: tuple[int, int]) -> None:
+        for place in places:
+            self.cells[place] = value
+            self.formulas.add(place)
 
     def values(self) -> list[list[Any]]:
         """The rows as Google sends them: no empty ends."""
@@ -100,6 +125,87 @@ def session_to(handle: Callable[[requests.PreparedRequest], requests.Response]) 
     return session
 
 
+def his_tabs(data: Mapping[str, Any]) -> dict[str, Grid]:
+    """Bobi's four tabs as 06b describes them, with made-up things in every cell that
+    is his: formulas, banners, notes of his own, and gen 1's numbers in column X."""
+    log = Grid(201, 700, 26)
+    log.put(1, "Made-up heading")
+    log.put(4, "Date", "Day", "Item", "Type", "From", "To", "Pages", "Notes", None, "Totals")
+    for i in range(600):
+        log.formula("day", (4 + i, 1))
+        log.formula("pages", (4 + i, 6))
+    log.formula("sum", (5, 9), (6, 16))
+    log.put(5, 45000, None, "An old item", "Mainline", 1, 2, None, "An old note")
+    log.put(300, 45001, None, "Left over", "Mainline", 3, 4, None, "Left over")
+
+    volumes = Grid(202, 40, 12)
+    volumes.put(1, "Volume", "Pages", "Started", "Finished", "Days", "Pages / Day", "Notes")
+    row = 2
+    for first, last in ((1, 1), (2, 3), (4, 9)):
+        volumes.put(row, f"Arc {len(volumes.merged) + 1}")
+        volumes.merged.add(row - 1)
+        for number in range(first, last + 1):
+            row += 1
+            volumes.put(row, number, 111, None, None, None, None, "His note")
+            volumes.formula("days", *((row - 1, c) for c in range(2, 6)))
+        row += 1
+        volumes.put(row, "Total")
+        volumes.formula("total", *((row - 1, c) for c in range(1, 7)))
+        row += 1
+
+    line = Grid(203, 60, 20)
+    line.put(1, "Block", "Days read (arc)", None, None, None, None, None, None, None, None)
+    row = 2
+    for arc, (first, last) in enumerate(((1, 1), (2, 3), (4, 9)), 1):
+        line.put(row, f"Arc {arc}")
+        for number in range(first, last + 1):
+            for name in (f"Volume {number}", f"Side content after  Volume {number}"):
+                row += 1
+                line.put(row, name, "1-2")
+                line.formula("days", *((row - 1, c) for c in (*range(2, 9), *range(13, 17))))
+        row += 1
+        line.put(row, f"Arc {arc} · days spent (so far)")
+        line.formula("spent", (row - 1, 1))
+        row += 1
+    settings = (
+        "Arc 1 starts after overall day",
+        "Arc 1 length (days)",
+        "Arc 2 starts after overall day",
+        "Arc 2 length (days)",
+        "Arc 3 length so far (days)",
+        "Total days of the journey so far",
+    )
+    for i, words in enumerate(settings):
+        line.put(3 + i, words, 7, at=10)
+
+    side = Grid(204, 300, 26)
+    side.put(1, "Name", "Character", "World", "Reach", "Craft", "Score", "v2 Score", "Shift")
+    side.put(1, "Chronological", "Reading", "Worth it", "Status", "Pages", "Safe After", at=8)
+    side.put(1, "Read Day", "Days Taken", "Pages / Day", "Source", "Focus", at=14)
+    side.put(1, "App Id", at=23)
+    side.formula(6, (0, 21))
+    row, arc = 1, 0
+    for i, story in enumerate(data["stories"]):
+        if story["arc"] != arc:
+            arc = story["arc"]
+            row += 1
+            side.put(row, f"Arc {arc}: made-up words")
+            side.merged.add(row - 1)
+        row += 1
+        side.put(row, f" {story['name'].upper()} ".replace(" ", "  "), 1, 2, 3, 0)
+        side.formula("score", *((row - 1, c) for c in (5, 7, 10)))
+        side.put(row, "Upcoming", 20, "his", 1, 1, 1, "his", "his", at=11)
+        side.put(row, i + 1, at=23)  # gen 1's number
+    row += 1
+    side.put(row, "A story of his own", 1, 1, 1, 0)
+    return {
+        "Daily Log": log,
+        "Mainline Volumes": volumes,
+        "Journey Timeline": line,
+        "Sidecontent": side,
+    }
+
+
 class FakeGoogle:
     def __init__(self, title: str = "Made-up (gen 2 test)") -> None:
         self.title = title
@@ -107,6 +213,9 @@ class FakeGoogle:
             name: Grid(100 + i, 5000, 40) for i, name in enumerate(APP_WIDTHS)
         }
         self.tabs["Dashboard"] = Grid(0, 60, 12, {(5, 1): "his formula"})
+        self.tabs |= his_tabs(made_up_data())
+        self.linking = False
+        """Whether App Ids may be written now: only by the linking command."""
         self.calls: list[str] = []
         self.fail: list[str] = []
         """What the next calls do instead: refused, not_found, too_many, server,
@@ -159,9 +268,18 @@ class FakeGoogle:
         assert query["dateTimeRenderOption"] == ["SERIAL_NUMBER"]
         out = []
         for wanted in query["ranges"]:
-            match = re.fullmatch(r"'([^']+)'!A1:([A-Z]+)(\d+)", wanted)
+            match = re.fullmatch(r"'([^']+)'!A1:([A-Z])([A-Z]?)(\d+)", wanted)
             assert match, wanted
-            values = self.tabs[match[1]].values()
+            first, second = (ord(letter) - 64 if letter else 0 for letter in match.group(2, 3))
+            width = first * 26 + second if second else first
+            grid = self.tabs[match[1]]
+            assert int(match[4]) <= grid.rows  # Google refuses a range past the grid
+            assert width <= grid.columns
+            within = Grid(0, 0, 0)
+            within.cells = {
+                (r, c): v for (r, c), v in grid.cells.items() if r < int(match[4]) and c < width
+            }
+            values = within.values()
             part: dict[str, Any] = {"range": wanted}
             if values:  # Google sends no "values" for an empty range
                 part["values"] = values
@@ -195,7 +313,8 @@ class FakeGoogle:
                 sent = what["rows"][i]["values"] if i < len(what["rows"]) else []
                 for j, column in enumerate(columns):
                     self._put(grid, (row, column), sent[j] if j < len(sent) else {})
-        self.tabs = tabs
+        for name, grid in tabs.items():  # only now, so a write that fails changes nothing
+            self.tabs[name].cells, self.tabs[name].formats = grid.cells, grid.formats
         return {"spreadsheetId": SPREADSHEET, "replies": []}
 
     @staticmethod
@@ -210,7 +329,9 @@ class FakeGoogle:
         grid.cells[place] = value
 
     def _touch(self, kind: str, tab: str, row: int, column: int) -> None:
-        if not self.may_touch(kind, tab, row, column):
+        grid = self.tabs[tab]
+        his = (row, column) in grid.formulas or row in grid.merged
+        if his or not self.may_touch(kind, tab, row, column):
             raise OutsideTheRuleError(f"{kind} touched {tab}, row {row + 1}, column {column + 1}")
         if kind == "updateCells":
             self.touched.setdefault(tab, set()).add((row, column))
@@ -219,18 +340,43 @@ class FakeGoogle:
         """The write rule, in the test's own words: the app's tabs, never past the
         columns 06b names; a format only on the dates, never on the header."""
         if tab not in APP_WIDTHS:
+            return kind == "updateCells" and self._his_row(tab, row, column)
+        if self.linking:
             return False
         if kind == "repeatCell":
             dates = {"app_Ratings": 5, "app_Sessions": 1, "app_Queue": 15, "app_Chapters": 15}
             return row > 0 and dates.get(tab) == column
         return column < APP_WIDTHS[tab]
 
+    def _his_row(self, tab: str, row: int, column: int) -> bool:
+        """His tabs: the cells 06b names, on rows that say what they are."""
+
+        def there(at: int) -> str:
+            return str(self.tabs[tab].cells.get((row, at), "")).strip()
+
+        letter = chr(65 + column)
+        if self.linking:
+            return tab == "Sidecontent" and letter == "X" and row > 0 and there(0) != ""
+        match tab:
+            case "Daily Log":
+                return letter in "ACDEFH" and 5 <= row + 1 <= 604
+            case "Mainline Volumes":
+                return letter in "BG" and there(0).isdigit()
+            case "Journey Timeline" if letter == "B":
+                return re.match(r"(Side content after +)?Volume \d+$", there(0)) is not None
+            case "Journey Timeline" if letter == "L":
+                length = re.match(r"Arc \d+ length (so far )?\(days\)$", there(10))
+                return length is not None or there(10) == "Total days of the journey so far"
+            case "Sidecontent":
+                return letter in "LOPQ" and there(23).count("-") == 4
+        return False
+
 
 class FakeGo:
     """The /sheet routes of the Go API, with one claim at a time."""
 
     def __init__(self, data: dict[str, Any] | None = None) -> None:
-        self.data = made_up_data() if data is None else data
+        self.data = with_real_ids() if data is None else data
         self.calls: list[str] = []
         self.claim: str | None = None
         self.ended: list[dict[str, Any]] = []

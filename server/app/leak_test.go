@@ -271,6 +271,8 @@ func everyCall(x ids) []call {
 		jobs(api("ClaimSheetPush", http.MethodPost, "/sheet/push/claim", "")),
 		jobs(api("FinishSheetPush", http.MethodPost, "/sheet/push/finish", `{"claim":"`+nothing+`","tabs":[{"tab":"app_Meta","rows":19,"cells":38}]}`)),
 		jobs(api("FinishSheetPush", http.MethodPost, "/sheet/push/finish", `{"claim":"not-a-claim","code":"google.refused","tabs":[]}`)),
+		jobs(api("FinishSheetPush", http.MethodPost, "/sheet/push/finish", `{"claim":"`+nothing+`","job":"link","tabs":[],"missing":[{"tab":"Sidecontent","count":1,"rows":["`+nothing+`"]}]}`)),
+		jobs(api("FinishSheetPush", http.MethodPost, "/sheet/push/finish", `{"claim":"`+nothing+`","job":"pull","tabs":[],"missing":[{"tab":"Sidecontent","count":1,"rows":["A story"]}]}`)),
 		jobs(api("FinishSheetPush", http.MethodPost, "/sheet/push/finish", `{"claim":"","code":"Not a code","tabs":[{"tab":"A story","rows":1,"cells":1}]}`)),
 		jobs(api("FinishSheetPush", http.MethodPost, "/sheet/push/finish", `{"claim":5}`)),
 	)
