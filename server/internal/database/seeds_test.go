@@ -38,7 +38,7 @@ func TestTheSeeds(t *testing.T) {
 			"v3's parts have their items (phase 60), 5 worth of each and −3 to +1 in Craft, and filling them was no edit": `SELECT string_agg(s.code || ' ' || s.items || ' ' || s.below || ' ' || s.above, ', ' ORDER BY s.position)
 				= 'character 5 0.00 5.00, world 5 0.00 5.00, reach 5 0.00 5.00, craft 5 -3.00 1.00' AND bool_and(s.note <> '' AND s.version = 1)
 				FROM (SELECT c.code, c.position, c.note, c.version, count(*) AS items,
-					sum(least(i.worth, 0)) AS below, sum(greatest(i.worth, 0)) AS above
+					sum(least(i.worth, 0))::numeric(5,2) AS below, sum(greatest(i.worth, 0))::numeric(5,2) AS above
 					FROM core.rubric_item i JOIN core.rubric_component c ON c.id = i.component_id
 					JOIN core.rubric_version v ON v.id = c.rubric_version_id WHERE v.code = 'v3'
 					GROUP BY c.id) s`,
