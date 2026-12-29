@@ -33,6 +33,7 @@
 
 ### Changed after approval (29 Dec 2026)
 - **Phases 60, 61, 63, 65, 66 and 68 follow the picks** of 59, 62, 64 and 67 (`docs/design/rubric-picks.md`, `rubric-version-picks.md`, `how-its-calculated-picks.md`, `settings-picks.md`): one stage with three buttons instead of a page of figures, a list of changes instead of the dot chart, one long page to read instead of folding topics, rooms instead of an index and rows. No number moves.
+- **Phases 69 to 72 (the Google Sheet) are built in one run against a fake sheet** (`GEN2-DECISIONS.md`, D18 F11). Their checks in the test copy follow afterwards, with Bobi. No number moves.
 
 ## How a phase works
 - **One phase = one Claude Code session = one branch = one squashed commit** (design phases from 35 on have none of their own, see below). CI must be green. Vercel builds a preview with its own Neon branch; Bobi checks it on the laptop and the phone; then it merges.
