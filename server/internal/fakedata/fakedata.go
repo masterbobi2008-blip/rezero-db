@@ -91,6 +91,8 @@ type Story struct {
 	OwnCamp   int    // index into People for a made-up camp, -1 for none
 	Cast      []Link
 	Rating    []string // v3: Character, World, Reach, Craft; nil when unrated
+	RatingV2  []string // v2: Psychology, Lore, Delivery; nil when unrated
+	Reason    string   // why it has no score, "" when nothing is noted
 }
 
 // Link puts a person in a story: characters are main or supporting.
@@ -349,6 +351,21 @@ func Generate() Data {
 				fmt.Sprintf("%d.%d", (i*3)%50/10, (i*3)%10),
 				crafts[i%6],
 			}
+		}
+		// The first ones were rated with the version before, too (phase 60): the
+		// bypassed one only with it, so it has no Shift.
+		if i < 8 {
+			s.RatingV2 = []string{
+				fmt.Sprintf("%d.%d", (i*9+17)%45/10, (i*9+17)%45%10),
+				fmt.Sprintf("%d.%d", (i*13+21)%45/10, (i*13+21)%45%10),
+				[]string{"-0.5", "0.0", "0.5", "1.0"}[i%4],
+			}
+		}
+		switch i {
+		case 5:
+			s.Reason = "Skipped, so there is nothing to score."
+		case 12, 14:
+			s.Reason = "Waiting for the full text."
 		}
 		d.Stories = append(d.Stories, s)
 	}

@@ -289,6 +289,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/views/rubric": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The Rubric page
+         * @description Phase 60. The Current version's rules, what was given with it, and every version, in one answer. Only the Current version counts anywhere.
+         */
+        get: operations["getRubricView"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/views/volumes": {
         parameters: {
             query?: never;
@@ -3495,6 +3515,188 @@ export interface components {
             noScore?: string;
             ratedOn: string;
         };
+        /** @description The Rubric page of the Current version (phase 60). Every number, word and place is ready to show. */
+        RubricView: {
+            /** @description The Current version's code; "" when there is none. */
+            code: string;
+            /** @description Its name without the code at the end. */
+            title: string;
+            /** @description "v3, Current since 28 Nov 2026". */
+            line: string;
+            formula: components["schemas"]["RubricFormula"];
+            /** @description The sentences under the parts. */
+            rules: string[];
+            tabs: components["schemas"]["RubricTabs"];
+            parts: components["schemas"]["RubricPart"][];
+            /** @description Every rated story, best first, so the formula can show any of them offline. */
+            stories: components["schemas"]["RubricStory"][];
+            /** @description The ID of the story rated last; missing with no ratings. */
+            latest?: string;
+            scoring: components["schemas"]["RubricScoring"];
+            /** @description The Current version first, then the Drafts, then the Archived ones, the newest first. */
+            versions: components["schemas"]["RubricVersionCard"][];
+        };
+        RubricFormula: {
+            /**
+             * @description v3's is a fraction; every other one is its parts added up on one line.
+             * @enum {string}
+             */
+            form: "fraction" | "line";
+            /** @description "Score = Yield + Craft", "Score = Mood + Pace". */
+            line: string;
+            /** @description The formula as one sentence for a screen reader. */
+            said: string;
+        };
+        RubricTabs: {
+            parts: string;
+            rated: string;
+            current: string;
+        };
+        RubricPart: {
+            id: string;
+            code: string;
+            name: string;
+            /** @description "0 to 5", "−3 to +1". */
+            range: string;
+            /** @description What its bar is made of, the ones below zero first; empty for a part with only a text. */
+            items: components["schemas"]["RubricItem"][];
+            note?: string;
+            /** @description The text of a part without items, in paragraphs. */
+            text: string[];
+            /** @description "You gave 0.28 to 5.00, 3.21 on average." */
+            gave: string;
+            /** @description Its range on the shared scale from -3 to +5. */
+            track: components["schemas"]["PageSpan"];
+            /** @description What was given, from the lowest to the highest; empty with no ratings. */
+            spread: components["schemas"]["RubricSpread"][];
+        };
+        RubricItem: {
+            name: string;
+            /** @description "0.50", "−1.0". */
+            worth: string;
+            /** @description Its width, in percent of the whole bar. */
+            share: components["schemas"]["Decimal"];
+            /** @description It takes something away. */
+            below: boolean;
+        };
+        RubricSpread: {
+            /** @description From the lowest to the highest value, cut at zero. */
+            bars: components["schemas"]["PageBar"][];
+            /** @description Where the average stands, in percent. */
+            average: components["schemas"]["Decimal"];
+            mean: string;
+            lowest: components["schemas"]["RubricExtreme"];
+            highest: components["schemas"]["RubricExtreme"];
+        };
+        RubricExtreme: {
+            value: string;
+            /** @description The story behind it; of several the one rated last. */
+            story: string;
+            /** @description "0.28 lowest, open <the story>". */
+            label: string;
+        };
+        /** @description One rated story in the formula. */
+        RubricStory: {
+            id: string;
+            title: string;
+            score: components["schemas"]["Score"];
+            fraction?: components["schemas"]["RubricFraction"];
+            /** @description The one-line formula with its numbers; "" for the fraction. */
+            line: string;
+            /** @description The exact sum, "5.075"; "" when it is the score itself. */
+            sum: string;
+            /**
+             * @description How the sum became the score.
+             * @enum {string}
+             */
+            how: "" | "shown as" | "kept at";
+            /** @description "Worth it: Yes"; "" where the version has no such rule. */
+            worthIt: string;
+            /** @description The formula with its numbers as one sentence. */
+            said: string;
+            /** @description In the order of the view's parts. */
+            parts: components["schemas"]["RubricStoryPart"][];
+        };
+        RubricFraction: {
+            top: string;
+            mid: string;
+            low: string;
+            yield: string;
+            /** @description Without its sign. */
+            craft: string;
+            /** @description Craft takes something away. */
+            minus: boolean;
+        };
+        RubricStoryPart: {
+            value: string;
+            /**
+             * @description Its place in the fraction; "" for Craft and in every other formula.
+             * @enum {string}
+             */
+            place: "" | "Top" | "Mid" | "Low";
+            /** @description "2.70, its Top". */
+            line: string;
+        };
+        RubricScoring: {
+            rated: string;
+            /** @description "rated with v3". */
+            ratedLabel: string;
+            /** @description The average score; missing with no ratings. */
+            average?: string;
+            /** @description How many stand at 10.00. */
+            ten: string;
+            worth: components["schemas"]["RubricWorth"];
+            /** @description The seven score groups, the best first. */
+            groups: components["schemas"]["RubricGroup"][];
+            unscored: components["schemas"]["RubricUnscored"];
+        };
+        RubricWorth: {
+            /** @description How many are worth it; "" where the version has no such rule. */
+            value: string;
+            /** @description "worth it, 1 not"; "worth it, all of them". */
+            label: string;
+            /** @description The stories that aren't. */
+            not: components["schemas"]["RubricStoryRef"][];
+        };
+        RubricStoryRef: {
+            id: string;
+            title: string;
+        };
+        RubricGroup: {
+            /** @description Its name in the Stats page's address, "6-7.99". */
+            key: string;
+            range: string;
+            band: number;
+            count: number;
+            /** @description The bar, in percent of the longest one. */
+            share: components["schemas"]["Decimal"];
+            /** @description "6–7.99: 6 stories. Open on Stats". */
+            label: string;
+        };
+        RubricUnscored: {
+            /** @description "4 stories without a score"; "" when every story has one. */
+            heading: string;
+            reasons: components["schemas"]["RubricReason"][];
+        };
+        RubricReason: {
+            /**
+             * @description noted is a reason on the story, unrated a story rated with another version only, none nothing noted (always last).
+             * @enum {string}
+             */
+            kind: "noted" | "unrated" | "none";
+            reason: string;
+            words: string;
+            stories: components["schemas"]["RubricStoryRef"][];
+        };
+        RubricVersionCard: {
+            code: string;
+            name: string;
+            /** @enum {string} */
+            status: "draft" | "current" | "archived";
+            /** @description "26 ratings, since 28 Nov 2026". */
+            line: string;
+            formula: string;
+        };
         PageOtherVersion: {
             code: string;
             /** @enum {string} */
@@ -4956,6 +5158,28 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["CampsView"];
+                };
+            };
+            401: components["responses"]["SignedOut"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    getRubricView: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The Rubric page. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RubricView"];
                 };
             };
             401: components["responses"]["SignedOut"];

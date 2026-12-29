@@ -2,7 +2,7 @@ import { keepPreviousData, useQuery, useQueryClient } from "@tanstack/react-quer
 import { useLocation, useRouter } from "@tanstack/react-router";
 import { ApiProblem } from "../../api/client";
 import { useAsOf } from "../../api/kept";
-import { volumeQuery } from "../../api/queries";
+import { volumeQuery } from "../../api/page-queries";
 import { formatWhole } from "../../format/format";
 import { isNetworkFailure, useOnline } from "../../outbox/connection";
 import type { SceneKey } from "../../scenes/scenes";

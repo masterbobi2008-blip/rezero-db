@@ -1,5 +1,5 @@
 import { useRef, useState } from "react";
-import type { StatsView } from "../../api/client";
+import type { StatsView } from "../../api/calls";
 import type { Chart } from "./address";
 
 /** More rows than this and only the first ten show, with a button for the rest. */

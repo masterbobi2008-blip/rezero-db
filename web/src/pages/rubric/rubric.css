@@ -1,0 +1,1519 @@
+/* Rubric (phase 60, Bobi's picks in docs/design/rubric-picks.md). The band, the column and the title
+   shade are those of the pages before it. Tokens only. A filled bright shape is a score, so the
+   pieces of a bar are see-through with a thin outline. A place or a width in a bar is a percent the
+   server sends. Only transform and opacity move. */
+
+.rb-page {
+  --rb-above: var(--spirit-5);
+  --rb-below: var(--spirit-4);
+  --rb-gap: 0.75rem;
+}
+
+.rb-page.sl-page .lg-band {
+  height: calc(350px + var(--shell-top));
+}
+
+.rb-wrap {
+  padding-bottom: 6.875rem;
+}
+
+.rb-offline {
+  position: relative;
+  margin-bottom: 1.5rem;
+}
+
+.rb-wrap .sl-state {
+  position: relative;
+  border-radius: 1rem;
+  background: var(--sl-back);
+}
+
+.rb-later {
+  color: var(--muted);
+  font-size: 0.9375rem;
+}
+
+/* --- The top ----------------------------------------------------------------------------- */
+
+.rb-title {
+  width: fit-content;
+}
+
+.rb-title h1 {
+  font-family: var(--font-serif);
+  font-size: 2.875rem;
+  font-weight: 500;
+  line-height: 1.1;
+  overflow-wrap: anywhere;
+}
+
+.rb-title p {
+  margin-top: 0.375rem;
+  color: var(--text-2);
+  font-size: 1.125rem;
+  font-variant-numeric: lining-nums;
+  font-weight: 500;
+}
+
+.rb-asof {
+  position: relative;
+  width: fit-content;
+  margin-top: 0.75rem;
+  margin-left: -0.625rem;
+  padding: 0.125rem 0.625rem;
+  border-radius: 0.5rem;
+  background: var(--sl-back);
+  font-size: 0.9375rem;
+}
+
+/* --- The three buttons --------------------------------------------------------------------- */
+
+.rb-three {
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 1rem;
+  margin-top: 1.75rem;
+}
+
+.rb-three [role="tab"] {
+  padding: 0.75rem 1rem 0.875rem;
+  border: 1px solid var(--line);
+  border-radius: 0.75rem;
+  background: var(--raised);
+  font-weight: 500;
+  text-align: left;
+}
+
+.rb-three [role="tab"]:hover {
+  border-color: var(--edge);
+}
+
+.rb-three [role="tab"][aria-selected="true"] {
+  border-color: var(--action-ink);
+  box-shadow: inset 0 0 0 1px var(--action-ink);
+}
+
+.rb-three-words {
+  display: flex;
+  justify-content: space-between;
+  gap: 0.625rem;
+  font-size: 1.0625rem;
+}
+
+.rb-three-words small {
+  color: var(--muted);
+  font-size: 0.9375rem;
+  font-variant-numeric: lining-nums;
+  font-weight: 400;
+}
+
+.rb-mini {
+  display: flex;
+  align-items: center;
+  height: 42px;
+  margin-top: 0.625rem;
+}
+
+.rb-mini-formula {
+  height: 100%;
+  fill: none;
+  stroke: var(--text);
+  stroke-width: 2.5;
+}
+
+.rb-mini-formula path + path {
+  stroke: var(--muted);
+  stroke-width: 5;
+  stroke-linecap: round;
+}
+
+.rb-mini-spread {
+  flex-direction: column;
+  justify-content: space-evenly;
+  align-items: stretch;
+}
+
+.rb-mini-spread > span {
+  position: relative;
+  height: 5px;
+}
+
+.rb-mini-track,
+.rb-mini-fill {
+  position: absolute;
+  inset-block: 0;
+}
+
+.rb-mini-track {
+  background: var(--line);
+}
+
+.rb-mini-fill {
+  background: var(--rb-above);
+}
+
+.rb-mini-fill.rb-below {
+  background: var(--rb-below);
+}
+
+.rb-mini-versions {
+  gap: 0.5rem;
+  overflow: hidden;
+}
+
+.rb-pill {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 1.75rem;
+  padding-inline: 0.75rem;
+  border: 1px solid var(--edge);
+  border-radius: 999px;
+  color: var(--text-2);
+  font-family: var(--font-sans);
+  font-size: 0.9375rem;
+  font-style: normal;
+  font-variant-numeric: lining-nums;
+  font-weight: 500;
+  line-height: 1;
+}
+
+.rb-pill-current {
+  border: 2px solid var(--text);
+  color: var(--text);
+}
+
+.rb-pill-draft {
+  border-style: dashed;
+}
+
+/* --- The rules: the switch and the story ------------------------------------------------------ */
+
+.rb-stage {
+  margin-top: 1.75rem;
+}
+
+.rb-tools {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem 1rem;
+  min-height: 46px;
+}
+
+.rb-switch {
+  display: inline-flex;
+  flex: none;
+  border: 1px solid var(--edge);
+  border-radius: 0.75rem;
+}
+
+.rb-switch button {
+  min-height: 2.75rem;
+  padding-inline: 0.9375rem;
+  color: var(--text-2);
+  font-weight: 500;
+}
+
+.rb-switch button:first-child {
+  border-radius: 0.6875rem 0 0 0.6875rem;
+}
+
+.rb-switch button:last-child {
+  border-radius: 0 0.6875rem 0.6875rem 0;
+}
+
+.rb-switch button:hover {
+  color: var(--text);
+}
+
+.rb-switch button[aria-pressed="true"] {
+  background: var(--action-deep);
+  color: var(--on-action-deep);
+}
+
+.rb-pick {
+  min-width: 0;
+}
+
+.rb-pick > button {
+  max-width: min(420px, 100%);
+}
+
+.rb-pick-name {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.rb-pick > button > span {
+  min-width: 0;
+}
+
+.rb-pick svg {
+  flex: none;
+}
+
+/* The list of stories: under the button, and a sheet on the phone. */
+.lg-popover.rb-popover {
+  display: flex;
+  flex-direction: column;
+  width: min(440px, calc(100vw - 2rem));
+  max-height: none;
+  overflow: hidden;
+}
+
+.lg-sheet.rb-sheet {
+  inset: auto 0 0;
+  height: min(80dvh, 44rem);
+}
+
+.rb-choose {
+  display: flex;
+  flex-direction: column;
+  gap: 0.625rem;
+  min-height: 0;
+  outline: none;
+}
+
+.rb-sheet .rb-choose {
+  flex: 1;
+}
+
+.rb-choose-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.rb-choose-head button {
+  color: var(--text-2);
+}
+
+.rb-choose-head h2 {
+  font-family: var(--font-serif);
+  font-size: 1.5rem;
+  font-weight: 500;
+}
+
+.rb-choose-list {
+  min-height: 0;
+  max-height: 330px;
+  overflow: auto;
+}
+
+.rb-sheet .rb-choose-list {
+  flex: 1;
+  max-height: none;
+}
+
+.rb-choose-list button {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  width: 100%;
+  min-height: 3rem;
+  padding: 0.25rem 0.5rem;
+  border-radius: 0.5rem;
+  text-align: left;
+}
+
+.rb-choose-list button:hover {
+  background: var(--ground);
+}
+
+.rb-choose-list button[aria-pressed="true"] {
+  background: var(--action-deep);
+  color: var(--on-action-deep);
+}
+
+.rb-choose-list button:focus-visible {
+  outline-offset: -3px;
+}
+
+.rb-choose-none {
+  padding: 0.875rem 0.5rem;
+  color: var(--text-2);
+}
+
+/* --- The formula ------------------------------------------------------------------------------ */
+
+.rb-formula,
+.rb-one-line {
+  margin-top: 1.625rem;
+  font-family: var(--font-serif);
+  font-size: 3.375rem;
+  font-variant-numeric: lining-nums;
+  font-weight: 500;
+  line-height: 1.15;
+}
+
+.rb-formula {
+  display: flex;
+  align-items: flex-start;
+  justify-content: center;
+  gap: 1.375rem;
+  white-space: nowrap;
+}
+
+.rb-one-line {
+  text-align: center;
+  text-wrap: balance;
+}
+
+.rb-formula.rb-numbers,
+.rb-one-line.rb-numbers {
+  font-size: 2.875rem;
+}
+
+.rb-formula i {
+  font-style: normal;
+  white-space: pre;
+}
+
+/* "Score =" and "+ Craft" stand at the height of the fraction's line. */
+.rb-formula-start,
+.rb-formula-end {
+  padding-top: 0.56em;
+}
+
+.rb-term {
+  display: inline-block;
+  transform-origin: 0 0;
+}
+
+.rb-yield {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+.rb-top-line {
+  padding-inline: 0.5rem;
+}
+
+.rb-rule {
+  align-self: stretch;
+  height: 2px;
+  margin-top: 0.25rem;
+  background: var(--text);
+}
+
+.rb-brace {
+  /* As wide as the fraction, and never the one that sets its width. */
+  width: 0;
+  min-width: 100%;
+  height: 16px;
+  margin-top: 0.25rem;
+  fill: none;
+  stroke: var(--edge);
+  stroke-width: 1.5;
+}
+
+.rb-yield small {
+  margin-top: 0.25rem;
+  color: var(--text-2);
+  font-size: 1.375rem;
+}
+
+.rb-result {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem 1.25rem;
+  margin-top: 1rem;
+  color: var(--text-2);
+  font-size: 1.125rem;
+  font-variant-numeric: lining-nums;
+}
+
+.rb-result b {
+  color: var(--text);
+  font-family: var(--font-serif);
+  font-size: 1.625rem;
+  font-weight: 500;
+}
+
+.rb-chip [role="img"] {
+  min-width: 5rem;
+  min-height: 2.75rem;
+  font-size: 1.5rem;
+}
+
+/* --- The parts ---------------------------------------------------------------------------------- */
+
+.rb-plates {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: var(--rb-gap);
+  margin-top: 1.625rem;
+}
+
+.rb-plate {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  min-height: 72px;
+  padding: 0.75rem 1rem;
+  border: 1px solid var(--line);
+  border-radius: 0.75rem;
+  background: var(--raised);
+  text-align: left;
+}
+
+.rb-plate:hover {
+  border-color: var(--edge);
+}
+
+.rb-plate[aria-expanded="true"] {
+  border-color: var(--action-ink);
+  box-shadow: inset 0 0 0 1px var(--action-ink);
+}
+
+.rb-plate > svg {
+  flex: none;
+  color: var(--text-2);
+}
+
+.rb-plate-words {
+  flex: 1;
+  min-width: 0;
+}
+
+.rb-plate-words strong {
+  display: block;
+  font-family: var(--font-serif);
+  font-size: 1.5rem;
+  font-weight: 500;
+  line-height: 1.15;
+  overflow-wrap: anywhere;
+}
+
+.rb-plate small {
+  display: block;
+  color: var(--muted);
+  font-size: 0.9375rem;
+  font-variant-numeric: lining-nums;
+}
+
+.rb-plate-value {
+  text-align: right;
+}
+
+.rb-plate-value b {
+  font-size: 1.1875rem;
+  font-variant-numeric: lining-nums tabular-nums;
+  font-weight: 500;
+}
+
+/* The opened part, with a tip that points at its plate. */
+.rb-part {
+  --rb-col: calc((100% - (var(--rb-of) - 1) * var(--rb-gap)) / var(--rb-of));
+
+  position: relative;
+  grid-column: 1 / -1;
+  margin-top: 0.25rem;
+  padding: 0.875rem 1.375rem 1.125rem;
+  border: 1px solid var(--line);
+  border-radius: 1rem;
+  background: var(--raised);
+}
+
+.rb-part::before {
+  content: "";
+  position: absolute;
+  top: -8px;
+  left: calc(var(--rb-at) * (var(--rb-col) + var(--rb-gap)) + var(--rb-col) / 2 - 7px);
+  width: 14px;
+  height: 14px;
+  border: solid var(--line);
+  border-width: 1px 0 0 1px;
+  background: var(--raised);
+  rotate: 45deg;
+}
+
+.rb-part header {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.rb-part h3 {
+  flex: 1;
+  font-family: var(--font-serif);
+  font-size: 1.625rem;
+  font-weight: 500;
+  line-height: 1.2;
+}
+
+.rb-part h3 small {
+  margin-left: 0.375rem;
+  color: var(--muted);
+  font-family: var(--font-sans);
+  font-size: 0.9375rem;
+  font-variant-numeric: lining-nums;
+  font-weight: 400;
+}
+
+.rb-part header > button {
+  margin-right: -0.625rem;
+  color: var(--text-2);
+}
+
+.rb-bar {
+  display: flex;
+  gap: 3px;
+  margin-top: 0.75rem;
+}
+
+.rb-piece {
+  display: flex;
+  flex: var(--rb-share) 0 0;
+  flex-direction: column;
+  gap: 0.375rem;
+  min-width: 0;
+  text-align: center;
+  line-height: 1.25;
+}
+
+.rb-piece b {
+  display: grid;
+  place-items: center;
+  height: 44px;
+  border: 1.5px solid var(--rb-above);
+  border-radius: 6px;
+  background: color-mix(in srgb, var(--rb-above) 25%, var(--raised));
+  font-size: 0.9375rem;
+  font-variant-numeric: lining-nums;
+  font-weight: 500;
+}
+
+.rb-piece.rb-below b {
+  border-color: var(--rb-below);
+  background: color-mix(in srgb, var(--rb-below) 25%, var(--raised));
+}
+
+/* Zero stands between what takes away and what adds. */
+.rb-piece.rb-zero {
+  position: relative;
+  margin-left: 11px;
+}
+
+.rb-piece.rb-zero::before {
+  content: "";
+  position: absolute;
+  top: -5px;
+  left: -8px;
+  width: 2px;
+  height: 54px;
+  background: var(--edge);
+}
+
+:root[data-theme="light"] .rb-piece b {
+  border-color: var(--band-outline);
+}
+
+@media (prefers-color-scheme: light) {
+  :root:not([data-theme]) .rb-piece b {
+    border-color: var(--band-outline);
+  }
+}
+
+/* The names stand under their pieces; the list is for a screen reader, and for the phone. */
+.rb-items {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+
+.rb-text {
+  margin-top: 0.875rem;
+  color: var(--text-2);
+}
+
+.rb-gave {
+  margin-top: 0.875rem;
+  padding-top: 0.75rem;
+  border-top: 1px solid var(--line);
+  color: var(--muted);
+  font-variant-numeric: lining-nums;
+}
+
+.rb-gave b {
+  color: var(--text);
+  font-weight: 500;
+}
+
+.rb-sentences {
+  display: grid;
+  gap: 0.5rem;
+  margin-top: 1rem;
+  color: var(--text-2);
+}
+
+/* --- Your scoring ------------------------------------------------------------------------------- */
+
+.rb-two {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1rem 3.5rem;
+}
+
+.rb-two > div {
+  display: flex;
+  flex-direction: column-reverse;
+}
+
+.rb-two dt {
+  color: var(--muted);
+  font-size: 0.9375rem;
+}
+
+.rb-two dd {
+  font-family: var(--font-serif);
+  font-size: 2.125rem;
+  font-variant-numeric: lining-nums;
+  font-weight: 500;
+  line-height: 1.15;
+}
+
+.rb-axis,
+.rb-row {
+  --rb-name: 120px;
+  --rb-end: 250px;
+
+  display: grid;
+  grid-template-columns: var(--rb-name) minmax(0, 1fr) var(--rb-end);
+  align-items: center;
+  gap: 1.5rem;
+}
+
+.rb-axis {
+  position: relative;
+  grid-template-columns: minmax(0, 1fr);
+  height: 1.25rem;
+  margin: 1.375rem calc(var(--rb-end) + 1.5rem) 0.375rem calc(var(--rb-name) + 1.5rem);
+  color: var(--muted);
+  font-size: 0.875rem;
+  font-variant-numeric: lining-nums;
+}
+
+.rb-axis span {
+  position: absolute;
+  left: 0;
+}
+
+.rb-axis span:nth-child(2) {
+  left: 37.5%;
+  color: var(--text);
+  translate: -50%;
+}
+
+.rb-axis span:last-child {
+  right: 0;
+  left: auto;
+}
+
+.rb-row {
+  min-height: 68px;
+  border-top: 1px solid var(--line);
+}
+
+.rb-row h3 {
+  font-size: 1.0625rem;
+  font-weight: 500;
+  line-height: 1.25;
+}
+
+.rb-row small {
+  display: block;
+  color: var(--muted);
+  font-size: 0.875rem;
+  font-variant-numeric: lining-nums;
+  font-weight: 400;
+}
+
+.rb-scale {
+  position: relative;
+  height: 32px;
+}
+
+.rb-scale i {
+  position: absolute;
+}
+
+.rb-track {
+  top: 12px;
+  height: 8px;
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  background: color-mix(in srgb, var(--line) 45%, var(--ground));
+}
+
+.rb-fill {
+  top: 10px;
+  height: 12px;
+  border-radius: 3px;
+  background: var(--rb-above);
+  transform-origin: 0 50%;
+}
+
+.rb-fill.rb-below {
+  background: var(--rb-below);
+}
+
+:root[data-theme="light"] .rb-fill {
+  box-shadow: inset 0 0 0 1px var(--band-outline);
+}
+
+@media (prefers-color-scheme: light) {
+  :root:not([data-theme]) .rb-fill {
+    box-shadow: inset 0 0 0 1px var(--band-outline);
+  }
+}
+
+.rb-scale-zero {
+  top: 2px;
+  left: 37.5%;
+  width: 2px;
+  height: 28px;
+  margin-left: -1px;
+  background: var(--edge);
+}
+
+.rb-average {
+  top: 3px;
+  width: 3px;
+  height: 26px;
+  margin-left: -1.5px;
+  background: var(--text);
+  box-shadow: 0 0 0 2px var(--ground);
+}
+
+.rb-ends {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  align-items: center;
+  font-variant-numeric: lining-nums tabular-nums;
+  font-weight: 500;
+  line-height: 1.2;
+  text-align: right;
+}
+
+.rb-ends a {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  min-height: 2.75rem;
+}
+
+.rb-ends a:hover {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.rb-fold {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  min-height: 56px;
+  border-block: 1px solid var(--line);
+  font-weight: 500;
+  text-align: left;
+}
+
+.rb-fold-open {
+  border-bottom-color: transparent;
+}
+
+.rb-facts {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--rb-gap);
+  padding-bottom: 1rem;
+  border-bottom: 1px solid var(--line);
+}
+
+.rb-fact {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  align-content: center;
+  gap: 0 0.5rem;
+  min-height: 60px;
+  padding: 0.625rem 1rem;
+  border: 1px solid var(--line);
+  border-radius: 0.75rem;
+  background: var(--raised);
+  color: var(--text-2);
+}
+
+.rb-fact b {
+  color: var(--text);
+  font-family: var(--font-serif);
+  font-size: 1.5rem;
+  font-variant-numeric: lining-nums;
+  font-weight: 500;
+}
+
+.rb-fact > svg {
+  margin-left: auto;
+}
+
+a.rb-fact:hover {
+  border-color: var(--edge);
+}
+
+.rb-fact-list {
+  gap: 0.625rem;
+}
+
+.rb-h2 {
+  margin-top: 1.875rem;
+  font-size: 1.125rem;
+  font-variant-numeric: lining-nums;
+  font-weight: 500;
+}
+
+.rb-groups {
+  margin-top: 0.375rem;
+}
+
+.rb-group {
+  display: grid;
+  grid-template-columns: 4.5rem minmax(0, 1fr);
+  align-items: center;
+  gap: 0.75rem;
+  min-height: 44px;
+  font-variant-numeric: lining-nums;
+}
+
+.rb-range {
+  color: var(--text-2);
+}
+
+.rb-group-bar {
+  display: flex;
+  align-items: center;
+  gap: 0.625rem;
+  border-radius: 4px;
+}
+
+.rb-group-bar i {
+  flex: none;
+  width: calc((100% - 3rem) * var(--rb-share) / 100);
+  height: 18px;
+  border: 1px solid var(--band-outline);
+  border-radius: 4px;
+  transform-origin: 0 50%;
+}
+
+.rb-group-bar b {
+  font-weight: 500;
+}
+
+a.rb-group:hover .rb-range {
+  color: var(--text);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.rb-link {
+  display: inline-flex;
+  align-items: center;
+  min-height: 2.75rem;
+  color: var(--action-ink);
+  font-weight: 500;
+}
+
+.rb-link:hover {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.rb-reason {
+  display: grid;
+  grid-template-columns: 260px minmax(0, 1fr);
+  gap: 0.75rem 1.5rem;
+  margin-top: 0.75rem;
+  padding-top: 0.75rem;
+  border-top: 1px solid var(--line);
+}
+
+.rb-reason h3 {
+  font-weight: 500;
+  line-height: 1.3;
+  overflow-wrap: anywhere;
+}
+
+.rb-reason > div:first-child > p {
+  color: var(--muted);
+}
+
+.rb-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.rb-chips :is(a, button) {
+  display: inline-flex;
+  align-items: center;
+  min-height: 2.75rem;
+  padding: 0.25rem 1rem;
+  border: 1px solid var(--edge);
+  border-radius: 1.375rem;
+  line-height: 1.25;
+}
+
+.rb-chips :is(a, button):hover {
+  box-shadow: inset 0 0 0 1px var(--edge);
+}
+
+.rb-chips button {
+  color: var(--action-ink);
+  font-weight: 500;
+}
+
+.rb-chips + .rb-later {
+  margin-top: 0.5rem;
+}
+
+.rb-empty {
+  padding-block: 2rem;
+}
+
+.rb-empty h3 {
+  font-family: var(--font-serif);
+  font-size: 1.5rem;
+  font-weight: 500;
+}
+
+.rb-empty p {
+  margin: 0.375rem 0 1rem;
+  color: var(--text-2);
+}
+
+/* --- Versions ------------------------------------------------------------------------------------- */
+
+.rb-versions-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem 1rem;
+  min-height: 46px;
+}
+
+.rb-versions-head h2 {
+  font-size: 1.125rem;
+  font-weight: 500;
+}
+
+.rb-versions {
+  display: grid;
+  grid-template-columns: 1.6fr 1fr;
+  align-items: start;
+  gap: 1rem;
+  margin-top: 0.75rem;
+}
+
+.rb-others {
+  display: grid;
+  gap: 1rem;
+}
+
+.rb-version {
+  position: relative;
+  padding: 1rem 1.25rem;
+  border: 1px solid var(--line);
+  border-radius: 1rem;
+  background: var(--raised);
+}
+
+.rb-version-large {
+  padding: 1.5rem 1.75rem;
+}
+
+.rb-version-top {
+  display: flex;
+  align-items: center;
+  gap: 0.875rem;
+}
+
+.rb-version-top > b {
+  font-family: var(--font-serif);
+  font-size: 1.875rem;
+  font-variant-numeric: lining-nums;
+  font-weight: 500;
+  line-height: 1.1;
+}
+
+.rb-version-large .rb-version-top > b {
+  font-size: 3.75rem;
+}
+
+.rb-version h3 {
+  margin-top: 0.375rem;
+  font-size: 1.0625rem;
+  font-weight: 500;
+  overflow-wrap: anywhere;
+}
+
+/* The whole plate opens its version; its name is what a screen reader presses. */
+.rb-version h3 > button::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+}
+
+.rb-version:has(h3 > button:hover) {
+  border-color: var(--edge);
+}
+
+.rb-version-line {
+  color: var(--muted);
+  font-variant-numeric: lining-nums;
+}
+
+.rb-version-formula {
+  margin-top: 0.75rem;
+  padding-top: 0.75rem;
+  border-top: 1px solid var(--line);
+  color: var(--text-2);
+  font-family: var(--font-serif);
+  font-size: 1.375rem;
+  line-height: 1.25;
+}
+
+.rb-version:not(.rb-version-large) .rb-version-formula {
+  font-size: 1.125rem;
+}
+
+/* --- Loading ----------------------------------------------------------------------------------------- */
+
+.rb-waiting-title {
+  width: min(28rem, 80%);
+  height: 3rem;
+}
+
+.rb-waiting-line {
+  width: 14rem;
+  height: 1.5rem;
+  margin-top: 0.625rem;
+}
+
+.rb-waiting-tab {
+  height: 6.25rem;
+}
+
+.rb-waiting-switch {
+  width: 14rem;
+  height: 2.875rem;
+  margin-top: 1.75rem;
+}
+
+.rb-waiting-formula {
+  width: min(46rem, 100%);
+  height: 11rem;
+  margin: 1.625rem auto 0;
+}
+
+.rb-waiting-plate {
+  height: 72px;
+}
+
+/* --- Tablet -------------------------------------------------------------------------------------------- */
+
+@media (max-width: 1000px) {
+  .rb-wrap.sl-wrap {
+    width: calc(100% - 3.5rem);
+  }
+
+  .rb-title h1 {
+    font-size: 2.625rem;
+  }
+
+  .rb-formula,
+  .rb-one-line {
+    font-size: 2.375rem;
+  }
+
+  .rb-formula {
+    gap: 1rem;
+  }
+
+  .rb-formula.rb-numbers,
+  .rb-one-line.rb-numbers {
+    font-size: 2.0625rem;
+  }
+
+  .rb-plate > svg {
+    display: none;
+  }
+
+  .rb-axis,
+  .rb-row {
+    --rb-name: 96px;
+    --rb-end: 210px;
+
+    gap: 1rem;
+  }
+
+  .rb-axis {
+    margin-inline: calc(var(--rb-name) + 1rem) calc(var(--rb-end) + 1rem);
+  }
+}
+
+/* --- Phone --------------------------------------------------------------------------------------------- */
+
+@media (max-width: 700px) {
+  .rb-wrap.sl-wrap {
+    width: calc(100% - 2.5rem);
+  }
+
+  .rb-title h1 {
+    font-size: 1.9375rem;
+  }
+
+  .rb-title p {
+    font-size: 1rem;
+  }
+
+  .rb-three {
+    gap: 0.5rem;
+    margin-top: 1.5rem;
+  }
+
+  .rb-three [role="tab"] {
+    padding: 0.625rem;
+  }
+
+  .rb-three-words {
+    font-size: 0.9375rem;
+  }
+
+  .rb-mini {
+    height: 32px;
+  }
+
+  .rb-mini-formula {
+    max-width: 100%;
+  }
+
+  .rb-mini-versions {
+    gap: 0.25rem;
+  }
+
+  .rb-mini-versions .rb-pill {
+    min-height: 1.625rem;
+    padding-inline: 0.375rem;
+    font-size: 0.875rem;
+  }
+
+  .rb-tools {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+
+  .rb-pick,
+  .rb-pick > button {
+    width: 100%;
+    max-width: none;
+  }
+
+  .rb-pick > button > span {
+    flex: 1;
+    justify-content: space-between;
+  }
+
+  /* Three lines: "Score =" at the left, the fraction, "+ Craft" at the right. */
+  .rb-formula {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 0;
+    width: fit-content;
+    max-width: 100%;
+    margin-inline: auto;
+    font-size: 1.6875rem;
+  }
+
+  .rb-formula.rb-numbers {
+    font-size: 1.5625rem;
+  }
+
+  .rb-one-line,
+  .rb-one-line.rb-numbers {
+    font-size: 1.5625rem;
+  }
+
+  .rb-formula-start,
+  .rb-formula-end {
+    padding-top: 0;
+  }
+
+  .rb-formula-end {
+    align-self: flex-end;
+  }
+
+  .rb-top-line {
+    padding-inline: 0.25rem;
+  }
+
+  .rb-yield small {
+    font-size: 1.125rem;
+  }
+
+  .rb-plates {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .rb-plate {
+    gap: 0.5rem;
+    padding: 0.625rem 0.75rem;
+  }
+
+  .rb-plate > svg {
+    display: block;
+  }
+
+  .rb-plate:has(.rb-plate-value) > svg {
+    display: none;
+  }
+
+  .rb-plate-words strong {
+    font-size: 1.375rem;
+  }
+
+  .rb-part {
+    padding: 0.625rem 1rem 1rem;
+  }
+
+  .rb-piece > span {
+    display: none;
+  }
+
+  .rb-items {
+    position: static;
+    width: auto;
+    height: auto;
+    margin-top: 0.75rem;
+    clip-path: none;
+    columns: 2;
+    column-gap: 1.25rem;
+  }
+
+  .rb-items li {
+    display: flex;
+    justify-content: space-between;
+    gap: 0.5rem;
+    padding-block: 0.1875rem;
+    break-inside: avoid;
+    line-height: 1.3;
+  }
+
+  .rb-items b {
+    font-variant-numeric: lining-nums tabular-nums;
+    font-weight: 500;
+  }
+
+  .rb-axis {
+    display: none;
+  }
+
+  .rb-row {
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 0 0.75rem;
+    margin-top: 0;
+    padding-block: 0.5rem 0.625rem;
+  }
+
+  .rb-two + .rb-axis + .rb-row {
+    margin-top: 1.25rem;
+  }
+
+  .rb-scale {
+    grid-column: 1 / -1;
+    grid-row: 2;
+  }
+
+  .rb-ends {
+    gap: 0.625rem;
+  }
+
+  .rb-facts,
+  .rb-versions,
+  .rb-reason {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* The smallest screens, and a laptop at high zoom. */
+@media (max-width: 380px) {
+  .rb-title h1 {
+    font-size: 1.625rem;
+  }
+
+  .rb-formula {
+    font-size: 1.5rem;
+  }
+
+  .rb-formula.rb-numbers {
+    font-size: 1.25rem;
+  }
+
+  .rb-items {
+    columns: 1;
+  }
+
+  .rb-plate {
+    padding-inline: 0.625rem;
+  }
+
+  .rb-plate > svg {
+    display: none;
+  }
+
+  .rb-plate-words strong {
+    font-size: 1.1875rem;
+  }
+
+  .rb-plate:has(.rb-plate-value) {
+    gap: 0.25rem;
+  }
+
+  .rb-plate:has(.rb-plate-value) strong {
+    font-size: 1.0625rem;
+  }
+
+  .rb-piece b {
+    font-size: 0.8125rem;
+  }
+
+  .rb-three [role="tab"] {
+    padding-inline: 0.5rem;
+  }
+
+  .rb-mini-versions {
+    gap: 0.1875rem;
+  }
+
+  .rb-mini-versions .rb-pill {
+    padding-inline: 0.1875rem;
+    font-size: 0.8125rem;
+  }
+}
+
+/* --- Motion --------------------------------------------------------------------------------------------- */
+
+@keyframes rb-fade {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes rb-rise {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+}
+
+@keyframes rb-widen {
+  from {
+    transform: scaleX(0);
+  }
+}
+
+@keyframes rb-plate-in {
+  from {
+    opacity: 0;
+    transform: scale(0.92);
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  :root:not([data-motion="reduced"], [data-motion="off"]) {
+    /* The parts come first, then rise into the formula (16B; the flight is in flight.ts). */
+    & .rb-opening-full {
+      & .rb-title {
+        animation: rb-rise 450ms var(--ease-glide) backwards;
+      }
+
+      & [role="tab"] {
+        animation: rb-rise 420ms var(--ease-glide) backwards;
+        animation-delay: calc(60ms + var(--rb-i) * 50ms);
+      }
+
+      & .rb-plate {
+        animation: rb-rise 420ms var(--ease-glide) backwards;
+        animation-delay: calc(350ms + var(--rb-i) * 70ms);
+      }
+
+      & .rb-sign {
+        animation: rb-fade 400ms 1650ms ease backwards;
+      }
+
+      & :is(.rb-tools, .rb-sentences) {
+        animation: rb-fade 400ms 1900ms ease backwards;
+      }
+    }
+
+    & .rb-opening-quick .rb-wrap {
+      animation: rb-rise 450ms var(--ease-glide) backwards;
+    }
+
+    & .rb-page:not(.rb-opening-full, .rb-opening-quick) {
+      & .rb-stage {
+        animation: rb-fade 260ms ease backwards;
+      }
+
+      & .rb-numbers .rb-term,
+      & .rb-plate-value {
+        animation: rb-rise 360ms var(--ease-glide) backwards;
+        animation-delay: calc(var(--rb-i, 0) * 40ms);
+      }
+
+      & .rb-version {
+        animation: rb-plate-in 320ms var(--ease-glide) backwards;
+        animation-delay: calc(var(--rb-i) * 60ms);
+      }
+    }
+
+    & :is(.rb-part, .rb-facts) {
+      animation: rb-rise 320ms var(--ease-glide) backwards;
+    }
+
+    & .rb-swap {
+      animation: rb-fade 260ms ease backwards;
+    }
+
+    & .rb-row .rb-fill {
+      animation: rb-widen 420ms var(--ease-glide) backwards;
+      animation-delay: calc(80ms + var(--rb-i) * 45ms);
+    }
+
+    & .rb-groups i {
+      animation: rb-widen 420ms var(--ease-glide) backwards;
+      animation-delay: calc(80ms + var(--rb-i) * 45ms);
+    }
+  }
+
+  /* Reduced: fades only. */
+  :root[data-motion="reduced"] {
+    & :is(.rb-opening-full, .rb-opening-quick) .rb-wrap,
+    &
+      .rb-page:not(.rb-opening-full, .rb-opening-quick)
+      :is(.rb-stage, .rb-part, .rb-facts, .rb-swap) {
+      animation: rb-fade 300ms ease backwards;
+    }
+  }
+}

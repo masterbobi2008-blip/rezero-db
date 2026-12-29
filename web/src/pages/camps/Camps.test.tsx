@@ -11,7 +11,7 @@ import {
 } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import type { CampsView } from "../../api/client";
+import type { CampsView } from "../../api/calls";
 import { dropAllViews } from "../../api/kept";
 import { routeTree } from "../../routeTree.gen";
 import { fakeServer } from "../../test-server";

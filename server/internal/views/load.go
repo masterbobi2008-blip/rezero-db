@@ -209,13 +209,26 @@ type ParkedMap struct {
 type Rubric struct {
 	ID, Code, Name, Status, Formula string
 	Decimals                        int32
+	Version                         int
+	Definition                      string // its text, for a version without items
+	Introduced                      calendar.Date
 	Components                      []Component
 }
 
-// Component is a rubric component.
+// Component is a rubric component, a "part" on the page: its items (phase 60)
+// are what its bar is made of; a part without items shows its text.
 type Component struct {
 	ID, Code, Name, Role string
 	Min, Max             decimal.Decimal
+	Version              int
+	Definition, Note     string
+	Items                []RubricItem
+}
+
+// RubricItem is one item of a part and what it is worth.
+type RubricItem struct {
+	Name  string
+	Worth decimal.Decimal
 }
 
 // Rating is a work's rating on one rubric version.
@@ -512,6 +525,18 @@ func RubricsFrom(ctx context.Context, q *store.Queries) ([]Rubric, error) {
 	if err != nil {
 		return nil, err
 	}
+	items, err := q.ListRubricItems(ctx)
+	if err != nil {
+		return nil, err
+	}
+	byComponent := map[string][]RubricItem{}
+	for _, i := range items {
+		worth, _, err := store.Decimal(i.Worth)
+		if err != nil {
+			return nil, err
+		}
+		byComponent[i.ComponentID] = append(byComponent[i.ComponentID], RubricItem{Name: i.Name, Worth: worth})
+	}
 	byVersion := map[string][]Component{}
 	for _, c := range components {
 		lo, _, err := store.Decimal(c.MinValue)
@@ -523,13 +548,15 @@ func RubricsFrom(ctx context.Context, q *store.Queries) ([]Rubric, error) {
 			return nil, err
 		}
 		byVersion[c.RubricVersionID] = append(byVersion[c.RubricVersionID],
-			Component{ID: c.ID, Code: c.Code, Name: c.Name, Role: c.Role, Min: lo, Max: hi})
+			Component{ID: c.ID, Code: c.Code, Name: c.Name, Role: c.Role, Min: lo, Max: hi,
+				Version: int(c.Version), Definition: c.Definition, Note: c.Note, Items: byComponent[c.ID]})
 	}
 	rubrics := make([]Rubric, 0, len(versions))
 	for _, v := range versions {
 		rubrics = append(rubrics, Rubric{
 			ID: v.ID, Code: v.Code, Name: v.Name, Status: v.Status, Formula: v.Formula,
 			Decimals: int32(v.ScoreDecimals), Components: byVersion[v.ID],
+			Version: int(v.Version), Definition: v.Definition, Introduced: store.Date(v.IntroducedOn),
 		})
 	}
 	return rubrics, nil

@@ -1,7 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { ApiProblem } from "../../api/client";
 import { useAsOf } from "../../api/kept";
-import { journeyQuery } from "../../api/queries";
+import { journeyQuery } from "../../api/page-queries";
 import { useOnline } from "../../outbox/connection";
 import type { SceneKey } from "../../scenes/scenes";
 import { useSceneOnRoot } from "../../scenes/useSceneOnRoot";

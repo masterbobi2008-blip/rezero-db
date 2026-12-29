@@ -3,7 +3,7 @@ import { useNavigate } from "@tanstack/react-router";
 import { useEffect } from "react";
 import { ApiProblem } from "../../api/client";
 import { useAsOf } from "../../api/kept";
-import { sideContentQuery } from "../../api/queries";
+import { sideContentQuery } from "../../api/page-queries";
 import { useOnline } from "../../outbox/connection";
 import { sceneFrom, type SceneKey } from "../../scenes/scenes";
 import type { SideSearch } from "./filter";

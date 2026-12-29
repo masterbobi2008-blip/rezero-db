@@ -11,8 +11,8 @@ import {
   renameName,
   setOtherNames,
   type NamesView,
-  type Schemas,
-} from "../../api/client";
+} from "../../api/calls";
+import { type Schemas } from "../../api/client";
 import { Button } from "../../components/Button";
 import { cx } from "../../components/cx";
 import { Icon } from "../../components/icons";

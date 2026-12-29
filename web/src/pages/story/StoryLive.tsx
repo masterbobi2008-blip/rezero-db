@@ -1,9 +1,10 @@
 import { useQueries, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useRouter } from "@tanstack/react-router";
 import { useEffect, useRef, useState } from "react";
-import { ApiProblem, confirmStory } from "../../api/client";
+import { confirmStory } from "../../api/calls";
+import { ApiProblem } from "../../api/client";
 import { useAsOf } from "../../api/kept";
-import { storyQuery } from "../../api/queries";
+import { storyQuery } from "../../api/page-queries";
 import { snackbar } from "../../components/Snackbar";
 import { isNetworkFailure, useOnline } from "../../outbox/connection";
 import { sceneFrom, type SceneKey } from "../../scenes/scenes";

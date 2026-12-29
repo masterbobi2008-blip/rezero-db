@@ -1,4 +1,4 @@
-import { charactersQuery } from "../../api/queries";
+import { charactersQuery } from "../../api/page-queries";
 import type { NamesSearch } from "../names/address";
 import { NamesLive } from "../names/NamesLive";
 import { characterWords } from "./words";

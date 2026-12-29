@@ -1,5 +1,5 @@
 import { useId, useState } from "react";
-import type { SignInResult } from "../api/client";
+import type { SignInResult } from "../api/calls";
 import { Button } from "../components/Button";
 import { Icon } from "../components/icons";
 import { TextField } from "../components/TextField";

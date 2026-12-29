@@ -3,10 +3,12 @@ package views
 import (
 	"fmt"
 	"strconv"
+	"strings"
 
 	"github.com/shopspring/decimal"
 
 	"github.com/masterbobi2008-blip/rezero-db/server/internal/fakedata"
+	"github.com/masterbobi2008-blip/rezero-db/server/internal/rules/calendar"
 	"github.com/masterbobi2008-blip/rezero-db/server/internal/rules/rounding"
 )
 
@@ -85,14 +87,22 @@ func MadeUp() *Data {
 			FirstVolume: p.FirstVolume, Visibility: p.Visibility, FromMasterList: p.FromMasterList,
 		})
 	}
-	v3 := Rubric{ID: "v3", Code: "v3", Name: "Sidecontent Rating Index v3", Status: "current", Formula: "v3", Decimals: 2,
+	v3 := Rubric{ID: "v3", Code: "v3", Name: "Sidecontent Rating Index v3", Status: "current", Formula: "v3", Decimals: 2, Version: 1, Introduced: calendar.MustParse("2026-11-28"),
 		Components: []Component{
-			{ID: "v3-character", Code: "character", Name: "Character", Role: "yield", Min: decimal.Zero, Max: decimal.NewFromInt(5)},
-			{ID: "v3-world", Code: "world", Name: "World", Role: "yield", Min: decimal.Zero, Max: decimal.NewFromInt(5)},
-			{ID: "v3-reach", Code: "reach", Name: "Reach", Role: "yield", Min: decimal.Zero, Max: decimal.NewFromInt(5)},
-			{ID: "v3-craft", Code: "craft", Name: "Craft", Role: "modifier", Min: decimal.NewFromInt(-3), Max: decimal.NewFromInt(1)},
+			{ID: "v3-character", Code: "character", Name: "Character", Role: "yield", Min: decimal.Zero, Max: decimal.NewFromInt(5), Version: 1,
+				Items: rubricItems("Focus 0.50", "Interiority 0.75", "New (canon) 1.00", "Pressure 1.25", "Origin 1.50"),
+				Note:  "Substance adds −0.25 to +0.25, by page share."},
+			{ID: "v3-world", Code: "world", Name: "World", Role: "yield", Min: decimal.Zero, Max: decimal.NewFromInt(5), Version: 1,
+				Items: rubricItems("Detail 0.50", "Explained 0.75", "New (canon) 1.00", "History 1.25", "Rules 1.50"),
+				Note:  "Substance adds −0.25 to +0.25, by page share."},
+			{ID: "v3-reach", Code: "reach", Name: "Reach", Role: "yield", Min: decimal.Zero, Max: decimal.NewFromInt(5), Version: 1,
+				Items: rubricItems("Anchored 0.50", "Linked 0.75", "Bridges 1.00", "Reframes 1.25", "Required 1.50"),
+				Note:  "All but Anchored need canon. Substance adds −0.25 to +0.25, by page share."},
+			{ID: "v3-craft", Code: "craft", Name: "Craft", Role: "modifier", Min: decimal.NewFromInt(-3), Max: decimal.NewFromInt(1), Version: 1,
+				Items: rubricItems("Fanservice premise -1.00", "Out of character -1.00", "Tropes, up to -1.00", "Amplified 0.50", "Elevated 0.50"),
+				Note:  "Elevated needs Amplified. Translation quality never counts."},
 		}}
-	v2 := Rubric{ID: "v2", Code: "v2", Name: "The Observer's Refined Index v2", Status: "archived", Formula: "v2", Decimals: 1,
+	v2 := Rubric{ID: "v2", Code: "v2", Name: "The Observer's Refined Index v2", Status: "archived", Formula: "v2", Decimals: 1, Version: 1,
 		Components: []Component{
 			{ID: "v2-psychology", Code: "psychology", Name: "Psychology", Role: "additive", Min: decimal.Zero, Max: rounding.MustParse("4.5")},
 			{ID: "v2-lore", Code: "lore", Name: "Lore", Role: "additive", Min: decimal.Zero, Max: rounding.MustParse("4.5")},
@@ -123,7 +133,7 @@ func MadeUp() *Data {
 		d.Stories = append(d.Stories, Story{
 			Work: id, Version: 1, Status: s.Status, BannerArc: s.BannerArc, Period: "period-" + s.Period,
 			Placement: s.Placement, SourceType: "type-" + s.Source, Camp: camp,
-			FocusNote: "Made-up focus note", Confirmed: true,
+			FocusNote: "Made-up focus note", RatingNote: s.Reason, Confirmed: true,
 		})
 		for _, l := range s.Cast {
 			p := g.People[l.Person]
@@ -148,15 +158,20 @@ func MadeUp() *Data {
 		}
 	}
 	for i, s := range g.Stories {
-		if s.Rating == nil {
-			continue
-		}
-		values := map[string]decimal.Decimal{}
-		for j, v := range s.Rating {
-			values[v3.Components[j].ID] = rounding.MustParse(v)
-		}
 		id := workOf(0, i)
-		d.Ratings[id] = append(d.Ratings[id], Rating{Rubric: "v3", RatedOn: fakedata.JourneyStart.AddDays(lastDay[i]), Values: values})
+		for _, r := range []struct {
+			rubric Rubric
+			typed  []string
+		}{{v2, s.RatingV2}, {v3, s.Rating}} {
+			if r.typed == nil {
+				continue
+			}
+			values := map[string]decimal.Decimal{}
+			for j, v := range r.typed {
+				values[r.rubric.Components[j].ID] = rounding.MustParse(v)
+			}
+			d.Ratings[id] = append(d.Ratings[id], Rating{Rubric: r.rubric.ID, RatedOn: fakedata.JourneyStart.AddDays(lastDay[i]), Values: values})
+		}
 	}
 	for i, it := range g.Queue {
 		d.Queue = append(d.Queue, QueueEntry{ID: fmt.Sprintf("entry-%d", i), Key: decimal.NewFromInt(int64(10 * (i + 1))), Work: workOf(it.Volume, it.Story), Heading: it.Heading})
@@ -193,4 +208,14 @@ func MadeUp() *Data {
 		d.Library = append(d.Library, s)
 	}
 	return d
+}
+
+// rubricItems reads "New (canon) 1.00": a name and what it is worth.
+func rubricItems(typed ...string) []RubricItem {
+	items := make([]RubricItem, len(typed))
+	for i, s := range typed {
+		at := strings.LastIndex(s, " ")
+		items[i] = RubricItem{Name: s[:at], Worth: rounding.MustParse(s[at+1:])}
+	}
+	return items
 }

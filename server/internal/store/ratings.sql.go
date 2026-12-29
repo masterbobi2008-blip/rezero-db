@@ -84,7 +84,7 @@ func (q *Queries) ListRatings(ctx context.Context) ([]ListRatingsRow, error) {
 }
 
 const listRubricComponents = `-- name: ListRubricComponents :many
-SELECT id, rubric_version_id, code, name, min_value, max_value, role, definition, position
+SELECT id, rubric_version_id, code, name, min_value, max_value, role, definition, position, note, version
   FROM core.rubric_component
  WHERE deleted_at IS NULL
  ORDER BY rubric_version_id, position
@@ -100,6 +100,8 @@ type ListRubricComponentsRow struct {
 	Role            string
 	Definition      string
 	Position        int32
+	Note            string
+	Version         int32
 }
 
 func (q *Queries) ListRubricComponents(ctx context.Context) ([]ListRubricComponentsRow, error) {
@@ -121,6 +123,49 @@ func (q *Queries) ListRubricComponents(ctx context.Context) ([]ListRubricCompone
 			&i.Role,
 			&i.Definition,
 			&i.Position,
+			&i.Note,
+			&i.Version,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const listRubricItems = `-- name: ListRubricItems :many
+SELECT id, component_id, name, worth, position
+  FROM core.rubric_item
+ WHERE deleted_at IS NULL
+ ORDER BY component_id, position
+`
+
+type ListRubricItemsRow struct {
+	ID          string
+	ComponentID string
+	Name        string
+	Worth       pgtype.Numeric
+	Position    int32
+}
+
+func (q *Queries) ListRubricItems(ctx context.Context) ([]ListRubricItemsRow, error) {
+	rows, err := q.db.Query(ctx, listRubricItems)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []ListRubricItemsRow{}
+	for rows.Next() {
+		var i ListRubricItemsRow
+		if err := rows.Scan(
+			&i.ID,
+			&i.ComponentID,
+			&i.Name,
+			&i.Worth,
+			&i.Position,
 		); err != nil {
 			return nil, err
 		}
@@ -134,7 +179,7 @@ func (q *Queries) ListRubricComponents(ctx context.Context) ([]ListRubricCompone
 
 const listRubricVersions = `-- name: ListRubricVersions :many
 
-SELECT id, code, name, status, score_decimals, formula, definition, introduced_on
+SELECT id, code, name, status, score_decimals, formula, definition, introduced_on, version
   FROM core.rubric_version
  WHERE deleted_at IS NULL
  ORDER BY lower(code)
@@ -149,6 +194,7 @@ type ListRubricVersionsRow struct {
 	Formula       string
 	Definition    string
 	IntroducedOn  pgtype.Date
+	Version       int32
 }
 
 // Rubric versions, their components, ratings and their values.
@@ -170,6 +216,7 @@ func (q *Queries) ListRubricVersions(ctx context.Context) ([]ListRubricVersionsR
 			&i.Formula,
 			&i.Definition,
 			&i.IntroducedOn,
+			&i.Version,
 		); err != nil {
 			return nil, err
 		}

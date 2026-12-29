@@ -3,14 +3,14 @@ import { useRouter } from "@tanstack/react-router";
 import { useEffect, useRef, useState } from "react";
 import {
   addStory,
-  ApiProblem,
   previewScore,
   previewStory,
   saveStory,
   suggestFromLibrary,
-} from "../../api/client";
+} from "../../api/calls";
+import { ApiProblem } from "../../api/client";
 import { newOpId } from "../../api/opId";
-import { sideContentQuery, storyFormQuery, storyQuery } from "../../api/queries";
+import { sideContentQuery, storyFormQuery, storyQuery } from "../../api/page-queries";
 import { snackbar } from "../../components/Snackbar";
 import { useOnline } from "../../outbox/connection";
 import type { SceneKey } from "../../scenes/scenes";

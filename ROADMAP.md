@@ -452,6 +452,7 @@ Left over for phase 1.1: Vercel's function region (Frankfurt, next to Neon).
 **Phase 60 · Build: Rubric 1** · Major · 7/10
 - Builds: one stage with three buttons (`The rules`, `Your scoring`, `Versions`); the typeset formula in words or with a story; the four parts as plates, each opening to a bar of its items; the range bars, two figures with the rest behind `More figures`, the scores by group, the stories without a score by their reason; the parts' items and notes in the database.
 - You check: 102 rated, 4 unscored, 6 at 10.00.
+- *Note (29 Dec 2026):* built in the run of phases 60, 61, 63, 65, 66 and 68, from the picks in `docs/design/rubric-picks.md`. Version 0.60.
 
 **Phase 61 · Build: Rubric 2: versions** · Major · 7/10
 - Builds: a part edited in place; the versions as plates; adding a Draft on a page of its own, where the formula grows while you type; Make Current with a small table, now and after, and Undo; renaming; deleting a Draft; adding a missing reason; every version rule from `03`.

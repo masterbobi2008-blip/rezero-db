@@ -3,7 +3,7 @@ import { createMemoryHistory, createRouter, RouterProvider } from "@tanstack/rea
 import { cleanup, configure, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import type { StatsView } from "../../api/client";
+import type { StatsView } from "../../api/calls";
 import { dropAllViews } from "../../api/kept";
 import { routeTree } from "../../routeTree.gen";
 import { fakeServer } from "../../test-server";

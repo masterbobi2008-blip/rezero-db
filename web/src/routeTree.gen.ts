@@ -21,6 +21,7 @@ import { Route as LogRouteImport } from './routes/log'
 import { Route as QueueRouteImport } from './routes/queue'
 import { Route as RankingsRouteImport } from './routes/rankings'
 import { Route as ReadingRouteImport } from './routes/reading'
+import { Route as RubricRouteImport } from './routes/rubric'
 import { Route as SettingsRouteImport } from './routes/settings'
 import { Route as SideContentRouteImport } from './routes/side-content'
 import { Route as SignInRouteImport } from './routes/sign-in'
@@ -98,6 +99,11 @@ const RankingsRoute = RankingsRouteImport.update({
 const ReadingRoute = ReadingRouteImport.update({
   id: '/reading',
   path: '/reading',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const RubricRoute = RubricRouteImport.update({
+  id: '/rubric',
+  path: '/rubric',
   getParentRoute: () => rootRouteImport,
 } as any)
 const SettingsRoute = SettingsRouteImport.update({
@@ -204,6 +210,7 @@ export interface FileRoutesByFullPath {
   '/queue': typeof QueueRoute
   '/rankings': typeof RankingsRoute
   '/reading': typeof ReadingRoute
+  '/rubric': typeof RubricRoute
   '/settings': typeof SettingsRoute
   '/side-content': typeof SideContentRoute
   '/sign-in': typeof SignInRoute
@@ -236,6 +243,7 @@ export interface FileRoutesByTo {
   '/queue': typeof QueueRoute
   '/rankings': typeof RankingsRoute
   '/reading': typeof ReadingRoute
+  '/rubric': typeof RubricRoute
   '/settings': typeof SettingsRoute
   '/side-content': typeof SideContentRoute
   '/sign-in': typeof SignInRoute
@@ -269,6 +277,7 @@ export interface FileRoutesById {
   '/queue': typeof QueueRoute
   '/rankings': typeof RankingsRoute
   '/reading': typeof ReadingRoute
+  '/rubric': typeof RubricRoute
   '/settings': typeof SettingsRoute
   '/side-content': typeof SideContentRoute
   '/sign-in': typeof SignInRoute
@@ -303,6 +312,7 @@ export interface FileRouteTypes {
     | '/queue'
     | '/rankings'
     | '/reading'
+    | '/rubric'
     | '/settings'
     | '/side-content'
     | '/sign-in'
@@ -335,6 +345,7 @@ export interface FileRouteTypes {
     | '/queue'
     | '/rankings'
     | '/reading'
+    | '/rubric'
     | '/settings'
     | '/side-content'
     | '/sign-in'
@@ -367,6 +378,7 @@ export interface FileRouteTypes {
     | '/queue'
     | '/rankings'
     | '/reading'
+    | '/rubric'
     | '/settings'
     | '/side-content'
     | '/sign-in'
@@ -400,6 +412,7 @@ export interface RootRouteChildren {
   QueueRoute: typeof QueueRoute
   RankingsRoute: typeof RankingsRoute
   ReadingRoute: typeof ReadingRoute
+  RubricRoute: typeof RubricRoute
   SettingsRoute: typeof SettingsRoute
   SideContentRoute: typeof SideContentRoute
   SignInRoute: typeof SignInRoute
@@ -504,6 +517,13 @@ declare module '@tanstack/react-router' {
       path: '/reading'
       fullPath: '/reading'
       preLoaderRoute: typeof ReadingRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/rubric': {
+      id: '/rubric'
+      path: '/rubric'
+      fullPath: '/rubric'
+      preLoaderRoute: typeof RubricRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/settings': {
@@ -648,6 +668,7 @@ const rootRouteChildren: RootRouteChildren = {
   QueueRoute: QueueRoute,
   RankingsRoute: RankingsRoute,
   ReadingRoute: ReadingRoute,
+  RubricRoute: RubricRoute,
   SettingsRoute: SettingsRoute,
   SideContentRoute: SideContentRoute,
   SignInRoute: SignInRoute,

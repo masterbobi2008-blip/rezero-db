@@ -1,4 +1,5 @@
-import type { CampsView, Schemas } from "../../api/client";
+import type { CampsView } from "../../api/calls";
+import type { Schemas } from "../../api/client";
 import { score } from "../names/fixture";
 
 // A made-up stand-in for the server's answer, for tests only (the app never imports it): the 106

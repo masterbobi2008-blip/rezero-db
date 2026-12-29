@@ -10,8 +10,8 @@ RETURNING id;
 
 -- name: InsertSideStory :exec
 INSERT INTO core.side_story (work_id, status, banner_arc, banner_sort_key, story_period_id,
-                             placement_volume, source_type_id, camp_id, focus_note, confirmed_at)
-VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10);
+                             placement_volume, source_type_id, camp_id, focus_note, confirmed_at, rating_note)
+VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11);
 
 -- name: InsertPublication :one
 INSERT INTO core.publication (name, source_type_id, number, came_with_volume, edition)

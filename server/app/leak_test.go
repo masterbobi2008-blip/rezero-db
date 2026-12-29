@@ -701,6 +701,7 @@ func everyCall(x ids) []call {
 		api("GetCharactersView", http.MethodGet, "/views/characters", ""),
 		api("GetLocationsView", http.MethodGet, "/views/locations", ""),
 		api("GetCampsView", http.MethodGet, "/views/camps", ""),
+		api("GetRubricView", http.MethodGet, "/views/rubric", ""),
 		api("AddName", http.MethodPost, "/names", `{"opId":"`+op("cf")+`","kind":"location","name":"A Made-up Corner","also":"The Corner","first":""}`),
 		api("AddName", http.MethodPost, "/names", `{"opId":"`+op("d5")+`","kind":"location","name":"`+fakedata.PlaceHiddenByHand+`","also":"","first":""}`),
 		api("AddName", http.MethodPost, "/names", `{"opId":"`+op("c0")+`","kind":"character","name":"A Made-up Newcomer","also":"The Newcomer, Newt","first":"6"}`),

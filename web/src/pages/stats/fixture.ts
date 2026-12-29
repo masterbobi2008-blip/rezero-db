@@ -1,4 +1,5 @@
-import type { Schemas, StatsView } from "../../api/client";
+import type { StatsView } from "../../api/calls";
+import type { Schemas } from "../../api/client";
 
 // Made-up stand-ins for the server's answers, for tests only (the app never imports them). A
 // journey is a list of weeks, each its pages of volumes and of side stories; the first one starts

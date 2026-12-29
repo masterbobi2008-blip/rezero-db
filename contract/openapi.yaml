@@ -29,7 +29,7 @@
 openapi: 3.1.0
 info:
   title: Re:Zero DB API
-  version: "0.58"
+  version: "0.60"
   description: >-
     Bobi's reading journey and side-story ratings. Every answer is filtered
     to his reading position.
@@ -368,6 +368,22 @@ paths:
           content:
             application/json:
               schema: { $ref: "#/components/schemas/CampsView" }
+        "401": { $ref: "#/components/responses/SignedOut" }
+        default: { $ref: "#/components/responses/Problem" }
+
+  /views/rubric:
+    get:
+      operationId: getRubricView
+      summary: The Rubric page
+      description: >-
+        Phase 60. The Current version's rules, what was given with it, and every
+        version, in one answer. Only the Current version counts anywhere.
+      responses:
+        "200":
+          description: The Rubric page.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/RubricView" }
         "401": { $ref: "#/components/responses/SignedOut" }
         default: { $ref: "#/components/responses/Problem" }
 
@@ -5551,6 +5567,300 @@ components:
         total: { $ref: "#/components/schemas/PageTotal" }
         noScore: { type: string }
         ratedOn: { type: string }
+
+    RubricView:
+      description: The Rubric page of the Current version (phase 60). Every number, word and place is ready to show.
+      type: object
+      required: [code, title, line, formula, rules, tabs, parts, stories, scoring, versions]
+      properties:
+        code:
+          description: The Current version's code; "" when there is none.
+          type: string
+        title:
+          description: Its name without the code at the end.
+          type: string
+        line:
+          description: '"v3, Current since 28 Nov 2026".'
+          type: string
+        formula: { $ref: "#/components/schemas/RubricFormula" }
+        rules:
+          description: The sentences under the parts.
+          type: array
+          items: { type: string }
+        tabs: { $ref: "#/components/schemas/RubricTabs" }
+        parts:
+          type: array
+          items: { $ref: "#/components/schemas/RubricPart" }
+        stories:
+          description: Every rated story, best first, so the formula can show any of them offline.
+          type: array
+          items: { $ref: "#/components/schemas/RubricStory" }
+        latest:
+          description: The ID of the story rated last; missing with no ratings.
+          type: string
+        scoring: { $ref: "#/components/schemas/RubricScoring" }
+        versions:
+          description: The Current version first, then the Drafts, then the Archived ones, the newest first.
+          type: array
+          items: { $ref: "#/components/schemas/RubricVersionCard" }
+
+    RubricFormula:
+      type: object
+      required: [form, line, said]
+      properties:
+        form:
+          description: v3's is a fraction; every other one is its parts added up on one line.
+          type: string
+          enum: [fraction, line]
+        line:
+          description: '"Score = Yield + Craft", "Score = Mood + Pace".'
+          type: string
+        said:
+          description: The formula as one sentence for a screen reader.
+          type: string
+
+    RubricTabs:
+      type: object
+      required: [parts, rated, current]
+      properties:
+        parts: { type: string }
+        rated: { type: string }
+        current: { type: string }
+
+    RubricPart:
+      type: object
+      required: [id, code, name, range, items, text, gave, track, spread]
+      properties:
+        id: { type: string }
+        code: { type: string }
+        name: { type: string }
+        range:
+          description: '"0 to 5", "−3 to +1".'
+          type: string
+        items:
+          description: What its bar is made of, the ones below zero first; empty for a part with only a text.
+          type: array
+          items: { $ref: "#/components/schemas/RubricItem" }
+        note: { type: string }
+        text:
+          description: The text of a part without items, in paragraphs.
+          type: array
+          items: { type: string }
+        gave:
+          description: '"You gave 0.28 to 5.00, 3.21 on average."'
+          type: string
+        track:
+          description: Its range on the shared scale from -3 to +5.
+          allOf: [{ $ref: "#/components/schemas/PageSpan" }]
+        spread:
+          description: What was given, from the lowest to the highest; empty with no ratings.
+          type: array
+          maxItems: 1
+          items: { $ref: "#/components/schemas/RubricSpread" }
+
+    RubricItem:
+      type: object
+      required: [name, worth, share, below]
+      properties:
+        name: { type: string }
+        worth:
+          description: '"0.50", "−1.0".'
+          type: string
+        share:
+          description: Its width, in percent of the whole bar.
+          allOf: [{ $ref: "#/components/schemas/Decimal" }]
+        below:
+          description: It takes something away.
+          type: boolean
+
+    RubricSpread:
+      type: object
+      required: [bars, average, lowest, highest, mean]
+      properties:
+        bars:
+          description: From the lowest to the highest value, cut at zero.
+          type: array
+          items: { $ref: "#/components/schemas/PageBar" }
+        average:
+          description: Where the average stands, in percent.
+          allOf: [{ $ref: "#/components/schemas/Decimal" }]
+        mean: { type: string }
+        lowest: { $ref: "#/components/schemas/RubricExtreme" }
+        highest: { $ref: "#/components/schemas/RubricExtreme" }
+
+    RubricExtreme:
+      type: object
+      required: [value, story, label]
+      properties:
+        value: { type: string }
+        story:
+          description: The story behind it; of several the one rated last.
+          type: string
+        label:
+          description: '"0.28 lowest, open <the story>".'
+          type: string
+
+    RubricStory:
+      description: One rated story in the formula.
+      type: object
+      required: [id, title, score, sum, how, worthIt, said, line, parts]
+      properties:
+        id: { type: string }
+        title: { type: string }
+        score: { $ref: "#/components/schemas/Score" }
+        fraction: { $ref: "#/components/schemas/RubricFraction" }
+        line:
+          description: The one-line formula with its numbers; "" for the fraction.
+          type: string
+        sum:
+          description: The exact sum, "5.075"; "" when it is the score itself.
+          type: string
+        how:
+          description: How the sum became the score.
+          type: string
+          enum: ["", shown as, kept at]
+        worthIt:
+          description: '"Worth it: Yes"; "" where the version has no such rule.'
+          type: string
+        said:
+          description: The formula with its numbers as one sentence.
+          type: string
+        parts:
+          description: In the order of the view's parts.
+          type: array
+          items: { $ref: "#/components/schemas/RubricStoryPart" }
+
+    RubricFraction:
+      type: object
+      required: [top, mid, low, yield, craft, minus]
+      properties:
+        top: { type: string }
+        mid: { type: string }
+        low: { type: string }
+        yield: { type: string }
+        craft:
+          description: Without its sign.
+          type: string
+        minus:
+          description: Craft takes something away.
+          type: boolean
+
+    RubricStoryPart:
+      type: object
+      required: [value, place, line]
+      properties:
+        value: { type: string }
+        place:
+          description: Its place in the fraction; "" for Craft and in every other formula.
+          type: string
+          enum: ["", Top, Mid, Low]
+        line:
+          description: '"2.70, its Top".'
+          type: string
+
+    RubricScoring:
+      type: object
+      required: [rated, ratedLabel, ten, worth, groups, unscored]
+      properties:
+        rated: { type: string }
+        ratedLabel:
+          description: '"rated with v3".'
+          type: string
+        average:
+          description: The average score; missing with no ratings.
+          type: string
+        ten:
+          description: How many stand at 10.00.
+          type: string
+        worth: { $ref: "#/components/schemas/RubricWorth" }
+        groups:
+          description: The seven score groups, the best first.
+          type: array
+          items: { $ref: "#/components/schemas/RubricGroup" }
+        unscored: { $ref: "#/components/schemas/RubricUnscored" }
+
+    RubricWorth:
+      type: object
+      required: [value, label, not]
+      properties:
+        value:
+          description: How many are worth it; "" where the version has no such rule.
+          type: string
+        label:
+          description: '"worth it, 1 not"; "worth it, all of them".'
+          type: string
+        not:
+          description: The stories that aren't.
+          type: array
+          items: { $ref: "#/components/schemas/RubricStoryRef" }
+
+    RubricStoryRef:
+      type: object
+      required: [id, title]
+      properties:
+        id: { type: string }
+        title: { type: string }
+
+    RubricGroup:
+      type: object
+      required: [key, range, band, count, share, label]
+      properties:
+        key:
+          description: Its name in the Stats page's address, "6-7.99".
+          type: string
+        range: { type: string }
+        band:
+          type: integer
+          minimum: 1
+          maximum: 7
+        count: { type: integer }
+        share:
+          description: The bar, in percent of the longest one.
+          allOf: [{ $ref: "#/components/schemas/Decimal" }]
+        label:
+          description: '"6–7.99: 6 stories. Open on Stats".'
+          type: string
+
+    RubricUnscored:
+      type: object
+      required: [heading, reasons]
+      properties:
+        heading:
+          description: '"4 stories without a score"; "" when every story has one.'
+          type: string
+        reasons:
+          type: array
+          items: { $ref: "#/components/schemas/RubricReason" }
+
+    RubricReason:
+      type: object
+      required: [kind, reason, words, stories]
+      properties:
+        kind:
+          description: >-
+            noted is a reason on the story, unrated a story rated with another
+            version only, none nothing noted (always last).
+          type: string
+          enum: [noted, unrated, none]
+        reason: { type: string }
+        words: { type: string }
+        stories:
+          type: array
+          items: { $ref: "#/components/schemas/RubricStoryRef" }
+
+    RubricVersionCard:
+      type: object
+      required: [code, name, status, line, formula]
+      properties:
+        code: { type: string }
+        name: { type: string }
+        status:
+          type: string
+          enum: [draft, current, archived]
+        line:
+          description: '"26 ratings, since 28 Nov 2026".'
+          type: string
+        formula: { type: string }
 
     PageOtherVersion:
       type: object

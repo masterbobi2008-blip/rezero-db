@@ -1,7 +1,8 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { FileTrigger } from "react-aria-components/FileTrigger";
-import { api, fetchSpines } from "../../api/client";
+import { fetchSpines } from "../../api/calls";
+import { api } from "../../api/client";
 import { Button } from "../../components/Button";
 import { Panel } from "../../components/Panel";
 import { Picture } from "../../components/Picture";

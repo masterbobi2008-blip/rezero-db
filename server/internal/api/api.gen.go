@@ -728,6 +728,45 @@ func (e RatingWorthIt) Valid() bool {
 	}
 }
 
+// Defines values for RubricFormulaForm.
+const (
+	Fraction RubricFormulaForm = "fraction"
+	Line     RubricFormulaForm = "line"
+)
+
+// Valid indicates whether the value is a known member of the RubricFormulaForm enum.
+func (e RubricFormulaForm) Valid() bool {
+	switch e {
+	case Fraction:
+		return true
+	case Line:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for RubricReasonKind.
+const (
+	RubricReasonKindNone    RubricReasonKind = "none"
+	RubricReasonKindNoted   RubricReasonKind = "noted"
+	RubricReasonKindUnrated RubricReasonKind = "unrated"
+)
+
+// Valid indicates whether the value is a known member of the RubricReasonKind enum.
+func (e RubricReasonKind) Valid() bool {
+	switch e {
+	case RubricReasonKindNone:
+		return true
+	case RubricReasonKindNoted:
+		return true
+	case RubricReasonKindUnrated:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for RubricRefStatus.
 const (
 	RubricRefStatusArchived RubricRefStatus = "archived"
@@ -743,6 +782,72 @@ func (e RubricRefStatus) Valid() bool {
 	case RubricRefStatusCurrent:
 		return true
 	case RubricRefStatusDraft:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for RubricStoryHow.
+const (
+	RubricStoryHowEmpty   RubricStoryHow = ""
+	RubricStoryHowKeptAt  RubricStoryHow = "kept at"
+	RubricStoryHowShownAs RubricStoryHow = "shown as"
+)
+
+// Valid indicates whether the value is a known member of the RubricStoryHow enum.
+func (e RubricStoryHow) Valid() bool {
+	switch e {
+	case RubricStoryHowEmpty:
+		return true
+	case RubricStoryHowKeptAt:
+		return true
+	case RubricStoryHowShownAs:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for RubricStoryPartPlace.
+const (
+	RubricStoryPartPlaceEmpty RubricStoryPartPlace = ""
+	RubricStoryPartPlaceLow   RubricStoryPartPlace = "Low"
+	RubricStoryPartPlaceMid   RubricStoryPartPlace = "Mid"
+	RubricStoryPartPlaceTop   RubricStoryPartPlace = "Top"
+)
+
+// Valid indicates whether the value is a known member of the RubricStoryPartPlace enum.
+func (e RubricStoryPartPlace) Valid() bool {
+	switch e {
+	case RubricStoryPartPlaceEmpty:
+		return true
+	case RubricStoryPartPlaceLow:
+		return true
+	case RubricStoryPartPlaceMid:
+		return true
+	case RubricStoryPartPlaceTop:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for RubricVersionCardStatus.
+const (
+	RubricVersionCardStatusArchived RubricVersionCardStatus = "archived"
+	RubricVersionCardStatusCurrent  RubricVersionCardStatus = "current"
+	RubricVersionCardStatusDraft    RubricVersionCardStatus = "draft"
+)
+
+// Valid indicates whether the value is a known member of the RubricVersionCardStatus enum.
+func (e RubricVersionCardStatus) Valid() bool {
+	switch e {
+	case RubricVersionCardStatusArchived:
+		return true
+	case RubricVersionCardStatusCurrent:
+		return true
+	case RubricVersionCardStatusDraft:
 		return true
 	default:
 		return false
@@ -4107,6 +4212,111 @@ type ReadingSessionView struct {
 	Version   int    `json:"version"`
 }
 
+// RubricExtreme defines model for RubricExtreme.
+type RubricExtreme struct {
+	// Label "0.28 lowest, open <the story>".
+	Label string `json:"label"`
+
+	// Story The story behind it; of several the one rated last.
+	Story string `json:"story"`
+	Value string `json:"value"`
+}
+
+// RubricFormula defines model for RubricFormula.
+type RubricFormula struct {
+	// Form v3's is a fraction; every other one is its parts added up on one line.
+	Form RubricFormulaForm `json:"form"`
+
+	// Line "Score = Yield + Craft", "Score = Mood + Pace".
+	Line string `json:"line"`
+
+	// Said The formula as one sentence for a screen reader.
+	Said string `json:"said"`
+}
+
+// RubricFormulaForm v3's is a fraction; every other one is its parts added up on one line.
+type RubricFormulaForm string
+
+// RubricFraction defines model for RubricFraction.
+type RubricFraction struct {
+	// Craft Without its sign.
+	Craft string `json:"craft"`
+	Low   string `json:"low"`
+	Mid   string `json:"mid"`
+
+	// Minus Craft takes something away.
+	Minus bool   `json:"minus"`
+	Top   string `json:"top"`
+	Yield string `json:"yield"`
+}
+
+// RubricGroup defines model for RubricGroup.
+type RubricGroup struct {
+	Band  int `json:"band"`
+	Count int `json:"count"`
+
+	// Key Its name in the Stats page's address, "6-7.99".
+	Key string `json:"key"`
+
+	// Label "6–7.99: 6 stories. Open on Stats".
+	Label string `json:"label"`
+	Range string `json:"range"`
+
+	// Share The bar, in percent of the longest one.
+	Share Decimal `json:"share"`
+}
+
+// RubricItem defines model for RubricItem.
+type RubricItem struct {
+	// Below It takes something away.
+	Below bool   `json:"below"`
+	Name  string `json:"name"`
+
+	// Share Its width, in percent of the whole bar.
+	Share Decimal `json:"share"`
+
+	// Worth "0.50", "−1.0".
+	Worth string `json:"worth"`
+}
+
+// RubricPart defines model for RubricPart.
+type RubricPart struct {
+	Code string `json:"code"`
+
+	// Gave "You gave 0.28 to 5.00, 3.21 on average."
+	Gave string `json:"gave"`
+	Id   string `json:"id"`
+
+	// Items What its bar is made of, the ones below zero first; empty for a part with only a text.
+	Items []RubricItem `json:"items"`
+	Name  string       `json:"name"`
+	Note  *string      `json:"note,omitempty"`
+
+	// Range "0 to 5", "−3 to +1".
+	Range string `json:"range"`
+
+	// Spread What was given, from the lowest to the highest; empty with no ratings.
+	Spread []RubricSpread `json:"spread"`
+
+	// Text The text of a part without items, in paragraphs.
+	Text []string `json:"text"`
+
+	// Track Its range on the shared scale from -3 to +5.
+	Track PageSpan `json:"track"`
+}
+
+// RubricReason defines model for RubricReason.
+type RubricReason struct {
+	// Kind noted is a reason on the story, unrated a story rated with another version only, none nothing noted (always last).
+	Kind    RubricReasonKind `json:"kind"`
+	Reason  string           `json:"reason"`
+	Stories []RubricStoryRef `json:"stories"`
+	Words   string           `json:"words"`
+}
+
+// RubricReasonKind noted is a reason on the story, unrated a story rated with another version only, none nothing noted (always last).
+type RubricReasonKind string
+
 // RubricRef defines model for RubricRef.
 type RubricRef struct {
 	Code   string          `json:"code"`
@@ -4116,6 +4326,154 @@ type RubricRef struct {
 
 // RubricRefStatus defines model for RubricRef.Status.
 type RubricRefStatus string
+
+// RubricScoring defines model for RubricScoring.
+type RubricScoring struct {
+	// Average The average score; missing with no ratings.
+	Average *string `json:"average,omitempty"`
+
+	// Groups The seven score groups, the best first.
+	Groups []RubricGroup `json:"groups"`
+	Rated  string        `json:"rated"`
+
+	// RatedLabel "rated with v3".
+	RatedLabel string `json:"ratedLabel"`
+
+	// Ten How many stand at 10.00.
+	Ten      string         `json:"ten"`
+	Unscored RubricUnscored `json:"unscored"`
+	Worth    RubricWorth    `json:"worth"`
+}
+
+// RubricSpread defines model for RubricSpread.
+type RubricSpread struct {
+	// Average Where the average stands, in percent.
+	Average Decimal `json:"average"`
+
+	// Bars From the lowest to the highest value, cut at zero.
+	Bars    []PageBar     `json:"bars"`
+	Highest RubricExtreme `json:"highest"`
+	Lowest  RubricExtreme `json:"lowest"`
+	Mean    string        `json:"mean"`
+}
+
+// RubricStory One rated story in the formula.
+type RubricStory struct {
+	Fraction *RubricFraction `json:"fraction,omitempty"`
+
+	// How How the sum became the score.
+	How RubricStoryHow `json:"how"`
+	Id  string         `json:"id"`
+
+	// Line The one-line formula with its numbers; "" for the fraction.
+	Line string `json:"line"`
+
+	// Parts In the order of the view's parts.
+	Parts []RubricStoryPart `json:"parts"`
+
+	// Said The formula with its numbers as one sentence.
+	Said string `json:"said"`
+
+	// Score A score as the API sends every score (D7 R2) - exact, shown and band.
+	Score Score `json:"score"`
+
+	// Sum The exact sum, "5.075"; "" when it is the score itself.
+	Sum   string `json:"sum"`
+	Title string `json:"title"`
+
+	// WorthIt "Worth it: Yes"; "" where the version has no such rule.
+	WorthIt string `json:"worthIt"`
+}
+
+// RubricStoryHow How the sum became the score.
+type RubricStoryHow string
+
+// RubricStoryPart defines model for RubricStoryPart.
+type RubricStoryPart struct {
+	// Line "2.70, its Top".
+	Line string `json:"line"`
+
+	// Place Its place in the fraction; "" for Craft and in every other formula.
+	Place RubricStoryPartPlace `json:"place"`
+	Value string               `json:"value"`
+}
+
+// RubricStoryPartPlace Its place in the fraction; "" for Craft and in every other formula.
+type RubricStoryPartPlace string
+
+// RubricStoryRef defines model for RubricStoryRef.
+type RubricStoryRef struct {
+	Id    string `json:"id"`
+	Title string `json:"title"`
+}
+
+// RubricTabs defines model for RubricTabs.
+type RubricTabs struct {
+	Current string `json:"current"`
+	Parts   string `json:"parts"`
+	Rated   string `json:"rated"`
+}
+
+// RubricUnscored defines model for RubricUnscored.
+type RubricUnscored struct {
+	// Heading "4 stories without a score"; "" when every story has one.
+	Heading string         `json:"heading"`
+	Reasons []RubricReason `json:"reasons"`
+}
+
+// RubricVersionCard defines model for RubricVersionCard.
+type RubricVersionCard struct {
+	Code    string `json:"code"`
+	Formula string `json:"formula"`
+
+	// Line "26 ratings, since 28 Nov 2026".
+	Line   string                  `json:"line"`
+	Name   string                  `json:"name"`
+	Status RubricVersionCardStatus `json:"status"`
+}
+
+// RubricVersionCardStatus defines model for RubricVersionCard.Status.
+type RubricVersionCardStatus string
+
+// RubricView The Rubric page of the Current version (phase 60). Every number, word and place is ready to show.
+type RubricView struct {
+	// Code The Current version's code; "" when there is none.
+	Code    string        `json:"code"`
+	Formula RubricFormula `json:"formula"`
+
+	// Latest The ID of the story rated last; missing with no ratings.
+	Latest *string `json:"latest,omitempty"`
+
+	// Line "v3, Current since 28 Nov 2026".
+	Line  string       `json:"line"`
+	Parts []RubricPart `json:"parts"`
+
+	// Rules The sentences under the parts.
+	Rules   []string      `json:"rules"`
+	Scoring RubricScoring `json:"scoring"`
+
+	// Stories Every rated story, best first, so the formula can show any of them offline.
+	Stories []RubricStory `json:"stories"`
+	Tabs    RubricTabs    `json:"tabs"`
+
+	// Title Its name without the code at the end.
+	Title string `json:"title"`
+
+	// Versions The Current version first, then the Drafts, then the Archived ones, the newest first.
+	Versions []RubricVersionCard `json:"versions"`
+}
+
+// RubricWorth defines model for RubricWorth.
+type RubricWorth struct {
+	// Label "worth it, 1 not"; "worth it, all of them".
+	Label string `json:"label"`
+
+	// Not The stories that aren't.
+	Not []RubricStoryRef `json:"not"`
+
+	// Value How many are worth it; "" where the version has no such rule.
+	Value string `json:"value"`
+}
 
 // Score A score as the API sends every score (D7 R2) - exact, shown and band.
 type Score struct {
@@ -6298,6 +6656,9 @@ type ServerInterface interface {
 	// GetRankingsView The rankings
 	// (GET /views/rankings)
 	GetRankingsView(w http.ResponseWriter, r *http.Request)
+	// GetRubricView The Rubric page
+	// (GET /views/rubric)
+	GetRubricView(w http.ResponseWriter, r *http.Request)
 	// GetSideContentView The side content list
 	// (GET /views/side-content)
 	GetSideContentView(w http.ResponseWriter, r *http.Request)
@@ -7730,6 +8091,20 @@ func (siw *ServerInterfaceWrapper) GetRankingsView(w http.ResponseWriter, r *htt
 	handler.ServeHTTP(w, r)
 }
 
+// GetRubricView operation middleware
+func (siw *ServerInterfaceWrapper) GetRubricView(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.GetRubricView(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
 // GetSideContentView operation middleware
 func (siw *ServerInterfaceWrapper) GetSideContentView(w http.ResponseWriter, r *http.Request) {
 
@@ -8262,6 +8637,7 @@ func HandlerWithOptions(si ServerInterface, options StdHTTPServerOptions) http.H
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/views/characters", wrapper.GetCharactersView)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/views/locations", wrapper.GetLocationsView)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/views/camps", wrapper.GetCampsView)
+	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/views/rubric", wrapper.GetRubricView)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/views/volumes", wrapper.GetVolumesView)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/views/volumes/{number}", wrapper.GetVolumeView)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/views/volumes/{number}/chapters", wrapper.GetVolumeChapters)
@@ -13356,6 +13732,60 @@ func (response GetRankingsViewdefaultApplicationProblemPlusJSONResponse) VisitGe
 	return err
 }
 
+type GetRubricViewRequestObject struct {
+}
+
+type GetRubricViewResponseObject interface {
+	VisitGetRubricViewResponse(w http.ResponseWriter) error
+}
+
+type GetRubricView200JSONResponse RubricView
+
+func (response GetRubricView200JSONResponse) VisitGetRubricViewResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetRubricView401ApplicationProblemPlusJSONResponse struct {
+	SignedOutApplicationProblemPlusJSONResponse
+}
+
+func (response GetRubricView401ApplicationProblemPlusJSONResponse) VisitGetRubricViewResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.SignedOutApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetRubricViewdefaultApplicationProblemPlusJSONResponse struct {
+	Body       Problem
+	StatusCode int
+}
+
+func (response GetRubricViewdefaultApplicationProblemPlusJSONResponse) VisitGetRubricViewResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(response.StatusCode)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type GetSideContentViewRequestObject struct {
 }
 
@@ -14834,6 +15264,9 @@ type StrictServerInterface interface {
 	// GetRankingsView The rankings
 	// (GET /views/rankings)
 	GetRankingsView(ctx context.Context, request GetRankingsViewRequestObject) (GetRankingsViewResponseObject, error)
+	// GetRubricView The Rubric page
+	// (GET /views/rubric)
+	GetRubricView(ctx context.Context, request GetRubricViewRequestObject) (GetRubricViewResponseObject, error)
 	// GetSideContentView The side content list
 	// (GET /views/side-content)
 	GetSideContentView(ctx context.Context, request GetSideContentViewRequestObject) (GetSideContentViewResponseObject, error)
@@ -16689,6 +17122,30 @@ func (sh *strictHandler) GetRankingsView(w http.ResponseWriter, r *http.Request)
 		sh.options.ResponseErrorHandlerFunc(w, r, err)
 	} else if validResponse, ok := response.(GetRankingsViewResponseObject); ok {
 		if err := validResponse.VisitGetRankingsViewResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// GetRubricView operation middleware
+func (sh *strictHandler) GetRubricView(w http.ResponseWriter, r *http.Request) {
+	var request GetRubricViewRequestObject
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.GetRubricView(ctx, request.(GetRubricViewRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "GetRubricView")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(GetRubricViewResponseObject); ok {
+		if err := validResponse.VisitGetRubricViewResponse(w); err != nil {
 			sh.options.ResponseErrorHandlerFunc(w, r, err)
 		}
 	} else if response != nil {

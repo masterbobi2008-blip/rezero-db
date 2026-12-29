@@ -1,12 +1,8 @@
 import { keepPreviousData, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useRouter } from "@tanstack/react-router";
 import { useEffect, useRef, useState } from "react";
-import {
-  changeReadingSession,
-  changeStoryStatus,
-  previewLog,
-  type LogPreviewRequest,
-} from "../../api/client";
+import { changeReadingSession, previewLog, type LogPreviewRequest } from "../../api/calls";
+import { changeStoryStatus } from "../../api/client";
 import { newOpId } from "../../api/opId";
 import { safeNext } from "../../auth/next";
 import { Button } from "../../components/Button";

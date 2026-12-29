@@ -2,7 +2,7 @@ import { useState } from "react";
 import { Dialog } from "react-aria-components/Dialog";
 import { Heading } from "react-aria-components/Heading";
 import { Modal, ModalOverlay } from "react-aria-components/Modal";
-import type { VolumeView } from "../../api/client";
+import type { VolumeView } from "../../api/calls";
 import { Button } from "../../components/Button";
 import { TextField } from "../../components/TextField";
 import { Sheet } from "../log/Sheet";

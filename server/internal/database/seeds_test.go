@@ -35,6 +35,15 @@ func TestTheSeeds(t *testing.T) {
 			"v2's components: Psychology, Lore 0 to 4.5, Delivery −3 to +1": `SELECT string_agg(c.code || ' ' || c.min_value || ' ' || c.max_value || ' ' || c.role, ', ' ORDER BY c.position)
 				= 'psychology 0.00 4.50 additive, lore 0.00 4.50 additive, delivery -3.00 1.00 additive'
 				FROM core.rubric_component c JOIN core.rubric_version v ON v.id = c.rubric_version_id WHERE v.code = 'v2'`,
+			"v3's parts have their items (phase 60), 5 worth of each and −3 to +1 in Craft, and filling them was no edit": `SELECT string_agg(s.code || ' ' || s.items || ' ' || s.below || ' ' || s.above, ', ' ORDER BY s.position)
+				= 'character 5 0.00 5.00, world 5 0.00 5.00, reach 5 0.00 5.00, craft 5 -3.00 1.00' AND bool_and(s.note <> '' AND s.version = 1)
+				FROM (SELECT c.code, c.position, c.note, c.version, count(*) AS items,
+					sum(least(i.worth, 0)) AS below, sum(greatest(i.worth, 0)) AS above
+					FROM core.rubric_item i JOIN core.rubric_component c ON c.id = i.component_id
+					JOIN core.rubric_version v ON v.id = c.rubric_version_id WHERE v.code = 'v3'
+					GROUP BY c.id) s`,
+			"v2's parts have none": `SELECT count(*) = 0 AND bool_and(c.note = '') IS NOT FALSE FROM core.rubric_item i JOIN core.rubric_component c ON c.id = i.component_id
+				JOIN core.rubric_version v ON v.id = c.rubric_version_id WHERE v.code = 'v2'`,
 			"Volume 2's text starts on page 13, Volume 3's on 14, the rest on 1": `SELECT bool_and(w.first_text_page = CASE mv.number WHEN 2 THEN 13 WHEN 3 THEN 14 ELSE 1 END)
 				AND bool_and(w.pages IS NULL AND w.title IS NULL)
 				FROM core.main_volume mv JOIN core.work w ON w.id = mv.work_id`,

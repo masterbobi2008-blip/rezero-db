@@ -3,9 +3,9 @@
 // tells and then asks the views again. It lives apart from the page, which is gone by the time
 // Undo is pressed.
 import type { QueryClient } from "@tanstack/react-query";
-import { deleteStory, restoreStory } from "../../api/client";
+import { deleteStory, restoreStory } from "../../api/calls";
 import { newOpId } from "../../api/opId";
-import { storyQuery } from "../../api/queries";
+import { storyQuery } from "../../api/page-queries";
 import { dropView } from "../../api/kept";
 import { snackbar } from "../../components/Snackbar";
 

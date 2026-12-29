@@ -3,7 +3,7 @@ import { useNavigate } from "@tanstack/react-router";
 import { useEffect, useMemo } from "react";
 import { ApiProblem } from "../../api/client";
 import { useAsOf } from "../../api/kept";
-import { dailyLogQuery } from "../../api/queries";
+import { dailyLogQuery } from "../../api/page-queries";
 import { useOnline } from "../../outbox/connection";
 import { discard, refusedIn, useOutbox, waitingIn } from "../../outbox/queue";
 import { entryDay, entryPages, refusalWords } from "../../outbox/words";

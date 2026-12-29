@@ -1,5 +1,5 @@
 import type { Schemas } from "../../api/client";
-import type { NamesView } from "../../api/client";
+import type { NamesView } from "../../api/calls";
 import type { Sort } from "./address";
 
 export type Card = Schemas["NameCard"];

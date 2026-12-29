@@ -1,6 +1,7 @@
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { fetchQueuePlaces, type QueueView, type Schemas } from "../../api/client";
+import { fetchQueuePlaces } from "../../api/calls";
+import { type QueueView, type Schemas } from "../../api/client";
 import type { MotionLevel } from "../../shell/prefs";
 import { flat, type Places } from "./model";
 

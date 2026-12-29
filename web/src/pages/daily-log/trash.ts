@@ -3,7 +3,7 @@
 // the work (the version check, the Trash's 30 days, the overlap warning) and sends the snackbar's
 // words; this only asks, tells and then asks the views again.
 import type { QueryClient } from "@tanstack/react-query";
-import { deleteReadingSession, restoreReadingSession } from "../../api/client";
+import { deleteReadingSession, restoreReadingSession } from "../../api/calls";
 import { newOpId } from "../../api/opId";
 import { snackbar } from "../../components/Snackbar";
 
