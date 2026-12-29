@@ -1094,6 +1094,24 @@ func (e SheetNameStoryRole) Valid() bool {
 	}
 }
 
+// Defines values for SheetPushResultJob.
+const (
+	Link SheetPushResultJob = "link"
+	Push SheetPushResultJob = "push"
+)
+
+// Valid indicates whether the value is a known member of the SheetPushResultJob enum.
+func (e SheetPushResultJob) Valid() bool {
+	switch e {
+	case Link:
+		return true
+	case Push:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for SheetQueueItemKind.
 const (
 	SheetQueueItemKindSideContent   SheetQueueItemKind = "Side content"
@@ -5495,6 +5513,20 @@ type SettingsView struct {
 	Settings Settings        `json:"settings"`
 }
 
+// SheetArc An arc that has begun, with its length in days; the running one's so far.
+type SheetArc struct {
+	Blocks []SheetArcBlock `json:"blocks"`
+	Length int             `json:"length"`
+	Number int             `json:"number"`
+}
+
+// SheetArcBlock A volume or the side stories after it, by the words its row has in the sheet.
+type SheetArcBlock struct {
+	// Days The days read in the arc's own count, such as 1, 3-4; missing when none.
+	Days *string `json:"days,omitempty"`
+	Name string  `json:"name"`
+}
+
 // SheetBook A volume or a side story with its chapter map.
 type SheetBook struct {
 	Book   string        `json:"book"`
@@ -5526,9 +5558,12 @@ type SheetData struct {
 	Sessions []SheetSession   `json:"sessions"`
 
 	// Spreadsheet The linked spreadsheet's ID; missing when none is linked.
-	Spreadsheet *string       `json:"spreadsheet,omitempty"`
-	Stories     []SheetStory  `json:"stories"`
-	Volumes     []SheetVolume `json:"volumes"`
+	Spreadsheet *string      `json:"spreadsheet,omitempty"`
+	Stories     []SheetStory `json:"stories"`
+
+	// Timeline What the Journey Timeline tab gets (phase 70).
+	Timeline SheetTimeline `json:"timeline"`
+	Volumes  []SheetVolume `json:"volumes"`
 }
 
 // SheetMeta app_Meta's eighteen values.
@@ -5566,6 +5601,15 @@ type SheetMeta struct {
 	VolumesFinished   int      `json:"volumesFinished"`
 	WorthReading      int      `json:"worthReading"`
 	WorthReadingPages int      `json:"worthReadingPages"`
+}
+
+// SheetMissing What a tab of his has no row for; it is told, never guessed.
+type SheetMissing struct {
+	Count int `json:"count"`
+
+	// Rows Volumes, blocks and settings by the sheet's own words, stories by ID.
+	Rows []string `json:"rows"`
+	Tab  string   `json:"tab"`
 }
 
 // SheetName A met name with its stories.
@@ -5631,9 +5675,16 @@ type SheetPushResult struct {
 	Claim string `json:"claim"`
 
 	// Code Why it failed; missing when it went well.
-	Code *string         `json:"code,omitempty"`
-	Tabs []SheetTabCount `json:"tabs"`
+	Code *string `json:"code,omitempty"`
+
+	// Job A push, or App Ids linked by name (phase 70); a push when missing.
+	Job     *SheetPushResultJob `json:"job,omitempty"`
+	Missing *[]SheetMissing     `json:"missing,omitempty"`
+	Tabs    []SheetTabCount     `json:"tabs"`
 }
+
+// SheetPushResultJob A push, or App Ids linked by name (phase 70); a push when missing.
+type SheetPushResultJob string
 
 // SheetQueueItem One item of the Reading Queue, finished ones included.
 type SheetQueueItem struct {
@@ -5778,6 +5829,14 @@ type SheetTabCount struct {
 	Cells int    `json:"cells"`
 	Rows  int    `json:"rows"`
 	Tab   string `json:"tab"`
+}
+
+// SheetTimeline What the Journey Timeline tab gets (phase 70).
+type SheetTimeline struct {
+	Arcs []SheetArc `json:"arcs"`
+
+	// Days The journey's days so far.
+	Days int `json:"days"`
 }
 
 // SheetValue One of a rating's parts, by its name on the rubric.

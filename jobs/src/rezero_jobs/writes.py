@@ -11,6 +11,16 @@ from collections.abc import Iterable
 from dataclasses import dataclass
 from typing import Any
 
+from rezero_jobs.anchors import (
+    LOG,
+    LOG_FIRST,
+    LOG_ROWS,
+    OWN_TABS,
+    SIDE,
+    TIMELINE,
+    VOLUMES,
+    Anchors,
+)
 from rezero_jobs.cells import Block, Cell, Day
 from rezero_jobs.tabs import APP_TABS, COLUMNS, ROWS
 
@@ -31,17 +41,49 @@ class DateColumn:
 type Write = Block | DateColumn
 
 
-def _allowed(write: Write) -> bool:
-    if write.tab not in APP_TABS:
+_OWN_COLUMNS = {
+    LOG: {0, 2, 3, 4, 5, 7},
+    VOLUMES: {1, 6},
+    TIMELINE: {1, 11},
+    SIDE: {11, 14, 15, 16},
+}
+"""The columns of Bobi's tabs the app may write (06b)."""
+_APP_ID = 23
+
+
+def _his(write: Block, at: Anchors, linking: bool) -> bool:
+    """A cell of one of his tabs: the column is named in 06b and the row was found."""
+    columns = set(range(write.column, write.column + write.width))
+    rows = set(range(write.row, write.row + write.height))
+    if linking:  # App Ids are written only while linking, and nothing else then
+        named = {row for row, _ in at.names}
+        return write.tab == SIDE and columns == {_APP_ID} and rows <= named
+    if not columns <= _OWN_COLUMNS[write.tab]:
+        return False
+    match write.tab:
+        case "Daily Log":
+            return rows <= set(range(LOG_FIRST, LOG_FIRST + LOG_ROWS))
+        case "Mainline Volumes":
+            return rows <= set(at.volumes.values())
+        case "Journey Timeline":
+            found = at.blocks if columns == {1} else at.lengths
+            return len(columns) == 1 and rows <= set(found.values())
+    return rows <= set(at.ids.values())
+
+
+def _allowed(write: Write, at: Anchors, linking: bool) -> bool:
+    if write.tab in OWN_TABS:
+        return isinstance(write, Block) and _his(write, at, linking)
+    if write.tab not in APP_TABS or linking:
         return False
     if isinstance(write, DateColumn):
         return write.column < COLUMNS and write.height < ROWS
     return write.row + write.height <= ROWS and write.column + write.width <= COLUMNS
 
 
-def checked(writes: Iterable[Write]) -> list[Write]:
+def checked(writes: Iterable[Write], at: Anchors, *, linking: bool = False) -> list[Write]:
     listed = list(writes)
-    if not all(_allowed(write) for write in listed):
+    if not all(_allowed(write, at, linking) for write in listed):
         raise RuleError("sheet.outside_the_rule")
     return listed
 

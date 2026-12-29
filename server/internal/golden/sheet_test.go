@@ -58,6 +58,46 @@ func TestAPushHoldsTheGoldenNumbers(t *testing.T) {
 	}
 }
 
+// TestAPushHoldsTheGoldenTimeline: every block's days as Bobi typed them in the
+// sheet's Journey Timeline (journey-timeline.tsv), and the lengths (phase 70).
+func TestAPushHoldsTheGoldenTimeline(t *testing.T) {
+	table, err := readTable("journey-timeline.tsv", "Arc", "Block", "ReadOwnArc", "ReadOverall",
+		"NotReadOwnArc", "NotReadOverall", "Active", "Inactive", "From", "To")
+	if err != nil {
+		t.Fatal(err)
+	}
+	line := goldenWorld(t, timelineDay).Sheet(time.Date(2026, 7, timelineDay, 12, 0, 0, 0, time.UTC)).Timeline
+	if line.Days != 150 || len(line.Arcs) != 3 {
+		t.Fatalf("%d days, %d arcs", line.Days, len(line.Arcs))
+	}
+	days := map[string]string{}
+	total := 0
+	for _, a := range line.Arcs {
+		total += a.Length
+		for _, b := range a.Blocks {
+			if b.Days != nil {
+				days[strconv.Itoa(a.Number)+" "+b.Name] = *b.Days
+			}
+		}
+	}
+	if total != 150 {
+		t.Errorf("the arcs are %d days long together, want 150", total)
+	}
+	read := 0
+	for _, row := range table.rows {
+		if row["ReadOwnArc"] == "—" {
+			continue
+		}
+		read++
+		if got := days[row["Arc"]+" "+row["Block"]]; got != row["ReadOwnArc"] {
+			t.Errorf("Arc %s, %s: %q, want %q", row["Arc"], row["Block"], got, row["ReadOwnArc"])
+		}
+	}
+	if read != len(days) {
+		t.Errorf("%d blocks with days, want %d", len(days), read)
+	}
+}
+
 // TestAPushHoldsTheGoldenScores: every rated story's score, v2 score, Shift and
 // Worth it as gen 1's sheet has them (sidecontent-v3.tsv).
 func TestAPushHoldsTheGoldenScores(t *testing.T) {

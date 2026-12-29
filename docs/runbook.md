@@ -738,7 +738,7 @@ Then load `.env` again in the same window.
 - **`db.42P01`:** migration 18 isn't on this database: `go run ./server/cmd/migrate -env MIGRATE_DATABASE_URL up`.
 - **`db.28P01`:** the password is wrong; do the set-up again.
 
-## The Google Sheet (phase 69)
+## The Google Sheet (phases 69 and 70)
 The app writes into the sheet's **test copy** only: until phase 78 it refuses any spreadsheet whose title doesn't end with `(gen 2 test)`. The jobs service (`jobs/`) does it, with gen 1's service account.
 
 ### Once on the laptop
@@ -769,12 +769,22 @@ uv run --locked --project jobs python -m rezero_jobs push --check
 ```
 reads the sheet, writes nothing, and says per tab how many cells would change. Without `--check` it writes them.
 
+It writes the eight `app_` tabs in full, and in your own tabs only these cells: Daily Log A, C to F and H (rows 5 to 604); Mainline Volumes B and G; Journey Timeline B, and L beside its settings; Sidecontent L, O, P and Q beside an App Id. Rows are found by what stands in them, so you can sort and move them. A row that isn't there is named at the end (`No row in …`): add it to the sheet yourself, the app never does.
+
+### Link the stories by name
+Once, and again after you add a story's row by hand:
+```powershell
+uv run --locked --project jobs python -m rezero_jobs link --check
+```
+says how many rows of Sidecontent fit a story and which rows don't, by their number. Without `--check` it writes each story's App Id into column X, over gen 1's number. Only the same name counts (big or small letters and double spaces don't matter), and only if it stands once. Every other row is left alone: correct its name in the sheet and run it again. Then push.
+
 ### If it stops
 It prints `Stopped:` and a code; a push that failed also has an error ID, which the log in Settings knows.
 - **`sheet.not_the_test_copy`:** the linked spreadsheet's title doesn't end with `(gen 2 test)`. That is the lock doing its work.
 - **`sheet.not_linked`:** no sheet is linked yet.
 - **`sheet.busy`:** another push is running. After 4 minutes at most the sheet is free again.
-- **`sheet.tab_missing`, `sheet.tab_too_small`:** one of the app's eight `app_` tabs isn't there, or is smaller than what goes in.
+- **`sheet.tab_missing`, `sheet.tab_too_small`:** one of the eight `app_` tabs or of your four isn't there, or is smaller than what goes in.
+- **`sheet.header_daily_log`, `sheet.header_mainline_volumes`, `sheet.header_sidecontent`:** a column of that tab was moved or its heading renamed. The app stops before it writes into a wrong column: put the heading back where it was.
 - **`google.no_key`, `google.bad_key`:** `GOOGLE_KEY_FILE` isn't set, or isn't a service account's key file.
 - **`google.key_refused`, `google.refused`:** Google doesn't take the key, or the service account may not edit this sheet: share the sheet with its address as an editor.
 - **`google.not_found`:** there is no such spreadsheet, or it isn't shared.

@@ -1,4 +1,4 @@
-"""The push against the made-up Google (phase 69)."""
+"""The push against the made-up Google (phases 69 and 70)."""
 
 from __future__ import annotations
 
@@ -11,48 +11,19 @@ from typing import Any
 
 import pytest
 import requests
-from fake import DATA, KEY, SPREADSHEET, FakeGo, FakeGoogle, Grid, OutsideTheRuleError, made_up_data
+from conftest import Run
+from fake import DATA, KEY, SPREADSHEET, Grid, OutsideTheRuleError, made_up_data
 
 from rezero_jobs import __main__, writes
+from rezero_jobs.anchors import OWN_TABS, Anchors
 from rezero_jobs.api import Api, ApiError
 from rezero_jobs.cells import Block, Day
 from rezero_jobs.google import GoogleError, Sheets, signed_in
-from rezero_jobs.push import Outcome, check, is_test_copy, push
+from rezero_jobs.push import is_test_copy, push
 from rezero_jobs.tabs import APP_TABS, app_tabs
 from rezero_jobs.writes import DateColumn, RuleError, checked
 
 CANARY = "CANARY#"
-
-
-class Run:
-    """One made-up Go API and one made-up Google, and the push between them."""
-
-    def __init__(self) -> None:
-        self.go = FakeGo()
-        self.google = FakeGoogle()
-        self.waited: list[float] = []
-        self.now = 0.0
-
-    def _sleep(self, seconds: float) -> None:
-        self.waited.append(seconds)
-        self.now += seconds
-
-    def _open(self, spreadsheet: str) -> Sheets:
-        return Sheets(self.google.session, spreadsheet, clock=lambda: self.now, sleep=self._sleep)
-
-    def _api(self) -> Api:
-        return Api("https://made-up.vercel.app", KEY, session=self.go.session)
-
-    def push(self) -> Outcome:
-        return push(self._api(), self._open)
-
-    def check(self) -> Outcome:
-        return check(self._api(), self._open)
-
-
-@pytest.fixture
-def run() -> Run:
-    return Run()
 
 
 def test_a_push_writes_every_tab_and_nothing_else(run: Run) -> None:
@@ -61,7 +32,7 @@ def test_a_push_writes_every_tab_and_nothing_else(run: Run) -> None:
     assert outcome.code is None
     assert not outcome.behind
     assert run.google.tabs["Dashboard"].cells == before
-    assert set(run.google.touched) == set(APP_TABS)
+    assert set(run.google.touched) == {*APP_TABS, *OWN_TABS} - {"Sidecontent"}  # not linked yet
     for tab in app_tabs(run.go.data):
         there = run.google.tabs[tab.name].values()
         assert there[0] == list(tab.header)
@@ -83,9 +54,9 @@ def test_a_push_writes_every_tab_and_nothing_else(run: Run) -> None:
     assert (4999, 1) in formats
 
 
-def test_a_push_is_two_calls_to_google(run: Run) -> None:
+def test_a_push_is_three_calls_to_google(run: Run) -> None:
     run.push()
-    assert run.google.calls == ["layout", "write"]
+    assert run.google.calls == ["layout", "read", "write"]
     assert run.go.calls == ["claim", "data", "finish"]
 
 
@@ -141,6 +112,7 @@ def test_a_name_that_is_not_met_is_in_no_cell(run: Run) -> None:
         (["server"] * 9, "google.server", 4),
         (["no_answer"] * 9, "google.no_answer", 4),
         (["", "refused"], "google.refused", 2),
+        (["", "", "refused"], "google.refused", 3),
     ],
 )
 def test_a_push_that_fails_says_why_and_writes_nothing(
@@ -151,7 +123,9 @@ def test_a_push_that_fails_says_why_and_writes_nothing(
     assert (outcome.code, outcome.error_id, outcome.behind) == (code, "E-7K2QXM", True)
     assert len(run.google.calls) == calls
     assert not run.google.tabs["app_Meta"].cells
-    assert run.go.ended == [{"claim": "claim-0", "code": code, "tabs": []}]
+    assert run.go.ended == [
+        {"claim": "claim-0", "job": "push", "code": code, "tabs": [], "missing": []}
+    ]
     # The sheet is free again, and the next push does it all.
     run.google.fail = []
     assert run.push().code is None
@@ -159,9 +133,9 @@ def test_a_push_that_fails_says_why_and_writes_nothing(
 
 @pytest.mark.parametrize("failure", ["too_many", "server", "no_answer", "lost_answer"])
 def test_a_short_trouble_is_tried_again(run: Run, failure: str) -> None:
-    run.google.fail = ["", failure]
+    run.google.fail = ["", "", failure]
     assert run.push().code is None
-    assert run.google.calls == ["layout", "write", "write"]
+    assert run.google.calls == ["layout", "read", "write", "write"]
     assert run.waited == [1.0]
 
 
@@ -216,13 +190,13 @@ def test_a_save_in_between_leaves_it_behind(run: Run) -> None:
 
 def test_the_dry_run_counts_and_writes_nothing(run: Run) -> None:
     empty = run.check()
-    assert run.google.calls == ["layout", "read"]
+    assert run.google.calls == ["layout", "read", "read"]
     assert run.go.calls == ["data"]
     filled = sum(cell is not None for tab in app_tabs(run.go.data) for r in tab.rows for cell in r)
     headers = sum(tab.width for tab in app_tabs(run.go.data))
-    assert sum(tab.cells for tab in empty.tabs) == filled + headers
+    assert sum(tab.cells for tab in empty.tabs if tab.tab in APP_TABS) == filled + headers
     run.push()
-    assert [tab.cells for tab in run.check().tabs] == [0] * len(APP_TABS)
+    assert [tab.cells for tab in run.check().tabs] == [0] * (len(APP_TABS) + len(OWN_TABS))
     run.google.tabs["app_Meta"].cells[1, 1] = "another time"
     run.google.tabs["app_Meta"].cells[30, 0] = "left over"
     del run.google.tabs["app_Volumes"].cells[1, 0]
@@ -248,7 +222,7 @@ def test_the_dry_run_counts_and_writes_nothing(run: Run) -> None:
 )
 def test_the_rule_refuses_what_is_outside_it(write: Block | DateColumn) -> None:
     with pytest.raises(RuleError, match=r"sheet\.outside_the_rule"):
-        checked([Block("app_Meta", 0, 0, 1, 1, [["Key"]]), write])
+        checked([Block("app_Meta", 0, 0, 1, 1, [["Key"]]), write], Anchors())
 
 
 def test_the_made_up_google_catches_a_broken_rule(run: Run) -> None:
@@ -273,6 +247,10 @@ def test_nothing_private_is_told(run: Run, monkeypatch: pytest.MonkeyPatch) -> N
     with redirect_stdout(said):
         assert __main__.main(["push", "--check"]) == 0
         assert __main__.main(["push"]) == 0
+        assert __main__.main(["link", "--check"]) == 0
+        run.google.linking = True
+        assert __main__.main(["link"]) == 0
+        run.google.linking = False
         run.google.fail = ["refused"]
         assert __main__.main(["push"]) == 1
         run.go.fail = {"claim": 500}
@@ -293,9 +271,11 @@ def test_nothing_private_is_told(run: Run, monkeypatch: pytest.MonkeyPatch) -> N
 def test_a_run_tells_go_counts_only(run: Run) -> None:
     run.push()
     (result,) = run.go.ended
-    assert set(result) == {"claim", "tabs"}
-    assert [set(tab) for tab in result["tabs"]] == [{"tab", "rows", "cells"}] * len(APP_TABS)
-    assert re.fullmatch(r"[a-zA-Z_]+", "".join(tab["tab"] for tab in result["tabs"]))
+    assert set(result) == {"claim", "job", "tabs", "missing"}
+    assert [set(tab) for tab in result["tabs"]] == [{"tab", "rows", "cells"}] * (
+        len(APP_TABS) + len(OWN_TABS)
+    )
+    assert re.fullmatch(r"[a-zA-Z_ ]+", "".join(tab["tab"] for tab in result["tabs"]))
 
 
 # --- Keys and addresses -----------------------------------------------------------------------

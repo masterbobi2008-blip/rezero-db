@@ -5,6 +5,7 @@ import (
 	"errors"
 	"net/http"
 	"regexp"
+	"slices"
 	"time"
 
 	"github.com/jackc/pgx/v5"
@@ -104,6 +105,23 @@ func (server) FinishSheetPush(ctx context.Context, req api.FinishSheetPushReques
 	if b.Code != nil && !runCode.MatchString(*b.Code) {
 		c.add("code", "bad_format", "Send a short code.")
 	}
+	missing := []api.SheetMissing{}
+	if b.Missing != nil {
+		missing = *b.Missing
+	}
+	for _, m := range missing {
+		if !sheetTabs[m.Tab] || m.Count < 0 || slices.ContainsFunc(m.Rows, func(r string) bool { return !missingRow.MatchString(r) }) {
+			c.add("missing", "unknown", "Name the tabs the push writes, and their rows by the sheet's own words.")
+			break
+		}
+	}
+	job := api.Push
+	if b.Job != nil {
+		job = *b.Job
+	}
+	if !job.Valid() {
+		c.add("job", "unknown", "Send push or link.")
+	}
 	rows := 0
 	for _, t := range b.Tabs {
 		if !sheetTabs[t.Tab] || t.Rows < 0 || t.Cells < 0 {
@@ -143,13 +161,13 @@ func (server) FinishSheetPush(ctx context.Context, req api.FinishSheetPushReques
 		return nil, oplog.Coded("sheet.claim", err)
 	}
 	good := b.Code == nil
-	behind, err := q.ReleaseSheet(ctx, store.ReleaseSheetParams{Good: good, Claim: &b.Claim})
+	behind, err := q.ReleaseSheet(ctx, store.ReleaseSheetParams{Good: good && job == api.Push, Claim: &b.Claim})
 	if err != nil {
 		return nil, oplog.Coded("sheet.release", err)
 	}
 	run := store.AddJobRunParams{
-		Job: pushJob, StartedAt: at(until.Time.Add(-claimLasts)), FinishedAt: at(now()), Status: "succeeded",
-		RowsWritten: int32p(rows), Report: views.SheetRunWords(b.Tabs),
+		Job: "sheet_" + string(job), StartedAt: at(until.Time.Add(-claimLasts)), FinishedAt: at(now()), Status: "succeeded",
+		RowsWritten: int32p(rows), Report: views.SheetRunWords(b.Tabs, missing),
 	}
 	if !good {
 		id := oplog.NewErrorID()
@@ -176,7 +194,12 @@ func (server) FinishSheetPush(ctx context.Context, req api.FinishSheetPushReques
 var sheetTabs = map[string]bool{
 	"app_Stories": true, "app_Ratings": true, "app_Sessions": true, "app_Volumes": true,
 	"app_Queue": true, "app_Index": true, "app_Meta": true, "app_Chapters": true,
+	"Daily Log": true, "Mainline Volumes": true, "Journey Timeline": true, "Sidecontent": true,
 }
+
+// missingRow is how a push may name a row it didn't find: a volume, a block or a
+// setting in the sheet's own words, or a story's ID. Never a name.
+var missingRow = regexp.MustCompile(`^(Volume [0-9]{1,2}|Side content after Volume [0-9]{1,2}|Arc [0-9]{1,2} length|Total days|[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12})$`)
 
 func int32p(n int) *int32 {
 	x := int32(min(n, 1<<30))

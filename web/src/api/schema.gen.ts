@@ -1914,6 +1914,25 @@ export interface components {
             queue: components["schemas"]["SheetQueueItem"][];
             index: components["schemas"]["SheetName"][];
             chapters: components["schemas"]["SheetBook"][];
+            timeline: components["schemas"]["SheetTimeline"];
+        };
+        /** @description What the Journey Timeline tab gets (phase 70). */
+        SheetTimeline: {
+            /** @description The journey's days so far. */
+            days: number;
+            arcs: components["schemas"]["SheetArc"][];
+        };
+        /** @description An arc that has begun, with its length in days; the running one's so far. */
+        SheetArc: {
+            number: number;
+            length: number;
+            blocks: components["schemas"]["SheetArcBlock"][];
+        };
+        /** @description A volume or the side stories after it, by the words its row has in the sheet. */
+        SheetArcBlock: {
+            name: string;
+            /** @description The days read in the arc's own count, such as 1, 3-4; missing when none. */
+            days?: string;
         };
         /** @description app_Meta's eighteen values. */
         SheetMeta: {
@@ -2090,7 +2109,20 @@ export interface components {
             claim: string;
             /** @description Why it failed; missing when it went well. */
             code?: string;
+            /**
+             * @description A push, or App Ids linked by name (phase 70); a push when missing.
+             * @enum {string}
+             */
+            job?: "push" | "link";
             tabs: components["schemas"]["SheetTabCount"][];
+            missing?: components["schemas"]["SheetMissing"][];
+        };
+        /** @description What a tab of his has no row for; it is told, never guessed. */
+        SheetMissing: {
+            tab: string;
+            count: number;
+            /** @description Volumes, blocks and settings by the sheet's own words, stories by ID. */
+            rows: string[];
         };
         /** @description The push as it was written down. */
         SheetPushEnded: {

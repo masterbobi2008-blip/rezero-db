@@ -77,8 +77,14 @@ func TestOnePushAtATime(t *testing.T) {
 			t.Error("nothing changed since, and the sheet is still behind")
 		}
 
-		// A push that fails leaves it behind, with a code and an error ID in the log.
+		// Linking by name holds the sheet too, and is no push: what was behind stays so.
 		exec(`UPDATE sheet.link SET change_no = 5, behind_since = $1`, leakNow)
+		linking := claim(http.StatusOK)
+		if end := jobsAsk[api.SheetPushEnded](t, http.MethodPost, "/sheet/push/finish", `{"claim":"`+linking+`","job":"link","tabs":[],"missing":[]}`, http.StatusOK); !end.Behind {
+			t.Error("linking by name counted as a push")
+		}
+
+		// A push that fails leaves it behind, with a code and an error ID in the log.
 		third := claim(http.StatusOK)
 		failed := jobsAsk[api.SheetPushEnded](t, http.MethodPost, "/sheet/push/finish", `{"claim":"`+third+`","code":"google.refused","tabs":[]}`, http.StatusOK)
 		if !failed.Behind || failed.ErrorId == nil || !errorIDShape.MatchString(*failed.ErrorId) {
