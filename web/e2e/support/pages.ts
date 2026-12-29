@@ -19,7 +19,7 @@ import { answerForm, editPath, formView } from "./story-form.ts";
 import { journeyView, made as journeyMade } from "./journey.ts";
 import { aMerge, charactersView, locationsView, made as namesMade, mergePreview } from "./names.ts";
 import { campsView, made as campsMade } from "./camps.ts";
-import { made as rubricMade, rubricView } from "./rubric.ts";
+import { made as rubricMade, rubricVersionView, rubricView, versions } from "./rubric.ts";
 import { made as statsMade, statsView } from "./stats.ts";
 import { answerVolume, made as volumesMade, volumesView } from "./volumes.ts";
 
@@ -1166,6 +1166,99 @@ const rubric: readonly PageState[] = [
   },
 ];
 
+/** The page of one version (phase 63): what it did to every score, and a Draft in the making. */
+async function versionIsDrawn(page: Page): Promise<void> {
+  await expect(page.getByRole("button", { name: "Rubric", exact: true })).toBeVisible();
+  await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+  await expect(page.getByRole("button", { name: /^Score = / })).toBeVisible();
+}
+const versionShow =
+  (view: typeof versions.archived) =>
+  async (page: Page): Promise<void> => {
+    await page.route(rubricVersionView, (route) => route.fulfill({ json: view }));
+  };
+const upStory = versions.archived.groups[0]?.stories[0];
+const draftStory = versions.draft.cards[0];
+
+const rubricVersion: readonly PageState[] = [
+  // What the made-up data really gives; the rest are stand-ins.
+  { name: "Rubric version", path: "/rubric/v2", drawn: versionIsDrawn },
+  {
+    name: "Rubric version, installed app",
+    path: "/rubric/v2",
+    drawn: versionIsDrawn,
+    installed: true,
+    only: "phone",
+  },
+  ...(
+    [
+      ["what went down", versions.archived, "v2?show=down"],
+      ["a story open", versions.archived, `v2?story=${upStory?.id ?? ""}`],
+      ["the formula and a part open", versions.archived, "v2?formula=open&part=delivery"],
+      ["nothing rated", versions.unratedArchived, "v2"],
+      ["a Draft", versions.draft, "v4"],
+      ["a Draft's story open", versions.draft, `v4?story=${draftStory?.id ?? ""}`],
+      ["editing a Draft's part", versions.draft, "v4?formula=open&part=character&edit=yes"],
+      ["a Draft with none", versions.unratedDraft, "v5"],
+      ["a Draft with many", versions.manyRated, "v4"],
+    ] as const
+  ).map(([name, view, path]) => ({
+    name: `Rubric version, ${name}`,
+    path: `/rubric/${path}`,
+    before: versionShow(view),
+    // With a sheet open the page behind it is hidden from the roles.
+    drawn: path.includes("story=")
+      ? async (page: Page) => {
+          await expect(page.getByRole("link", { name: "Open the story" })).toBeVisible();
+        }
+      : versionIsDrawn,
+  })),
+  {
+    name: "Rubric version, without a Shift",
+    path: "/rubric/v2",
+    before: versionShow(versions.archived),
+    drawn: versionIsDrawn,
+    open: async (page) => {
+      await page.getByRole("button", { name: "1 story without a Shift" }).click();
+      await expect(page.getByText("Not rated with v3")).toBeVisible();
+    },
+  },
+  {
+    name: "Rubric version, making a Draft Current",
+    path: "/rubric/v4",
+    before: versionShow(versions.draft),
+    drawn: versionIsDrawn,
+    open: async (page) => {
+      await page.getByRole("button", { name: "Make v4 Current" }).click();
+      await expect(page.getByRole("dialog", { name: "Make v4 Current?" })).toBeVisible();
+    },
+  },
+  {
+    name: "Rubric version, loading",
+    path: "/rubric/v2",
+    before: (page) => page.route(rubricVersionView, () => new Promise<void>(() => undefined)),
+  },
+  {
+    name: "Rubric version, failed",
+    path: "/rubric/v2",
+    before: (page) => page.route(rubricVersionView, (route) => route.abort()),
+    offline: true,
+    drawn: async (page) => {
+      await expect(page.getByText("Couldn't load this version")).toBeVisible({ timeout: 30_000 });
+    },
+  },
+  {
+    name: "Rubric version, offline",
+    path: "/rubric/v2",
+    drawn: versionIsDrawn,
+    offline: true,
+    open: async (page) => {
+      await goOffline(page);
+      await expect(page.getByText(/You’re offline/).first()).toBeVisible();
+    },
+  },
+];
+
 const volumes: readonly PageState[] = [
   { name: "Volumes", path: "/volumes", drawn: volumesAreDrawn },
   {
@@ -1782,6 +1875,7 @@ export const pageStates: readonly PageState[] = [
   ...locations,
   ...camps,
   ...rubric,
+  ...rubricVersion,
   { name: "Page not found", path: "/no-such-page" },
   { name: "The crash panel", path: "/dev/crash", crash: true },
   {

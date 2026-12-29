@@ -45,9 +45,7 @@ func (w *World) Rubric() api.RubricView {
 	}
 	given := w.given(r, ranked)
 	for _, c := range r.Components {
-		part := w.rubricPart(c, given)
-		part.Edit = w.partEdit(r, &c)
-		v.Parts = append(v.Parts, part)
+		v.Parts = append(v.Parts, w.rubricPart(r, c, given))
 	}
 	for _, g := range given {
 		v.Stories = append(v.Stories, w.rubricStory(r, g))
@@ -66,7 +64,8 @@ type gave struct {
 	result scoring.Result
 }
 
-// given is the ratings behind a list of scored stories, in its order.
+// given is the ratings on a version behind a list of scored stories, in its
+// order; the stories without a complete one are left out.
 func (w *World) given(r *Rubric, ranked []scoring.Ranked) []gave {
 	out := make([]gave, 0, len(ranked))
 	for _, x := range ranked {
@@ -156,11 +155,14 @@ func rubricRules(r *Rubric) []string {
 
 // --- The parts ----------------------------------------------------------------
 
-func (w *World) rubricPart(c Component, given []gave) api.RubricPart {
+// rubricPart is a part with what was given to it; one decimal on a version
+// that shows one, two when a value has more.
+func (w *World) rubricPart(r *Rubric, c Component, given []gave) api.RubricPart {
 	row := pageComponent(c, nil)
 	part := api.RubricPart{
 		Id: c.ID, Code: c.Code, Name: c.Name, Range: row.Range, Items: rubricItemsOf(c.Items), Note: some(c.Note),
 		Text: []string{}, Gave: "You haven’t rated anything with it yet.", Track: row.RangeSpan, Spread: []api.RubricSpread{},
+		Edit: w.partEdit(r, &c),
 	}
 	if len(c.Items) == 0 {
 		part.Text = paragraphs(c.Definition)
@@ -180,7 +182,7 @@ func (w *World) rubricPart(c Component, given []gave) api.RubricPart {
 	average := rounding.Div(sum, decimal.NewFromInt(int64(len(given))))
 	mean := minus(rounding.Fixed(average, 2))
 	extreme := func(word string, g gave) api.RubricExtreme {
-		shown := shownValue(value(g), 2)
+		shown := shownValue(value(g), r.Decimals)
 		return api.RubricExtreme{Value: shown, Story: g.work, Label: shown + " " + word + ", open " + w.d.Works[g.work].Title}
 	}
 	spread := api.RubricSpread{

@@ -29,7 +29,7 @@
 openapi: 3.1.0
 info:
   title: Re:Zero DB API
-  version: "0.61"
+  version: "0.63"
   description: >-
     Bobi's reading journey and side-story ratings. Every answer is filtered
     to his reading position.
@@ -384,6 +384,25 @@ paths:
           content:
             application/json:
               schema: { $ref: "#/components/schemas/RubricView" }
+        "401": { $ref: "#/components/responses/SignedOut" }
+        default: { $ref: "#/components/responses/Problem" }
+
+  /views/rubric/{code}:
+    get:
+      operationId: getRubricVersionView
+      summary: The page of a version that isn't Current
+      description: >-
+        Phase 63. What the version did to every score, story by story, against
+        the Current one. The Current version's own code answers too, with
+        nothing to compare: the page leads to the Rubric then.
+      parameters:
+        - { $ref: "#/components/parameters/RubricCode" }
+      responses:
+        "200":
+          description: The version's page.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/RubricVersionView" }
         "401": { $ref: "#/components/responses/SignedOut" }
         default: { $ref: "#/components/responses/Problem" }
 
@@ -5789,6 +5808,150 @@ components:
         like:
           description: What a Draft like v3 starts with (phase 61); missing without a v3.
           allOf: [{ $ref: "#/components/schemas/RubricLike" }]
+
+    RubricVersionView:
+      description: >-
+        The page of a version that isn't Current (phase 63). A Shift is worked out from the exact
+        scores (03, "Shift") and every group is in its order.
+      type: object
+      required: [card, title, line, formula, parts, words, shape, rated, cards, groups, without, withoutLine]
+      properties:
+        card: { $ref: "#/components/schemas/RubricVersionCard" }
+        now:
+          description: The Current version's code; missing when there is none.
+          type: string
+        title:
+          description: Its name without the code at the end.
+          type: string
+        line:
+          description: '"v2, Archived".'
+          type: string
+        formula: { $ref: "#/components/schemas/RubricFormula" }
+        parts:
+          type: array
+          items: { $ref: "#/components/schemas/RubricPart" }
+        words: { $ref: "#/components/schemas/RubricVersionWords" }
+        shape:
+          description: >-
+            The three groups with their lists, a card per story while there are few, or nothing rated
+            yet.
+          type: string
+          enum: [groups, cards, empty]
+        rated:
+          description: '"3 of 27 stories rated with v4"; "" on an Archived version.'
+          type: string
+        next:
+          description: On a Draft the best story with a Current score that isn't rated with it yet.
+          allOf: [{ $ref: "#/components/schemas/RubricStoryRef" }]
+        cards:
+          description: The same stories in one list, the biggest Shift first, while they are few.
+          type: array
+          items: { $ref: "#/components/schemas/RubricChange" }
+        groups:
+          description: Went up, went down and stayed, always all three.
+          type: array
+          items: { $ref: "#/components/schemas/RubricChangeGroup" }
+        first:
+          description: The group the page opens on; missing when no story has a Shift.
+          allOf: [{ $ref: "#/components/schemas/RubricChangeWay" }]
+        withoutLine:
+          description: '"1 story without a Shift"; "" with none.'
+          type: string
+        without:
+          description: The stories rated with this version and not with the Current one.
+          type: array
+          items: { $ref: "#/components/schemas/RubricNoShift" }
+
+    RubricChangeWay:
+      type: string
+      enum: [up, down, stayed]
+
+    RubricVersionWords:
+      description: The older score always stands first, today's or the version's.
+      type: object
+      required: [mine, today, older, newer, olderSaid, newerSaid, key, empty, invite]
+      properties:
+        mine:
+          description: '"With v2".'
+          type: string
+        today:
+          description: '"Now, with v3"; on a Draft "Today, with v3".'
+          type: string
+        older:
+          description: 'The first column: "With v2"; on a Draft "Today".'
+          type: string
+        newer:
+          description: 'The second one: "Now"; on a Draft "With v4".'
+          type: string
+        olderSaid: { type: string }
+        newerSaid: { type: string }
+        key:
+          description: '"Outlined: with v2. Filled: now, with v3."'
+          type: string
+        empty:
+          description: '"Nothing rated with v5 yet".'
+          type: string
+        invite:
+          description: What stands under it.
+          type: string
+
+    RubricChangeGroup:
+      type: object
+      required: [way, count, label, stories]
+      properties:
+        way: { $ref: "#/components/schemas/RubricChangeWay" }
+        count: { type: string }
+        label:
+          description: '"went up".'
+          type: string
+        stories:
+          description: The biggest Shift first, then by name.
+          type: array
+          items: { $ref: "#/components/schemas/RubricChange" }
+
+    RubricChange:
+      type: object
+      required: [id, title, mine, score, shift, said, mineParts, nowParts]
+      properties:
+        id: { type: string }
+        title: { type: string }
+        mine:
+          description: The score with this version. It never counts, so it has no band.
+          type: string
+        score:
+          description: The Current one.
+          allOf: [{ $ref: "#/components/schemas/Score" }]
+        shift:
+          description: '"▲ 2.99", "▼ 2.41", "=".'
+          type: string
+        said:
+          description: '"up 2.99", "no change".'
+          type: string
+        mineParts:
+          type: array
+          items: { $ref: "#/components/schemas/RubricGiven" }
+        nowParts:
+          type: array
+          items: { $ref: "#/components/schemas/RubricGiven" }
+
+    RubricGiven:
+      type: object
+      required: [name, value, bar]
+      properties:
+        name: { type: string }
+        value: { type: string }
+        bar: { $ref: "#/components/schemas/PageBar" }
+
+    RubricNoShift:
+      type: object
+      required: [id, title, mine, words]
+      properties:
+        id: { type: string }
+        title: { type: string }
+        mine: { type: string }
+        words:
+          description: '"Not rated with v3".'
+          type: string
 
     RubricLike:
       type: object

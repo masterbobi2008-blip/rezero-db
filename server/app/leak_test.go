@@ -703,6 +703,7 @@ func everyCall(x ids) []call {
 		api("GetLocationsView", http.MethodGet, "/views/locations", ""),
 		api("GetCampsView", http.MethodGet, "/views/camps", ""),
 		api("GetRubricView", http.MethodGet, "/views/rubric", ""),
+		missing(api("GetRubricVersionView", http.MethodGet, "/views/rubric/v9", "")),
 		api("AddName", http.MethodPost, "/names", `{"opId":"`+op("cf")+`","kind":"location","name":"A Made-up Corner","also":"The Corner","first":""}`),
 		api("AddName", http.MethodPost, "/names", `{"opId":"`+op("d5")+`","kind":"location","name":"`+fakedata.PlaceHiddenByHand+`","also":"","first":""}`),
 		api("AddName", http.MethodPost, "/names", `{"opId":"`+op("c0")+`","kind":"character","name":"A Made-up Newcomer","also":"The Newcomer, Newt","first":"6"}`),
@@ -768,7 +769,7 @@ func everyCall(x ids) []call {
 			`","items":[{"name":"A Made-up Item","worth":"0.5"}],"note":"A made-up note","text":""}`
 	}
 	add(
-		api("PreviewRubricDraft", http.MethodPost, "/previews/rubric-draft", `{"parts":[{"name":"Mood","from":"0","to":"5"},{"name":"","from":"x","to":""}]}`),
+		api("PreviewRubricDraft", http.MethodPost, "/previews/rubric-draft", `{"parts":[{"name":"Mood","from":"0","to":"5"},{"name":"","from":"x","to":""},null]}`),
 		api("PreviewRubricDraft", http.MethodPost, "/previews/rubric-draft", `{"parts":[{"name":"`+strings.Repeat("a", 81)+`","from":"0","to":"5"}]}`),
 		api("AddRubricVersion", http.MethodPost, "/rubric/versions", draft("e0", "v8", "A Made-up Draft", "sum", `{"name":"Mood","from":"0","to":"10"}`)),
 		api("AddRubricVersion", http.MethodPost, "/rubric/versions", draft("e1", "new", "", "sum", `{"name":"Mood","from":"5","to":"1"}`)),
@@ -781,6 +782,7 @@ func everyCall(x ids) []call {
 	for _, v := range x.rubrics {
 		path := "/rubric/versions/" + v.id
 		add(
+			api("GetRubricVersionView", http.MethodGet, "/views/rubric/"+v.id, ""),
 			api("RenameRubricVersion", http.MethodPut, path+"/name", `{"opId":"`+op("e7")+`","stamp":"`+v.stamp+`","name":"A Made-up Name"}`),
 			api("RenameRubricVersion", http.MethodPut, path+"/name", `{"opId":"`+op("e8")+`","stamp":"an older one","name":"A Made-up Name"}`),
 			api("MakeRubricCurrent", http.MethodPut, path+"/current", `{"opId":"`+op("e9")+`","stamp":"`+v.stamp+`","now":"v3","undo":false,"undated":false,"draft":false}`),

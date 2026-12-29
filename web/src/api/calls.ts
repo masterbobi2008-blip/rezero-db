@@ -388,6 +388,17 @@ export async function fetchRubric(): Promise<RubricView> {
   throw problemFrom(response.status, error);
 }
 
+export type RubricVersionView = Schemas["RubricVersionView"];
+
+/** The page of one version, by its code (phase 63). */
+export async function fetchRubricVersion(code: string): Promise<RubricVersionView> {
+  const { data, error, response } = await api.GET("/views/rubric/{code}", {
+    params: { path: { code } },
+  });
+  if (data !== undefined) return data;
+  throw problemFrom(response.status, error);
+}
+
 /** What became of a save about the rubric; `stamp` is the changed part's, for "Save mine instead". */
 export type RubricResult =
   | { kind: "saved"; data: Schemas["RubricSaved"] }

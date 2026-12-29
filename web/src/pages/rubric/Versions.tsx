@@ -1,12 +1,12 @@
-import { useBlocker, useNavigate } from "@tanstack/react-router";
-import { useState, type CSSProperties } from "react";
+import { Link, useNavigate } from "@tanstack/react-router";
+import type { CSSProperties } from "react";
 import type { RubricView } from "../../api/calls";
 import type { Schemas } from "../../api/client";
 import { cx } from "../../components/cx";
 import { Dots, type DotsItem } from "../names/Menus";
 import { Change } from "../story/parts";
 import type { Change as ChangeAddress } from "./address";
-import { VersionWindow, type Asked } from "./Windows";
+import { useAsked, VersionWindow, type Asked } from "./Windows";
 
 type Card = Schemas["RubricVersionCard"];
 
@@ -45,16 +45,7 @@ export function Versions({
   onRefresh: () => Promise<RubricView | undefined>;
 }) {
   const navigate = useNavigate();
-  const [asked, setAsked] = useState<Asked>();
-  // Back closes the window first; it isn't in the address.
-  useBlocker({
-    shouldBlockFn: ({ action }) => {
-      if (asked === undefined || action !== "BACK") return false;
-      setAsked(undefined);
-      return true;
-    },
-    enableBeforeUnload: false,
-  });
+  const [asked, setAsked] = useAsked();
   const [first, ...rest] = view.versions;
   const card = view.versions.find((v) => v.code === asked?.code);
   const onAction = (code: string) => (kind: string) => {
@@ -151,7 +142,9 @@ function Plate({
       </div>
       <h3>
         {onOpen === undefined ? (
-          card.name
+          <Link to="/rubric/$code" params={{ code: card.code }}>
+            {card.name}
+          </Link>
         ) : (
           <button type="button" onClick={onOpen}>
             {card.name}

@@ -78,6 +78,8 @@ export interface StoryFormProps {
   toConfirm: boolean;
   choices: Choices;
   check: Check;
+  /** The Draft whose block is open from the start, with the focus in its first field. */
+  rate?: string | undefined;
   /** The check's answer is about older values: a save then asks the server itself. */
   stale?: boolean;
   /** Asks the story library about a name; absent on Edit and offline. */
@@ -120,7 +122,9 @@ export function StoryForm(props: StoryFormProps) {
   const [typingCamp, setTypingCamp] = useState(false);
   const [pickingBook, setPickingBook] = useState(false);
   const [focusText, setFocusText] = useState(false);
-  const [openDrafts, setOpenDrafts] = useState<readonly string[]>([]);
+  const [openDrafts, setOpenDrafts] = useState<readonly string[]>(
+    props.rate === undefined ? [] : [props.rate],
+  );
   // The rating as it was before Clear rating, until the next change.
   const [cleared, setCleared] = useState<Rating>();
   const [said, setSaid] = useState("");
@@ -128,7 +132,8 @@ export function StoryForm(props: StoryFormProps) {
   const [picked, setPicked] = useState<Picked>();
   const [head, setHead] = useState<HTMLElement | null>(null);
   const past = useScrolledPast(head);
-  const wanted = useRef<string>(undefined);
+  const rated = choices.drafts?.find((d) => d.version === props.rate);
+  const wanted = useRef(rated && valueId(rated.components[0]?.code ?? "", rated.version));
   const lastConfirm = useRef(false);
 
   const changes = changedFields(start, values);

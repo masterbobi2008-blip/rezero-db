@@ -1,11 +1,6 @@
+import { useBlocker } from "@tanstack/react-router";
 import { useState } from "react";
-import {
-  deleteRubric,
-  makeRubricCurrent,
-  renameRubric,
-  type RubricResult,
-  type RubricView,
-} from "../../api/calls";
+import { deleteRubric, makeRubricCurrent, renameRubric, type RubricResult } from "../../api/calls";
 import type { Schemas } from "../../api/client";
 import { TextField } from "../../components/TextField";
 import { Form, Frame, Note, type Framed } from "../names/Frame";
@@ -27,7 +22,22 @@ interface Common extends Framed {
   offline: boolean;
   onSaved: (saved: Saved) => Promise<void>;
   /** Asks again; the window then shows the version as it is now. */
-  onRefresh: () => Promise<RubricView | undefined>;
+  onRefresh: () => Promise<unknown>;
+}
+
+/** Which window is asked for. Back closes it first; it isn't in the address. */
+export function useAsked() {
+  const state = useState<Asked>();
+  const [asked, setAsked] = state;
+  useBlocker({
+    shouldBlockFn: ({ action }) => {
+      if (asked === undefined || action !== "BACK") return false;
+      setAsked(undefined);
+      return true;
+    },
+    enableBeforeUnload: false,
+  });
+  return state;
 }
 
 export function VersionWindow({ asked, ...common }: Common & { asked: Asked }) {
@@ -42,7 +52,7 @@ function Refusal({
   onRefresh,
 }: {
   saving: Saving<Saved, Refused>;
-  onRefresh: () => Promise<RubricView | undefined>;
+  onRefresh: () => Promise<unknown>;
 }) {
   if (saving.refused === undefined) return null;
   return (
@@ -50,8 +60,8 @@ function Refusal({
       action={{
         label: "Show it as it is now",
         onPress: () => {
-          void onRefresh().then((view) => {
-            if (view !== undefined) saving.say();
+          void onRefresh().then((now) => {
+            if (now !== undefined) saving.say();
           });
         },
       }}

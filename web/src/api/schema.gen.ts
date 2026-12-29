@@ -309,6 +309,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/views/rubric/{code}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The page of a version that isn't Current
+         * @description Phase 63. What the version did to every score, story by story, against the Current one. The Current version's own code answers too, with nothing to compare: the page leads to the Rubric then.
+         */
+        get: operations["getRubricVersionView"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/views/volumes": {
         parameters: {
             query?: never;
@@ -3658,6 +3678,93 @@ export interface components {
             /** @description What a Draft like v3 starts with (phase 61); missing without a v3. */
             like?: components["schemas"]["RubricLike"];
         };
+        /** @description The page of a version that isn't Current (phase 63). A Shift is worked out from the exact scores (03, "Shift") and every group is in its order. */
+        RubricVersionView: {
+            card: components["schemas"]["RubricVersionCard"];
+            /** @description The Current version's code; missing when there is none. */
+            now?: string;
+            /** @description Its name without the code at the end. */
+            title: string;
+            /** @description "v2, Archived". */
+            line: string;
+            formula: components["schemas"]["RubricFormula"];
+            parts: components["schemas"]["RubricPart"][];
+            words: components["schemas"]["RubricVersionWords"];
+            /**
+             * @description The three groups with their lists, a card per story while there are few, or nothing rated yet.
+             * @enum {string}
+             */
+            shape: "groups" | "cards" | "empty";
+            /** @description "3 of 27 stories rated with v4"; "" on an Archived version. */
+            rated: string;
+            /** @description On a Draft the best story with a Current score that isn't rated with it yet. */
+            next?: components["schemas"]["RubricStoryRef"];
+            /** @description The same stories in one list, the biggest Shift first, while they are few. */
+            cards: components["schemas"]["RubricChange"][];
+            /** @description Went up, went down and stayed, always all three. */
+            groups: components["schemas"]["RubricChangeGroup"][];
+            /** @description The group the page opens on; missing when no story has a Shift. */
+            first?: components["schemas"]["RubricChangeWay"];
+            /** @description "1 story without a Shift"; "" with none. */
+            withoutLine: string;
+            /** @description The stories rated with this version and not with the Current one. */
+            without: components["schemas"]["RubricNoShift"][];
+        };
+        /** @enum {string} */
+        RubricChangeWay: "up" | "down" | "stayed";
+        /** @description The older score always stands first, today's or the version's. */
+        RubricVersionWords: {
+            /** @description "With v2". */
+            mine: string;
+            /** @description "Now, with v3"; on a Draft "Today, with v3". */
+            today: string;
+            /** @description The first column: "With v2"; on a Draft "Today". */
+            older: string;
+            /** @description The second one: "Now"; on a Draft "With v4". */
+            newer: string;
+            olderSaid: string;
+            newerSaid: string;
+            /** @description "Outlined: with v2. Filled: now, with v3." */
+            key: string;
+            /** @description "Nothing rated with v5 yet". */
+            empty: string;
+            /** @description What stands under it. */
+            invite: string;
+        };
+        RubricChangeGroup: {
+            way: components["schemas"]["RubricChangeWay"];
+            count: string;
+            /** @description "went up". */
+            label: string;
+            /** @description The biggest Shift first, then by name. */
+            stories: components["schemas"]["RubricChange"][];
+        };
+        RubricChange: {
+            id: string;
+            title: string;
+            /** @description The score with this version. It never counts, so it has no band. */
+            mine: string;
+            /** @description The Current one. */
+            score: components["schemas"]["Score"];
+            /** @description "▲ 2.99", "▼ 2.41", "=". */
+            shift: string;
+            /** @description "up 2.99", "no change". */
+            said: string;
+            mineParts: components["schemas"]["RubricGiven"][];
+            nowParts: components["schemas"]["RubricGiven"][];
+        };
+        RubricGiven: {
+            name: string;
+            value: string;
+            bar: components["schemas"]["PageBar"];
+        };
+        RubricNoShift: {
+            id: string;
+            title: string;
+            mine: string;
+            /** @description "Not rated with v3". */
+            words: string;
+        };
         RubricLike: {
             formula: components["schemas"]["RubricFormula"];
             parts: components["schemas"]["RubricPartTyped"][];
@@ -5427,6 +5534,31 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["RubricView"];
+                };
+            };
+            401: components["responses"]["SignedOut"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    getRubricVersionView: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description A version's code, "v3" (case ignored). An unknown one gets the plain "not found". */
+                code: components["parameters"]["RubricCode"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The version's page. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RubricVersionView"];
                 };
             };
             401: components["responses"]["SignedOut"];

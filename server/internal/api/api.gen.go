@@ -746,6 +746,27 @@ func (e RubricAddFormula) Valid() bool {
 	}
 }
 
+// Defines values for RubricChangeWay.
+const (
+	RubricChangeWayDown   RubricChangeWay = "down"
+	RubricChangeWayStayed RubricChangeWay = "stayed"
+	RubricChangeWayUp     RubricChangeWay = "up"
+)
+
+// Valid indicates whether the value is a known member of the RubricChangeWay enum.
+func (e RubricChangeWay) Valid() bool {
+	switch e {
+	case RubricChangeWayDown:
+		return true
+	case RubricChangeWayStayed:
+		return true
+	case RubricChangeWayUp:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for RubricFormulaForm.
 const (
 	Fraction RubricFormulaForm = "fraction"
@@ -872,6 +893,27 @@ func (e RubricVersionCardStatus) Valid() bool {
 	}
 }
 
+// Defines values for RubricVersionViewShape.
+const (
+	RubricVersionViewShapeCards  RubricVersionViewShape = "cards"
+	RubricVersionViewShapeEmpty  RubricVersionViewShape = "empty"
+	RubricVersionViewShapeGroups RubricVersionViewShape = "groups"
+)
+
+// Valid indicates whether the value is a known member of the RubricVersionViewShape enum.
+func (e RubricVersionViewShape) Valid() bool {
+	switch e {
+	case RubricVersionViewShapeCards:
+		return true
+	case RubricVersionViewShapeEmpty:
+		return true
+	case RubricVersionViewShapeGroups:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for ScoreBandName.
 const (
 	Green    ScoreBandName = "green"
@@ -925,19 +967,19 @@ func (e ScorePreviewWorthIt) Valid() bool {
 
 // Defines values for ShiftDirection.
 const (
-	Down ShiftDirection = "down"
-	Same ShiftDirection = "same"
-	Up   ShiftDirection = "up"
+	ShiftDirectionDown ShiftDirection = "down"
+	ShiftDirectionSame ShiftDirection = "same"
+	ShiftDirectionUp   ShiftDirection = "up"
 )
 
 // Valid indicates whether the value is a known member of the ShiftDirection enum.
 func (e ShiftDirection) Valid() bool {
 	switch e {
-	case Down:
+	case ShiftDirectionDown:
 		return true
-	case Same:
+	case ShiftDirectionSame:
 		return true
-	case Up:
+	case ShiftDirectionUp:
 		return true
 	default:
 		return false
@@ -4248,6 +4290,41 @@ type RubricAdd struct {
 // RubricAddFormula defines model for RubricAdd.Formula.
 type RubricAddFormula string
 
+// RubricChange defines model for RubricChange.
+type RubricChange struct {
+	Id string `json:"id"`
+
+	// Mine The score with this version. It never counts, so it has no band.
+	Mine      string        `json:"mine"`
+	MineParts []RubricGiven `json:"mineParts"`
+	NowParts  []RubricGiven `json:"nowParts"`
+
+	// Said "up 2.99", "no change".
+	Said string `json:"said"`
+
+	// Score The Current one.
+	Score Score `json:"score"`
+
+	// Shift "▲ 2.99", "▼ 2.41", "=".
+	Shift string `json:"shift"`
+	Title string `json:"title"`
+}
+
+// RubricChangeGroup defines model for RubricChangeGroup.
+type RubricChangeGroup struct {
+	Count string `json:"count"`
+
+	// Label "went up".
+	Label string `json:"label"`
+
+	// Stories The biggest Shift first, then by name.
+	Stories []RubricChange  `json:"stories"`
+	Way     RubricChangeWay `json:"way"`
+}
+
+// RubricChangeWay defines model for RubricChangeWay.
+type RubricChangeWay string
+
 // RubricCompare defines model for RubricCompare.
 type RubricCompare struct {
 	After string `json:"after"`
@@ -4305,6 +4382,13 @@ type RubricFraction struct {
 	Minus bool   `json:"minus"`
 	Top   string `json:"top"`
 	Yield string `json:"yield"`
+}
+
+// RubricGiven defines model for RubricGiven.
+type RubricGiven struct {
+	Bar   PageBar `json:"bar"`
+	Name  string  `json:"name"`
+	Value string  `json:"value"`
 }
 
 // RubricGroup defines model for RubricGroup.
@@ -4371,6 +4455,16 @@ type RubricMakeCurrent struct {
 
 	// Undo It puts back what the last save changed; the message says "again".
 	Undo bool `json:"undo"`
+}
+
+// RubricNoShift defines model for RubricNoShift.
+type RubricNoShift struct {
+	Id    string `json:"id"`
+	Mine  string `json:"mine"`
+	Title string `json:"title"`
+
+	// Words "Not rated with v3".
+	Words string `json:"words"`
 }
 
 // RubricPart defines model for RubricPart.
@@ -4658,6 +4752,78 @@ type RubricVersionCard struct {
 
 // RubricVersionCardStatus defines model for RubricVersionCard.Status.
 type RubricVersionCardStatus string
+
+// RubricVersionView The page of a version that isn't Current (phase 63). A Shift is worked out from the exact scores (03, "Shift") and every group is in its order.
+type RubricVersionView struct {
+	Card RubricVersionCard `json:"card"`
+
+	// Cards The same stories in one list, the biggest Shift first, while they are few.
+	Cards []RubricChange `json:"cards"`
+
+	// First The group the page opens on; missing when no story has a Shift.
+	First   *RubricChangeWay `json:"first,omitempty"`
+	Formula RubricFormula    `json:"formula"`
+
+	// Groups Went up, went down and stayed, always all three.
+	Groups []RubricChangeGroup `json:"groups"`
+
+	// Line "v2, Archived".
+	Line string `json:"line"`
+
+	// Next On a Draft the best story with a Current score that isn't rated with it yet.
+	Next *RubricStoryRef `json:"next,omitempty"`
+
+	// Now The Current version's code; missing when there is none.
+	Now   *string      `json:"now,omitempty"`
+	Parts []RubricPart `json:"parts"`
+
+	// Rated "3 of 27 stories rated with v4"; "" on an Archived version.
+	Rated string `json:"rated"`
+
+	// Shape The three groups with their lists, a card per story while there are few, or nothing rated yet.
+	Shape RubricVersionViewShape `json:"shape"`
+
+	// Title Its name without the code at the end.
+	Title string `json:"title"`
+
+	// Without The stories rated with this version and not with the Current one.
+	Without []RubricNoShift `json:"without"`
+
+	// WithoutLine "1 story without a Shift"; "" with none.
+	WithoutLine string `json:"withoutLine"`
+
+	// Words The older score always stands first, today's or the version's.
+	Words RubricVersionWords `json:"words"`
+}
+
+// RubricVersionViewShape The three groups with their lists, a card per story while there are few, or nothing rated yet.
+type RubricVersionViewShape string
+
+// RubricVersionWords The older score always stands first, today's or the version's.
+type RubricVersionWords struct {
+	// Empty "Nothing rated with v5 yet".
+	Empty string `json:"empty"`
+
+	// Invite What stands under it.
+	Invite string `json:"invite"`
+
+	// Key "Outlined: with v2. Filled: now, with v3."
+	Key string `json:"key"`
+
+	// Mine "With v2".
+	Mine string `json:"mine"`
+
+	// Newer The second one: "Now"; on a Draft "With v4".
+	Newer     string `json:"newer"`
+	NewerSaid string `json:"newerSaid"`
+
+	// Older The first column: "With v2"; on a Draft "Today".
+	Older     string `json:"older"`
+	OlderSaid string `json:"olderSaid"`
+
+	// Today "Now, with v3"; on a Draft "Today, with v3".
+	Today string `json:"today"`
+}
 
 // RubricView The Rubric page of the Current version (phase 60). Every number, word and place is ready to show.
 type RubricView struct {
@@ -6934,6 +7100,9 @@ type ServerInterface interface {
 	// GetRubricView The Rubric page
 	// (GET /views/rubric)
 	GetRubricView(w http.ResponseWriter, r *http.Request)
+	// GetRubricVersionView The page of a version that isn't Current
+	// (GET /views/rubric/{code})
+	GetRubricVersionView(w http.ResponseWriter, r *http.Request, code RubricCode)
 	// GetSideContentView The side content list
 	// (GET /views/side-content)
 	GetSideContentView(w http.ResponseWriter, r *http.Request)
@@ -8550,6 +8719,32 @@ func (siw *ServerInterfaceWrapper) GetRubricView(w http.ResponseWriter, r *http.
 	handler.ServeHTTP(w, r)
 }
 
+// GetRubricVersionView operation middleware
+func (siw *ServerInterfaceWrapper) GetRubricVersionView(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "code" -------------
+	var code RubricCode
+
+	err = runtime.BindStyledParameterWithOptions("simple", "code", r.PathValue("code"), &code, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "code", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.GetRubricVersionView(w, r, code)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
 // GetSideContentView operation middleware
 func (siw *ServerInterfaceWrapper) GetSideContentView(w http.ResponseWriter, r *http.Request) {
 
@@ -9083,6 +9278,7 @@ func HandlerWithOptions(si ServerInterface, options StdHTTPServerOptions) http.H
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/views/locations", wrapper.GetLocationsView)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/views/camps", wrapper.GetCampsView)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/views/rubric", wrapper.GetRubricView)
+	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/views/rubric/{code}", wrapper.GetRubricVersionView)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/views/volumes", wrapper.GetVolumesView)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/views/volumes/{number}", wrapper.GetVolumeView)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/views/volumes/{number}/chapters", wrapper.GetVolumeChapters)
@@ -14846,6 +15042,61 @@ func (response GetRubricViewdefaultApplicationProblemPlusJSONResponse) VisitGetR
 	return err
 }
 
+type GetRubricVersionViewRequestObject struct {
+	Code RubricCode `json:"code"`
+}
+
+type GetRubricVersionViewResponseObject interface {
+	VisitGetRubricVersionViewResponse(w http.ResponseWriter) error
+}
+
+type GetRubricVersionView200JSONResponse RubricVersionView
+
+func (response GetRubricVersionView200JSONResponse) VisitGetRubricVersionViewResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetRubricVersionView401ApplicationProblemPlusJSONResponse struct {
+	SignedOutApplicationProblemPlusJSONResponse
+}
+
+func (response GetRubricVersionView401ApplicationProblemPlusJSONResponse) VisitGetRubricVersionViewResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.SignedOutApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetRubricVersionViewdefaultApplicationProblemPlusJSONResponse struct {
+	Body       Problem
+	StatusCode int
+}
+
+func (response GetRubricVersionViewdefaultApplicationProblemPlusJSONResponse) VisitGetRubricVersionViewResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(response.StatusCode)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type GetSideContentViewRequestObject struct {
 }
 
@@ -16345,6 +16596,9 @@ type StrictServerInterface interface {
 	// GetRubricView The Rubric page
 	// (GET /views/rubric)
 	GetRubricView(ctx context.Context, request GetRubricViewRequestObject) (GetRubricViewResponseObject, error)
+	// GetRubricVersionView The page of a version that isn't Current
+	// (GET /views/rubric/{code})
+	GetRubricVersionView(ctx context.Context, request GetRubricVersionViewRequestObject) (GetRubricVersionViewResponseObject, error)
 	// GetSideContentView The side content list
 	// (GET /views/side-content)
 	GetSideContentView(ctx context.Context, request GetSideContentViewRequestObject) (GetSideContentViewResponseObject, error)
@@ -18413,6 +18667,32 @@ func (sh *strictHandler) GetRubricView(w http.ResponseWriter, r *http.Request) {
 		sh.options.ResponseErrorHandlerFunc(w, r, err)
 	} else if validResponse, ok := response.(GetRubricViewResponseObject); ok {
 		if err := validResponse.VisitGetRubricViewResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// GetRubricVersionView operation middleware
+func (sh *strictHandler) GetRubricVersionView(w http.ResponseWriter, r *http.Request, code RubricCode) {
+	var request GetRubricVersionViewRequestObject
+
+	request.Code = code
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.GetRubricVersionView(ctx, request.(GetRubricVersionViewRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "GetRubricVersionView")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(GetRubricVersionViewResponseObject); ok {
+		if err := validResponse.VisitGetRubricVersionViewResponse(w); err != nil {
 			sh.options.ResponseErrorHandlerFunc(w, r, err)
 		}
 	} else if response != nil {

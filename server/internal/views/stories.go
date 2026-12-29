@@ -355,7 +355,7 @@ func (w *World) storyRating(work string) api.StoryRating {
 				from, to = res.Score, cur.Score // a Draft: Draft − Current
 			}
 			sh := scoring.Shift(from, to)
-			dir := map[scoring.Direction]api.ShiftDirection{scoring.Up: api.Up, scoring.Down: api.Down, scoring.Same: api.Same}
+			dir := map[scoring.Direction]api.ShiftDirection{scoring.Up: api.ShiftDirectionUp, scoring.Down: api.ShiftDirectionDown, scoring.Same: api.ShiftDirectionSame}
 			rating.Shift = &api.Shift{
 				Value:     api.Number{Exact: wire.NewDecimal(from.Sub(to)), Shown: sh.Value.StringFixed(2)},
 				Direction: dir[sh.Direction],

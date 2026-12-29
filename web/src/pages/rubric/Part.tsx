@@ -18,7 +18,7 @@ export interface Editing {
   onOpen: () => void;
   onCancel: () => void;
   onSaved: (saved: Schemas["RubricSaved"]) => Promise<void>;
-  onRefresh: () => Promise<RubricView | undefined>;
+  onRefresh: () => Promise<Pick<RubricView, "parts"> | undefined>;
 }
 
 /** An opened part as a picture (5C): one bar made of its items, each as wide as it is worth. */
@@ -38,16 +38,18 @@ export function Part({
   /** Its plate's column, and how many there are: where the tip points. */
   at: number;
   of: number;
-  editing: Editing;
+  /** None where nothing can be changed: an Archived version. */
+  editing: Editing | undefined;
   onClose: () => void;
 }) {
   // Back from the fields, the focus returns to the button that opened them.
   const head = useRef<HTMLElement>(null);
-  const was = useRef(editing.open);
+  const fields = editing?.open === true;
+  const was = useRef(fields);
   useEffect(() => {
-    if (was.current && !editing.open) head.current?.querySelector("button")?.focus();
-    was.current = editing.open;
-  }, [editing.open]);
+    if (was.current && !fields) head.current?.querySelector("button")?.focus();
+    was.current = fields;
+  }, [fields]);
   return (
     <section
       ref={ref}
@@ -57,11 +59,11 @@ export function Part({
       style={{ "--rb-at": at, "--rb-of": of } as CSSProperties}
       onKeyDown={(e) => {
         if (e.key !== "Escape") return;
-        if (editing.open) editing.onCancel();
+        if (editing?.open === true) editing.onCancel();
         else onClose();
       }}
     >
-      {editing.open ? (
+      {editing?.open === true ? (
         <EditPart
           code={editing.code}
           part={part}
@@ -77,15 +79,17 @@ export function Part({
             <h3 id="rb-part-name">
               {part.name} <small>{part.range}</small>
             </h3>
-            <Change
-              offline={editing.offline}
-              reason="You can edit when you’re back online"
-              icon="pencil"
-              aria-label={`Edit part: ${part.name}`}
-              onPress={editing.onOpen}
-            >
-              Edit part
-            </Change>
+            {editing !== undefined && (
+              <Change
+                offline={editing.offline}
+                reason="You can edit when you’re back online"
+                icon="pencil"
+                aria-label={`Edit part: ${part.name}`}
+                onPress={editing.onOpen}
+              >
+                Edit part
+              </Change>
+            )}
             <IconButton icon="close" label={`Close ${part.name}`} onPress={onClose} />
           </header>
           {part.items.length > 0 && <Bar items={part.items} />}

@@ -26,11 +26,17 @@ import { lost } from "../names/saving";
 const undoTime = 10_000;
 
 /** Asks for every view again; Rubric's new answer, or nothing when it didn't come. */
-export async function refresh(client: QueryClient): Promise<RubricView | undefined> {
+export function refresh(client: QueryClient): Promise<RubricView | undefined> {
+  return refreshed<RubricView>(client, rubricKey);
+}
+
+/** The same with the answer of another page of the rubric. */
+export async function refreshed<T>(
+  client: QueryClient,
+  key: readonly unknown[],
+): Promise<T | undefined> {
   await client.invalidateQueries({ queryKey: ["views"] });
-  return client.getQueryState(rubricKey)?.status === "success"
-    ? client.getQueryData<RubricView>(rubricKey)
-    : undefined;
+  return client.getQueryState(key)?.status === "success" ? client.getQueryData<T>(key) : undefined;
 }
 
 const kept = [
