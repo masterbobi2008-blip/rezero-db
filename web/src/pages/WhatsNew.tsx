@@ -1,7 +1,9 @@
 import { useQuery } from "@tanstack/react-query";
+import { useEffect } from "react";
 import type { WhatsNewItem, WhatsNewPhase } from "../api/calls";
 import { whatsNewQuery } from "../api/page-queries";
 import { formatDate } from "../format/format";
+import { newsWasRead } from "../shell/prefs";
 import { LoadFailed } from "./LoadFailed";
 
 /**
@@ -12,6 +14,10 @@ import { LoadFailed } from "./LoadFailed";
  */
 export function WhatsNewPage() {
   const notes = useQuery(whatsNewQuery);
+  // Read on this device: the dot on the gear goes until the next version (phase 68).
+  useEffect(() => {
+    if (notes.isSuccess) newsWasRead();
+  }, [notes.isSuccess]);
   return (
     <section aria-labelledby="whats-new-heading" className="space-y-6">
       <h1 id="whats-new-heading" className="text-2xl font-medium">

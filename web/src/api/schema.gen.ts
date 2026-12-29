@@ -289,6 +289,46 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/views/settings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * What the Settings page shows of the account
+         * @description Phase 68. The account's settings with their version, the lowest number "Volumes out in English" may have, and the Current rubric version with its date. What a device keeps for itself (text size, start page, how much moves) never comes here.
+         */
+        get: operations["getSettingsView"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/app-log": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The app's own log, in words
+         * @description Phase 68. The last 30 days of sign-ins, warnings and errors, newest first, as sentences from a fixed list: never a name, a title, an address or anything typed. `q` finds words of a line or an error ID.
+         */
+        get: operations["getAppLog"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/views/guide": {
         parameters: {
             query?: never;
@@ -692,7 +732,7 @@ export interface paths {
         options?: never;
         head?: never;
         /**
-         * Change the planning pace, the list density or whether all covers show
+         * Change the planning pace, the list density, whether all covers show or the volumes out in English
          * @description Send only the fields that changed, and the version the page started from. Every changed field goes into the change log. A save that changes nothing keeps the version.
          */
         patch: operations["changeSettings"];
@@ -855,7 +895,7 @@ export interface paths {
         };
         /**
          * Which volumes have a spine picture
-         * @description Phase 39.1, for Settings. Every volume by its number. A volume not reached yet says only that a spine is stored, never its picture.
+         * @description Phase 39.1, for Settings. Every volume out in English by its number, and a later one that has a picture. A volume not reached yet says only that a spine is stored, never its picture.
          */
         get: operations["getSpinesView"];
         put?: never;
@@ -885,6 +925,26 @@ export interface paths {
          * @description Phase 39.1. The stored file is kept; the invented spine is back.
          */
         delete: operations["removeVolumeSpine"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/volumes/{number}/spine/restore": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Undo removing a volume's spine picture
+         * @description Phase 68. The picture that was removed is back. A volume that has one, or never had one, changes nothing.
+         */
+        post: operations["restoreVolumeSpine"];
+        delete?: never;
         options?: never;
         head?: never;
         patch?: never;
@@ -1461,6 +1521,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/rubric/versions/{code}/since": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Change since when a version is Current
+         * @description Phase 68. Only the Current version's date, and never after today; it changes no score. Safe to repeat with the same opId.
+         */
+        put: operations["changeRubricSince"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/rubric/versions/{code}/current": {
         parameters: {
             query?: never;
@@ -1745,6 +1825,8 @@ export interface components {
         SpineSlot: {
             number: number;
             stored: boolean;
+            /** @description He has begun it or it comes next (phase 68); only these stand on the shelf. */
+            reached: boolean;
             /** @description The picture's address, only for a volume already reached. */
             image?: string;
         };
@@ -2066,6 +2148,7 @@ export interface components {
             daysSinceLastReading?: number;
         };
         SideContentView: {
+            density: components["schemas"]["ListDensity"];
             rubric: components["schemas"]["RubricRef"];
             /** @description In banner order (arc, then the banner's sort key). */
             stories: components["schemas"]["StoryRow"][];
@@ -3974,6 +4057,11 @@ export interface components {
             stamp: components["schemas"]["RubricStamp"];
             name: string;
         };
+        RubricSince: {
+            opId: components["schemas"]["OpId"];
+            stamp: components["schemas"]["RubricStamp"];
+            since: components["schemas"]["Date"];
+        };
         RubricMakeCurrent: {
             opId: components["schemas"]["OpId"];
             stamp: components["schemas"]["RubricStamp"];
@@ -4363,6 +4451,46 @@ export interface components {
             listDensity: components["schemas"]["ListDensity"];
             /** @description Covers of volumes not reached yet show too (phase 39). It changes covers and spines only, never a title or a name. */
             showAllCovers: boolean;
+            /** @description How many volumes are out in English (phase 68). */
+            englishVolumes: number;
+        };
+        SettingsView: {
+            settings: components["schemas"]["Settings"];
+            /** @description The volume he is reading (or the last one finished); the number never goes below it. */
+            englishLowest: number;
+            englishMost: number;
+            rubric?: components["schemas"]["SettingsRubric"];
+        };
+        /** @description The Current rubric version; missing when there is none. */
+        SettingsRubric: {
+            code: string;
+            name: string;
+            stamp: components["schemas"]["RubricStamp"];
+            since?: components["schemas"]["Date"];
+        };
+        AppLog: {
+            days: components["schemas"]["AppLogDay"][];
+            /** @description Said when there are more lines than one answer holds. */
+            more?: string;
+        };
+        AppLogDay: {
+            date: components["schemas"]["Date"];
+            /** @description "Today", "Yesterday" or "12 Dec 2026". */
+            name: string;
+            lines: components["schemas"]["AppLogLine"][];
+        };
+        /** @description One line of the log in words; every word is from a fixed list. */
+        AppLogLine: {
+            id: string;
+            /** @description The time in Sofia, "21:38". */
+            time: string;
+            what: string;
+            result: string;
+            /** @description A warning or an error; it opens its details. */
+            problem: boolean;
+            errorId?: string;
+            /** @description What, Why, After that, Error ID; what isn't known is left out. Empty for a line without a problem. */
+            details: components["schemas"]["PageFact"][];
         };
         SettingsChange: {
             baseVersion: components["schemas"]["BaseVersion"];
@@ -4375,6 +4503,8 @@ export interface components {
             listDensity?: "comfortable" | "compact" | null;
             /** @description Left out or null leaves it as it is. */
             showAllCovers?: boolean | null;
+            /** @description Never below the volume he is reading. Left out or null leaves it as it is. */
+            englishVolumes?: number | null;
         };
         /** @description The version the page started from (FRM-5). Versions start at 1; any whole number Go reads (64 bits) is taken, and one that isn't the row's version answers 409. */
         BaseVersion: number;
@@ -5617,6 +5747,56 @@ export interface operations {
             default: components["responses"]["Problem"];
         };
     };
+    getSettingsView: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The settings. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SettingsView"];
+                };
+            };
+            401: components["responses"]["SignedOut"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    getAppLog: {
+        parameters: {
+            query?: {
+                /** @description Every word has to be in the line; an error ID is found by any part of it. */
+                q?: string;
+                /** @description true for warnings and errors only. */
+                problems?: boolean;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The lines by day. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AppLog"];
+                };
+            };
+            401: components["responses"]["SignedOut"];
+            422: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
     getGuideView: {
         parameters: {
             query?: never;
@@ -6638,6 +6818,30 @@ export interface operations {
             default: components["responses"]["Problem"];
         };
     };
+    restoreVolumeSpine: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The volume's number. A malformed one gets the same "not found". */
+                number: components["parameters"]["VolumeInPath"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Done (or nothing to change). */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            401: components["responses"]["SignedOut"];
+            403: components["responses"]["CrossSite"];
+            default: components["responses"]["Problem"];
+        };
+    };
     previewQueuePace: {
         parameters: {
             query?: never;
@@ -7402,6 +7606,38 @@ export interface operations {
         requestBody: {
             content: {
                 "application/json": components["schemas"]["RubricRename"];
+            };
+        };
+        responses: {
+            /** @description Done (or done before, and then the first answer again). */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RubricSaved"];
+                };
+            };
+            401: components["responses"]["SignedOut"];
+            403: components["responses"]["CrossSite"];
+            409: components["responses"]["RubricConflict"];
+            422: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    changeRubricSince: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description A version's code, "v3" (case ignored). An unknown one gets the plain "not found". */
+                code: components["parameters"]["RubricCode"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RubricSince"];
             };
         };
         responses: {

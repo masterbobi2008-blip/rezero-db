@@ -1,0 +1,966 @@
+/* Settings (phase 68, Bobi's picks in docs/design/settings-picks.md): the list of rooms with the
+   open one beside it, on the phone a page each, and the log. Tokens only. Words are sized in rem,
+   so they follow the text size chosen here. Only transform and opacity move; Reduced fades, Off and
+   the device's reduce-motion setting show everything at once. */
+
+html:has(.se-page.sl-page) {
+  scroll-padding-top: calc(var(--shell-top) + 1rem);
+}
+
+/* The painting is gone where the first row of words begins. */
+.se-page.sl-page .lg-band {
+  height: calc(194px + var(--shell-top));
+}
+
+.se-page.sl-page .lg-band::after {
+  height: 64%;
+  background: linear-gradient(to bottom, transparent, var(--ground) 56%);
+}
+
+.se-wrap {
+  padding-top: 2.375rem;
+}
+
+.se-offline {
+  position: relative;
+  margin-bottom: 1.5rem;
+}
+
+.se-title {
+  width: fit-content;
+}
+
+.se-title h1 {
+  font-family: var(--font-serif);
+  font-size: 2.875rem;
+  font-weight: 500;
+  line-height: 1.1;
+  outline: none;
+}
+
+.se-title p {
+  margin-top: 0.25rem;
+  color: var(--text-2);
+}
+
+/* Every pressable thing of these pages has the picks' focus ring. */
+.se-page
+  :is(.se-list a, .se-open, .se-book, .se-entry, .se-date):is(:focus-visible, [data-focus-visible]),
+.se-switch[data-focus-visible] {
+  outline: 2px solid var(--focus);
+  outline-offset: 3px;
+}
+
+/* --- The two columns -------------------------------------------------------------------------- */
+
+.se-columns {
+  position: relative;
+  display: grid;
+  grid-template-columns: 270px minmax(0, 1fr);
+  align-items: start;
+  gap: 30px;
+  margin-top: 2.25rem;
+}
+
+.se-list h2 {
+  padding: 0 14px;
+  color: var(--muted);
+  font-size: 0.9375rem;
+  line-height: 1.6;
+}
+
+.se-list > div + div {
+  margin-top: 1.125rem;
+}
+
+.se-list a,
+.se-list .se-later {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 44px;
+  padding: 6px 14px;
+  border-radius: 10px;
+}
+
+.se-list a > svg {
+  flex: none;
+  margin-left: auto;
+  color: var(--muted);
+}
+
+.se-list a:hover {
+  background: color-mix(in srgb, var(--text) 6%, transparent);
+}
+
+.se-list .se-here {
+  background: var(--raised);
+  box-shadow: inset 0 0 0 2px var(--action-edge);
+  font-weight: 500;
+}
+
+.se-new {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  margin-left: auto;
+  color: var(--text-2);
+  font-size: 0.9375rem;
+}
+
+.se-new i {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: var(--action-edge);
+}
+
+.se-list .se-new + svg {
+  margin-left: 0;
+}
+
+/* What isn't built yet: read out with its name, and nothing to press. */
+.se-later {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  color: var(--muted);
+}
+
+.se-tag {
+  padding: 1px 9px;
+  border: 1px dashed var(--edge);
+  border-radius: 999px;
+  font-size: 0.8125rem;
+}
+
+/* --- The room --------------------------------------------------------------------------------- */
+
+.se-room {
+  min-width: 0;
+  min-height: 300px;
+  padding: 20px 28px;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  background: var(--raised);
+}
+
+.se-room > h2 {
+  font-family: var(--font-serif);
+  font-size: 1.875rem;
+  font-weight: 500;
+  line-height: 1.25;
+  outline: none;
+}
+
+.se-row {
+  min-height: 68px;
+  padding-block: 12px;
+}
+
+.se-rows > * + * {
+  border-top: 1px solid var(--line);
+}
+
+.se-line {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 20px;
+  min-height: 44px;
+}
+
+.se-name {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-weight: 500;
+}
+
+.se-control {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px 14px;
+  min-width: 0;
+  margin-left: auto;
+}
+
+/* Greyed while it can't be changed; the words of the row stay as they are. */
+.se-row[data-off] .se-control > :not(.se-saved),
+.se-acts[data-off] > * {
+  opacity: 0.5;
+}
+
+.se-row[data-off] .se-control :disabled,
+.se-acts[data-off] :disabled {
+  opacity: 1;
+}
+
+.se-saved > span {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--text-2);
+}
+
+.se-failed {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 2px 7px;
+  color: var(--danger-ink);
+}
+
+.se-wrong {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  margin-top: 8px;
+  color: var(--danger-ink);
+}
+
+.se-wrong svg {
+  flex: none;
+  margin-top: 0.2em;
+}
+
+.se-there {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px 20px;
+  margin-top: 10px;
+  padding: 12px 16px;
+  border: 1px solid var(--danger);
+  border-radius: 12px;
+}
+
+.se-there > div {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.se-hint {
+  margin-top: 10px;
+  color: var(--text-2);
+}
+
+.if-sentence.se-info {
+  margin-top: 0.375rem;
+  padding-bottom: 8px;
+}
+
+/* --- The controls ----------------------------------------------------------------------------- */
+
+.se-choice {
+  display: flex;
+  flex-wrap: wrap;
+  border: 1px solid var(--edge);
+  border-radius: 12px;
+}
+
+.se-pick {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  /* Over the group's own line, so the chosen one's edge replaces it. */
+  margin: -1px;
+  padding: 0 17px;
+  border: 2px solid transparent;
+  border-radius: 12px;
+  color: var(--text-2);
+  cursor: pointer;
+  outline: none;
+}
+
+.se-pick[data-hovered] {
+  color: var(--text);
+}
+
+.se-pick[data-selected] {
+  border-color: var(--action-edge);
+  background: var(--action-deep);
+  color: var(--on-action-deep);
+}
+
+.se-pick[data-focus-visible] {
+  outline: 2px solid var(--focus);
+  outline-offset: 3px;
+}
+
+.se-pick[data-disabled] {
+  cursor: default;
+}
+
+.se-switch {
+  display: grid;
+  width: 60px;
+  height: 44px;
+  place-items: center;
+  border-radius: 12px;
+  cursor: pointer;
+}
+
+.se-switch[data-disabled] {
+  cursor: default;
+}
+
+.se-switch > span {
+  display: block;
+  width: 52px;
+  height: 30px;
+  padding: 3px;
+  border: 1px solid var(--edge);
+  border-radius: 999px;
+  background: var(--ground);
+}
+
+.se-switch i {
+  display: block;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: var(--text-2);
+}
+
+.se-switch[data-selected] > span {
+  border-color: var(--action-edge);
+  background: var(--action-deep);
+}
+
+.se-switch[data-selected] i {
+  background: var(--action-ink);
+  transform: translateX(22px);
+}
+
+.se-count {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.se-count output {
+  min-width: 2.5rem;
+  font-family: var(--font-serif);
+  font-size: 1.5rem;
+  font-weight: 500;
+  text-align: center;
+}
+
+.se-count [aria-disabled="true"] {
+  opacity: 0.5;
+}
+
+.lg-field.se-date {
+  width: auto;
+  min-width: 11rem;
+}
+
+/* The sample is sized from the browser's own 100%, not from the text size already in use. */
+.se-sample {
+  margin-top: 8px;
+  padding: 0 18px;
+  overflow: hidden;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: var(--ground);
+  font-size: medium;
+}
+
+.se-sample li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1em;
+  padding-block: 0.8em;
+}
+
+.se-sample .compact li {
+  padding-block: 0.4em;
+}
+
+.se-sample li + li {
+  border-top: 1px solid var(--line);
+}
+
+.se-sample b {
+  display: block;
+  font-weight: 500;
+  line-height: 1.35;
+}
+
+.se-sample li span span {
+  display: block;
+  color: var(--text-2);
+  font-size: 0.9375em;
+  line-height: 1.35;
+}
+
+.se-sample i {
+  flex: none;
+  padding: 0.15em 0.8em;
+  border: 2px solid var(--band-outline);
+  border-radius: 999px;
+  font-style: normal;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+}
+
+.se-band-4 {
+  background: var(--band-4);
+  color: var(--band-4-ink);
+}
+
+.se-band-6 {
+  background: var(--band-6);
+  color: var(--band-6-ink);
+}
+
+/* --- Rows that lead somewhere, and the quiet rooms --------------------------------------------- */
+
+.se-open {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  font-weight: 500;
+}
+
+.se-open > svg {
+  flex: none;
+  margin-left: auto;
+  color: var(--muted);
+}
+
+.se-open:hover > span:first-child {
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+
+.se-aside {
+  margin-left: auto;
+  color: var(--text-2);
+  font-weight: 400;
+}
+
+.se-aside + svg {
+  margin-left: 0;
+}
+
+.se-fact {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+}
+
+.se-fact dt {
+  font-weight: 500;
+}
+
+.se-fact dd {
+  color: var(--text-2);
+}
+
+.se-about {
+  padding-top: 8px;
+}
+
+.se-about > div {
+  display: grid;
+  grid-template-columns: 9rem minmax(0, 1fr);
+  gap: 20px;
+  padding-block: 10px;
+}
+
+.se-about dt {
+  color: var(--muted);
+}
+
+.se-ask {
+  max-width: 34rem;
+}
+
+.se-lost {
+  padding-block: 1rem;
+}
+
+/* --- The shelf -------------------------------------------------------------------------------- */
+
+.se-spines {
+  padding-block: 20px 12px;
+}
+
+.se-spines h3 {
+  font-family: var(--font-serif);
+  font-size: 1.375rem;
+  font-weight: 500;
+}
+
+/* The planks belong to the shelf's ground, one under every row of books. */
+.se-shelf {
+  --se-tall: 180px;
+  --se-wide: 58px;
+  --se-gap: 11px;
+  --se-plank: 7px;
+  --se-air: 16px;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, var(--se-wide));
+  grid-auto-rows: calc(var(--se-tall) + var(--se-plank) + var(--se-air));
+  gap: 0 var(--se-gap);
+  margin-top: 14px;
+  padding-inline: 6px;
+  background: repeating-linear-gradient(
+    to bottom,
+    transparent 0 var(--se-tall),
+    var(--edge) var(--se-tall) calc(var(--se-tall) + var(--se-plank)),
+    transparent calc(var(--se-tall) + var(--se-plank))
+      calc(var(--se-tall) + var(--se-plank) + var(--se-air))
+  );
+}
+
+.se-small {
+  --se-tall: 88px;
+  --se-wide: 44px;
+}
+
+.se-book {
+  position: relative;
+  display: grid;
+  width: var(--se-wide);
+  height: var(--se-tall);
+  place-items: center;
+  align-content: center;
+  gap: 6px;
+  overflow: hidden;
+  border: 1.5px dashed var(--edge);
+  border-radius: 4px 4px 0 0;
+  color: var(--text-2);
+  font-family: var(--font-serif);
+  font-size: 1.25rem;
+  font-weight: 500;
+  cursor: pointer;
+}
+
+.se-small .se-book {
+  font-size: 1rem;
+}
+
+.se-book svg {
+  fill: none;
+  stroke: currentcolor;
+  stroke-width: 2;
+  stroke-linecap: round;
+}
+
+.se-book.se-full {
+  border: 0;
+  background: var(--ground);
+}
+
+.se-book img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.se-book[aria-pressed="true"] {
+  box-shadow: 0 0 0 2px var(--action-edge);
+}
+
+.se-book:not([aria-pressed="true"]):hover {
+  border-color: var(--text-2);
+}
+
+.se-acts {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+  margin-top: 6px;
+}
+
+.se-acts p {
+  margin-right: auto;
+  font-weight: 500;
+}
+
+.se-acts p span {
+  margin-left: 8px;
+  color: var(--text-2);
+  font-weight: 400;
+}
+
+/* A quiet button: its words stand under the text above it. */
+.se-spines > :is(.se-hint, .se-shelf) + button {
+  margin: 6px 0 0 -1.25rem;
+}
+
+/* --- A page of its own: a room on the phone, the log ------------------------------------------- */
+
+.se-way {
+  position: relative;
+  margin-bottom: 1.125rem;
+}
+
+.se-way button {
+  background: color-mix(in srgb, var(--ground) var(--band-backing), transparent);
+}
+
+.se-body .se-rows {
+  margin-top: 1.75rem;
+}
+
+.se-tools {
+  position: relative;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px 28px;
+  margin-top: 1.75rem;
+}
+
+.se-tools > :first-child {
+  flex: 1 1 20rem;
+  max-width: 34rem;
+}
+
+.se-tools > :last-child {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.se-waiting {
+  display: grid;
+  gap: 10px;
+  margin-top: 1.75rem;
+}
+
+.se-nothing {
+  display: grid;
+  justify-items: center;
+  gap: 10px;
+  padding-block: 3.5rem;
+  text-align: center;
+}
+
+.se-nothing h2 {
+  font-family: var(--font-serif);
+  font-size: 1.625rem;
+  font-weight: 500;
+}
+
+.se-nothing p {
+  color: var(--text-2);
+  overflow-wrap: anywhere;
+}
+
+.se-days section {
+  margin-top: 1.625rem;
+}
+
+.se-days h2 {
+  padding-bottom: 6px;
+  font-family: var(--font-serif);
+  font-size: 1.25rem;
+  font-weight: 500;
+}
+
+.se-days li {
+  border-top: 1px solid var(--line);
+}
+
+.se-entry {
+  display: grid;
+  grid-template-columns: 3.75rem minmax(0, 1fr) auto auto auto;
+  align-items: center;
+  gap: 2px 12px;
+  width: 100%;
+  min-height: 58px;
+  padding-block: 8px;
+  text-align: start;
+}
+
+button.se-entry {
+  cursor: pointer;
+}
+
+.se-time {
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.se-what b {
+  font-weight: 500;
+}
+
+.se-what span {
+  margin-left: 6px;
+  color: var(--text-2);
+}
+
+.se-entry > svg {
+  color: var(--text-2);
+}
+
+/* A line without a problem has nothing to open: its tick stands at the end. */
+li.se-entry > svg {
+  grid-column: -2;
+}
+
+.se-problem .se-entry > :is(svg, .se-id),
+.se-problem .se-what span {
+  color: var(--danger-ink);
+}
+
+.se-problem .se-entry > svg:last-child {
+  color: var(--muted);
+}
+
+.se-openline .se-entry > svg:last-child {
+  transform: scaleY(-1);
+}
+
+.se-problem dl {
+  display: grid;
+  gap: 8px;
+  padding: 4px 0 16px 4.5rem;
+}
+
+.se-problem dl > div {
+  display: grid;
+  grid-template-columns: 7rem minmax(0, 1fr);
+  gap: 16px;
+}
+
+.se-problem dt {
+  color: var(--muted);
+}
+
+.se-problem dd {
+  overflow-wrap: anywhere;
+}
+
+/* --- Narrower --------------------------------------------------------------------------------- */
+
+@media (max-width: 1000px) {
+  .se-title h1 {
+    font-size: 2.625rem;
+  }
+
+  .se-columns {
+    grid-template-columns: 206px minmax(0, 1fr);
+    gap: 20px;
+  }
+
+  .se-room {
+    padding: 16px 20px;
+  }
+}
+
+@media (max-width: 700px) {
+  .se-wrap {
+    padding-top: 1.625rem;
+  }
+
+  .se-page.sl-installed .se-wrap {
+    padding-top: 2.75rem;
+  }
+
+  .se-title h1 {
+    font-size: 1.9375rem;
+  }
+
+  .se-page.sl-page .lg-band {
+    height: calc(172px + var(--shell-top));
+  }
+
+  /* Under the way back the title stands lower, and so does the first row. */
+  .se-page.sl-page:has(.se-way) .lg-band {
+    height: calc(236px + var(--shell-top));
+  }
+
+  .se-page.sl-page.sl-installed .lg-band {
+    height: calc(256px + env(safe-area-inset-top, 0px));
+  }
+
+  .se-columns {
+    grid-template-columns: minmax(0, 1fr);
+    margin-top: 2.25rem;
+  }
+
+  .se-list h2 {
+    padding: 0 2px 4px;
+    color: var(--muted);
+  }
+
+  .se-list a,
+  .se-list .se-later {
+    min-height: 52px;
+    padding: 8px 2px;
+    border-top: 1px solid var(--line);
+    border-radius: 0;
+  }
+
+  .se-list > div + div {
+    margin-top: 1.75rem;
+  }
+
+  /* A choice stands under its name, and what was saved under the choice. */
+  .se-line:has(.se-choice, .se-count, .se-date) {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 2px;
+  }
+
+  .se-line:has(.se-choice, .se-count, .se-date) .se-control {
+    flex-direction: column-reverse;
+    align-items: flex-start;
+    margin-left: 0;
+  }
+
+  .se-saved:empty {
+    display: none;
+  }
+
+  .se-pick {
+    padding-inline: 14px;
+  }
+
+  .se-about > div {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0;
+  }
+
+  .se-entry {
+    grid-template-columns: 3.25rem minmax(0, 1fr) auto auto;
+  }
+
+  .se-what span {
+    display: block;
+    margin-left: 0;
+  }
+
+  .se-entry .se-id {
+    grid-area: 2 / 2 / auto / -1;
+  }
+
+  .se-problem .se-entry > svg:last-child {
+    grid-area: 1 / 4;
+  }
+
+  .se-problem dl {
+    padding-left: 0;
+  }
+
+  .se-problem dl > div {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0;
+  }
+}
+
+@media (max-width: 380px) {
+  .se-title h1 {
+    font-size: 1.6875rem;
+  }
+
+  .se-pick {
+    padding-inline: 11px;
+  }
+}
+
+/* --- Motion ----------------------------------------------------------------------------------- */
+
+@keyframes se-rise {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+}
+
+@keyframes se-fade {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes se-drop {
+  from {
+    opacity: 0;
+    transform: translateY(-70px);
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  :root:not([data-motion="reduced"], [data-motion="off"]) {
+    & :is(.se-room, .se-body, .se-log-page .se-days) {
+      animation: se-rise 300ms var(--ease-glide) backwards;
+    }
+
+    & .se-saved > span {
+      animation: se-fade 220ms ease backwards;
+    }
+
+    & .se-fresh {
+      animation: se-drop 480ms var(--ease-spring) backwards;
+    }
+
+    & .se-problem dl {
+      animation: se-rise 280ms var(--ease-glide) backwards;
+    }
+
+    & .se-switch i {
+      transition: transform 160ms var(--ease-glide);
+    }
+
+    /* The first time in a visit: the title, the list's rows one after another, the room, its rows. */
+    & .se-opening-full {
+      & .se-title {
+        animation: se-rise 450ms var(--ease-glide) backwards;
+      }
+
+      & .se-list li {
+        animation: se-fade 300ms calc(120ms + var(--se-n, 0) * 22ms) ease backwards;
+      }
+
+      & .se-room {
+        animation: se-rise 380ms 260ms var(--ease-glide) backwards;
+      }
+
+      & .se-rows > * {
+        animation: se-fade 260ms calc(400ms + var(--se-r, 5) * 50ms) ease backwards;
+      }
+
+      & .se-rows > :nth-child(1) {
+        --se-r: 0;
+      }
+
+      & .se-rows > :nth-child(2) {
+        --se-r: 1;
+      }
+
+      & .se-rows > :nth-child(3) {
+        --se-r: 2;
+      }
+
+      & .se-rows > :nth-child(4) {
+        --se-r: 3;
+      }
+    }
+  }
+
+  :root[data-motion="reduced"] {
+    & :is(.se-room, .se-body, .se-log-page .se-days, .se-problem dl, .se-fresh),
+    & .se-opening-full .se-wrap,
+    & .se-saved > span {
+      animation: se-fade 300ms ease backwards;
+    }
+  }
+}

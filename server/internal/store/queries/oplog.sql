@@ -23,3 +23,13 @@ SELECT id, logged_at, level, event, error_id, method, route, status, subject_id,
        cause, fields, version, git_commit, region
   FROM ops.log
  WHERE error_id = @error_id;
+
+-- name: RecentLog :many
+-- The last 30 days for the log page (phase 68), newest first. The lines older
+-- than that wait for the next write to be deleted, so they are left out here.
+SELECT id, logged_at, level, event, error_id, method, route, cause
+  FROM ops.log
+ WHERE logged_at >= now() - interval '30 days'
+   AND (NOT sqlc.arg(problems)::boolean OR level <> 'info')
+ ORDER BY logged_at DESC, id DESC
+ LIMIT sqlc.arg(most);

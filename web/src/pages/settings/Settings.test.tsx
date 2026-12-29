@@ -1,73 +1,514 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { cleanup, render, screen, waitFor } from "@testing-library/react";
+import { createMemoryHistory, createRouter, RouterProvider } from "@tanstack/react-router";
+import { cleanup, configure, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { afterEach, describe, expect, it, vi } from "vitest";
-import { SnackbarRegion, snackbar } from "../../components/Snackbar";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { dropAllViews } from "../../api/kept";
+import { snackbar } from "../../components/Snackbar";
+import { routeTree } from "../../routeTree.gen";
 import { fakeServer } from "../../test-server";
-import { Covers } from "./Covers";
+import { sampleView } from "../side-content/fixture";
+import { forgetVisit } from "../names/visit";
 
-// "Show all covers" (phase 39): the server keeps it, and a change asks every view again.
-afterEach(() => {
+// Settings (phase 68): the rooms, what the account keeps and what this device keeps, on a made-up
+// server.
+configure({ asyncUtilTimeout: 15_000 });
+vi.setConfig({ testTimeout: 30_000 });
+
+const settings = {
+  version: 4,
+  listDensity: "comfortable",
+  showAllCovers: false,
+  englishVolumes: 30,
+};
+const rubric = { code: "v3", name: "Made-up Index", stamp: "s1", since: "2026-06-14" };
+const view = { settings, englishLowest: 6, englishMost: 46, rubric };
+const picture = "/api/v1/media/files/made-up/thumb";
+const spines = [
+  { number: 1, stored: true, reached: true, image: picture },
+  { number: 2, stored: false, reached: true },
+  { number: 8, stored: false, reached: false },
+  { number: 9, stored: true, reached: false },
+];
+type Replies = Parameters<typeof fakeServer>[0];
+const phone = "(max-width: 700px)";
+
+beforeEach(() => {
+  vi.stubGlobal("scrollTo", () => undefined);
+  Element.prototype.scrollIntoView = () => undefined;
+});
+afterEach(async () => {
   cleanup();
   snackbar.clear();
+  localStorage.clear();
+  sessionStorage.clear();
+  document.documentElement.style.fontSize = "";
+  delete document.documentElement.dataset.motion;
+  forgetVisit();
+  Reflect.deleteProperty(Element.prototype, "scrollIntoView");
   vi.unstubAllGlobals();
+  await dropAllViews();
 });
 
-const now = { version: 4, listDensity: "comfortable", showAllCovers: false };
-
-function open(replies: Parameters<typeof fakeServer>[0]) {
-  const sent = fakeServer({ "GET /api/v1/settings": { status: 200, body: now }, ...replies });
+function open(path: string, replies: Replies = {}, { narrow = false } = {}) {
+  if (narrow) {
+    vi.stubGlobal("matchMedia", (query: string) => ({
+      matches: query === phone,
+      media: query,
+      addEventListener: () => undefined,
+      removeEventListener: () => undefined,
+    }));
+  }
+  const all: Replies = {
+    "GET /api/v1/session": { status: 200, body: { name: "Reader", devices: [] } },
+    "GET /api/v1/views/settings": { status: 200, body: view },
+    "GET /api/v1/views/spines": { status: 200, body: { volumes: spines } },
+    "GET /api/v1/views/side-content": { status: 200, body: sampleView },
+    ...replies,
+  };
+  const sent = fakeServer(all);
+  // The store is asked with an address, not a Request like the API's client.
+  const ask = globalThis.fetch;
+  vi.stubGlobal("fetch", (input: Request | string, init?: RequestInit) =>
+    ask(typeof input === "string" ? new Request(input, { ...init, body: '"bytes"' }) : input),
+  );
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
-  const again = vi.spyOn(client, "invalidateQueries");
+  const router = createRouter({
+    routeTree,
+    context: { queryClient: client },
+    history: createMemoryHistory({ initialEntries: [path] }),
+  });
   render(
     <QueryClientProvider client={client}>
-      <Covers />
-      <SnackbarRegion />
+      <RouterProvider router={router} />
     </QueryClientProvider>,
   );
-  return { sent, again, user: userEvent.setup() };
+  const patches = () => sent.filter((s) => s.method === "PATCH").map((s) => s.body);
+  return { replies: all, sent, patches, router, user: userEvent.setup() };
 }
 
-const toggle = async () => {
-  const found = await screen.findByRole("switch", { name: "Show all covers" });
-  await waitFor(() => {
-    expect((found as HTMLInputElement).disabled).toBe(false);
+/** What a save answers once the server has it. */
+const stored = (change: object, version = 5) => ({
+  status: 200,
+  body: { ...settings, ...change, version },
+});
+/** What the page is told when it asks again after a save. */
+const nowStored = (replies: Replies, change: object, version = 5) => {
+  replies["GET /api/v1/views/settings"] = {
+    status: 200,
+    body: { ...view, settings: { ...settings, ...change, version } },
+  };
+};
+const radio = (group: string, name: string) =>
+  within(screen.getByRole("radiogroup", { name: group })).getByRole<HTMLInputElement>("radio", {
+    name,
   });
-  return found as HTMLInputElement;
+/** The settings of the account can be changed once they are there. */
+const ready = async (group: string, name: string) => {
+  await screen.findByRole("radiogroup", { name: group });
+  await waitFor(() => {
+    expect(radio(group, name).disabled).toBe(false);
+  });
 };
 
-describe("Show all covers", () => {
-  it("is off, says that covers can spoil, and saves on the server", async () => {
-    const { sent, again, user } = open({
-      "PATCH /api/v1/settings": { status: 200, body: { ...now, version: 5, showAllCovers: true } },
-    });
-    const it = await toggle();
-    expect(it.checked).toBe(false);
-    expect(screen.getByText(/Covers of volumes you haven’t reached can spoil/)).toBeTruthy();
-    await user.click(it);
+describe("The rooms", () => {
+  it("open on Display on the laptop, and every room is a step", async () => {
+    const { router, user } = open("/settings");
+    await screen.findByRole("heading", { name: "Settings", level: 1 });
+    screen.getByRole("heading", { name: "Display", level: 2 });
+    const list = screen.getByRole("navigation", { name: "Settings" });
+    expect(
+      within(list)
+        .getAllByRole("listitem")
+        .map((l) => l.textContent.trim()),
+    ).toEqual([
+      "Display",
+      "Reading",
+      "Rubric",
+      "Covers and spines",
+      "Google Sheet Later",
+      "Backups Later",
+      "How the app is doing",
+      "Account",
+      "What’s new New",
+      "About and credits",
+    ]);
+    // What isn't built yet can't be pressed.
+    expect(within(list).queryByRole("link", { name: /Google Sheet|Backups/ })).toBeNull();
+    expect(within(list).getByRole("link", { name: "Display" }).getAttribute("aria-current")).toBe(
+      "page",
+    );
+    await user.click(within(list).getByRole("link", { name: "Reading" }));
+    const heading = await screen.findByRole("heading", { name: "Reading", level: 2 });
     await waitFor(() => {
-      expect(it.checked).toBe(true);
+      expect(document.activeElement).toBe(heading);
     });
-    expect(sent.find((s) => s.method === "PATCH")?.body).toEqual({
-      baseVersion: 4,
-      showAllCovers: true,
-    });
-    expect(again).toHaveBeenCalledWith({ queryKey: ["views"] });
+    expect(router.state.location.pathname).toBe("/settings/reading");
+    expect(document.title).toBe("Reading · Settings · Re:Zero DB");
+    router.history.back();
+    await screen.findByRole("heading", { name: "Display", level: 2 });
   });
 
-  it("shows the server's state when it changed somewhere else", async () => {
-    const current = { ...now, version: 9 };
-    const { user } = open({
-      "PATCH /api/v1/settings": { status: 409, body: { currentVersion: 9, current } },
-    });
-    await user.click(await toggle());
-    await screen.findByText(/changed somewhere else/);
-    expect((await toggle()).checked).toBe(false);
+  it("are pages of their own on the phone, with a way back", async () => {
+    const { router, user } = open("/settings", {}, { narrow: true });
+    await screen.findByRole("heading", { name: "Settings", level: 1 });
+    expect(screen.queryByRole("heading", { name: "Display" })).toBeNull();
+    await user.click(screen.getByRole("link", { name: "About and credits" }));
+    await screen.findByRole("heading", { name: "About and credits", level: 1 });
+    expect(screen.getByText(__APP_VERSION__)).toBeTruthy();
+    expect(screen.queryByRole("navigation", { name: "Settings" })).toBeNull();
+    await user.click(screen.getByRole("button", { name: "Settings" }));
+    await screen.findByRole("heading", { name: "Settings", level: 1 });
+    expect(router.history.location.state.__TSR_index).toBe(0);
   });
 
-  it("stays unavailable when the settings can’t be loaded", async () => {
-    open({ "GET /api/v1/settings": { status: 500, body: {} } });
-    await screen.findByText("This setting couldn’t be loaded right now.");
-    expect(screen.getByRole<HTMLInputElement>("switch").disabled).toBe(true);
+  it("say when a room isn't there", async () => {
+    open("/settings/nowhere");
+    await screen.findByRole("heading", { name: "Page not found" });
+  });
+});
+
+describe("What the account keeps", () => {
+  it("saves the row density at once and says so", async () => {
+    const { replies, patches, user } = open("/settings/display", {
+      "PATCH /api/v1/settings": stored({ listDensity: "compact" }),
+    });
+    await ready("Row density", "Compact");
+    nowStored(replies, { listDensity: "compact" });
+    expect(radio("Row density", "Comfortable").checked).toBe(true);
+    await user.click(radio("Row density", "Compact"));
+    await screen.findByText("Saved");
+    expect(radio("Row density", "Compact").checked).toBe(true);
+    expect(patches()).toEqual([{ baseVersion: 4, listDensity: "compact" }]);
+  });
+
+  it("gives the stored value back when a save fails, and tries again when asked", async () => {
+    const { replies, user } = open("/settings/display", {
+      "PATCH /api/v1/settings": { status: 500, body: { title: "x", status: 500 } },
+    });
+    await ready("Row density", "Compact");
+    await user.click(radio("Row density", "Compact"));
+    const failed = await screen.findByRole("alert");
+    expect(failed.textContent).toContain("Couldn’t save");
+    expect(radio("Row density", "Comfortable").checked).toBe(true);
+    replies["PATCH /api/v1/settings"] = stored({ listDensity: "compact" });
+    nowStored(replies, { listDensity: "compact" });
+    await user.click(within(failed).getByRole("button", { name: "Try again" }));
+    await screen.findByText("Saved");
+    expect(radio("Row density", "Compact").checked).toBe(true);
+  });
+
+  it("asks which value counts when another device changed the same setting", async () => {
+    const { replies, patches, user } = open("/settings/reading", {
+      "PATCH /api/v1/settings": {
+        status: 409,
+        body: { currentVersion: 9, current: { ...settings, version: 9, englishVolumes: 32 } },
+      },
+    });
+    const more = await screen.findByRole("button", { name: "One more" });
+    await waitFor(() => {
+      expect(more.getAttribute("data-disabled")).toBeNull();
+    });
+    await user.click(more);
+    await screen.findByText("This was changed on another device. It says 32 there.");
+    replies["PATCH /api/v1/settings"] = stored({ englishVolumes: 31 }, 10);
+    await user.click(screen.getByRole("button", { name: "Keep 31" }));
+    await screen.findByText("Saved");
+    expect(patches()).toEqual([
+      { baseVersion: 4, englishVolumes: 31 },
+      { baseVersion: 9, englishVolumes: 31 },
+    ]);
+    expect(screen.queryByText(/changed on another device/)).toBeNull();
+  });
+
+  it("never goes below the volume he is reading", async () => {
+    const low = { ...view, settings: { ...settings, englishVolumes: 6 } };
+    const { patches, user } = open("/settings/reading", {
+      "GET /api/v1/views/settings": { status: 200, body: low },
+    });
+    const fewer = await screen.findByRole("button", { name: "One fewer" });
+    await waitFor(() => {
+      expect(fewer.getAttribute("aria-disabled")).toBe("true");
+    });
+    await user.click(fewer);
+    expect(patches()).toEqual([]);
+  });
+
+  it("takes a date for the Current version, and says what is wrong with one", async () => {
+    const path = "PUT /api/v1/rubric/versions/v3/since";
+    const { replies, sent, user } = open("/settings/rubric", {
+      [path]: {
+        status: 422,
+        body: {
+          title: "x",
+          status: 422,
+          errors: [
+            { field: "since", code: "after_today", message: "This date can’t be after today." },
+          ],
+        },
+      },
+    });
+    const field = await screen.findByLabelText<HTMLInputElement>("v3 is Current since");
+    expect(field.value).toBe("2026-06-14");
+    await user.clear(field);
+    await user.tab();
+    await screen.findByText("Type a date, for example 28 Nov 2026.");
+    expect(sent.some((s) => s.method === "PUT")).toBe(false);
+    await user.type(field, "2027-01-02");
+    await user.tab();
+    await screen.findByText("This date can’t be after today.");
+    expect(field.getAttribute("aria-invalid")).toBe("true");
+    replies[path] = { status: 200, body: { code: "v3", message: "Saved" } };
+    replies["GET /api/v1/views/settings"] = {
+      status: 200,
+      body: { ...view, rubric: { ...rubric, stamp: "s2", since: "2026-07-01" } },
+    };
+    await user.clear(field);
+    await user.type(field, "2026-07-01{Enter}");
+    await screen.findByText("Saved");
+    expect(sent.filter((s) => s.method === "PUT").at(-1)?.body).toMatchObject({
+      stamp: "s1",
+      since: "2026-07-01",
+    });
+    expect(field.value).toBe("2026-07-01");
+  });
+
+  it("asks before it shows all covers, and doesn't when it hides them again", async () => {
+    const { replies, patches, user } = open("/settings/covers", {
+      "PATCH /api/v1/settings": stored({ showAllCovers: true }),
+    });
+    const covers = await screen.findByRole<HTMLInputElement>("switch", { name: "Show all covers" });
+    await waitFor(() => {
+      expect(covers.disabled).toBe(false);
+    });
+    await user.click(covers);
+    let asked = await screen.findByRole("dialog", { name: "Show all covers?" });
+    await user.click(within(asked).getByRole("button", { name: "Keep them hidden" }));
+    await waitFor(() => {
+      expect(screen.queryByRole("dialog")).toBeNull();
+    });
+    expect(patches()).toEqual([]);
+    expect(covers.checked).toBe(false);
+    await user.click(covers);
+    asked = await screen.findByRole("dialog", { name: "Show all covers?" });
+    nowStored(replies, { showAllCovers: true });
+    await user.click(within(asked).getByRole("button", { name: "Show all covers" }));
+    await screen.findByText("Saved");
+    expect(covers.checked).toBe(true);
+    replies["PATCH /api/v1/settings"] = stored({}, 6);
+    nowStored(replies, {}, 6);
+    await user.click(covers);
+    await waitFor(() => {
+      expect(covers.checked).toBe(false);
+    });
+    expect(patches()).toEqual([
+      { baseVersion: 4, showAllCovers: true },
+      { baseVersion: 5, showAllCovers: false },
+    ]);
+  });
+});
+
+describe("What this device keeps", () => {
+  it("works when the server's part can't be loaded", async () => {
+    const { user } = open("/settings/display", {
+      "GET /api/v1/views/settings": {
+        status: 500,
+        body: { title: "x", status: 500, errorId: "E-7K2MQD" },
+      },
+    });
+    await screen.findByText("Couldn’t load your settings");
+    screen.getByText("Error ID: E-7K2MQD");
+    expect(radio("Row density", "Compact").disabled).toBe(true);
+    await user.click(radio("How much moves", "Off"));
+    expect(localStorage.getItem("rezero.motion")).toBe("off");
+    await user.click(radio("The app opens on", "Daily Log"));
+    expect(localStorage.getItem("rezero.start")).toBe("/daily-log");
+  });
+
+  it("shows a text size in the sample first, and everywhere once Display is left", async () => {
+    const { user } = open("/settings/display");
+    await screen.findByRole("radiogroup", { name: "Text size" });
+    await user.click(radio("Text size", "130%"));
+    const sample = screen.getByText("The Borrowed Umbrella").closest("ul");
+    expect(sample?.style.fontSize).toBe("130%");
+    expect(document.documentElement.style.fontSize).toBe("");
+    await user.click(screen.getByRole("link", { name: "About and credits" }));
+    await screen.findByRole("heading", { name: "About and credits", level: 2 });
+    expect(document.documentElement.style.fontSize).toBe("130%");
+  });
+
+  it("says in the bubble where a setting holds", async () => {
+    const { user } = open("/settings/display");
+    await user.click(await screen.findByRole("button", { name: "What Text size does" }));
+    const bubble = await screen.findByRole("dialog", { name: "Text size" });
+    within(bubble).getByText("Makes all words larger or smaller. Holds only on this device.");
+    await user.keyboard("{Escape}");
+    await user.click(screen.getByRole("button", { name: "What Row density does" }));
+    await screen.findByText(
+      /same setting as the button on the lists\. Holds on all your devices\./,
+    );
+  });
+});
+
+describe("The shelf", () => {
+  const uploads: Replies = {
+    "POST /api/v1/media/uploads": {
+      status: 200,
+      body: { id: "ticket", url: "https://store.test/up", headers: {} },
+    },
+    "PUT /up": { status: 200 },
+    "POST /api/v1/media/uploads/ticket/finish": { status: 200, body: { file: "the-file" } },
+  };
+  const choose = async (user: ReturnType<typeof userEvent.setup>) => {
+    const input = document.querySelector<HTMLInputElement>("input[type=file]");
+    if (input === null) throw new Error("no file picker");
+    await user.upload(input, new File(["bytes"], "a.png", { type: "image/png" }));
+  };
+
+  it("adds a picture to the volume that is chosen", async () => {
+    const { sent, user } = open("/settings/covers", {
+      ...uploads,
+      "PUT /api/v1/volumes/2/spine": { status: 204 },
+    });
+    // The last one reached is chosen at first.
+    const book = await screen.findByRole("button", { name: "Volume 2, no picture yet" });
+    expect(book.getAttribute("aria-pressed")).toBe("true");
+    screen.getByRole("button", { name: "Add picture" });
+    await choose(user);
+    await screen.findByText("Picture of Volume 2 added");
+    expect(sent.find((s) => s.path === "/api/v1/volumes/2/spine")?.body).toEqual({
+      file: "the-file",
+    });
+  });
+
+  it("says the server's words when a picture is refused", async () => {
+    const { user } = open("/settings/covers?volume=1", {
+      ...uploads,
+      "POST /api/v1/media/uploads/ticket/finish": {
+        status: 422,
+        body: { detail: "This picture is too small. Choose a larger one." },
+      },
+    });
+    await screen.findByRole("button", { name: "Replace picture" });
+    await choose(user);
+    await screen.findByText("This picture is too small. Choose a larger one.");
+  });
+
+  it("removes one at once and puts it back with Undo", async () => {
+    const { sent, user } = open("/settings/covers?volume=1", {
+      "DELETE /api/v1/volumes/1/spine": { status: 204 },
+      "POST /api/v1/volumes/1/spine/restore": { status: 204 },
+    });
+    await user.click(await screen.findByRole("button", { name: "Remove" }));
+    await screen.findByText("Picture of Volume 1 removed");
+    await user.click(screen.getByRole("button", { name: "Undo" }));
+    await waitFor(() => {
+      expect(sent.some((s) => s.path === "/api/v1/volumes/1/spine/restore")).toBe(true);
+    });
+  });
+
+  it("is one stop for the keyboard, and the arrows move along it", async () => {
+    const { router, user } = open("/settings/covers");
+    const two = await screen.findByRole("button", { name: "Volume 2, no picture yet" });
+    const one = screen.getByRole("button", { name: "Volume 1, with its picture" });
+    expect([one.tabIndex, two.tabIndex]).toEqual([-1, 0]);
+    two.focus();
+    await user.keyboard("{ArrowLeft}{Enter}");
+    expect(document.activeElement).toBe(one);
+    await waitFor(() => {
+      expect(router.state.location.search).toEqual({ volume: 1 });
+    });
+  });
+
+  it("says only that a picture is stored for a volume he hasn't reached", async () => {
+    const { user } = open("/settings/covers");
+    await user.click(await screen.findByRole("button", { name: "Show all 4 volumes" }));
+    await user.click(screen.getByRole("button", { name: "Volume 9, picture stored" }));
+    await screen.findByText("Picture stored");
+    expect(document.querySelectorAll(".se-small img")).toHaveLength(0);
+  });
+});
+
+describe("The log", () => {
+  const line = { id: "a", time: "21:38", what: "Signed in", result: "Done", problem: false };
+  const problem = {
+    id: "b",
+    time: "20:52",
+    what: "Stats",
+    result: "The app couldn’t answer",
+    problem: true,
+    errorId: "E-7K2M4P",
+    details: [
+      { label: "What", value: "Stats. The app couldn’t answer." },
+      { label: "Error ID", value: "E-7K2M4P" },
+    ],
+  };
+  const log = {
+    days: [{ date: "2026-12-29", name: "Today", lines: [{ ...line, details: [] }, problem] }],
+  };
+
+  it("opens a problem under its line and keeps it in the address", async () => {
+    const { router, user } = open("/settings/log", {
+      "GET /api/v1/app-log": { status: 200, body: log },
+    });
+    await screen.findByRole("heading", { name: "Log", level: 1 });
+    await screen.findByRole("heading", { name: "Today", level: 2 });
+    const row = screen.getByRole("button", { name: /Stats.*E-7K2M4P/ });
+    expect(row.getAttribute("aria-expanded")).toBe("false");
+    await user.click(row);
+    await screen.findByText("Stats. The app couldn’t answer.");
+    expect(router.state.location.search).toEqual({ open: "E-7K2M4P" });
+    expect(document.title).toBe("Log · Re:Zero DB");
+  });
+
+  it("says when nothing is found, and shows everything again", async () => {
+    const { replies, router, user } = open("/settings/log?q=E-9XX2PQ&show=problems", {
+      "GET /api/v1/app-log": { status: 200, body: { days: [] } },
+    });
+    await screen.findByText("Nothing in the last 30 days has “E-9XX2PQ” in it.");
+    expect(screen.getByRole<HTMLInputElement>("switch", { name: "Only problems" }).checked).toBe(
+      true,
+    );
+    replies["GET /api/v1/app-log"] = { status: 200, body: log };
+    await user.click(screen.getByRole("button", { name: "Show everything" }));
+    await screen.findByText("Signed in");
+    expect(router.state.location.search).toEqual({});
+    expect(screen.getByRole<HTMLInputElement>("searchbox").value).toBe("");
+  });
+
+  it("leads back to the room it was opened from", async () => {
+    const { router, user } = open("/settings/app", {
+      "GET /api/v1/app-log": { status: 200, body: log },
+    });
+    await user.click(await screen.findByRole("link", { name: /^Open the log/ }));
+    await user.click(await screen.findByRole("button", { name: "How the app is doing" }));
+    await screen.findByRole("heading", { name: "How the app is doing", level: 2 });
+    expect(router.history.location.state.__TSR_index).toBe(0);
+  });
+});
+
+describe("The list's own density button", () => {
+  it("is the same setting: it follows the account and changes it there", async () => {
+    const { replies, patches, user } = open("/side-content", {
+      "GET /api/v1/views/side-content": {
+        status: 200,
+        body: { ...sampleView, density: "compact" },
+      },
+      "PATCH /api/v1/settings": stored({ listDensity: "comfortable" }),
+      "GET /api/v1/settings": { status: 200, body: { ...settings, listDensity: "compact" } },
+    });
+    const compact = await screen.findByRole("button", { name: "Compact" });
+    await waitFor(() => {
+      expect(compact.getAttribute("aria-pressed")).toBe("true");
+    });
+    replies["GET /api/v1/views/side-content"] = { status: 200, body: sampleView };
+    await user.click(screen.getByRole("button", { name: "Comfortable" }));
+    expect(compact.getAttribute("aria-pressed")).toBe("false");
+    await waitFor(() => {
+      expect(patches()).toEqual([{ baseVersion: 4, listDensity: "comfortable" }]);
+    });
+    await waitFor(() => {
+      expect(localStorage.getItem("rezero.side.view")).toBe(""); // the device follows the account
+    });
   });
 });

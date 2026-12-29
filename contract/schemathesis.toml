@@ -28,7 +28,8 @@ expected-statuses = ["2xx", "404", "409", "413", "5xx"]
 # And 422 where a rule sits inside a value: the demonstration form's date
 # may not be after today and its score is 0 to 10 with three decimals at
 # most; the planning pace is 0.1 to 999.9 with one decimal at most. These are
-# decimals and dates as text, so no JSON Schema keyword can state the range.
+# decimals and dates as text, so no JSON Schema keyword can state the range. The
+# volumes out in English never go below the one being read (phase 68).
 [[operations]]
 include-operation-id = ["checkForm", "changeSettings"]
 checks.positive_data_acceptance.expected-statuses = ["2xx", "404", "409", "413", "422", "5xx"]
@@ -89,7 +90,7 @@ checks.positive_data_acceptance.expected-statuses = ["2xx", "404", "409", "413",
 # decimals), and only a Draft can be deleted. JSON Schema can't say any of it;
 # each refusal is a 422 that writes nothing.
 [[operations]]
-include-operation-id = ["addRubricVersion", "renameRubricVersion", "makeRubricCurrent", "deleteRubricVersion", "changeRubricPart"]
+include-operation-id = ["addRubricVersion", "renameRubricVersion", "makeRubricCurrent", "deleteRubricVersion", "changeRubricPart", "changeRubricSince"]
 checks.positive_data_acceptance.expected-statuses = ["2xx", "404", "409", "413", "422", "5xx"]
 
 # Signing in (phase 12): the one account is made up on the throwaway

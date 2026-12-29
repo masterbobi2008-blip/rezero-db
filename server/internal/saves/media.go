@@ -183,6 +183,19 @@ func SetSpine(ctx context.Context, s *Save, volume int16, file string) error {
 	return s.Log(ctx, "core.volume_spine", row.ID, []Field{change})
 }
 
+// RestoreSpine puts the picture back that was removed last (phase 68, Undo);
+// none removed changes nothing.
+func RestoreSpine(ctx context.Context, s *Save, volume int16) error {
+	row, found, err := spineOf(ctx, s, volume)
+	if err != nil || !found || !row.Removed {
+		return err
+	}
+	if err := s.q.SetSpineFile(ctx, store.SetSpineFileParams{ID: row.ID, FileID: row.FileID}); err != nil {
+		return oplog.Coded("media.spine_restore", err)
+	}
+	return s.LogAction(ctx, "core.volume_spine", row.ID, "restore")
+}
+
 // RemoveSpine takes a volume's spine off (the stored bytes are kept); none
 // there changes nothing.
 func RemoveSpine(ctx context.Context, s *Save, volume int16) error {

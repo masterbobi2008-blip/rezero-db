@@ -183,6 +183,31 @@ func (server) RenameRubricVersion(ctx context.Context, req api.RenameRubricVersi
 	return api.RenameRubricVersion200JSONResponse(out), nil
 }
 
+// ChangeRubricSince is Settings' "v3 is Current since" (phase 68).
+func (server) ChangeRubricSince(ctx context.Context, req api.ChangeRubricSinceRequestObject) (api.ChangeRubricSinceResponseObject, error) {
+	b := req.Body
+	s := rubricSave{opID: b.OpId, request: []any{"rubric.since", req.Code, b.Stamp, b.Since}}
+	s.c.queueText("stamp", b.Stamp, maxStampText)
+	since := s.c.date("since", b.Since)
+	s.do = func(ctx context.Context, s *saves.Save, w *views.World) (api.RubricSaved, error) {
+		r, err := w.PlanRubricSince(req.Code, b.Stamp, since)
+		if err != nil {
+			return api.RubricSaved{}, err
+		}
+		return api.RubricSaved{Code: r.Code, Message: "Saved"}, saves.SetRubricSince(ctx, s, r, since)
+	}
+	out, refused, bad, err := s.run(ctx)
+	switch {
+	case err != nil:
+		return nil, err
+	case refused != nil:
+		return api.ChangeRubricSince409ApplicationProblemPlusJSONResponse{RubricConflictApplicationProblemPlusJSONResponse: rubricConflict(refused)}, nil
+	case bad != nil:
+		return api.ChangeRubricSince422ApplicationProblemPlusJSONResponse{ProblemApplicationProblemPlusJSONResponse: nameProblem(bad)}, nil
+	}
+	return api.ChangeRubricSince200JSONResponse(out), nil
+}
+
 // MakeRubricCurrent is "Make Current" and its Undo.
 func (server) MakeRubricCurrent(ctx context.Context, req api.MakeRubricCurrentRequestObject) (api.MakeRubricCurrentResponseObject, error) {
 	b := req.Body

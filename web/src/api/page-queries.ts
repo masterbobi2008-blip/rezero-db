@@ -1,7 +1,10 @@
 // The questions only one page asks, kept out of the first load like calls.ts: queries.ts holds what
 // the shell and Home ask. A key starts with "views" for anything filtered to the reading position.
-import { queryOptions } from "@tanstack/react-query";
+import { keepPreviousData, queryOptions } from "@tanstack/react-query";
 import {
+  fetchAppLog,
+  fetchSettingsView,
+  fetchSpines,
   fetchSideContent,
   fetchRankings,
   fetchVolumes,
@@ -95,6 +98,28 @@ export const campsQuery = queryOptions({
   queryFn: () => kept(campsKey, fetchCamps),
   networkMode: "always",
 });
+// Settings (phase 68): the account's settings, and the volumes with their spine pictures.
+const settingsKey = ["views", "settings"] as const;
+export const settingsQuery = queryOptions({
+  queryKey: settingsKey,
+  queryFn: () => kept(settingsKey, fetchSettingsView),
+  networkMode: "always",
+});
+const spinesKey = ["views", "spines"] as const;
+export const spinesQuery = queryOptions({
+  queryKey: spinesKey,
+  queryFn: () => kept(spinesKey, fetchSpines),
+  networkMode: "always",
+});
+/** The log page: never kept on the device, and asked again whenever it opens. */
+export function appLogQuery(q: string, problems: boolean) {
+  return queryOptions({
+    queryKey: ["app-log", q, problems],
+    queryFn: () => fetchAppLog(q, problems),
+    placeholderData: keepPreviousData,
+    staleTime: 0,
+  });
+}
 // How it's calculated (phase 65): every topic with its example.
 const guideKey = ["views", "guide"] as const;
 export const guideQuery = queryOptions({

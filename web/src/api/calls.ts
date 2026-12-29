@@ -93,15 +93,36 @@ export async function fetchSettings(): Promise<Settings> {
   throw problemFrom(response.status, error);
 }
 
-/** Saves a changed setting; a conflict brings the settings as they are now. */
+/** Saves a changed setting; a conflict brings the settings as they are now, a refusal its words. */
 export async function changeSettings(
   body: Schemas["SettingsChange"],
-): Promise<{ kind: "saved" | "conflict"; settings: Settings }> {
+): Promise<
+  { kind: "saved" | "conflict"; settings: Settings } | { kind: "invalid"; words: string }
+> {
   const { data, error, response } = await api.PATCH("/settings", { body });
   if (data !== undefined) return { kind: "saved", settings: data };
   if (response.status === 409 && typeof error === "object" && "current" in error) {
     return { kind: "conflict", settings: error.current };
   }
+  if (response.status === 422 && typeof error === "object" && "errors" in error) {
+    return { kind: "invalid", words: error.errors?.[0]?.message ?? "" };
+  }
+  throw problemFrom(response.status, error);
+}
+
+/** What the Settings page shows of the account (phase 68). */
+export async function fetchSettingsView(): Promise<Schemas["SettingsView"]> {
+  const { data, error, response } = await api.GET("/views/settings");
+  if (data !== undefined) return data;
+  throw problemFrom(response.status, error);
+}
+
+/** The app's own log in words; `q` finds words or an error ID. */
+export async function fetchAppLog(q: string, problems: boolean): Promise<Schemas["AppLog"]> {
+  const { data, error, response } = await api.GET("/app-log", {
+    params: { query: { q: q === "" ? undefined : q, problems: problems ? true : undefined } },
+  });
+  if (data !== undefined) return data;
   throw problemFrom(response.status, error);
 }
 
@@ -424,6 +445,14 @@ export async function renameRubric(
   body: Schemas["RubricRename"],
 ): Promise<RubricResult> {
   return rubricResult(await api.PUT("/rubric/versions/{code}/name", { ...versionAt(code), body }));
+}
+
+/** Since when the Current version is Current (phase 68). */
+export async function changeRubricSince(
+  code: string,
+  body: Schemas["RubricSince"],
+): Promise<RubricResult> {
+  return rubricResult(await api.PUT("/rubric/versions/{code}/since", { ...versionAt(code), body }));
 }
 
 /** Makes another version Current, or puts that back. */

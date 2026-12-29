@@ -13,6 +13,23 @@ import { defineConfig } from "vitest/config";
 const sha = (process.env.VERCEL_GIT_COMMIT_SHA ?? process.env.GITHUB_SHA ?? "").slice(0, 7);
 const webCommit = /^[0-9a-f]{7}$/.test(sha) ? sha : "local";
 
+// The version and what the app is built with, for Settings (phase 68): read from the projects' own
+// files, so they are always the build's.
+const read = (file: string) => readFileSync(new URL(file, import.meta.url), "utf8");
+const pack = JSON.parse(read("./package.json")) as {
+  version: string;
+  dependencies: Record<string, string>;
+  devDependencies: Record<string, string>;
+};
+const version = pack.version.replace(/\.0$/, "");
+const short = (text: string | undefined) => /\d+(?:\.\d+)?/.exec(text ?? "")?.[0] ?? "";
+const builtWith = [
+  `React ${short(pack.dependencies.react)}`,
+  `TypeScript ${short(pack.devDependencies.typescript)}`,
+  `Go ${short(/^go (.+)$/m.exec(read("../server/go.mod"))?.[1])}`,
+  `Python ${short(/^requires-python = "(.+)"$/m.exec(read("../media/pyproject.toml"))?.[1])}`,
+].join(", ");
+
 // The service worker (phase 20, 26) is built on its own, right after the app: one plain script
 // at /sw.js with no hash in its name (the browser asks for that address) and nothing left to
 // import (src/sw/sw.test.ts and CI check). It is told this build's own files in /assets/, so it
@@ -84,6 +101,8 @@ export default defineConfig({
   ],
   define: {
     __WEB_COMMIT__: JSON.stringify(webCommit),
+    __APP_VERSION__: JSON.stringify(version),
+    __BUILT_WITH__: JSON.stringify(`${builtWith} and Postgres`),
   },
   server: {
     host: "127.0.0.1",

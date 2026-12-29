@@ -149,12 +149,13 @@ func (server) GetSettings(ctx context.Context, _ api.GetSettingsRequestObject) (
 	if err != nil {
 		return nil, oplog.Coded("settings.pace", err)
 	}
-	return api.GetSettings200JSONResponse(settingsView(int(s.Version), decimal.NullDecimal{Decimal: pace, Valid: ok}, s.ListDensity, s.ShowAllCovers)), nil
+	return api.GetSettings200JSONResponse(settingsView(int(s.Version), decimal.NullDecimal{Decimal: pace, Valid: ok}, s.ListDensity, s.ShowAllCovers, int(s.EnglishVolumesReleased))), nil
 }
 
 // ChangeSettings saves the planning pace, the list density (phase 9) and
 // whether every cover shows (phase 39). That last one turns the cover rule
 // off for covers and spines only; reveal keeps every title and name hidden.
+// The volumes out in English (phase 68) never go below the one being read.
 func (server) ChangeSettings(ctx context.Context, req api.ChangeSettingsRequestObject) (api.ChangeSettingsResponseObject, error) {
 	b := req.Body
 	var c checker
@@ -179,6 +180,12 @@ func (server) ChangeSettings(ctx context.Context, req api.ChangeSettingsRequestO
 		change.Density = ptr(string(*b.ListDensity))
 	}
 	change.Covers = b.ShowAllCovers
+	if b.EnglishVolumes != nil {
+		if n := *b.EnglishVolumes; n < 1 || n > views.EnglishMost {
+			c.add("englishVolumes", "out_of_range", "Use a number from 1 to 46.")
+		}
+		change.English = b.EnglishVolumes
+	}
 	if len(c.errs) > 0 {
 		return api.ChangeSettings422ApplicationProblemPlusJSONResponse{
 			ProblemApplicationProblemPlusJSONResponse: api.ProblemApplicationProblemPlusJSONResponse(fieldProblems(ctx, c.errs)),
@@ -193,10 +200,23 @@ func (server) ChangeSettings(ctx context.Context, req api.ChangeSettingsRequestO
 	var saved saves.SettingsNow
 	err = saves.Run(ctx, pool, func(ctx context.Context, s *saves.Save) error {
 		var err error
-		saved, err = saves.ChangeSettings(ctx, s, change)
-		return err
+		if saved, err = saves.ChangeSettings(ctx, s, change); err != nil || change.English == nil {
+			return err
+		}
+		// Read after the change, under its lock: nothing is saved when it's too low.
+		w, err := formWorld(ctx, s)
+		if err != nil {
+			return err
+		}
+		return w.CheckEnglishVolumes(*change.English)
 	})
-	current := settingsView(saved.Version, saved.Pace, saved.Density, saved.Covers)
+	var wrong *views.Refused
+	if errors.As(err, &wrong) {
+		return api.ChangeSettings422ApplicationProblemPlusJSONResponse{
+			ProblemApplicationProblemPlusJSONResponse: api.ProblemApplicationProblemPlusJSONResponse(fieldProblems(ctx, wrong.Problems)),
+		}, nil
+	}
+	current := settingsView(saved.Version, saved.Pace, saved.Density, saved.Covers, saved.English)
 	var conflict *saves.ChangedElsewhere
 	if errors.As(err, &conflict) {
 		ce := changedElsewhere(ctx, conflict.Version)
@@ -211,8 +231,17 @@ func (server) ChangeSettings(ctx context.Context, req api.ChangeSettingsRequestO
 	return api.ChangeSettings200JSONResponse(current), nil
 }
 
-func settingsView(version int, pace decimal.NullDecimal, density string, covers bool) api.Settings {
-	out := api.Settings{Version: version, ListDensity: api.ListDensity(density), ShowAllCovers: covers}
+// GetSettingsView is the Settings page's account settings (phase 68).
+func (server) GetSettingsView(ctx context.Context, _ api.GetSettingsViewRequestObject) (api.GetSettingsViewResponseObject, error) {
+	w, err := world(ctx)
+	if err != nil {
+		return nil, err
+	}
+	return api.GetSettingsView200JSONResponse(w.Settings()), nil
+}
+
+func settingsView(version int, pace decimal.NullDecimal, density string, covers bool, english int) api.Settings {
+	out := api.Settings{Version: version, ListDensity: api.ListDensity(density), ShowAllCovers: covers, EnglishVolumes: english}
 	if pace.Valid {
 		x := wire.NewDecimal(pace.Decimal)
 		out.PlanningPace = &x

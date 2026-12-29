@@ -491,6 +491,7 @@ Left over for phase 1.1: Vercel's function region (Frankfurt, next to Neon).
 **Phase 68 · Build: Settings** · Notable · 6/10
 - Builds: rooms in a list with the chosen one open beside it: Display (row density, text size with a sample, start page, how much moves), Reading (volumes out in English), Rubric (`v3 is Current since`), Covers and spines on a shelf, How the app is doing with the version and the log's own page, About and credits; `Saved` beside each setting; a dot for What's new; `Google Sheet`, `Backups` and `Theme` with `Later`.
 - You check: change text size and start page; the status section shows real values.
+- *Note (29 Dec 2026):* built. The row density is the account's and the Side content button changes it too; the log reads the last 30 days in plain words; the installed app reaches Settings from the Explore sheet.
 
 **Phase 69 · Sheet push 1: the `app_` tabs** · Critical · 9/10
 - Builds: the Python push builder, from the API's filtered views, for every `app_` tab (Stories with banner rows, Ratings, Sessions, Volumes, Queue, Index, Meta, Chapters), bg_BG dates; tested against a fake sheet; it writes **only to the test copy**.

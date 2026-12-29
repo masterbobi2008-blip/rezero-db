@@ -1448,6 +1448,42 @@ func (e WorkKind) Valid() bool {
 	}
 }
 
+// AppLog defines model for AppLog.
+type AppLog struct {
+	Days []AppLogDay `json:"days"`
+
+	// More Said when there are more lines than one answer holds.
+	More *string `json:"more,omitempty"`
+}
+
+// AppLogDay defines model for AppLogDay.
+type AppLogDay struct {
+	// Date A plain date, such as "2026-11-28".
+	//
+	// Examples: 2026-11-28
+	Date  Date         `json:"date"`
+	Lines []AppLogLine `json:"lines"`
+
+	// Name "Today", "Yesterday" or "12 Dec 2026".
+	Name string `json:"name"`
+}
+
+// AppLogLine One line of the log in words; every word is from a fixed list.
+type AppLogLine struct {
+	// Details What, Why, After that, Error ID; what isn't known is left out. Empty for a line without a problem.
+	Details []PageFact `json:"details"`
+	ErrorId *string    `json:"errorId,omitempty"`
+	Id      string     `json:"id"`
+
+	// Problem A warning or an error; it opens its details.
+	Problem bool   `json:"problem"`
+	Result  string `json:"result"`
+
+	// Time The time in Sofia, "21:38".
+	Time string `json:"time"`
+	What string `json:"what"`
+}
+
 // ArcBanner defines model for ArcBanner.
 type ArcBanner struct {
 	Arc ArcRef `json:"arc"`
@@ -4832,6 +4868,22 @@ type RubricScoring struct {
 	Worth    RubricWorth    `json:"worth"`
 }
 
+// RubricSince defines model for RubricSince.
+type RubricSince struct {
+	// OpId An operation's ID, made on the device (UUIDv7, D6 and D15): a save sent twice counts once.
+	//
+	// Examples: 0192f3a8-5b1c-7c3e-9a4d-2f6e8b1d0c57
+	OpId OpId `json:"opId"`
+
+	// Since A plain date, such as "2026-11-28".
+	//
+	// Examples: 2026-11-28
+	Since Date `json:"since"`
+
+	// Stamp What the page read, as a save compares it.
+	Stamp RubricStamp `json:"stamp"`
+}
+
 // RubricSpread defines model for RubricSpread.
 type RubricSpread struct {
 	// Average Where the average stands, in percent.
@@ -5242,7 +5294,9 @@ type SessionView struct {
 
 // Settings defines model for Settings.
 type Settings struct {
-	ListDensity ListDensity `json:"listDensity"`
+	// EnglishVolumes How many volumes are out in English (phase 68).
+	EnglishVolumes int         `json:"englishVolumes"`
+	ListDensity    ListDensity `json:"listDensity"`
 
 	// PlanningPace Pages a day the queue plans with; missing means the measured pace.
 	//
@@ -5258,6 +5312,9 @@ type Settings struct {
 type SettingsChange struct {
 	// BaseVersion The version the page started from (FRM-5). Versions start at 1; any whole number Go reads (64 bits) is taken, and one that isn't the row's version answers 409.
 	BaseVersion BaseVersion `json:"baseVersion"`
+
+	// EnglishVolumes Never below the volume he is reading. Left out or null leaves it as it is.
+	EnglishVolumes *int `json:"englishVolumes"`
 
 	// ListDensity Left out or null leaves it as it is.
 	ListDensity *ListDensity `json:"listDensity"`
@@ -5291,6 +5348,31 @@ type SettingsChangedElsewhere struct {
 
 	// Type What kind of problem, as a URN ("urn:rezero-db:problem:invalid-fields").
 	Type string `json:"type"`
+}
+
+// SettingsRubric The Current rubric version; missing when there is none.
+type SettingsRubric struct {
+	Code string `json:"code"`
+	Name string `json:"name"`
+
+	// Since A plain date, such as "2026-11-28".
+	//
+	// Examples: 2026-11-28
+	Since *Date `json:"since,omitempty"`
+
+	// Stamp What the page read, as a save compares it.
+	Stamp RubricStamp `json:"stamp"`
+}
+
+// SettingsView defines model for SettingsView.
+type SettingsView struct {
+	// EnglishLowest The volume he is reading (or the last one finished); the number never goes below it.
+	EnglishLowest int `json:"englishLowest"`
+	EnglishMost   int `json:"englishMost"`
+
+	// Rubric The Current rubric version; missing when there is none.
+	Rubric   *SettingsRubric `json:"rubric,omitempty"`
+	Settings Settings        `json:"settings"`
 }
 
 // Shelf defines model for Shelf.
@@ -5347,7 +5429,8 @@ type ShiftDirection string
 // SideContentView defines model for SideContentView.
 type SideContentView struct {
 	// Arcs Arcs 1 to 10, each with its stories' count and average score.
-	Arcs []ArcBanner `json:"arcs"`
+	Arcs    []ArcBanner `json:"arcs"`
+	Density ListDensity `json:"density"`
 
 	// Filters What the More filters groups offer: only values that occur in the list, and only characters, places and camps Bobi has met.
 	Filters  FilterOptions `json:"filters"`
@@ -5389,7 +5472,10 @@ type SpineSlot struct {
 	// Image The picture's address, only for a volume already reached.
 	Image  *string `json:"image,omitempty"`
 	Number int     `json:"number"`
-	Stored bool    `json:"stored"`
+
+	// Reached He has begun it or it comes next (phase 68); only these stand on the shelf.
+	Reached bool `json:"reached"`
+	Stored  bool `json:"stored"`
 }
 
 // SpinesView defines model for SpinesView.
@@ -6908,6 +6994,15 @@ type TooManyTries = Problem
 // VolumeConflict One error format for every route: RFC 9457 problem details, plus gen 1's error ID and, for forms, the fields to fix (D8). Not-found and wrong-method answers carry no error ID and write no log line (phase 8, pick 3a), so a hidden item's answer is byte-identical to a missing one's (phase 10).
 type VolumeConflict = Problem
 
+// GetAppLogParams defines parameters for GetAppLog.
+type GetAppLogParams struct {
+	// Q Every word has to be in the line; an error ID is found by any part of it.
+	Q *string `form:"q,omitempty" json:"q,omitempty"`
+
+	// Problems true for warnings and errors only.
+	Problems *bool `form:"problems,omitempty" json:"problems,omitempty"`
+}
+
 // CheckMediaAccessParams defines parameters for CheckMediaAccess.
 type CheckMediaAccessParams struct {
 	XMediaKey *string `json:"X-Media-Key,omitempty"`
@@ -7053,6 +7148,9 @@ type RenameRubricVersionJSONRequestBody = RubricRename
 // ChangeRubricPartJSONRequestBody defines body for ChangeRubricPart for application/json ContentType.
 type ChangeRubricPartJSONRequestBody = RubricPartChange
 
+// ChangeRubricSinceJSONRequestBody defines body for ChangeRubricSince for application/json ContentType.
+type ChangeRubricSinceJSONRequestBody = RubricSince
+
 // SignInJSONRequestBody defines body for SignIn for application/json ContentType.
 type SignInJSONRequestBody = SignIn
 
@@ -7106,6 +7204,9 @@ type PutStoryBackJSONRequestBody = StoryPutBack
 
 // ServerInterface represents all server handlers.
 type ServerInterface interface {
+	// GetAppLog The app's own log, in words
+	// (GET /app-log)
+	GetAppLog(w http.ResponseWriter, r *http.Request, params GetAppLogParams)
 	// ReportCrash Record a crash in the web app (phase 11)
 	// (POST /crash-reports)
 	ReportCrash(w http.ResponseWriter, r *http.Request)
@@ -7217,6 +7318,9 @@ type ServerInterface interface {
 	// ChangeRubricPart Change a part of a version
 	// (PUT /rubric/versions/{code}/parts/{part})
 	ChangeRubricPart(w http.ResponseWriter, r *http.Request, code RubricCode, part RubricPartCode)
+	// ChangeRubricSince Change since when a version is Current
+	// (PUT /rubric/versions/{code}/since)
+	ChangeRubricSince(w http.ResponseWriter, r *http.Request, code RubricCode)
 	// SignOut Sign this device out
 	// (DELETE /session)
 	SignOut(w http.ResponseWriter, r *http.Request)
@@ -7232,7 +7336,7 @@ type ServerInterface interface {
 	// GetSettings The settings that can be changed, with their version
 	// (GET /settings)
 	GetSettings(w http.ResponseWriter, r *http.Request)
-	// ChangeSettings Change the planning pace, the list density or whether all covers show
+	// ChangeSettings Change the planning pace, the list density, whether all covers show or the volumes out in English
 	// (PATCH /settings)
 	ChangeSettings(w http.ResponseWriter, r *http.Request)
 	// AddSideStory Add a side story
@@ -7313,6 +7417,9 @@ type ServerInterface interface {
 	// GetRubricVersionView The page of a version that isn't Current
 	// (GET /views/rubric/{code})
 	GetRubricVersionView(w http.ResponseWriter, r *http.Request, code RubricCode)
+	// GetSettingsView What the Settings page shows of the account
+	// (GET /views/settings)
+	GetSettingsView(w http.ResponseWriter, r *http.Request)
 	// GetSideContentView The side content list
 	// (GET /views/side-content)
 	GetSideContentView(w http.ResponseWriter, r *http.Request)
@@ -7358,6 +7465,9 @@ type ServerInterface interface {
 	// SetVolumeSpine Set a volume's spine picture
 	// (PUT /volumes/{number}/spine)
 	SetVolumeSpine(w http.ResponseWriter, r *http.Request, number VolumeInPath)
+	// RestoreVolumeSpine Undo removing a volume's spine picture
+	// (POST /volumes/{number}/spine/restore)
+	RestoreVolumeSpine(w http.ResponseWriter, r *http.Request, number VolumeInPath)
 	// PlaceStory Move a story to another volume, or add one here
 	// (POST /volumes/{number}/stories)
 	PlaceStory(w http.ResponseWriter, r *http.Request, number VolumeInPath)
@@ -7377,6 +7487,52 @@ type ServerInterfaceWrapper struct {
 }
 
 type MiddlewareFunc func(http.Handler) http.Handler
+
+// GetAppLog operation middleware
+func (siw *ServerInterfaceWrapper) GetAppLog(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params GetAppLogParams
+
+	// ------------- Optional query parameter "q" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "q", r.URL.Query(), &params.Q, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "q"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "q", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "problems" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "problems", r.URL.Query(), &params.Problems, runtime.BindQueryParameterOptions{Type: "boolean", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "problems"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "problems", Err: err})
+		}
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.GetAppLog(w, r, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
 
 // ReportCrash operation middleware
 func (siw *ServerInterfaceWrapper) ReportCrash(w http.ResponseWriter, r *http.Request) {
@@ -8231,6 +8387,32 @@ func (siw *ServerInterfaceWrapper) ChangeRubricPart(w http.ResponseWriter, r *ht
 	handler.ServeHTTP(w, r)
 }
 
+// ChangeRubricSince operation middleware
+func (siw *ServerInterfaceWrapper) ChangeRubricSince(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "code" -------------
+	var code RubricCode
+
+	err = runtime.BindStyledParameterWithOptions("simple", "code", r.PathValue("code"), &code, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "code", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ChangeRubricSince(w, r, code)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
 // SignOut operation middleware
 func (siw *ServerInterfaceWrapper) SignOut(w http.ResponseWriter, r *http.Request) {
 
@@ -8969,6 +9151,20 @@ func (siw *ServerInterfaceWrapper) GetRubricVersionView(w http.ResponseWriter, r
 	handler.ServeHTTP(w, r)
 }
 
+// GetSettingsView operation middleware
+func (siw *ServerInterfaceWrapper) GetSettingsView(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.GetSettingsView(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
 // GetSideContentView operation middleware
 func (siw *ServerInterfaceWrapper) GetSideContentView(w http.ResponseWriter, r *http.Request) {
 
@@ -9299,6 +9495,32 @@ func (siw *ServerInterfaceWrapper) SetVolumeSpine(w http.ResponseWriter, r *http
 	handler.ServeHTTP(w, r)
 }
 
+// RestoreVolumeSpine operation middleware
+func (siw *ServerInterfaceWrapper) RestoreVolumeSpine(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "number" -------------
+	var number VolumeInPath
+
+	err = runtime.BindStyledParameterWithOptions("simple", "number", r.PathValue("number"), &number, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "number", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.RestoreVolumeSpine(w, r, number)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
 // PlaceStory operation middleware
 func (siw *ServerInterfaceWrapper) PlaceStory(w http.ResponseWriter, r *http.Request) {
 
@@ -9501,6 +9723,8 @@ func HandlerWithOptions(si ServerInterface, options StdHTTPServerOptions) http.H
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/views/characters", wrapper.GetCharactersView)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/views/locations", wrapper.GetLocationsView)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/views/camps", wrapper.GetCampsView)
+	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/views/settings", wrapper.GetSettingsView)
+	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/app-log", wrapper.GetAppLog)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/views/guide", wrapper.GetGuideView)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/views/rubric", wrapper.GetRubricView)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/views/rubric/{code}", wrapper.GetRubricVersionView)
@@ -9536,6 +9760,7 @@ func HandlerWithOptions(si ServerInterface, options StdHTTPServerOptions) http.H
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/views/spines", wrapper.GetSpinesView)
 	m.HandleFunc(http.MethodDelete+" "+options.BaseURL+"/volumes/{number}/spine", wrapper.RemoveVolumeSpine)
 	m.HandleFunc(http.MethodPut+" "+options.BaseURL+"/volumes/{number}/spine", wrapper.SetVolumeSpine)
+	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/volumes/{number}/spine/restore", wrapper.RestoreVolumeSpine)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/previews/queue-pace", wrapper.PreviewQueuePace)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/previews/volumes/{number}/chapters", wrapper.PreviewVolumeChapters)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/previews/stories/{id}/chapters", wrapper.PreviewStoryChapters)
@@ -9559,6 +9784,7 @@ func HandlerWithOptions(si ServerInterface, options StdHTTPServerOptions) http.H
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/rubric/versions", wrapper.AddRubricVersion)
 	m.HandleFunc(http.MethodDelete+" "+options.BaseURL+"/rubric/versions/{code}", wrapper.DeleteRubricVersion)
 	m.HandleFunc(http.MethodPut+" "+options.BaseURL+"/rubric/versions/{code}/name", wrapper.RenameRubricVersion)
+	m.HandleFunc(http.MethodPut+" "+options.BaseURL+"/rubric/versions/{code}/since", wrapper.ChangeRubricSince)
 	m.HandleFunc(http.MethodPut+" "+options.BaseURL+"/rubric/versions/{code}/current", wrapper.MakeRubricCurrent)
 	m.HandleFunc(http.MethodPut+" "+options.BaseURL+"/rubric/versions/{code}/parts/{part}", wrapper.ChangeRubricPart)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/names", wrapper.AddName)
@@ -9600,6 +9826,77 @@ type TooManyTriesApplicationProblemPlusJSONResponse struct {
 }
 
 type VolumeConflictApplicationProblemPlusJSONResponse Problem
+
+type GetAppLogRequestObject struct {
+	Params GetAppLogParams
+}
+
+type GetAppLogResponseObject interface {
+	VisitGetAppLogResponse(w http.ResponseWriter) error
+}
+
+type GetAppLog200JSONResponse AppLog
+
+func (response GetAppLog200JSONResponse) VisitGetAppLogResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetAppLog401ApplicationProblemPlusJSONResponse struct {
+	SignedOutApplicationProblemPlusJSONResponse
+}
+
+func (response GetAppLog401ApplicationProblemPlusJSONResponse) VisitGetAppLogResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.SignedOutApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetAppLog422ApplicationProblemPlusJSONResponse struct {
+	ProblemApplicationProblemPlusJSONResponse
+}
+
+func (response GetAppLog422ApplicationProblemPlusJSONResponse) VisitGetAppLogResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.ProblemApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(422)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetAppLogdefaultApplicationProblemPlusJSONResponse struct {
+	Body       Problem
+	StatusCode int
+}
+
+func (response GetAppLogdefaultApplicationProblemPlusJSONResponse) VisitGetAppLogResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(response.StatusCode)
+	_, err := buf.WriteTo(w)
+	return err
+}
 
 type ReportCrashRequestObject struct {
 	Body *ReportCrashJSONRequestBody
@@ -13030,6 +13327,110 @@ func (response ChangeRubricPartdefaultApplicationProblemPlusJSONResponse) VisitC
 	return err
 }
 
+type ChangeRubricSinceRequestObject struct {
+	Code RubricCode `json:"code"`
+	Body *ChangeRubricSinceJSONRequestBody
+}
+
+type ChangeRubricSinceResponseObject interface {
+	VisitChangeRubricSinceResponse(w http.ResponseWriter) error
+}
+
+type ChangeRubricSince200JSONResponse RubricSaved
+
+func (response ChangeRubricSince200JSONResponse) VisitChangeRubricSinceResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ChangeRubricSince401ApplicationProblemPlusJSONResponse struct {
+	SignedOutApplicationProblemPlusJSONResponse
+}
+
+func (response ChangeRubricSince401ApplicationProblemPlusJSONResponse) VisitChangeRubricSinceResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.SignedOutApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ChangeRubricSince403ApplicationProblemPlusJSONResponse struct {
+	CrossSiteApplicationProblemPlusJSONResponse
+}
+
+func (response ChangeRubricSince403ApplicationProblemPlusJSONResponse) VisitChangeRubricSinceResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.CrossSiteApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ChangeRubricSince409ApplicationProblemPlusJSONResponse struct {
+	RubricConflictApplicationProblemPlusJSONResponse
+}
+
+func (response ChangeRubricSince409ApplicationProblemPlusJSONResponse) VisitChangeRubricSinceResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.RubricConflictApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(409)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ChangeRubricSince422ApplicationProblemPlusJSONResponse struct {
+	ProblemApplicationProblemPlusJSONResponse
+}
+
+func (response ChangeRubricSince422ApplicationProblemPlusJSONResponse) VisitChangeRubricSinceResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.ProblemApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(422)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ChangeRubricSincedefaultApplicationProblemPlusJSONResponse struct {
+	Body       Problem
+	StatusCode int
+}
+
+func (response ChangeRubricSincedefaultApplicationProblemPlusJSONResponse) VisitChangeRubricSinceResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(response.StatusCode)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type SignOutRequestObject struct {
 }
 
@@ -15376,6 +15777,60 @@ func (response GetRubricVersionViewdefaultApplicationProblemPlusJSONResponse) Vi
 	return err
 }
 
+type GetSettingsViewRequestObject struct {
+}
+
+type GetSettingsViewResponseObject interface {
+	VisitGetSettingsViewResponse(w http.ResponseWriter) error
+}
+
+type GetSettingsView200JSONResponse SettingsView
+
+func (response GetSettingsView200JSONResponse) VisitGetSettingsViewResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetSettingsView401ApplicationProblemPlusJSONResponse struct {
+	SignedOutApplicationProblemPlusJSONResponse
+}
+
+func (response GetSettingsView401ApplicationProblemPlusJSONResponse) VisitGetSettingsViewResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.SignedOutApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetSettingsViewdefaultApplicationProblemPlusJSONResponse struct {
+	Body       Problem
+	StatusCode int
+}
+
+func (response GetSettingsViewdefaultApplicationProblemPlusJSONResponse) VisitGetSettingsViewResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(response.StatusCode)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type GetSideContentViewRequestObject struct {
 }
 
@@ -16410,6 +16865,71 @@ func (response SetVolumeSpinedefaultApplicationProblemPlusJSONResponse) VisitSet
 	return err
 }
 
+type RestoreVolumeSpineRequestObject struct {
+	Number VolumeInPath `json:"number"`
+}
+
+type RestoreVolumeSpineResponseObject interface {
+	VisitRestoreVolumeSpineResponse(w http.ResponseWriter) error
+}
+
+type RestoreVolumeSpine204Response struct {
+}
+
+func (response RestoreVolumeSpine204Response) VisitRestoreVolumeSpineResponse(w http.ResponseWriter) error {
+	w.WriteHeader(204)
+	return nil
+}
+
+type RestoreVolumeSpine401ApplicationProblemPlusJSONResponse struct {
+	SignedOutApplicationProblemPlusJSONResponse
+}
+
+func (response RestoreVolumeSpine401ApplicationProblemPlusJSONResponse) VisitRestoreVolumeSpineResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.SignedOutApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type RestoreVolumeSpine403ApplicationProblemPlusJSONResponse struct {
+	CrossSiteApplicationProblemPlusJSONResponse
+}
+
+func (response RestoreVolumeSpine403ApplicationProblemPlusJSONResponse) VisitRestoreVolumeSpineResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.CrossSiteApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type RestoreVolumeSpinedefaultApplicationProblemPlusJSONResponse struct {
+	Body       Problem
+	StatusCode int
+}
+
+func (response RestoreVolumeSpinedefaultApplicationProblemPlusJSONResponse) VisitRestoreVolumeSpineResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(response.StatusCode)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type PlaceStoryRequestObject struct {
 	Number VolumeInPath `json:"number"`
 	Body   *PlaceStoryJSONRequestBody
@@ -16674,6 +17194,9 @@ func (response GetWhatsNewdefaultApplicationProblemPlusJSONResponse) VisitGetWha
 
 // StrictServerInterface represents all server handlers.
 type StrictServerInterface interface {
+	// GetAppLog The app's own log, in words
+	// (GET /app-log)
+	GetAppLog(ctx context.Context, request GetAppLogRequestObject) (GetAppLogResponseObject, error)
 	// ReportCrash Record a crash in the web app (phase 11)
 	// (POST /crash-reports)
 	ReportCrash(ctx context.Context, request ReportCrashRequestObject) (ReportCrashResponseObject, error)
@@ -16785,6 +17308,9 @@ type StrictServerInterface interface {
 	// ChangeRubricPart Change a part of a version
 	// (PUT /rubric/versions/{code}/parts/{part})
 	ChangeRubricPart(ctx context.Context, request ChangeRubricPartRequestObject) (ChangeRubricPartResponseObject, error)
+	// ChangeRubricSince Change since when a version is Current
+	// (PUT /rubric/versions/{code}/since)
+	ChangeRubricSince(ctx context.Context, request ChangeRubricSinceRequestObject) (ChangeRubricSinceResponseObject, error)
 	// SignOut Sign this device out
 	// (DELETE /session)
 	SignOut(ctx context.Context, request SignOutRequestObject) (SignOutResponseObject, error)
@@ -16800,7 +17326,7 @@ type StrictServerInterface interface {
 	// GetSettings The settings that can be changed, with their version
 	// (GET /settings)
 	GetSettings(ctx context.Context, request GetSettingsRequestObject) (GetSettingsResponseObject, error)
-	// ChangeSettings Change the planning pace, the list density or whether all covers show
+	// ChangeSettings Change the planning pace, the list density, whether all covers show or the volumes out in English
 	// (PATCH /settings)
 	ChangeSettings(ctx context.Context, request ChangeSettingsRequestObject) (ChangeSettingsResponseObject, error)
 	// AddSideStory Add a side story
@@ -16881,6 +17407,9 @@ type StrictServerInterface interface {
 	// GetRubricVersionView The page of a version that isn't Current
 	// (GET /views/rubric/{code})
 	GetRubricVersionView(ctx context.Context, request GetRubricVersionViewRequestObject) (GetRubricVersionViewResponseObject, error)
+	// GetSettingsView What the Settings page shows of the account
+	// (GET /views/settings)
+	GetSettingsView(ctx context.Context, request GetSettingsViewRequestObject) (GetSettingsViewResponseObject, error)
 	// GetSideContentView The side content list
 	// (GET /views/side-content)
 	GetSideContentView(ctx context.Context, request GetSideContentViewRequestObject) (GetSideContentViewResponseObject, error)
@@ -16926,6 +17455,9 @@ type StrictServerInterface interface {
 	// SetVolumeSpine Set a volume's spine picture
 	// (PUT /volumes/{number}/spine)
 	SetVolumeSpine(ctx context.Context, request SetVolumeSpineRequestObject) (SetVolumeSpineResponseObject, error)
+	// RestoreVolumeSpine Undo removing a volume's spine picture
+	// (POST /volumes/{number}/spine/restore)
+	RestoreVolumeSpine(ctx context.Context, request RestoreVolumeSpineRequestObject) (RestoreVolumeSpineResponseObject, error)
 	// PlaceStory Move a story to another volume, or add one here
 	// (POST /volumes/{number}/stories)
 	PlaceStory(ctx context.Context, request PlaceStoryRequestObject) (PlaceStoryResponseObject, error)
@@ -16977,6 +17509,32 @@ type strictHandler struct {
 	ssi         StrictServerInterface
 	middlewares []StrictMiddlewareFunc
 	options     StrictHTTPServerOptions
+}
+
+// GetAppLog operation middleware
+func (sh *strictHandler) GetAppLog(w http.ResponseWriter, r *http.Request, params GetAppLogParams) {
+	var request GetAppLogRequestObject
+
+	request.Params = params
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.GetAppLog(ctx, request.(GetAppLogRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "GetAppLog")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(GetAppLogResponseObject); ok {
+		if err := validResponse.VisitGetAppLogResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
 }
 
 // ReportCrash operation middleware
@@ -18127,6 +18685,39 @@ func (sh *strictHandler) ChangeRubricPart(w http.ResponseWriter, r *http.Request
 	}
 }
 
+// ChangeRubricSince operation middleware
+func (sh *strictHandler) ChangeRubricSince(w http.ResponseWriter, r *http.Request, code RubricCode) {
+	var request ChangeRubricSinceRequestObject
+
+	request.Code = code
+
+	var body ChangeRubricSinceJSONRequestBody
+	if err := runtime.BindJSONBody(r, &body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.ChangeRubricSince(ctx, request.(ChangeRubricSinceRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "ChangeRubricSince")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(ChangeRubricSinceResponseObject); ok {
+		if err := validResponse.VisitChangeRubricSinceResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
 // SignOut operation middleware
 func (sh *strictHandler) SignOut(w http.ResponseWriter, r *http.Request) {
 	var request SignOutRequestObject
@@ -19006,6 +19597,30 @@ func (sh *strictHandler) GetRubricVersionView(w http.ResponseWriter, r *http.Req
 	}
 }
 
+// GetSettingsView operation middleware
+func (sh *strictHandler) GetSettingsView(w http.ResponseWriter, r *http.Request) {
+	var request GetSettingsViewRequestObject
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.GetSettingsView(ctx, request.(GetSettingsViewRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "GetSettingsView")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(GetSettingsViewResponseObject); ok {
+		if err := validResponse.VisitGetSettingsViewResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
 // GetSideContentView operation middleware
 func (sh *strictHandler) GetSideContentView(w http.ResponseWriter, r *http.Request) {
 	var request GetSideContentViewRequestObject
@@ -19407,6 +20022,32 @@ func (sh *strictHandler) SetVolumeSpine(w http.ResponseWriter, r *http.Request, 
 		sh.options.ResponseErrorHandlerFunc(w, r, err)
 	} else if validResponse, ok := response.(SetVolumeSpineResponseObject); ok {
 		if err := validResponse.VisitSetVolumeSpineResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// RestoreVolumeSpine operation middleware
+func (sh *strictHandler) RestoreVolumeSpine(w http.ResponseWriter, r *http.Request, number VolumeInPath) {
+	var request RestoreVolumeSpineRequestObject
+
+	request.Number = number
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.RestoreVolumeSpine(ctx, request.(RestoreVolumeSpineRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "RestoreVolumeSpine")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(RestoreVolumeSpineResponseObject); ok {
+		if err := validResponse.VisitRestoreVolumeSpineResponse(w); err != nil {
 			sh.options.ResponseErrorHandlerFunc(w, r, err)
 		}
 	} else if response != nil {

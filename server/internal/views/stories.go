@@ -34,7 +34,7 @@ const lastArc = 10
 // with its Current score, the arc banners and the counts by status. Story
 // counts are of Bobi's own entries, never of names (1a).
 func (w *World) SideContent() api.SideContentView {
-	v := api.SideContentView{Stories: []api.StoryRow{}, Arcs: []api.ArcBanner{}}
+	v := api.SideContentView{Stories: []api.StoryRow{}, Arcs: []api.ArcBanner{}, Density: api.ListDensity(w.d.Settings.ListDensity)}
 	options := newFilterOptions()
 	if w.current != nil {
 		v.Rubric = rubricRef(w.current)

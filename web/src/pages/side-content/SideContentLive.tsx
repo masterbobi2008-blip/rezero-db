@@ -1,4 +1,4 @@
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
 import { useEffect } from "react";
 import { ApiProblem } from "../../api/client";
@@ -6,7 +6,9 @@ import { useAsOf } from "../../api/kept";
 import { sideContentQuery } from "../../api/page-queries";
 import { useOnline } from "../../outbox/connection";
 import { sceneFrom, type SceneKey } from "../../scenes/scenes";
+import { saveDensity } from "../settings/saves";
 import type { SideSearch } from "./filter";
+import { followAccount } from "./prefs";
 import { SideContentPage } from "./SideContent";
 
 /**
@@ -16,6 +18,7 @@ import { SideContentPage } from "./SideContent";
  */
 export function SideContentLive({ search }: { search: SideSearch }) {
   const navigate = useNavigate();
+  const client = useQueryClient();
   const online = useOnline();
   const scene = sceneFrom(search.scene);
   useSceneOnRoot(scene);
@@ -40,6 +43,10 @@ export function SideContentLive({ search }: { search: SideSearch }) {
           replace: replace === true,
           resetScroll: false,
         });
+      }}
+      onDensity={(density) => {
+        // Saved in the background; offline this device remembers it, as `storeView` just did.
+        void saveDensity(client, density).then(followAccount, () => undefined);
       }}
       onRetry={() => void query.refetch()}
     />

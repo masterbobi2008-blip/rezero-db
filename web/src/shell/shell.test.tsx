@@ -332,6 +332,8 @@ describe("page titles (NAV-8)", () => {
       "/rubric_/$code": "Rubric version",
       "/rubric_/new": "Add Draft",
       "/settings": "Settings",
+      "/settings_/$room": "Settings",
+      "/settings_/log": "Log",
       "/side-content": "Side content",
       "/side-content_/$id": "Story",
       "/side-content_/$id_/chapters": "Chapters",
@@ -379,6 +381,26 @@ describe("the 404 page (NAV-9)", () => {
     expect(await screen.findByRole("heading", { name: "Page not found" })).toBeTruthy();
     expect(screen.getByRole("button", { name: "Go to sign-in" })).toBeTruthy();
     expect(screen.queryByRole("navigation", { name: "Sections" })).toBeNull();
+  });
+});
+
+describe("the gear", () => {
+  it("is the current item on every page of Settings, with a dot until What’s new is read", async () => {
+    fakeServer({ ...signedIn, "GET /api/v1/whats-new": { status: 200, body: { phases: [] } } });
+    const router = open("/settings/about");
+    const gear = await screen.findByRole("link", { name: "Settings" });
+    expect(gear.getAttribute("data-status")).toBe("active");
+    expect(gear.getAttribute("aria-describedby")).toBe("shell-news");
+    expect(document.getElementById("shell-news")?.textContent).toBe("Something new");
+    // The room's list has the same dot, in words.
+    const user = userEvent.setup();
+    await user.click(screen.getByRole("link", { name: /^What’s new\s*New$/ }));
+    await waitFor(() => {
+      expect(router.state.location.pathname).toBe("/whats-new");
+      expect(gear.getAttribute("aria-describedby")).toBeNull();
+    });
+    expect(gear.getAttribute("data-status")).not.toBe("active");
+    expect(localStorage.getItem("rezero.news")).toBe(__APP_VERSION__);
   });
 });
 

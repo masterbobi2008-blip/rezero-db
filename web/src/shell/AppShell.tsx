@@ -13,6 +13,7 @@ import { OfflineBanner } from "./OfflineBanner";
 import { useInstalledApp } from "./installed";
 import { SectionNav } from "./SectionNav";
 import { focusMain, SkipLink } from "./SkipLink";
+import { useNews } from "./prefs";
 import { useMediaQuery } from "./useMediaQuery";
 
 // The phone menu and its pop-up load only on a phone in a browser tab.
@@ -54,6 +55,7 @@ export function AppShell({ children, wide }: { children: ReactNode; wide: boolea
   const narrow = useMediaQuery(phoneQuery);
   const installed = useInstalledApp();
   const mode = shellMode(signedIn, narrow, installed);
+  const news = useNews();
   // A page that draws its own width and band (Log reading, phase 24; the Daily Log, phase 27)
   // says so in its route.
   const layout = useMatches({
@@ -122,9 +124,18 @@ export function AppShell({ children, wide }: { children: ReactNode; wide: boolea
               <Link
                 to="/settings"
                 aria-label="Settings"
-                className="flex size-11 items-center justify-center rounded-xl text-text-2 outline-none hover:text-text focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus data-[status=active]:text-text"
+                aria-describedby={news ? "shell-news" : undefined}
+                className="shell-gear relative flex size-11 items-center justify-center rounded-xl text-text-2 outline-none hover:text-text focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus data-[status=active]:text-text"
               >
                 <Icon name="settings" />
+                {news && (
+                  <span
+                    id="shell-news"
+                    className="absolute top-2 right-2 size-2.5 rounded-full bg-action-edge"
+                  >
+                    <span className="sr-only">Something new</span>
+                  </span>
+                )}
               </Link>
             )}
           </div>

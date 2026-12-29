@@ -13,7 +13,7 @@ VALUES (sqlc.arg(save_id)::uuid, sqlc.arg(table_name), sqlc.arg(row_id)::uuid, s
         sqlc.narg(field), sqlc.narg(old_value), sqlc.narg(new_value), sqlc.narg(device), sqlc.arg(actor));
 
 -- name: LockSettings :one
-SELECT id, version, planning_pace, list_density, show_all_covers
+SELECT id, version, planning_pace, list_density, show_all_covers, english_volumes_released
   FROM core.settings
  WHERE deleted_at IS NULL
    FOR UPDATE;
@@ -23,7 +23,8 @@ SELECT id, version, planning_pace, list_density, show_all_covers
 -- changes.
 UPDATE core.settings
    SET planning_pace = sqlc.narg(planning_pace), list_density = sqlc.arg(list_density),
-       show_all_covers = sqlc.arg(show_all_covers)
+       show_all_covers = sqlc.arg(show_all_covers),
+       english_volumes_released = sqlc.arg(english_volumes_released)
  WHERE id = sqlc.arg(id)::uuid
 RETURNING version;
 

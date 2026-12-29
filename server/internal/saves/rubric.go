@@ -4,6 +4,7 @@ import (
 	"context"
 
 	"github.com/masterbobi2008-blip/rezero-db/server/internal/oplog"
+	"github.com/masterbobi2008-blip/rezero-db/server/internal/rules/calendar"
 	"github.com/masterbobi2008-blip/rezero-db/server/internal/store"
 	"github.com/masterbobi2008-blip/rezero-db/server/internal/views"
 )
@@ -66,6 +67,19 @@ func RenameRubric(ctx context.Context, s *Save, p views.RubricRename) error {
 		return err
 	}
 	return s.Log(ctx, rubricTable, p.ID, changed)
+}
+
+// SetRubricSince changes since when a version is Current (phase 68).
+func SetRubricSince(ctx context.Context, s *Save, r *views.Rubric, since calendar.Date) error {
+	changed := Changed(Field{Name: "introduced_on", Old: dateText(r.Introduced), New: dateText(since)})
+	if len(changed) == 0 {
+		return nil
+	}
+	n, err := s.q.SetRubricStatus(ctx, store.SetRubricStatusParams{Status: r.Status, IntroducedOn: store.PgDate(since), ID: r.ID})
+	if err := one("rubric.since", n, err); err != nil {
+		return err
+	}
+	return s.Log(ctx, rubricTable, r.ID, changed)
 }
 
 // SwitchRubric makes another version Current. The one that leaves goes first:

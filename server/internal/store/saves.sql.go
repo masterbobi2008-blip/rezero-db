@@ -744,18 +744,19 @@ func (q *Queries) LockQueue(ctx context.Context) error {
 }
 
 const lockSettings = `-- name: LockSettings :one
-SELECT id, version, planning_pace, list_density, show_all_covers
+SELECT id, version, planning_pace, list_density, show_all_covers, english_volumes_released
   FROM core.settings
  WHERE deleted_at IS NULL
    FOR UPDATE
 `
 
 type LockSettingsRow struct {
-	ID            string
-	Version       int32
-	PlanningPace  pgtype.Numeric
-	ListDensity   string
-	ShowAllCovers bool
+	ID                     string
+	Version                int32
+	PlanningPace           pgtype.Numeric
+	ListDensity            string
+	ShowAllCovers          bool
+	EnglishVolumesReleased int16
 }
 
 func (q *Queries) LockSettings(ctx context.Context) (LockSettingsRow, error) {
@@ -767,6 +768,7 @@ func (q *Queries) LockSettings(ctx context.Context) (LockSettingsRow, error) {
 		&i.PlanningPace,
 		&i.ListDensity,
 		&i.ShowAllCovers,
+		&i.EnglishVolumesReleased,
 	)
 	return i, err
 }
@@ -1436,16 +1438,18 @@ func (q *Queries) UpdateFormRatingValue(ctx context.Context, arg UpdateFormRatin
 const updateSettings = `-- name: UpdateSettings :one
 UPDATE core.settings
    SET planning_pace = $1, list_density = $2,
-       show_all_covers = $3
- WHERE id = $4::uuid
+       show_all_covers = $3,
+       english_volumes_released = $4
+ WHERE id = $5::uuid
 RETURNING version
 `
 
 type UpdateSettingsParams struct {
-	PlanningPace  pgtype.Numeric
-	ListDensity   string
-	ShowAllCovers bool
-	ID            string
+	PlanningPace           pgtype.Numeric
+	ListDensity            string
+	ShowAllCovers          bool
+	EnglishVolumesReleased int16
+	ID                     string
 }
 
 // The track_change trigger raises the version only when a value really
@@ -1455,6 +1459,7 @@ func (q *Queries) UpdateSettings(ctx context.Context, arg UpdateSettingsParams) 
 		arg.PlanningPace,
 		arg.ListDensity,
 		arg.ShowAllCovers,
+		arg.EnglishVolumesReleased,
 		arg.ID,
 	)
 	var version int32

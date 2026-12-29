@@ -126,6 +126,20 @@ func TestSettingsSaves(t *testing.T) {
 			t.Fatalf("the same pace again: %+v, %v", same, err)
 		}
 
+		// The volumes out in English (phase 68) save alone, and go back.
+		more, was := now.English+1, now.English
+		up, err := save(SettingsChange{Base: now.Version, English: &more})
+		if err != nil || up.English != more || up.Version != now.Version+1 || !up.Pace.Decimal.Equal(twenty.Decimal) {
+			t.Fatalf("one volume more: %+v, %v", up, err)
+		}
+		if now, err = save(SettingsChange{Base: up.Version, English: &was}); err != nil || now.English != was {
+			t.Fatalf("and back: %+v, %v", now, err)
+		}
+		if log := changeLog(t, ctx, tx)[before+1:]; len(log) != 2 || log[0].field != "english_volumes_released" {
+			t.Fatalf("their change log: %+v", log)
+		}
+		before += 2
+
 		// A page that started from the old version: changed elsewhere, and
 		// nothing is written.
 		compact := "compact"

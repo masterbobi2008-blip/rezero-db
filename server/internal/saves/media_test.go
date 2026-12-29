@@ -35,17 +35,24 @@ func TestSpineSaves(t *testing.T) {
 		remove := func(n int16) error {
 			return do(func(ctx context.Context, s *Save) error { return RemoveSpine(ctx, s, n) })
 		}
+		restore := func(n int16) error {
+			return do(func(ctx context.Context, s *Save) error { return RestoreSpine(ctx, s, n) })
+		}
 		steps := []struct {
 			what string
 			run  func() error
 			logs string // the action logged, empty for nothing
 		}{
 			{"remove when there is none", func() error { return remove(2) }, ""},
+			{"put back when there never was one", func() error { return restore(2) }, ""},
 			{"set", func() error { return set(2, files[0]) }, "insert"},
+			{"put back when it is there", func() error { return restore(2) }, ""},
 			{"the same again", func() error { return set(2, files[0]) }, ""},
 			{"replace", func() error { return set(2, files[1]) }, "update"},
 			{"remove", func() error { return remove(2) }, "delete"},
 			{"remove again", func() error { return remove(2) }, ""},
+			{"put back", func() error { return restore(2) }, "restore"},
+			{"remove once more", func() error { return remove(2) }, "delete"},
 			{"set again", func() error { return set(2, files[1]) }, "update"},
 		}
 		for _, s := range steps {
@@ -68,8 +75,8 @@ func TestSpineSaves(t *testing.T) {
 		if err := set(999, files[0]); !errors.Is(err, ErrNotFound) {
 			t.Errorf("a volume that isn't there: %v", err)
 		}
-		if got := len(changeLog(t, ctx, tx)) - start; got != 4 {
-			t.Errorf("%d changes logged, want 4", got)
+		if got := len(changeLog(t, ctx, tx)) - start; got != 6 {
+			t.Errorf("%d changes logged, want 6", got)
 		}
 	})
 }
