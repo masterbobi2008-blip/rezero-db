@@ -5972,15 +5972,15 @@ components:
       type: object
       properties:
         name:
-          type: string
+          type: [string, "null"]
           maxLength: 80
           pattern: "^[^\\u0000]*$"
         from:
-          type: string
+          type: [string, "null"]
           maxLength: 12
           pattern: "^[^\\u0000]*$"
         to:
-          type: string
+          type: [string, "null"]
           maxLength: 12
           pattern: "^[^\\u0000]*$"
 

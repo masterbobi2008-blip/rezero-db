@@ -3747,9 +3747,9 @@ export interface components {
         };
         /** @description A part while it is being typed; what isn't there yet may be left out. */
         RubricPartHalf: {
-            name?: string;
-            from?: string;
-            to?: string;
+            name?: string | null;
+            from?: string | null;
+            to?: string | null;
         };
         RubricDraftFormula: {
             /** @description "Score = Mood + Pace"; "" before a part has a name. */
