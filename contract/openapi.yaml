@@ -29,7 +29,7 @@
 openapi: 3.1.0
 info:
   title: Re:Zero DB API
-  version: "0.71"
+  version: "0.72"
   description: >-
     Bobi's reading journey and side-story ratings. Every answer is filtered
     to his reading position.
@@ -1874,6 +1874,52 @@ paths:
         "401": { $ref: "#/components/responses/SignedOut" }
         default: { $ref: "#/components/responses/Problem" }
 
+  /previews/sheet-pull:
+    post:
+      operationId: previewSheetPull
+      summary: What Pull could take from the sheet
+      description: >-
+        Phase 72 (D9 W1). The jobs service reads Bobi's Sidecontent tab now; the
+        answer offers what differs from the app and from what Pull saw before: his
+        ratings on the Current version, new rows, and rows to link. Nothing is
+        changed. A sheet that can't be read is an answer too, in words.
+      responses:
+        "200":
+          description: The offers, or why there are none.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/PullView" }
+        "401": { $ref: "#/components/responses/SignedOut" }
+        "403": { $ref: "#/components/responses/CrossSite" }
+        default: { $ref: "#/components/responses/Problem" }
+
+  /sheet/pull:
+    post:
+      operationId: pullSheet
+      summary: Take the ticked changes from the sheet
+      description: >-
+        Phase 72. Reads the sheet again and takes the ticked changes that still
+        stand there, all or none, as the app's ordinary saves. One that changed
+        since it was offered isn't taken; the page asks for the offers again. What
+        was left unticked is remembered and stays away until it changes. Safe to
+        repeat with the same opId.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/PullRequest" }
+      responses:
+        "200":
+          description: What was taken.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/PullTaken" }
+        "409": { $ref: "#/components/responses/SheetRefused" }
+        "422": { $ref: "#/components/responses/Problem" }
+        "401": { $ref: "#/components/responses/SignedOut" }
+        "403": { $ref: "#/components/responses/CrossSite" }
+        default: { $ref: "#/components/responses/Problem" }
+
   # Served by the media service (media/, Python), not by the Go API.
   /media/uploads:
     post:
@@ -2696,8 +2742,8 @@ components:
           schema: { $ref: "#/components/schemas/RubricRefused" }
     SheetRefused:
       description: >-
-        Not now: no sheet is linked, another push is running, or this push's
-        claim is over. The problem's type says which.
+        Not now: no sheet is linked, another push is running, this push's claim is
+        over, or the sheet couldn't be read. The problem's type says which.
       content:
         application/problem+json:
           schema: { $ref: "#/components/schemas/Problem" }
@@ -2796,7 +2842,7 @@ components:
       description: >-
         What the push writes, each list in its tab's order (docs/spec/06b-sheet-layout.md).
       type: object
-      required: [meta, stories, ratings, sessions, volumes, queue, index, chapters, timeline]
+      required: [meta, stories, ratings, sessions, volumes, queue, index, chapters, timeline, toLink]
       properties:
         spreadsheet: { type: string, description: "The linked spreadsheet's ID; missing when none is linked." }
         meta: { $ref: "#/components/schemas/SheetMeta" }
@@ -2808,6 +2854,12 @@ components:
         index: { type: array, items: { $ref: "#/components/schemas/SheetName" } }
         chapters: { type: array, items: { $ref: "#/components/schemas/SheetBook" } }
         timeline: { $ref: "#/components/schemas/SheetTimeline" }
+        toLink:
+          description: >-
+            Stories Pull took from a row without an App Id (phase 72): their ID is
+            written beside their name.
+          type: array
+          items: { type: string }
 
     SheetTimeline:
       description: What the Journey Timeline tab gets (phase 70).
@@ -3050,7 +3102,7 @@ components:
     SheetView:
       description: How the sheet is doing, in words (phase 71).
       type: object
-      required: [state, title, text, pushAfterSave, behind, again, plate]
+      required: [state, title, text, pushAfterSave, behind, again, plate, pull]
       properties:
         state:
           type: string
@@ -3070,6 +3122,7 @@ components:
           type: boolean
         line: { $ref: "#/components/schemas/SettingsLine" }
         plate: { $ref: "#/components/schemas/JobPlate" }
+        pull: { $ref: "#/components/schemas/JobPlate" }
 
     SettingsLine:
       description: The line at the top of Settings; missing until a sheet is linked.
@@ -3089,6 +3142,100 @@ components:
         text: { type: string }
         failed: { type: string, description: 'A failure of today, such as "20:52 failed".' }
         errorId: { type: string }
+
+    PullView:
+      description: What Pull offers (phase 72), every number and sentence ready.
+      type: object
+      required: [state, parts, offers, notPulled]
+      properties:
+        state:
+          type: string
+          enum: [offers, unchanged, unlinked, failed]
+          description: Something to take; nothing new; no sheet is linked; the sheet couldn't be read.
+        summary: { type: string, description: '"5 changed ratings, 2 new rows"; only with offers.' }
+        title: { type: string, description: What it says instead of the table. }
+        text: { type: string }
+        errorId: { type: string }
+        parts:
+          description: The columns of both sides before the score, the Current version's parts.
+          type: array
+          items: { $ref: "#/components/schemas/PullColumn" }
+        offers: { type: array, items: { $ref: "#/components/schemas/PullOffer" } }
+        notPulled: { type: array, items: { $ref: "#/components/schemas/PullRefusal" } }
+
+    PullColumn:
+      type: object
+      required: [name, short]
+      properties:
+        name: { type: string }
+        short: { type: string, description: The name on the phone. }
+
+    PullOffer:
+      description: One change that can be ticked.
+      type: object
+      required: [stamp, kind, name, app, sheet]
+      properties:
+        stamp: { type: string, description: Send it back to take or to leave it. }
+        kind:
+          type: string
+          enum: [rating, new, by_name]
+          description: >-
+            A rating that differs; a row the app doesn't know, which becomes a story
+            to confirm; a row without an App Id whose name is a story's.
+        name: { type: string }
+        note: { type: string, description: The words under the name. }
+        app: { $ref: "#/components/schemas/PullSide" }
+        sheet: { $ref: "#/components/schemas/PullSide" }
+
+    PullSide:
+      description: A rating on one side; without one, the words instead of it.
+      type: object
+      required: [parts]
+      properties:
+        words: { type: string }
+        parts: { type: array, items: { $ref: "#/components/schemas/PullNumber" } }
+        score: { $ref: "#/components/schemas/Score" }
+
+    PullNumber:
+      type: object
+      required: [shown]
+      properties:
+        shown: { type: string }
+        changed: { type: string, description: 'Only where it differs: "World 1.75, was 1.25".' }
+
+    PullRefusal:
+      description: A row that can't be pulled, and why.
+      type: object
+      required: [row, name, why]
+      properties:
+        row: { type: integer, description: The row's number in the sheet. }
+        name: { type: string }
+        why: { type: string }
+
+    PullRequest:
+      type: object
+      required: [opId, take, leave]
+      properties:
+        opId: { type: string, maxLength: 64 }
+        take:
+          description: The ticked offers' stamps.
+          type: array
+          minItems: 1
+          maxItems: 1000
+          items: { type: string, maxLength: 64 }
+        leave:
+          description: The stamps of those left unticked.
+          type: array
+          maxItems: 1000
+          items: { type: string, maxLength: 64 }
+
+    PullTaken:
+      type: object
+      required: [taken, again, words]
+      properties:
+        taken: { type: integer }
+        again: { type: integer, description: Ticked ones that changed in the sheet meanwhile; they are offered again. }
+        words: { type: string }
 
     SheetChange:
       type: object

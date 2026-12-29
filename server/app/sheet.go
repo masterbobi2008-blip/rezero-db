@@ -64,8 +64,13 @@ func (server) GetSheetData(ctx context.Context, _ api.GetSheetDataRequestObject)
 	if err != nil {
 		return nil, err
 	}
-	out := views.Build(data, now()).Sheet(now())
-	out.Spreadsheet = link.SpreadsheetID
+	toLink, err := store.New(pool).ListToLink(ctx)
+	if err != nil {
+		return nil, oplog.Coded("sheet.to_link", err)
+	}
+	w := views.Build(data, now())
+	out := w.Sheet(now())
+	out.Spreadsheet, out.ToLink = link.SpreadsheetID, w.StillStories(toLink)
 	return api.GetSheetData200JSONResponse(out), nil
 }
 
@@ -211,7 +216,7 @@ func finishSheet(ctx context.Context, claim, job string, rows int, report string
 	if !good {
 		id := oplog.NewErrorID()
 		if job == pushJob {
-			last, err := q.LastSheetPushes(ctx, at(now().Add(-sameTrouble)))
+			last, err := q.LastSheetRuns(ctx, store.LastSheetRunsParams{Job: pushJob, Since: at(now().Add(-sameTrouble))})
 			if err != nil {
 				return none, oplog.Coded("sheet.runs", err)
 			}
@@ -237,10 +242,13 @@ func finishSheet(ctx context.Context, claim, job string, rows int, report string
 	return api.SheetPushEnded{Run: id, Behind: left.Behind, Change: left.ChangeNo, ErrorId: run.ErrorID}, nil
 }
 
-// lastRuns are the last push that went well and the last that failed.
-func lastRuns(rows []store.LastSheetPushesRow) (good, failed *views.SheetRun) {
+// lastRuns are a job's last run that went well and the last that failed.
+func lastRuns(rows []store.LastSheetRunsRow) (good, failed *views.SheetRun) {
 	for _, r := range rows {
 		run := &views.SheetRun{At: r.FinishedAt.Time}
+		if r.RowsWritten != nil {
+			run.Rows = int(*r.RowsWritten)
+		}
 		if r.Status == "succeeded" {
 			good = run
 			continue
@@ -286,11 +294,16 @@ func sheetFacts(ctx context.Context) (views.SheetNow, error) {
 		s.Name = *link.Title
 	}
 	if s.Linked {
-		runs, err := q.LastSheetPushes(ctx, link.LinkedAt)
+		runs, err := q.LastSheetRuns(ctx, store.LastSheetRunsParams{Job: pushJob, Since: link.LinkedAt})
+		if err != nil {
+			return views.SheetNow{}, oplog.Coded("sheet.runs", err)
+		}
+		pulls, err := q.LastSheetRuns(ctx, store.LastSheetRunsParams{Job: pullJob, Since: link.LinkedAt})
 		if err != nil {
 			return views.SheetNow{}, oplog.Coded("sheet.runs", err)
 		}
 		s.Good, s.Failed = lastRuns(runs)
+		s.Pulled, s.PullFailed = lastRuns(pulls)
 	}
 	return s, nil
 }
@@ -361,7 +374,7 @@ func (server) LinkSheet(ctx context.Context, req api.LinkSheetRequestObject) (ap
 	}
 	tctx, cancel := context.WithTimeout(ctx, dbTimeout)
 	defer cancel()
-	if err := store.New(pool).LinkSheet(tctx, store.LinkSheetParams{Title: &seen.Title, Spreadsheet: &m[1], Now: at(now())}); err != nil {
+	if err := linkSheet(tctx, pool, m[1], seen.Title); err != nil {
 		return nil, oplog.Coded("sheet.link", err)
 	}
 	v, err := sheetNow(ctx)
@@ -369,6 +382,30 @@ func (server) LinkSheet(ctx context.Context, req api.LinkSheetRequestObject) (ap
 		return nil, err
 	}
 	return api.LinkSheet200JSONResponse(v), nil
+}
+
+// linkSheet writes the link down. Another sheet starts without Pull's memory: what
+// was seen in the old one says nothing about it.
+func linkSheet(ctx context.Context, pool database.DB, spreadsheet, title string) error {
+	tx, err := pool.Begin(ctx)
+	if err != nil {
+		return err
+	}
+	defer func() { _ = tx.Rollback(ctx) }()
+	q := store.New(tx)
+	was, err := q.GetSheetLink(ctx)
+	if err != nil {
+		return err
+	}
+	if was.SpreadsheetID == nil || *was.SpreadsheetID != spreadsheet {
+		if err := q.ForgetPull(ctx); err != nil {
+			return err
+		}
+	}
+	if err := q.LinkSheet(ctx, store.LinkSheetParams{Title: &title, Spreadsheet: &spreadsheet, Now: at(now())}); err != nil {
+		return err
+	}
+	return tx.Commit(ctx)
 }
 
 // PushSheet is "Push now": it takes the sheet itself, so the answer already says

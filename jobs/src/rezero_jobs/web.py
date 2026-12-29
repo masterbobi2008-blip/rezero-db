@@ -3,6 +3,7 @@ serve``), phase 71. Only the Go API and Vercel's daily clock ask here, never a p
 
     POST /api/v1/jobs/push   the push after a save, or one asked for (the claim comes along)
     POST /api/v1/jobs/look   opens a spreadsheet and says its name
+    POST /api/v1/jobs/read   the Sidecontent tab as it stands, for Pull (phase 72)
     GET  /api/jobs           Vercel Cron, once a day
 
 A push answers "started" at once and works on. How it ended goes to the Go API, never
@@ -22,7 +23,16 @@ from typing import Any
 from rezero_jobs import stand_in
 from rezero_jobs.api import Api, ApiError
 from rezero_jobs.google import GoogleError, Sheets, has_key, signed_in
-from rezero_jobs.push import Opens, Outcome, Sheet, is_test_copy, push, push_after_saves
+from rezero_jobs.push import (
+    Opens,
+    Outcome,
+    Sheet,
+    code_of,
+    is_test_copy,
+    push,
+    push_after_saves,
+    side,
+)
 
 PREFIX = "/api/v1/jobs"
 CRON = "/api/jobs"
@@ -125,6 +135,16 @@ class Service:
             return {"code": str(exc)}
         return {"title": title} if is_test_copy(title) else {"code": "sheet.not_the_test_copy"}
 
+    def read(self, asked: Mapping[str, Any]) -> dict[str, Any]:
+        """The Sidecontent tab, or why it can't be read."""
+        spreadsheet = asked.get("spreadsheet")
+        if not isinstance(spreadsheet, str) or not _SPREADSHEET.fullmatch(spreadsheet):
+            return {"code": "jobs.bad_request"}
+        try:
+            return {"rows": side(opens_from(self._env, _LOOK_SECONDS)(spreadsheet))}
+        except Exception as exc:  # noqa: BLE001 - only its code is told
+            return {"code": code_of(exc)}
+
 
 def _asked(environ: Mapping[str, Any]) -> dict[str, Any] | None:
     length = str(environ.get("CONTENT_LENGTH") or "0")
@@ -160,7 +180,7 @@ def application(service: Service) -> Callable[..., Iterable[bytes]]:
             if not service.cron(str(environ.get("HTTP_AUTHORIZATION", ""))):
                 return answer("401 Unauthorized", [b"{}"])
             return answer("200 OK", _started(lambda: service.daily(host)))
-        if method != "POST" or path not in {PREFIX + "/push", PREFIX + "/look"}:
+        if method != "POST" or path not in {PREFIX + one for one in ("/push", "/look", "/read")}:
             return answer("404 Not Found", [b"{}"])
         if not service.keyed(str(environ.get("HTTP_X_JOBS_KEY", ""))):
             return answer("401 Unauthorized", [b"{}"])
@@ -169,6 +189,8 @@ def application(service: Service) -> Callable[..., Iterable[bytes]]:
             return answer("400 Bad Request", [b"{}"])
         if path.endswith("/look"):
             return answer("200 OK", [json.dumps(service.look(asked)).encode()])
+        if path.endswith("/read"):
+            return answer("200 OK", [json.dumps(service.read(asked)).encode()])
         return answer("200 OK", _started(lambda: service.push(asked, host)))
 
     return app

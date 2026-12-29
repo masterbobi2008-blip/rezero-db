@@ -1,7 +1,8 @@
 """A sheet that isn't there (phase 71): for a preview, which has no Google key.
 
 It opens for any address, says yes to every write and keeps nothing, so a preview can
-show linking and pushing, and CI can count the pushes. Never on production.
+show linking and pushing, and CI can count the pushes. Its Sidecontent tab holds a few
+made-up rows, so a preview can show Pull too (phase 72). Never on production.
 """
 
 from __future__ import annotations
@@ -10,11 +11,34 @@ import time
 from collections.abc import Callable, Mapping
 from typing import Any
 
-from rezero_jobs.anchors import HEADERS, OWN_TABS
+from rezero_jobs.anchors import HEADERS, OWN_TABS, SIDE
 from rezero_jobs.google import Layout, TabInfo
 from rezero_jobs.tabs import APP_TABS
 
 TITLE = "Made-up sheet (gen 2 test)"
+
+ROWS: list[list[Any]] = [
+    ["Arc 1"],
+    ["The Night Ferry", 2.8, 2.2, 1.4, 0.3],
+    ["The Visitor's Book"],
+    ["A Half-Written Rating", 1.5],
+]
+"""Under the headings: a new row with a rating, one without, and one that can't be pulled."""
+
+
+PULLED = {
+    0: "Name",
+    1: "Character",
+    2: "World",
+    3: "Reach",
+    4: "Craft",
+    8: "Chronological Placement",
+    9: "Reading Placement",
+    12: "Pages",
+    17: "Source",
+    18: "Focus",
+}
+"""The headings only Pull reads."""
 
 
 def wanted(env: Mapping[str, str]) -> bool:
@@ -30,12 +54,16 @@ class StandIn:
         return Layout(TITLE, {name: TabInfo(i + 1, 5000, 60) for i, name in enumerate(tabs)})
 
     def read(self, ranges: list[str]) -> list[list[list[Any]]]:
-        """The headings of his tabs, and nothing under them."""
+        """The headings of his tabs, and nothing under them but Pull's rows."""
         out = []
         for one in ranges:
-            row, words = HEADERS.get(one.split("'")[1], (0, {}))
+            tab = one.split("'")[1]
+            row, words = HEADERS.get(tab, (0, {}))
             heading: list[Any] = [words.get(i, "") for i in range(max(words, default=-1) + 1)]
-            out.append([*([[]] * row), heading])
+            if tab == SIDE:
+                for column, word in PULLED.items():
+                    heading[column] = word
+            out.append([*([[]] * row), heading, *(ROWS if tab == SIDE else [])])
         return out
 
     def write(self, changes: list[dict[str, Any]]) -> None:

@@ -30,7 +30,7 @@ func (w *World) Sheet(now time.Time) api.SheetData {
 	d := api.SheetData{
 		Meta: w.sheetMeta(now), Stories: []api.SheetStory{}, Ratings: w.sheetRatings(), Sessions: w.sheetSessions(),
 		Volumes: w.sheetVolumes(), Queue: w.sheetQueue(), Index: w.sheetIndex(), Chapters: w.sheetChapters(),
-		Timeline: w.sheetTimeline(),
+		Timeline: w.sheetTimeline(), ToLink: []string{},
 	}
 	for _, s := range w.d.Stories {
 		d.Stories = append(d.Stories, w.sheetStory(s))
@@ -451,6 +451,17 @@ func (w *World) sheetTimeline() api.SheetTimeline {
 			})
 		}
 		out.Arcs = append(out.Arcs, arc)
+	}
+	return out
+}
+
+// StillStories are those of the IDs that are still stories of his (phase 72).
+func (w *World) StillStories(ids []string) []string {
+	out := []string{}
+	for _, id := range ids {
+		if _, ok := w.storyOf(id); ok {
+			out = append(out, id)
+		}
 	}
 	return out
 }

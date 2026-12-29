@@ -3,6 +3,7 @@
 import { keepPreviousData, queryOptions } from "@tanstack/react-query";
 import {
   fetchAppLog,
+  previewSheetPull,
   fetchSettingsView,
   fetchSheet,
   fetchSpines,
@@ -116,6 +117,15 @@ export const sheetQuery = queryOptions({
   staleTime: 0,
   refetchInterval: ({ state: { data } }) =>
     data?.state === "pushing" ? 1500 : data?.state === "waiting" && data.again ? 5000 : false,
+});
+/** What Pull offers (phase 72): read once per visit, never kept, and never read again by itself. */
+export const pullQuery = queryOptions({
+  queryKey: ["pull"],
+  queryFn: previewSheetPull,
+  networkMode: "always",
+  staleTime: Infinity,
+  gcTime: 0,
+  retry: false,
 });
 const spinesKey = ["views", "spines"] as const;
 export const spinesQuery = queryOptions({

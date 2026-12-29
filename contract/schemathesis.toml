@@ -115,9 +115,10 @@ checks.positive_data_acceptance.expected-statuses = ["2xx", "404", "409", "413",
 
 # A push after a save needs the change's number (phase 71), and linking takes a
 # sheet's address and asks the jobs service, which doesn't run here: every good
-# text is refused with words and nothing is written.
+# text is refused with words and nothing is written. A Pull (phase 72) needs a
+# real operation ID, and there is no sheet to read.
 [[operations]]
-include-operation-id = ["claimSheetPush", "linkSheet"]
+include-operation-id = ["claimSheetPush", "linkSheet", "pullSheet"]
 checks.positive_data_acceptance.expected-statuses = ["2xx", "404", "409", "413", "422", "5xx"]
 
 # Signing in itself, with whatever Schemathesis invents: the name and

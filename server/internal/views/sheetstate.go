@@ -2,6 +2,7 @@ package views
 
 import (
 	"slices"
+	"strconv"
 	"strings"
 	"time"
 
@@ -10,12 +11,13 @@ import (
 )
 
 // The Google Sheet's room of Settings, the line at the top and the Push plate
-// (phase 71, docs/design/settings-picks.md), in words. No name and no ID of the
+// (phase 71, docs/design/settings-picks.md) and the Pull plate (72), in words. No name and no ID of the
 // spreadsheet is in them.
 
-// SheetRun is one push that ended.
+// SheetRun is one push or Pull that ended.
 type SheetRun struct {
 	At            time.Time
+	Rows          int // the rows pushed, or the changes pulled
 	Code, ErrorID string
 }
 
@@ -30,6 +32,8 @@ type SheetNow struct {
 	ClaimedUntil time.Time // zero: no push holds the sheet
 	Good, Failed *SheetRun // the last of each since it was linked
 	LastPull     time.Time
+	Pulled       *SheetRun // the last Pull that went well, and the last that failed
+	PullFailed   *SheetRun
 }
 
 // sheetPatience is how long a save may wait before the room says that something
@@ -112,6 +116,7 @@ func SheetView(s SheetNow, now time.Time) api.SheetView {
 		out.Title = "No sheet linked yet"
 		out.Text = "The app can keep a copy of your reading and scores in a Google Sheet."
 		out.Plate = api.JobPlate{Text: "No sheet linked yet"}
+		out.Pull = out.Plate
 		return out
 	}
 	out.Name = &s.Name
@@ -177,7 +182,7 @@ func SheetView(s SheetNow, now time.Time) api.SheetView {
 		out.State, out.Title, out.Text = api.SheetViewStateGood, "Your sheet is up to date", pushed
 	}
 	out.Line = sheetLine(out, s, now)
-	out.Plate = sheetPlate(out, s, now)
+	out.Plate, out.Pull = sheetPlate(out, s, now), pullPlate(s, now)
 	return out
 }
 
@@ -202,10 +207,25 @@ func sheetPlate(v api.SheetView, s SheetNow, now time.Time) api.JobPlate {
 			p.Text = "A change waits"
 		}
 	}
-	// A failure stays until the end of its day, also when it has worked since.
-	if s.Failed != nil && calendar.InSofia(s.Failed.At) == calendar.InSofia(now) {
-		words := calendar.ClockInSofia(s.Failed.At) + " failed"
-		p.Failed, p.ErrorId = &words, &s.Failed.ErrorID
-	}
+	plateFailure(&p, s.Failed, now)
 	return p
+}
+
+func pullPlate(s SheetNow, now time.Time) api.JobPlate {
+	p := api.JobPlate{Text: "Not pulled yet"}
+	if s.Pulled != nil {
+		when := upperFirst(clockWords(s.Pulled.At, now))
+		p.When, p.Text = &when, strconv.Itoa(s.Pulled.Rows)+" "+plural(s.Pulled.Rows, "change")+" taken"
+	}
+	plateFailure(&p, s.PullFailed, now)
+	return p
+}
+
+// plateFailure keeps a failure on the plate until the end of its day, also when it
+// has worked since.
+func plateFailure(p *api.JobPlate, failed *SheetRun, now time.Time) {
+	if failed != nil && calendar.InSofia(failed.At) == calendar.InSofia(now) {
+		words := calendar.ClockInSofia(failed.At) + " failed"
+		p.Failed, p.ErrorId = &words, &failed.ErrorID
+	}
 }

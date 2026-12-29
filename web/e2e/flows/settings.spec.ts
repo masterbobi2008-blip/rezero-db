@@ -1,6 +1,7 @@
 // Settings (phases 39 and 68), on the made-up data: what the account keeps reaches the server and
 // the other pages, what a device keeps stays on it, and the log. Every change is put back.
 import type { Page } from "@playwright/test";
+import * as made from "../../src/pages/settings/fixture.ts";
 import { expect, test } from "../support/test.ts";
 
 /** Waits for the server's yes to one saved setting. */
@@ -182,4 +183,34 @@ test("a sheet can't be linked without the app's Google key, and it says so", asy
   await expect(asked.getByText(/^The app has no Google key yet/)).toBeVisible();
   await asked.getByRole("button", { name: "Cancel" }).click();
   await expect(page.getByText("No sheet linked yet")).toBeVisible();
+});
+
+test("Pull takes what is ticked with the keyboard, and ends in the sheet's room", async ({
+  page,
+}) => {
+  // The test server has no sheet: what it would find there is made up, and so is its yes.
+  await page.route("**/api/v1/sheet", (route) => route.fulfill({ json: made.sheets.good }));
+  await page.route("**/api/v1/previews/sheet-pull", (route) =>
+    route.fulfill({ json: made.pulls.offers }),
+  );
+  let body: unknown;
+  await page.route("**/api/v1/sheet/pull", (route) => {
+    body = route.request().postDataJSON();
+    return route.fulfill({
+      json: { taken: 5, again: 0, words: "5 changes taken from your sheet" },
+    });
+  });
+  await page.goto("/settings/sheet");
+  await page.getByRole("button", { name: "Pull from the sheet" }).press("Enter");
+  await expect(page).toHaveURL(/\/settings\/pull$/);
+  await expect(page).toHaveTitle("Pull from the sheet · Re:Zero DB");
+  await expect(page.getByRole("heading", { name: "Pull from the sheet", level: 1 })).toBeFocused();
+  const accept = page.getByRole("button", { name: /^(Accept|Tick)/ });
+  await expect(accept).toBeInViewport({ ratio: 1 });
+  await page.getByRole("checkbox", { name: "The Quiet Festival" }).press("Space");
+  await expect(accept).toHaveText("Accept 5 changes");
+  await accept.press("Enter");
+  await expect(page.getByText("5 changes taken from your sheet")).toBeVisible();
+  await expect(page).toHaveURL(/\/settings\/sheet$/);
+  expect(body).toMatchObject({ take: ["p2", "p3", "p4", "p5", "p6"], leave: ["p1"] });
 });

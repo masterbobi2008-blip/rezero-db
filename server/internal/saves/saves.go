@@ -47,6 +47,7 @@ type Save struct {
 	id     string
 	device *string // the signed-in device's label, for the change log
 	sheet  bool    // something the Google Sheet shows changed (phase 71)
+	via    *string // "pull" for a save of Pull (phase 72)
 }
 
 // SheetMark says what a save left for the Google Sheet (phase 71): the number of
@@ -188,7 +189,7 @@ func Changed(fields ...Field) []Field {
 func (s *Save) LogInsert(ctx context.Context, table, row string) error {
 	s.shows(table, nil)
 	if err := s.q.LogChange(ctx, store.LogChangeParams{
-		SaveID: s.id, TableName: table, RowID: row, Action: "insert", Device: s.device, Actor: Actor,
+		SaveID: s.id, TableName: table, RowID: row, Action: "insert", Device: s.device, Actor: Actor, Via: s.via,
 	}); err != nil {
 		return oplog.Coded("save.change_log", err)
 	}
@@ -207,7 +208,7 @@ func (s *Save) Log(ctx context.Context, table, row string, fields []Field) error
 		name := f.Name
 		if err := s.q.LogChange(ctx, store.LogChangeParams{
 			SaveID: s.id, TableName: table, RowID: row, Action: "update",
-			Field: &name, OldValue: f.Old, NewValue: f.New, Device: s.device, Actor: Actor,
+			Field: &name, OldValue: f.Old, NewValue: f.New, Device: s.device, Actor: Actor, Via: s.via,
 		}); err != nil {
 			return oplog.Coded("save.change_log", err)
 		}
@@ -220,7 +221,7 @@ func (s *Save) Log(ctx context.Context, table, row string, fields []Field) error
 func (s *Save) LogAction(ctx context.Context, table, row, action string) error {
 	s.shows(table, nil)
 	if err := s.q.LogChange(ctx, store.LogChangeParams{
-		SaveID: s.id, TableName: table, RowID: row, Action: action, Device: s.device, Actor: Actor,
+		SaveID: s.id, TableName: table, RowID: row, Action: action, Device: s.device, Actor: Actor, Via: s.via,
 	}); err != nil {
 		return oplog.Coded("save.change_log", err)
 	}

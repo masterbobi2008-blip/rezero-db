@@ -50,6 +50,7 @@ var logEvents = map[string]eventWords{
 	"save.name_taken":             {result: "The name was taken", why: "Something else already has that name.", after: nothingSaved},
 	"save.story_blocked":          {result: "It couldn’t be deleted", why: "The story has sessions, files or a place in the queue.", after: "The story stayed as it was."},
 	"web.crash":                   {what: "A page", result: "The page stopped working", why: "A mistake in the app’s own code.", after: "The page showed a message with the error ID."},
+	"sheet.pull_failed":           {what: "Pull from the sheet", result: "It couldn’t be read", why: "Google or the way there didn’t answer as it should.", after: "Nothing was changed, neither in the app nor in your sheet. You can press Pull again."},
 	"sheet.push_failed":           {what: "The Google Sheet", result: "It couldn’t be written", why: "Google or the way there didn’t answer as it should.", after: "The app’s own data are untouched. The next push writes everything again."},
 	"health.database_unreachable": {what: "The app’s check of itself", result: "The database didn’t answer"},
 }
@@ -69,6 +70,8 @@ var logPlaces = []struct{ prefix, name string }{
 	{"/views/spines", "Settings"},
 	{"/settings", "Settings"},
 	{"/app-log", "The log"},
+	{"/sheet/pull", "Pull from the sheet"},
+	{"/previews/sheet-pull", "Pull from the sheet"},
 	{"/sheet", "The Google Sheet"},
 	{"/views/guide", "How it’s calculated"},
 	{"/views/rubric", "Rubric"},

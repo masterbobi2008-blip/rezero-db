@@ -1394,6 +1394,46 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/previews/sheet-pull": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * What Pull could take from the sheet
+         * @description Phase 72 (D9 W1). The jobs service reads Bobi's Sidecontent tab now; the answer offers what differs from the app and from what Pull saw before: his ratings on the Current version, new rows, and rows to link. Nothing is changed. A sheet that can't be read is an answer too, in words.
+         */
+        post: operations["previewSheetPull"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/sheet/pull": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Take the ticked changes from the sheet
+         * @description Phase 72. Reads the sheet again and takes the ticked changes that still stand there, all or none, as the app's ordinary saves. One that changed since it was offered isn't taken; the page asks for the offers again. What was left unticked is remembered and stays away until it changes. Safe to repeat with the same opId.
+         */
+        post: operations["pullSheet"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/media/uploads": {
         parameters: {
             query?: never;
@@ -1979,6 +2019,8 @@ export interface components {
             index: components["schemas"]["SheetName"][];
             chapters: components["schemas"]["SheetBook"][];
             timeline: components["schemas"]["SheetTimeline"];
+            /** @description Stories Pull took from a row without an App Id (phase 72): their ID is written beside their name. */
+            toLink: string[];
         };
         /** @description What the Journey Timeline tab gets (phase 70). */
         SheetTimeline: {
@@ -2189,6 +2231,7 @@ export interface components {
             again: boolean;
             line?: components["schemas"]["SettingsLine"];
             plate: components["schemas"]["JobPlate"];
+            pull: components["schemas"]["JobPlate"];
         };
         /** @description The line at the top of Settings; missing until a sheet is linked. */
         SettingsLine: {
@@ -2204,6 +2247,75 @@ export interface components {
             /** @description A failure of today, such as "20:52 failed". */
             failed?: string;
             errorId?: string;
+        };
+        /** @description What Pull offers (phase 72), every number and sentence ready. */
+        PullView: {
+            /**
+             * @description Something to take; nothing new; no sheet is linked; the sheet couldn't be read.
+             * @enum {string}
+             */
+            state: "offers" | "unchanged" | "unlinked" | "failed";
+            /** @description "5 changed ratings, 2 new rows"; only with offers. */
+            summary?: string;
+            /** @description What it says instead of the table. */
+            title?: string;
+            text?: string;
+            errorId?: string;
+            /** @description The columns of both sides before the score, the Current version's parts. */
+            parts: components["schemas"]["PullColumn"][];
+            offers: components["schemas"]["PullOffer"][];
+            notPulled: components["schemas"]["PullRefusal"][];
+        };
+        PullColumn: {
+            name: string;
+            /** @description The name on the phone. */
+            short: string;
+        };
+        /** @description One change that can be ticked. */
+        PullOffer: {
+            /** @description Send it back to take or to leave it. */
+            stamp: string;
+            /**
+             * @description A rating that differs; a row the app doesn't know, which becomes a story to confirm; a row without an App Id whose name is a story's.
+             * @enum {string}
+             */
+            kind: "rating" | "new" | "by_name";
+            name: string;
+            /** @description The words under the name. */
+            note?: string;
+            app: components["schemas"]["PullSide"];
+            sheet: components["schemas"]["PullSide"];
+        };
+        /** @description A rating on one side; without one, the words instead of it. */
+        PullSide: {
+            words?: string;
+            parts: components["schemas"]["PullNumber"][];
+            score?: components["schemas"]["Score"];
+        };
+        PullNumber: {
+            shown: string;
+            /** @description Only where it differs: "World 1.75, was 1.25". */
+            changed?: string;
+        };
+        /** @description A row that can't be pulled, and why. */
+        PullRefusal: {
+            /** @description The row's number in the sheet. */
+            row: number;
+            name: string;
+            why: string;
+        };
+        PullRequest: {
+            opId: string;
+            /** @description The ticked offers' stamps. */
+            take: string[];
+            /** @description The stamps of those left unticked. */
+            leave: string[];
+        };
+        PullTaken: {
+            taken: number;
+            /** @description Ticked ones that changed in the sheet meanwhile; they are offered again. */
+            again: number;
+            words: string;
         };
         SheetChange: {
             /** @description Left out or null leaves it as it is. */
@@ -5720,7 +5832,7 @@ export interface components {
                 "application/problem+json": components["schemas"]["RubricRefused"];
             };
         };
-        /** @description Not now: no sheet is linked, another push is running, or this push's claim is over. The problem's type says which. */
+        /** @description Not now: no sheet is linked, another push is running, this push's claim is over, or the sheet couldn't be read. The problem's type says which. */
         SheetRefused: {
             headers: {
                 [name: string]: unknown;
@@ -7866,6 +7978,58 @@ export interface operations {
                 };
             };
             401: components["responses"]["SignedOut"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    previewSheetPull: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The offers, or why there are none. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PullView"];
+                };
+            };
+            401: components["responses"]["SignedOut"];
+            403: components["responses"]["CrossSite"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    pullSheet: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PullRequest"];
+            };
+        };
+        responses: {
+            /** @description What was taken. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PullTaken"];
+                };
+            };
+            401: components["responses"]["SignedOut"];
+            403: components["responses"]["CrossSite"];
+            409: components["responses"]["SheetRefused"];
+            422: components["responses"]["Problem"];
             default: components["responses"]["Problem"];
         };
     };

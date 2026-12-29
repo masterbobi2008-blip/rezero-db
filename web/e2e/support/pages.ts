@@ -1959,6 +1959,11 @@ const sheetIs = (view: (typeof settingsMade.sheets)[keyof typeof settingsMade.sh
 const sheetSays = (words: string) => async (page: Page) => {
   await expect(page.getByText(words, { exact: true }).first()).toBeVisible();
 };
+/** What Pull would find in a sheet (phase 72). */
+const pullFinds = (view: (typeof settingsMade.pulls)[keyof typeof settingsMade.pulls]) => {
+  return (page: Page) =>
+    page.route("**/api/v1/previews/sheet-pull", (route) => route.fulfill({ json: view }));
+};
 const openLink = async (page: Page) => {
   await page.getByRole("button", { name: "Link your sheet" }).click();
   await dialogIsOpen(page);
@@ -2168,6 +2173,40 @@ const settings: readonly PageState[] = [
     drawn: sheetSays("Yesterday at 21:38"),
   },
   { name: "Settings, About and credits", path: "/settings/about" },
+  {
+    name: "Pull, everything ticked",
+    path: "/settings/pull",
+    before: pullFinds(settingsMade.pulls.offers),
+    drawn: sheetSays("The Night Ferry"),
+  },
+  {
+    name: "Pull, two left out",
+    path: "/settings/pull",
+    before: pullFinds(settingsMade.pulls.offers),
+    drawn: sheetSays("The Night Ferry"),
+    open: async (page) => {
+      await page.getByRole("checkbox", { name: "The Quiet Festival" }).press("Space");
+      await page.getByRole("checkbox", { name: /^An Alternate Ending/ }).press("Space");
+      await expect(page.getByRole("button", { name: "Accept 4 changes" })).toBeVisible();
+    },
+  },
+  {
+    name: "Pull, nothing new",
+    path: "/settings/pull",
+    before: pullFinds(settingsMade.pulls.unchanged),
+    drawn: sheetSays("Nothing new in your sheet"),
+  },
+  {
+    name: "Pull, the sheet not read",
+    path: "/settings/pull",
+    before: pullFinds(settingsMade.pulls.failed),
+    drawn: sheetSays("Your sheet couldn’t be read"),
+  },
+  {
+    name: "Pull, no sheet linked",
+    path: "/settings/pull",
+    drawn: sheetSays("No sheet linked yet"),
+  },
   { name: "The log", path: "/settings/log", drawn: logIsDrawn },
   {
     name: "The log, a problem open",

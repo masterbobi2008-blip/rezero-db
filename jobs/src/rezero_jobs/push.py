@@ -30,7 +30,7 @@ from rezero_jobs.anchors import (
 from rezero_jobs.api import ApiError
 from rezero_jobs.cells import Block, Cell, Day, Rows, column_letters
 from rezero_jobs.google import GoogleError, Layout
-from rezero_jobs.own import NAMED, Links, Missing, links, own_tabs
+from rezero_jobs.own import NAMED, Links, Missing, links, own_tabs, taken
 from rezero_jobs.tabs import COLUMNS, ROWS, app_tabs
 from rezero_jobs.writes import DateColumn, RuleError, Write, checked, requests_of
 
@@ -115,16 +115,20 @@ def plan(data: Mapping[str, Any], layout: Layout, at: Anchors) -> Plan:
         writes.append(Block(tab.name, 0, 0, height, tab.width, rows))
         writes += [DateColumn(tab.name, column, height - 1) for column in tab.dates]
         counts.append(TabCount(tab.name, len(tab.rows), _filled(tab.rows)))
-    own = own_tabs(data, at)
+    # A row Pull took gets its App Id, and with it everything a linked row gets.
+    fresh = taken(data, at)
+    writes += [Block(SIDE, row, 23, 1, 1, [[app_id]]) for app_id, row in fresh.items()]
+    linked = replace(at, ids=at.ids | fresh)
+    own = own_tabs(data, linked)
     writes += own.blocks
     counts += [
         TabCount(tab, rows, sum(_filled(b.rows) for b in own.blocks if b.tab == tab))
         for tab, rows in own.rows.items()
     ]
-    return Plan(checked(writes, at), counts, own.missing)
+    return Plan(checked(writes, linked, taken=fresh), counts, own.missing)
 
 
-def _code(error: Exception) -> str:
+def code_of(error: Exception) -> str:
     if isinstance(error, ApiError | GoogleError | RuleError | SheetError):
         return str(error)
     # Only the kind of a mistake in the code: its message can quote a value.
@@ -152,7 +156,7 @@ def _claimed(go: Go, job: str, take: Callable[[], str], work: Callable[[], Outco
     try:
         done = work()
     except Exception as exc:  # noqa: BLE001 - every end is written down, by its code
-        done = Outcome(code=_code(exc))
+        done = Outcome(code=code_of(exc))
     result: dict[str, Any] = {
         "claim": claim,
         "job": job,
@@ -240,7 +244,35 @@ def check_link(go: Go, opens: Opens) -> Outcome:
     try:
         return _linking(go, opens, write=False)
     except Exception as exc:  # noqa: BLE001 - only its code is told
-        return Outcome(code=_code(exc))
+        return Outcome(code=code_of(exc))
+
+
+# --- Pull (phase 72) -------------------------------------------------------------------
+
+
+def _handed(value: Any) -> Any:
+    """A cell as Go reads it: nothing, a text, or a number written out exactly."""
+    if value is None or value == "":
+        return None
+    if isinstance(value, int | float) and not isinstance(value, bool):
+        return {"n": format(Decimal(str(value)), "f")}
+    return str(value)
+
+
+def side(sheet: Sheet) -> list[list[Any]]:
+    """The Sidecontent tab as it stands, A to X, for Pull. Nothing is judged here but
+    that it is the right sheet and that App Id stands where it should."""
+    layout = sheet.layout()
+    if not is_test_copy(layout.title):
+        raise SheetError("sheet.not_the_test_copy")
+    there = layout.tabs.get(SIDE)
+    if there is None:
+        raise SheetError("sheet.tab_missing")
+    if there.columns < 24:
+        raise SheetError("sheet.tab_too_small")
+    (rows,) = sheet.read([f"'{SIDE}'!A1:X{there.rows}"])
+    check_headers({SIDE: rows})
+    return [[_handed(value) for value in row] for row in rows]
 
 
 # --- The dry run ----------------------------------------------------------------------
@@ -281,7 +313,7 @@ def check(go: Go, opens: Opens) -> Outcome:
                 for c in range(block.width)
             )
     except Exception as exc:  # noqa: BLE001 - only its code is told
-        return Outcome(code=_code(exc))
+        return Outcome(code=code_of(exc))
     counts = [replace(tab, cells=changes.get(tab.tab, 0)) for tab in planned.tabs]
     return Outcome(tabs=counts, missing=planned.missing)
 

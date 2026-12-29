@@ -6,10 +6,10 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { dropAllViews } from "../../api/kept";
 import { snackbar } from "../../components/Snackbar";
 import { routeTree } from "../../routeTree.gen";
-import { fakeServer } from "../../test-server";
+import { fakeServer, type Sent } from "../../test-server";
 import { sampleView } from "../side-content/fixture";
 import { forgetVisit } from "../names/visit";
-import { sheets } from "./fixture";
+import { pulls, sheets } from "./fixture";
 
 // Settings (phase 68): the rooms, what the account keeps and what this device keeps, on a made-up
 // server.
@@ -542,9 +542,156 @@ describe("The Google Sheet", () => {
     });
     await screen.findByRole("heading", { name: "Push", level: 3 });
     await screen.findByText("Yesterday at 21:38");
+    // Pull has its own beside it, with a failure of its own.
+    const pull = screen.getByRole("region", { name: "Pull" });
+    within(pull).getByText("Not pulled yet");
+    within(pull).getByRole("link", { name: "20:50 failed, E-4M8RTD" });
     await user.click(screen.getByRole("link", { name: "20:52 failed, E-7K2M4P" }));
     await screen.findByRole("heading", { name: "Log", level: 1 });
     expect(router.state.location.search).toEqual({ open: "E-7K2M4P" });
+  });
+});
+
+describe("Pull from the sheet", () => {
+  const page = "/settings/pull";
+  const looks = "POST /api/v1/previews/sheet-pull";
+  const takes = "POST /api/v1/sheet/pull";
+  const now = (body: unknown) => ({ status: 200, body });
+  const linked = { "GET /api/v1/sheet": now(sheets.good) };
+  const box = (name: string | RegExp) => screen.findByRole<HTMLInputElement>("checkbox", { name });
+  const took = (sent: Sent[]) =>
+    sent.filter((s) => s.method === "POST" && s.path.endsWith("/sheet/pull")).map((s) => s.body);
+
+  it("opens from the room, with the app and the sheet side by side and everything ticked", async () => {
+    const { router, user } = open("/settings/sheet", { ...linked, [looks]: now(pulls.offers) });
+    await screen.findByText("Last pull 12 Dec 2026, 18:05");
+    await user.click(screen.getByRole("button", { name: "Pull from the sheet" }));
+    await screen.findByRole("heading", { name: "Pull from the sheet", level: 1 });
+    expect(router.state.location.pathname).toBe(page);
+    await screen.findByText("3 changed ratings, 2 new rows, 1 row to link");
+    const table = screen.getByRole("table");
+    within(table).getByRole("columnheader", { name: "The app" });
+    within(table).getByRole("columnheader", { name: "Your sheet" });
+    const row = within(table).getByRole("row", { name: /^The Quiet Festival/ });
+    within(row).getByRole("cell", { name: "World 1.75, was 1.25" });
+    within(row).getByRole("img", { name: /^Score 6\.36/ });
+    expect(within(row).getAllByRole("cell")).toHaveLength(10);
+    within(table).getByRole("row", { name: /^The Visitor’s Book New row Not in the app/ });
+    for (const tick of screen.getAllByRole<HTMLInputElement>("checkbox")) {
+      expect(tick.checked).toBe(true);
+    }
+    screen.getByRole("button", { name: "Accept 6 changes" });
+    await user.click(screen.getByRole("button", { name: "Cancel" }));
+    await screen.findByText("Your sheet is up to date");
+    expect(router.state.location.pathname).toBe("/settings/sheet");
+  });
+
+  it("takes only what is ticked, says what was left, and goes back to the room", async () => {
+    const { router, sent, user } = open("/settings/sheet", {
+      ...linked,
+      [looks]: now(pulls.offers),
+      [takes]: now({ taken: 5, again: 0, words: "5 changes taken from your sheet" }),
+    });
+    await user.click(await screen.findByRole("button", { name: "Pull from the sheet" }));
+    const all = await box("All");
+    await user.click(all);
+    const none = screen.getByRole("button", { name: "Tick a change first" });
+    expect(none.getAttribute("aria-disabled")).toBe("true");
+    await user.click(none);
+    expect(took(sent)).toEqual([]);
+    await user.click(await box("The Quiet Festival"));
+    expect(all.indeterminate).toBe(true);
+    screen.getByRole("button", { name: "Accept 1 change" });
+    await user.click(all); // half ticked: all of them again
+    await user.click(await box(/^The Night Ferry/));
+    await user.click(screen.getByRole("button", { name: "Accept 5 changes" }));
+    await screen.findByText("5 changes taken from your sheet");
+    await waitFor(() => {
+      expect(router.state.location.pathname).toBe("/settings/sheet");
+    });
+    expect(took(sent)).toEqual([
+      expect.objectContaining({ take: ["p1", "p2", "p3", "p4", "p6"], leave: ["p5"] }),
+    ]);
+  });
+
+  it("looks again when the sheet changed meanwhile, and says so", async () => {
+    const { replies, router, user } = open(page, {
+      ...linked,
+      [looks]: now(pulls.offers),
+      [takes]: now({
+        taken: 5,
+        again: 1,
+        words: "5 changes taken. 1 changed meanwhile, look again.",
+      }),
+    });
+    const accept = await screen.findByRole("button", { name: "Accept 6 changes" });
+    const [first] = pulls.offers.offers;
+    replies[looks] = now({ ...pulls.offers, summary: "1 changed rating", offers: [first] });
+    await user.click(accept);
+    await screen.findByText("5 changes taken. 1 changed meanwhile, look again.");
+    await screen.findByText("1 changed rating");
+    screen.getByRole("button", { name: "Accept 1 change" });
+    expect(router.state.location.pathname).toBe(page);
+  });
+
+  it("keeps the ticks when nothing could be taken, and tries again with the same number", async () => {
+    const { replies, sent, user } = open(page, {
+      ...linked,
+      [looks]: now(pulls.offers),
+      [takes]: { status: 409, body: { title: "Google didn’t answer at 20:52.", status: 409 } },
+    });
+    await user.click(await box("The Quiet Festival"));
+    const accept = screen.getByRole("button", { name: "Accept 5 changes" });
+    await user.click(accept);
+    expect((await screen.findByRole("alert")).textContent).toBe("Google didn’t answer at 20:52.");
+    expect((await box("The Quiet Festival")).checked).toBe(false);
+    replies[takes] = { status: 500, body: { title: "x", status: 500 } };
+    await user.click(accept);
+    await screen.findByText("Couldn’t take them. Check your connection and try again.");
+    await user.click(accept);
+    await waitFor(() => {
+      expect(took(sent)).toHaveLength(3);
+    });
+    const ids = took(sent).map((body) => (body as { opId: string }).opId);
+    expect(ids[1]).not.toBe(ids[0]); // the first was answered
+    expect(ids[2]).toBe(ids[1]); // the second may have got through
+  });
+
+  it("says when there is nothing new, and why a row can’t be pulled", async () => {
+    const { router, user } = open(page, {
+      ...linked,
+      [looks]: now({ ...pulls.unchanged, notPulled: pulls.offers.notPulled }),
+    });
+    await screen.findByRole("heading", { name: "Nothing new in your sheet", level: 2 });
+    screen.getByText("Row 9. Craft holds words, not a number.");
+    expect(screen.queryByText("One More Row")).toBeNull();
+    await user.click(screen.getByRole("button", { name: "Show all 6" }));
+    screen.getByText("One More Row");
+    await user.click(screen.getByRole("button", { name: "Back to Google Sheet" }));
+    await screen.findByText("Your sheet is up to date");
+    expect(router.state.location.pathname).toBe("/settings/sheet");
+  });
+
+  it("reads the sheet again after a failure", async () => {
+    const { replies, user } = open(page, { ...linked, [looks]: now(pulls.failed) });
+    await screen.findByText("Your sheet couldn’t be read");
+    screen.getByText("Error ID: E-7K2M4P");
+    replies[looks] = { status: 500, body: { title: "x", status: 500, errorId: "E-4M8RTD" } };
+    await user.click(screen.getByRole("button", { name: "Try again" }));
+    await screen.findByText("Couldn’t look at your sheet");
+    screen.getByText("Error ID: E-4M8RTD");
+    replies[looks] = now(pulls.unlinked);
+    await user.click(screen.getByRole("button", { name: "Try again" }));
+    await screen.findByText("No sheet linked yet");
+  });
+
+  it("puts the app over the sheet on the phone", async () => {
+    open(page, { ...linked, [looks]: now(pulls.offers) }, { narrow: true });
+    const table = await screen.findByRole("table", { name: "The Quiet Festival" });
+    within(table).getByRole("columnheader", { name: "Character" });
+    within(table).getByRole("row", { name: /^App 3\.89 1\.25/ });
+    within(table).getByRole("row", { name: /^Sheet 3\.89 World 1\.75, was 1\.25/ });
+    expect(screen.getAllByRole("table")).toHaveLength(6);
   });
 });
 

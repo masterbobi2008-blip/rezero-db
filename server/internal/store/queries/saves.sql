@@ -8,9 +8,9 @@
 SELECT uuidv7()::text AS save_id;
 
 -- name: LogChange :exec
-INSERT INTO core.change_log (save_id, table_name, row_id, action, field, old_value, new_value, device, actor)
+INSERT INTO core.change_log (save_id, table_name, row_id, action, field, old_value, new_value, device, actor, via)
 VALUES (sqlc.arg(save_id)::uuid, sqlc.arg(table_name), sqlc.arg(row_id)::uuid, sqlc.arg(action),
-        sqlc.narg(field), sqlc.narg(old_value), sqlc.narg(new_value), sqlc.narg(device), sqlc.arg(actor));
+        sqlc.narg(field), sqlc.narg(old_value), sqlc.narg(new_value), sqlc.narg(device), sqlc.arg(actor), sqlc.narg(via));
 
 -- name: LockSettings :one
 SELECT id, version, planning_pace, list_density, show_all_covers, english_volumes_released
@@ -188,14 +188,15 @@ VALUES ('side_story', sqlc.arg(title), sqlc.narg(pages), sqlc.narg(publication_i
 RETURNING id;
 
 -- name: InsertStory :exec
--- Entries added in the app start confirmed (03).
+-- Entries added in the app start confirmed (03); one from the sheet doesn't (phase 72).
 INSERT INTO core.side_story (work_id, status, banner_arc, banner_sort_key, story_period_id,
                              placement_volume, source_type_id, camp_id, focus_note,
                              rating_note, library_story, library_pages, confirmed_at)
 VALUES (sqlc.arg(work_id)::uuid, sqlc.arg(status), sqlc.arg(banner_arc), sqlc.arg(banner_sort_key)::text::numeric,
         sqlc.narg(story_period_id), sqlc.narg(placement_volume), sqlc.narg(source_type_id),
         sqlc.narg(camp_id), sqlc.narg(focus_note), sqlc.narg(rating_note),
-        sqlc.narg(library_story), sqlc.arg(library_pages), now());
+        sqlc.narg(library_story), sqlc.arg(library_pages),
+        CASE WHEN NOT sqlc.arg(to_confirm)::boolean THEN now() END);
 
 -- name: UpdateStoryForm :exec
 UPDATE core.side_story

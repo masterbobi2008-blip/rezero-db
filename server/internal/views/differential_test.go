@@ -55,6 +55,20 @@ func everyAnswer(t *testing.T, d *Data, stories, askAlso []string) map[string]st
 	put("settings", w.Settings(), nil)
 	put("spines", w.Spines(), nil)
 	put("sheet", w.Sheet(testNow), nil) // what a push writes (phase 69)
+	// Pull (phase 72): new rows whose Focus names everyone there is, met or not, and
+	// rows named like every library story.
+	rows := []madeUpRow{arc3}
+	for i, e := range fakedata.Generate().People {
+		rows = append(rows, madeUpRow{0: "Row " + strconv.Itoa(i), 18: e.Name})
+	}
+	for _, l := range fakedata.Generate().Library {
+		rows = append(rows, madeUpRow{0: l.Title})
+	}
+	pull := w.Pull(tab(rows...), PullMemory{}, anyFits)
+	for i, o := range pull.Offers {
+		put("pull "+strconv.Itoa(i), []any{o.PullOffer, o.Values.People, o.Values.Places, o.Values.Camp}, nil)
+	}
+	put("pull refused", pull.Refused, nil)
 	for _, r := range w.d.Rubrics {
 		page, err := w.RubricVersion(r.Code)
 		put("rubric "+r.Code, page, err)

@@ -38,6 +38,7 @@ import { Route as RubricCodeRouteImport } from './routes/rubric_.$code'
 import { Route as RubricNewRouteImport } from './routes/rubric_.new'
 import { Route as SettingsRoomRouteImport } from './routes/settings_.$room'
 import { Route as SettingsLogRouteImport } from './routes/settings_.log'
+import { Route as SettingsPullRouteImport } from './routes/settings_.pull'
 import { Route as SideContentIdRouteImport } from './routes/side-content_.$id'
 import { Route as SideContentNewRouteImport } from './routes/side-content_.new'
 import { Route as VolumesNumberRouteImport } from './routes/volumes_.$number'
@@ -191,6 +192,11 @@ const SettingsLogRoute = SettingsLogRouteImport.update({
   path: '/settings/log',
   getParentRoute: () => rootRouteImport,
 } as any)
+const SettingsPullRoute = SettingsPullRouteImport.update({
+  id: '/settings_/pull',
+  path: '/settings/pull',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const SideContentIdRoute = SideContentIdRouteImport.update({
   id: '/side-content_/$id',
   path: '/side-content/$id',
@@ -257,6 +263,7 @@ export interface FileRoutesByFullPath {
   '/rubric/new': typeof RubricNewRoute
   '/settings/$room': typeof SettingsRoomRoute
   '/settings/log': typeof SettingsLogRoute
+  '/settings/pull': typeof SettingsPullRoute
   '/side-content/$id': typeof SideContentIdRoute
   '/side-content/new': typeof SideContentNewRoute
   '/volumes/$number': typeof VolumesNumberRoute
@@ -295,6 +302,7 @@ export interface FileRoutesByTo {
   '/rubric/new': typeof RubricNewRoute
   '/settings/$room': typeof SettingsRoomRoute
   '/settings/log': typeof SettingsLogRoute
+  '/settings/pull': typeof SettingsPullRoute
   '/side-content/$id': typeof SideContentIdRoute
   '/side-content/new': typeof SideContentNewRoute
   '/volumes/$number': typeof VolumesNumberRoute
@@ -334,6 +342,7 @@ export interface FileRoutesById {
   '/rubric_/new': typeof RubricNewRoute
   '/settings_/$room': typeof SettingsRoomRoute
   '/settings_/log': typeof SettingsLogRoute
+  '/settings_/pull': typeof SettingsPullRoute
   '/side-content_/$id': typeof SideContentIdRoute
   '/side-content_/new': typeof SideContentNewRoute
   '/volumes_/$number': typeof VolumesNumberRoute
@@ -374,6 +383,7 @@ export interface FileRouteTypes {
     | '/rubric/new'
     | '/settings/$room'
     | '/settings/log'
+    | '/settings/pull'
     | '/side-content/$id'
     | '/side-content/new'
     | '/volumes/$number'
@@ -412,6 +422,7 @@ export interface FileRouteTypes {
     | '/rubric/new'
     | '/settings/$room'
     | '/settings/log'
+    | '/settings/pull'
     | '/side-content/$id'
     | '/side-content/new'
     | '/volumes/$number'
@@ -450,6 +461,7 @@ export interface FileRouteTypes {
     | '/rubric_/new'
     | '/settings_/$room'
     | '/settings_/log'
+    | '/settings_/pull'
     | '/side-content_/$id'
     | '/side-content_/new'
     | '/volumes_/$number'
@@ -489,6 +501,7 @@ export interface RootRouteChildren {
   RubricNewRoute: typeof RubricNewRoute
   SettingsRoomRoute: typeof SettingsRoomRoute
   SettingsLogRoute: typeof SettingsLogRoute
+  SettingsPullRoute: typeof SettingsPullRoute
   SideContentIdRoute: typeof SideContentIdRoute
   SideContentNewRoute: typeof SideContentNewRoute
   VolumesNumberRoute: typeof VolumesNumberRoute
@@ -703,6 +716,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof SettingsLogRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/settings_/pull': {
+      id: '/settings_/pull'
+      path: '/settings/pull'
+      fullPath: '/settings/pull'
+      preLoaderRoute: typeof SettingsPullRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/side-content_/$id': {
       id: '/side-content_/$id'
       path: '/side-content/$id'
@@ -785,6 +805,7 @@ const rootRouteChildren: RootRouteChildren = {
   RubricNewRoute: RubricNewRoute,
   SettingsRoomRoute: SettingsRoomRoute,
   SettingsLogRoute: SettingsLogRoute,
+  SettingsPullRoute: SettingsPullRoute,
   SideContentIdRoute: SideContentIdRoute,
   SideContentNewRoute: SideContentNewRoute,
   VolumesNumberRoute: VolumesNumberRoute,

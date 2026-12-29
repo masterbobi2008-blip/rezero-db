@@ -216,6 +216,8 @@ class FakeGoogle:
         self.tabs |= his_tabs(made_up_data())
         self.linking = False
         """Whether App Ids may be written now: only by the linking command."""
+        self.taking: set[str] = set()
+        """The names of the rows Pull took: their App Id may be written (phase 72)."""
         self.calls: list[str] = []
         self.fail: list[str] = []
         """What the next calls do instead: refused, not_found, too_many, server,
@@ -368,7 +370,9 @@ class FakeGoogle:
                 length = re.match(r"Arc \d+ length (so far )?\(days\)$", there(10))
                 return length is not None or there(10) == "Total days of the journey so far"
             case "Sidecontent":
-                return letter in "LOPQ" and there(23).count("-") == 4
+                linked = there(23).count("-") == 4
+                fresh = not linked and " ".join(there(0).split()).lower() in self.taking
+                return (letter in "LOPQ" and (linked or fresh)) or (letter == "X" and fresh)
         return False
 
 

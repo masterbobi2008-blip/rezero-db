@@ -67,6 +67,7 @@ export const sheets = {
     behind: false,
     again: false,
     plate: { text: "No sheet linked yet" },
+    pull: { text: "No sheet linked yet" },
   },
   good: {
     state: "good",
@@ -77,7 +78,9 @@ export const sheets = {
     behind: false,
     again: false,
     line: { problem: false, title: "Everything is all right", text: "Sheet written at 21:38" },
+    lastPull: "Last pull 12 Dec 2026, 18:05",
     plate: { when: "Today at 21:38", text: "Everything is in your sheet" },
+    pull: { when: "12 Dec 2026, 18:05", text: "7 changes taken" },
   },
   pushing: {
     state: "pushing",
@@ -89,6 +92,7 @@ export const sheets = {
     again: false,
     line: { problem: false, title: "Everything is all right", text: "Sheet written at 21:38" },
     plate: { when: "Today at 21:38", text: "A change waits" },
+    pull: { text: "Not pulled yet" },
   },
   behind: {
     state: "behind",
@@ -110,6 +114,7 @@ export const sheets = {
       failed: "20:52 failed",
       errorId: "E-7K2M4P",
     },
+    pull: { text: "Not pulled yet", failed: "20:50 failed", errorId: "E-4M8RTD" },
   },
   lost: {
     state: "lost",
@@ -126,5 +131,142 @@ export const sheets = {
       text: "Sheet written yesterday at 21:38",
     },
     plate: { when: "Yesterday at 21:38", text: "A change waits" },
+    pull: { text: "Not pulled yet" },
   },
 } satisfies Record<string, Schemas["SheetView"]>;
+
+type Side = Schemas["PullSide"];
+const partNames = ["Character", "World", "Reach", "Craft"];
+const band = (number: number, name: Schemas["ScoreBand"]["name"]): Schemas["ScoreBand"] => ({
+  number,
+  name,
+  range: "made up",
+  label: `Made-up band ${String(number)}`,
+});
+const [orange, yellow, green, teal] = [
+  band(2, "orange"),
+  band(3, "yellow"),
+  band(4, "green"),
+  band(5, "teal"),
+];
+
+/** The four numbers and the score; `was` holds the app's where the sheet says something else. */
+const rated = (
+  numbers: string[],
+  score: string,
+  band: Schemas["ScoreBand"],
+  was: (string | undefined)[] = [],
+): Side => ({
+  parts: numbers.map((shown, i) => {
+    const old = was[i];
+    return old === undefined
+      ? { shown }
+      : { shown, changed: `${partNames[i] ?? ""} ${shown}, was ${old}` };
+  }),
+  score: {
+    exact: score,
+    shown: score,
+    band,
+  },
+});
+const says = (words: string): Side => ({ words, parts: [] });
+const first = ["empty", "empty", "empty", "empty"];
+
+const offers: Schemas["PullOffer"][] = [
+  {
+    stamp: "p1",
+    kind: "rating",
+    name: "The Quiet Festival",
+    app: rated(["3.89", "1.25", "0.49", "0.50"], "6.11", teal),
+    sheet: rated(["3.89", "1.75", "0.49", "0.50"], "6.36", teal, [undefined, "1.25"]),
+  },
+  {
+    stamp: "p2",
+    kind: "rating",
+    name: "Tea Leaves for Beginners",
+    app: rated(["3.79", "0.92", "0.92", "−1.50"], "3.93", orange),
+    sheet: rated(["3.79", "0.92", "0.92", "−1.00"], "4.43", yellow, [
+      undefined,
+      undefined,
+      undefined,
+      "−1.50",
+    ]),
+  },
+  {
+    stamp: "p3",
+    kind: "rating",
+    name: "An Alternate Ending",
+    note: "Rated for the first time",
+    app: says("No rating yet"),
+    sheet: rated(["3.00", "1.00", "2.00", "0.00"], "5.00", green, first),
+  },
+  {
+    stamp: "p4",
+    kind: "by_name",
+    name: "Made-up Story With a Rather Long Name That Has to Wrap",
+    note: "Not linked yet",
+    app: says("In the app"),
+    sheet: says("No App Id yet"),
+  },
+  {
+    stamp: "p5",
+    kind: "new",
+    name: "The Night Ferry",
+    note: "New row",
+    app: says("Not in the app"),
+    sheet: rated(["2.80", "2.20", "1.40", "0.30"], "5.25", green, first),
+  },
+  {
+    stamp: "p6",
+    kind: "new",
+    name: "The Visitor’s Book",
+    note: "New row",
+    app: says("Not in the app"),
+    sheet: says("No rating yet"),
+  },
+];
+const parts = [
+  { name: "Character", short: "Char." },
+  { name: "World", short: "World" },
+  { name: "Reach", short: "Reach" },
+  { name: "Craft", short: "Craft" },
+];
+const notPulled = [
+  { row: 9, name: "A Half-Written Rating", why: "Craft holds words, not a number." },
+  { row: 14, name: "Twice Told", why: "This name stands twice in the sheet." },
+  { row: 15, name: "Twice Told", why: "This name stands twice in the sheet." },
+  { row: 21, name: "Before Any Heading", why: "There is no arc above it." },
+  { row: 30, name: "A Stray Id", why: "Its App Id isn’t one of your stories." },
+  { row: 31, name: "One More Row", why: "Its App Id stands twice in the sheet." },
+];
+const without = { parts: [], offers: [], notPulled: [] };
+
+/** What Pull answers (phase 72). */
+export const pulls = {
+  offers: {
+    state: "offers",
+    summary: "3 changed ratings, 2 new rows, 1 row to link",
+    parts,
+    offers,
+    notPulled,
+  },
+  unchanged: {
+    ...without,
+    state: "unchanged",
+    title: "Nothing new in your sheet",
+    text: "Your last pull was on 12 Dec 2026, at 18:05. Nothing changed since then.",
+  },
+  unlinked: {
+    ...without,
+    state: "unlinked",
+    title: "No sheet linked yet",
+    text: "Link your sheet first, then the app can read it.",
+  },
+  failed: {
+    ...without,
+    state: "failed",
+    title: "Your sheet couldn’t be read",
+    text: "Google didn’t answer at 20:52. Try again in a minute.",
+    errorId: "E-7K2M4P",
+  },
+} satisfies Record<string, Schemas["PullView"]>;

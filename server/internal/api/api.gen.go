@@ -746,6 +746,51 @@ func (e PagePartState) Valid() bool {
 	}
 }
 
+// Defines values for PullOfferKind.
+const (
+	PullOfferKindByName PullOfferKind = "by_name"
+	PullOfferKindNew    PullOfferKind = "new"
+	PullOfferKindRating PullOfferKind = "rating"
+)
+
+// Valid indicates whether the value is a known member of the PullOfferKind enum.
+func (e PullOfferKind) Valid() bool {
+	switch e {
+	case PullOfferKindByName:
+		return true
+	case PullOfferKindNew:
+		return true
+	case PullOfferKindRating:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for PullViewState.
+const (
+	Failed    PullViewState = "failed"
+	Offers    PullViewState = "offers"
+	Unchanged PullViewState = "unchanged"
+	Unlinked  PullViewState = "unlinked"
+)
+
+// Valid indicates whether the value is a known member of the PullViewState enum.
+func (e PullViewState) Valid() bool {
+	switch e {
+	case Failed:
+		return true
+	case Offers:
+		return true
+	case Unchanged:
+		return true
+	case Unlinked:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for QueueItemKind.
 const (
 	QueueItemKindStory  QueueItemKind = "story"
@@ -4081,6 +4126,102 @@ type Progress struct {
 	TextPages int `json:"textPages"`
 }
 
+// PullColumn defines model for PullColumn.
+type PullColumn struct {
+	Name string `json:"name"`
+
+	// Short The name on the phone.
+	Short string `json:"short"`
+}
+
+// PullNumber defines model for PullNumber.
+type PullNumber struct {
+	// Changed Only where it differs: "World 1.75, was 1.25".
+	Changed *string `json:"changed,omitempty"`
+	Shown   string  `json:"shown"`
+}
+
+// PullOffer One change that can be ticked.
+type PullOffer struct {
+	// App A rating on one side; without one, the words instead of it.
+	App PullSide `json:"app"`
+
+	// Kind A rating that differs; a row the app doesn't know, which becomes a story to confirm; a row without an App Id whose name is a story's.
+	Kind PullOfferKind `json:"kind"`
+	Name string        `json:"name"`
+
+	// Note The words under the name.
+	Note *string `json:"note,omitempty"`
+
+	// Sheet A rating on one side; without one, the words instead of it.
+	Sheet PullSide `json:"sheet"`
+
+	// Stamp Send it back to take or to leave it.
+	Stamp string `json:"stamp"`
+}
+
+// PullOfferKind A rating that differs; a row the app doesn't know, which becomes a story to confirm; a row without an App Id whose name is a story's.
+type PullOfferKind string
+
+// PullRefusal A row that can't be pulled, and why.
+type PullRefusal struct {
+	Name string `json:"name"`
+
+	// Row The row's number in the sheet.
+	Row int    `json:"row"`
+	Why string `json:"why"`
+}
+
+// PullRequest defines model for PullRequest.
+type PullRequest struct {
+	// Leave The stamps of those left unticked.
+	Leave []string `json:"leave"`
+	OpId  string   `json:"opId"`
+
+	// Take The ticked offers' stamps.
+	Take []string `json:"take"`
+}
+
+// PullSide A rating on one side; without one, the words instead of it.
+type PullSide struct {
+	Parts []PullNumber `json:"parts"`
+
+	// Score A score as the API sends every score (D7 R2) - exact, shown and band.
+	Score *Score  `json:"score,omitempty"`
+	Words *string `json:"words,omitempty"`
+}
+
+// PullTaken defines model for PullTaken.
+type PullTaken struct {
+	// Again Ticked ones that changed in the sheet meanwhile; they are offered again.
+	Again int    `json:"again"`
+	Taken int    `json:"taken"`
+	Words string `json:"words"`
+}
+
+// PullView What Pull offers (phase 72), every number and sentence ready.
+type PullView struct {
+	ErrorId   *string       `json:"errorId,omitempty"`
+	NotPulled []PullRefusal `json:"notPulled"`
+	Offers    []PullOffer   `json:"offers"`
+
+	// Parts The columns of both sides before the score, the Current version's parts.
+	Parts []PullColumn `json:"parts"`
+
+	// State Something to take; nothing new; no sheet is linked; the sheet couldn't be read.
+	State PullViewState `json:"state"`
+
+	// Summary "5 changed ratings, 2 new rows"; only with offers.
+	Summary *string `json:"summary,omitempty"`
+	Text    *string `json:"text,omitempty"`
+
+	// Title What it says instead of the table.
+	Title *string `json:"title,omitempty"`
+}
+
+// PullViewState Something to take; nothing new; no sheet is linked; the sheet couldn't be read.
+type PullViewState string
+
 // QueueAdd defines model for QueueAdd.
 type QueueAdd struct {
 	// After The item it stands after; null for the end of the queue.
@@ -5657,7 +5798,10 @@ type SheetData struct {
 
 	// Timeline What the Journey Timeline tab gets (phase 70).
 	Timeline SheetTimeline `json:"timeline"`
-	Volumes  []SheetVolume `json:"volumes"`
+
+	// ToLink Stories Pull took from a row without an App Id (phase 72): their ID is written beside their name.
+	ToLink  []string      `json:"toLink"`
+	Volumes []SheetVolume `json:"volumes"`
 }
 
 // SheetLinkRequest defines model for SheetLinkRequest.
@@ -5968,7 +6112,10 @@ type SheetView struct {
 	Name *string `json:"name,omitempty"`
 
 	// Plate How a job is doing (How the app is doing).
-	Plate         JobPlate `json:"plate"`
+	Plate JobPlate `json:"plate"`
+
+	// Pull How a job is doing (How the app is doing).
+	Pull          JobPlate `json:"pull"`
 	PushAfterSave bool     `json:"pushAfterSave"`
 
 	// State No sheet; linked and never written; up to date; a save waits; a push runs; the last push failed; the app may no longer open the sheet.
@@ -7790,6 +7937,9 @@ type ChangeSheetJSONRequestBody = SheetChange
 // LinkSheetJSONRequestBody defines body for LinkSheet for application/json ContentType.
 type LinkSheetJSONRequestBody = SheetLinkRequest
 
+// PullSheetJSONRequestBody defines body for PullSheet for application/json ContentType.
+type PullSheetJSONRequestBody = PullRequest
+
 // ClaimSheetPushJSONRequestBody defines body for ClaimSheetPush for application/json ContentType.
 type ClaimSheetPushJSONRequestBody = SheetClaimRequest
 
@@ -7897,6 +8047,9 @@ type ServerInterface interface {
 	// PreviewScore The live "Yield + Craft = Score · Worth it" line
 	// (POST /previews/score)
 	PreviewScore(w http.ResponseWriter, r *http.Request)
+	// PreviewSheetPull What Pull could take from the sheet
+	// (POST /previews/sheet-pull)
+	PreviewSheetPull(w http.ResponseWriter, r *http.Request)
 	// PreviewStoryChapters Check the start pages of a side story as they are typed
 	// (POST /previews/stories/{id}/chapters)
 	PreviewStoryChapters(w http.ResponseWriter, r *http.Request, id StoryId)
@@ -7990,6 +8143,9 @@ type ServerInterface interface {
 	// LinkSheet Link a Google Sheet
 	// (PUT /sheet/link)
 	LinkSheet(w http.ResponseWriter, r *http.Request)
+	// PullSheet Take the ticked changes from the sheet
+	// (POST /sheet/pull)
+	PullSheet(w http.ResponseWriter, r *http.Request)
 	// PushSheet Push now
 	// (POST /sheet/push)
 	PushSheet(w http.ResponseWriter, r *http.Request)
@@ -8507,6 +8663,20 @@ func (siw *ServerInterfaceWrapper) PreviewScore(w http.ResponseWriter, r *http.R
 
 	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		siw.Handler.PreviewScore(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// PreviewSheetPull operation middleware
+func (siw *ServerInterfaceWrapper) PreviewSheetPull(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.PreviewSheetPull(w, r)
 	}))
 
 	for _, middleware := range siw.HandlerMiddlewares {
@@ -9204,6 +9374,20 @@ func (siw *ServerInterfaceWrapper) LinkSheet(w http.ResponseWriter, r *http.Requ
 
 	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		siw.Handler.LinkSheet(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// PullSheet operation middleware
+func (siw *ServerInterfaceWrapper) PullSheet(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.PullSheet(w, r)
 	}))
 
 	for _, middleware := range siw.HandlerMiddlewares {
@@ -10542,6 +10726,8 @@ func HandlerWithOptions(si ServerInterface, options StdHTTPServerOptions) http.H
 	m.HandleFunc(http.MethodPatch+" "+options.BaseURL+"/sheet", wrapper.ChangeSheet)
 	m.HandleFunc(http.MethodPut+" "+options.BaseURL+"/sheet/link", wrapper.LinkSheet)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/sheet/push", wrapper.PushSheet)
+	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/previews/sheet-pull", wrapper.PreviewSheetPull)
+	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/sheet/pull", wrapper.PullSheet)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/views/story-form", wrapper.GetNewStoryForm)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/views/story-form/{id}", wrapper.GetStoryForm)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/previews/name-merge", wrapper.PreviewNameMerge)
@@ -12113,6 +12299,76 @@ type PreviewScoredefaultApplicationProblemPlusJSONResponse struct {
 }
 
 func (response PreviewScoredefaultApplicationProblemPlusJSONResponse) VisitPreviewScoreResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(response.StatusCode)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type PreviewSheetPullRequestObject struct {
+}
+
+type PreviewSheetPullResponseObject interface {
+	VisitPreviewSheetPullResponse(w http.ResponseWriter) error
+}
+
+type PreviewSheetPull200JSONResponse PullView
+
+func (response PreviewSheetPull200JSONResponse) VisitPreviewSheetPullResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type PreviewSheetPull401ApplicationProblemPlusJSONResponse struct {
+	SignedOutApplicationProblemPlusJSONResponse
+}
+
+func (response PreviewSheetPull401ApplicationProblemPlusJSONResponse) VisitPreviewSheetPullResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.SignedOutApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type PreviewSheetPull403ApplicationProblemPlusJSONResponse struct {
+	CrossSiteApplicationProblemPlusJSONResponse
+}
+
+func (response PreviewSheetPull403ApplicationProblemPlusJSONResponse) VisitPreviewSheetPullResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.CrossSiteApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type PreviewSheetPulldefaultApplicationProblemPlusJSONResponse struct {
+	Body       Problem
+	StatusCode int
+}
+
+func (response PreviewSheetPulldefaultApplicationProblemPlusJSONResponse) VisitPreviewSheetPullResponse(w http.ResponseWriter) error {
 
 	var buf bytes.Buffer
 	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
@@ -14896,6 +15152,109 @@ type LinkSheetdefaultApplicationProblemPlusJSONResponse struct {
 }
 
 func (response LinkSheetdefaultApplicationProblemPlusJSONResponse) VisitLinkSheetResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(response.StatusCode)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type PullSheetRequestObject struct {
+	Body *PullSheetJSONRequestBody
+}
+
+type PullSheetResponseObject interface {
+	VisitPullSheetResponse(w http.ResponseWriter) error
+}
+
+type PullSheet200JSONResponse PullTaken
+
+func (response PullSheet200JSONResponse) VisitPullSheetResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type PullSheet401ApplicationProblemPlusJSONResponse struct {
+	SignedOutApplicationProblemPlusJSONResponse
+}
+
+func (response PullSheet401ApplicationProblemPlusJSONResponse) VisitPullSheetResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.SignedOutApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type PullSheet403ApplicationProblemPlusJSONResponse struct {
+	CrossSiteApplicationProblemPlusJSONResponse
+}
+
+func (response PullSheet403ApplicationProblemPlusJSONResponse) VisitPullSheetResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.CrossSiteApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type PullSheet409ApplicationProblemPlusJSONResponse struct {
+	SheetRefusedApplicationProblemPlusJSONResponse
+}
+
+func (response PullSheet409ApplicationProblemPlusJSONResponse) VisitPullSheetResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.SheetRefusedApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(409)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type PullSheet422ApplicationProblemPlusJSONResponse struct {
+	ProblemApplicationProblemPlusJSONResponse
+}
+
+func (response PullSheet422ApplicationProblemPlusJSONResponse) VisitPullSheetResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.ProblemApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(422)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type PullSheetdefaultApplicationProblemPlusJSONResponse struct {
+	Body       Problem
+	StatusCode int
+}
+
+func (response PullSheetdefaultApplicationProblemPlusJSONResponse) VisitPullSheetResponse(w http.ResponseWriter) error {
 
 	var buf bytes.Buffer
 	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
@@ -18477,6 +18836,9 @@ type StrictServerInterface interface {
 	// PreviewScore The live "Yield + Craft = Score · Worth it" line
 	// (POST /previews/score)
 	PreviewScore(ctx context.Context, request PreviewScoreRequestObject) (PreviewScoreResponseObject, error)
+	// PreviewSheetPull What Pull could take from the sheet
+	// (POST /previews/sheet-pull)
+	PreviewSheetPull(ctx context.Context, request PreviewSheetPullRequestObject) (PreviewSheetPullResponseObject, error)
 	// PreviewStoryChapters Check the start pages of a side story as they are typed
 	// (POST /previews/stories/{id}/chapters)
 	PreviewStoryChapters(ctx context.Context, request PreviewStoryChaptersRequestObject) (PreviewStoryChaptersResponseObject, error)
@@ -18570,6 +18932,9 @@ type StrictServerInterface interface {
 	// LinkSheet Link a Google Sheet
 	// (PUT /sheet/link)
 	LinkSheet(ctx context.Context, request LinkSheetRequestObject) (LinkSheetResponseObject, error)
+	// PullSheet Take the ticked changes from the sheet
+	// (POST /sheet/pull)
+	PullSheet(ctx context.Context, request PullSheetRequestObject) (PullSheetResponseObject, error)
 	// PushSheet Push now
 	// (POST /sheet/push)
 	PushSheet(ctx context.Context, request PushSheetRequestObject) (PushSheetResponseObject, error)
@@ -19304,6 +19669,30 @@ func (sh *strictHandler) PreviewScore(w http.ResponseWriter, r *http.Request) {
 		sh.options.ResponseErrorHandlerFunc(w, r, err)
 	} else if validResponse, ok := response.(PreviewScoreResponseObject); ok {
 		if err := validResponse.VisitPreviewScoreResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// PreviewSheetPull operation middleware
+func (sh *strictHandler) PreviewSheetPull(w http.ResponseWriter, r *http.Request) {
+	var request PreviewSheetPullRequestObject
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.PreviewSheetPull(ctx, request.(PreviewSheetPullRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "PreviewSheetPull")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(PreviewSheetPullResponseObject); ok {
+		if err := validResponse.VisitPreviewSheetPullResponse(w); err != nil {
 			sh.options.ResponseErrorHandlerFunc(w, r, err)
 		}
 	} else if response != nil {
@@ -20229,6 +20618,37 @@ func (sh *strictHandler) LinkSheet(w http.ResponseWriter, r *http.Request) {
 		sh.options.ResponseErrorHandlerFunc(w, r, err)
 	} else if validResponse, ok := response.(LinkSheetResponseObject); ok {
 		if err := validResponse.VisitLinkSheetResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// PullSheet operation middleware
+func (sh *strictHandler) PullSheet(w http.ResponseWriter, r *http.Request) {
+	var request PullSheetRequestObject
+
+	var body PullSheetJSONRequestBody
+	if err := runtime.BindJSONBody(r, &body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.PullSheet(ctx, request.(PullSheetRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "PullSheet")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(PullSheetResponseObject); ok {
+		if err := validResponse.VisitPullSheetResponse(w); err != nil {
 			sh.options.ResponseErrorHandlerFunc(w, r, err)
 		}
 	} else if response != nil {
