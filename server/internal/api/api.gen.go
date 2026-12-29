@@ -4257,7 +4257,7 @@ type RubricCompare struct {
 
 // RubricDraftAsk defines model for RubricDraftAsk.
 type RubricDraftAsk struct {
-	Parts []RubricPartHalf `json:"parts"`
+	Parts []*RubricPartHalf `json:"parts"`
 }
 
 // RubricDraftFormula defines model for RubricDraftFormula.
@@ -4440,7 +4440,7 @@ type RubricPartEdit struct {
 	To   string `json:"to"`
 }
 
-// RubricPartHalf A part while it is being typed; what isn't there yet may be left out.
+// RubricPartHalf A part while it is being typed; what isn't there yet may be left out. A null is a row with nothing in it.
 type RubricPartHalf struct {
 	From *string `json:"from"`
 	Name *string `json:"name"`
