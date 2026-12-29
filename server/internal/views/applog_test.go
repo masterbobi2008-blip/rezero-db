@@ -112,7 +112,7 @@ func TestEveryLogEventHasWords(t *testing.T) {
 		t.Fatal(err)
 	}
 	// A cause's code (oplog.Coded) looks the same, and no page shows one.
-	event := regexp.MustCompile(`(Coded\()?"((?:auth|save|request|web|health|trash)\.[a-z_]+)"`)
+	event := regexp.MustCompile(`(Coded\()?"((?:auth|save|request|web|health|trash|sheet)\.[a-z_]+)"`)
 	found := 0
 	for _, f := range files {
 		if !strings.HasSuffix(f.Name(), ".go") || strings.HasSuffix(f.Name(), "_test.go") {

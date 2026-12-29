@@ -102,6 +102,17 @@ checks.positive_data_acceptance.expected-statuses = ["2xx", "404", "409", "413",
 [auth.openapi.session]
 api_key = "${SESSION_TOKEN}"
 
+# The jobs service's routes (phase 69) take its own key and no session:
+# `serve -ci-jobs-key FILE` makes one for this run. No sheet is linked here, so a
+# claim is always refused with 409, and ending a push that never began too.
+[auth.openapi.jobsKey]
+api_key = "${JOBS_KEY}"
+
+# A push's end names the tabs the push writes, which JSON Schema doesn't list.
+[[operations]]
+include-operation-id = ["finishSheetPush"]
+checks.positive_data_acceptance.expected-statuses = ["2xx", "404", "409", "413", "422", "5xx"]
+
 # Signing in itself, with whatever Schemathesis invents: the name and
 # passphrase are never right, so 401 is the answer, and after three wrong
 # tries in a row the answer is 429 (the slow-down), which is the point.

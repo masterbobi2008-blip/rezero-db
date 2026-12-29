@@ -444,6 +444,8 @@ type OpsJobRun struct {
 	RowsRead    *int32
 	RowsWritten *int32
 	Report      string
+	Code        *string
+	ErrorID     *string
 }
 
 type OpsLog struct {
@@ -461,4 +463,21 @@ type OpsLog struct {
 	Version   string
 	GitCommit string
 	Region    string
+}
+
+type SheetLink struct {
+	OnlyOne       bool
+	SpreadsheetID *string
+	Title         *string
+	LinkedAt      pgtype.Timestamptz
+	PushAfterSave bool
+	Version       int32
+	ChangeNo      int64
+	ChangedAt     pgtype.Timestamptz
+	BehindSince   pgtype.Timestamptz
+	PushedNo      int64
+	Claim         *string
+	ClaimedNo     *int64
+	ClaimedUntil  pgtype.Timestamptz
+	LastPullAt    pgtype.Timestamptz
 }

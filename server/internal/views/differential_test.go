@@ -54,6 +54,7 @@ func everyAnswer(t *testing.T, d *Data, stories, askAlso []string) map[string]st
 	put("guide", w.Guide(), nil)
 	put("settings", w.Settings(), nil)
 	put("spines", w.Spines(), nil)
+	put("sheet", w.Sheet(testNow), nil) // what a push writes (phase 69)
 	for _, r := range w.d.Rubrics {
 		page, err := w.RubricVersion(r.Code)
 		put("rubric "+r.Code, page, err)

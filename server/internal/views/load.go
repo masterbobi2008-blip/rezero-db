@@ -177,6 +177,7 @@ type QueueEntry struct {
 	Work          string
 	Heading       string
 	PagesOverride int
+	Note          string
 }
 
 // Map is a work's chapter map.
@@ -233,6 +234,7 @@ type RubricItem struct {
 
 // Rating is a work's rating on one rubric version.
 type Rating struct {
+	ID      string
 	Rubric  string // the version's ID
 	RatedOn calendar.Date
 	Values  map[string]decimal.Decimal // component ID → value
@@ -474,7 +476,7 @@ func (d *Data) loadReading(ctx context.Context, q *store.Queries) error {
 		if err != nil {
 			return err
 		}
-		d.Queue = append(d.Queue, QueueEntry{ID: e.ID, Key: key, Work: e.WorkID, Heading: text(e.Heading), PagesOverride: num32(e.PagesOverride)})
+		d.Queue = append(d.Queue, QueueEntry{ID: e.ID, Key: key, Work: e.WorkID, Heading: text(e.Heading), PagesOverride: num32(e.PagesOverride), Note: text(e.Note)})
 	}
 	maps, err := q.ListChapterMaps(ctx)
 	if err != nil {
@@ -585,7 +587,7 @@ func (d *Data) loadRatings(ctx context.Context, q *store.Queries) error {
 	}
 	for _, r := range ratings {
 		d.Ratings[r.WorkID] = append(d.Ratings[r.WorkID],
-			Rating{Rubric: r.RubricVersionID, RatedOn: store.Date(r.RatedOn), Values: byRating[r.ID], Note: text(r.Note)})
+			Rating{ID: r.ID, Rubric: r.RubricVersionID, RatedOn: store.Date(r.RatedOn), Values: byRating[r.ID], Note: text(r.Note)})
 	}
 	return nil
 }

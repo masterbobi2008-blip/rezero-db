@@ -282,7 +282,8 @@ jobs:
         run: |
           go build -o "$RUNNER_TEMP/serve" ./server/cmd/serve
           DATABASE_URL="postgres://rezero_api@localhost:5432/postgres?sslmode=disable" \
-            nohup "$RUNNER_TEMP/serve" -ci-session "$RUNNER_TEMP/session.txt" >"$RUNNER_TEMP/serve.log" 2>&1 &
+            nohup "$RUNNER_TEMP/serve" -ci-session "$RUNNER_TEMP/session.txt" \
+            -ci-jobs-key "$RUNNER_TEMP/jobs.txt" >"$RUNNER_TEMP/serve.log" 2>&1 &
           for try in $(seq 1 30); do
             if curl -sf http://127.0.0.1:8080/api/v1/health >/dev/null; then break; fi
             sleep 1
@@ -291,6 +292,10 @@ jobs:
           token="$(cat "$RUNNER_TEMP/session.txt")"
           echo "::add-mask::$token"
           echo "SESSION_TOKEN=$token" >> "$GITHUB_ENV"
+          # The jobs service's routes take its key only (phase 69): a made-up one.
+          key="$(cat "$RUNNER_TEMP/jobs.txt")"
+          echo "::add-mask::$key"
+          echo "JOBS_KEY=$key" >> "$GITHUB_ENV"
       - name: Home's API answer is quick enough (PERF-5, phase 29)
         run: bash .github/scripts/contract.sh speed
       - name: Schemathesis, reads only (every answer checked against the contract, then searched strictly)
@@ -487,6 +492,21 @@ jobs:
         run: >-
           uvx pip-audit@2.10.1 -r ../api/requirements.txt --no-deps --disable-pip
           --ignore-vuln CVE-2026-137940
+
+      - name: The jobs service (phase 69) — lock file, lint, format, types, tests
+        # Against a made-up Google only: no test leaves the runner.
+        working-directory: jobs
+        run: |
+          uv sync --locked
+          uv run ruff check .
+          uv run ruff format --check .
+          uv run mypy
+          uv run pytest -q
+      - name: The jobs service's known vulnerabilities
+        working-directory: jobs
+        run: |
+          uv export --locked --no-dev --no-emit-project -o "$RUNNER_TEMP/jobs.txt" >/dev/null
+          uvx pip-audit@2.10.1 -r "$RUNNER_TEMP/jobs.txt" --disable-pip
 
   preview:
     name: Preview (with its own database branch)

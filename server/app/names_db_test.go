@@ -57,7 +57,7 @@ func TestTheNameSaves(t *testing.T) {
 		}
 		w := views.Build(d, leakNow)
 		add := func(n int, name, also, first string) api.NameAdd {
-			return api.NameAdd{OpId: opID(n), Kind: api.Character, Name: name, Also: also, First: first}
+			return api.NameAdd{OpId: opID(n), Kind: api.NameKindCharacter, Name: name, Also: also, First: first}
 		}
 
 		inSavepoint("Add", func(t *testing.T, tx pgx.Tx) {
@@ -175,11 +175,11 @@ func TestTheNameSaves(t *testing.T) {
 			if got := column(ctx, t, tx, `SELECT count(*)::text FROM core.work_entity WHERE entity_id = $1 AND role IS NOT NULL`, into.Id); got[0] != "0" {
 				t.Error("a place has a role after the merge")
 			}
-			made, _ := ask[api.NameSaved](t, http.MethodPost, "/names", api.NameAdd{OpId: opID(12), Kind: api.Location, Name: "A Made-up Corner", First: ""}, 200)
+			made, _ := ask[api.NameSaved](t, http.MethodPost, "/names", api.NameAdd{OpId: opID(12), Kind: api.NameKindLocation, Name: "A Made-up Corner", First: ""}, 200)
 			if c := cardNamed(t, the(), "A Made-up Corner"); c.Id != made.Id || c.Met != nil || c.Words != "no side story" {
 				t.Error("the new place isn't as typed")
 			}
-			ask[api.NameRefused](t, http.MethodPost, "/names", api.NameAdd{OpId: opID(13), Kind: api.Location, Name: from.Name, First: ""}, 409)
+			ask[api.NameRefused](t, http.MethodPost, "/names", api.NameAdd{OpId: opID(13), Kind: api.NameKindLocation, Name: from.Name, First: ""}, 409)
 		})
 
 		inSavepoint("Merge", func(t *testing.T, tx pgx.Tx) {

@@ -2,6 +2,8 @@ package app
 
 import (
 	"context"
+	"crypto/sha256"
+	"encoding/hex"
 	"fmt"
 	"net/http"
 	"os"
@@ -62,6 +64,14 @@ func inJourney(t *testing.T, withSession bool, fn func(ctx context.Context, tx p
 		t.Fatal(err)
 	}
 	defer func() { _ = tx.Rollback(ctx) }()
+	// The jobs service's key, as its command stores it (phase 69).
+	key := sha256.Sum256([]byte(stubJobsKey))
+	if err := store.New(tx).PutServiceKey(ctx, store.PutServiceKeyParams{Part: jobsPart, KeySha256: hex.EncodeToString(key[:])}); err != nil {
+		t.Fatal(err)
+	}
+	savedKeyOK := jobsKeyOK
+	jobsKeyOK = func(ctx context.Context, key string) (bool, error) { return serviceKeyOK(ctx, jobsPart, key) }
+	t.Cleanup(func() { jobsKeyOK = savedKeyOK })
 	for _, stmt := range []string{`GRANT ` + database.APILogin + ` TO current_user`, `SET LOCAL ROLE ` + database.APILogin} {
 		if _, err := tx.Exec(ctx, stmt); err != nil {
 			t.Fatalf("%s: %v", stmt, err)
