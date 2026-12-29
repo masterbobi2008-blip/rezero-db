@@ -6,6 +6,7 @@ import { ErrorState } from "../../components/ErrorState";
 import { Icon } from "../../components/icons";
 import { ScoreChip } from "../../components/ScoreChip";
 import { Loading, Skeleton } from "../../components/Skeleton";
+import { sumLine } from "../../components/sumLine";
 import { formatAsOf } from "../../format/format";
 import type { SceneKey } from "../../scenes/scenes";
 import { useInstalledApp } from "../../shell/installed";
@@ -291,7 +292,7 @@ function Topic({
         {topic.drawing !== undefined && <TopicDrawing topic={topic.id} drawing={topic.drawing} />}
         {topic.lines.map((line, i) => (
           <p key={line} className="gd-maths">
-            {line}
+            {sumLine(line)}
             {i === 0 && topic.score !== undefined && (
               <>
                 {" "}

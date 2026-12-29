@@ -2,6 +2,7 @@ import { Link } from "@tanstack/react-router";
 import { useEffect, useRef } from "react";
 import type { Schemas } from "../api/client";
 import { InfoBubble } from "./InfoBubble";
+import { sumLine } from "./sumLine";
 
 /**
  * The info icon beside a page's main number (phase 66, `docs/design/how-its-calculated-picks.md`,
@@ -20,8 +21,7 @@ export function InfoIcon({
 }) {
   return (
     <InfoBubble label={info.label} name={info.name} className={className}>
-      {/* The answer stays with its "=" where the line is too long for one. */}
-      <p className="if-line">{info.line.replaceAll("= ", "=\u00a0")}</p>
+      <p className="if-line">{sumLine(info.line)}</p>
       <p className="if-sentence">{info.sentence}</p>
       <ReadMore topic={info.topic} from={from} />
     </InfoBubble>
