@@ -145,6 +145,19 @@ export async function linkSheet(link: string) {
   return result;
 }
 
+/** What Pull could take (phase 72): the server reads the sheet and changes nothing. */
+export async function previewSheetPull(): Promise<Schemas["PullView"]> {
+  const { data, error, response } = await api.POST("/previews/sheet-pull");
+  if (data !== undefined) return data;
+  throw problemFrom(response.status, error);
+}
+
+/** Takes the ticked changes; a refusal says in words why nothing was taken. */
+export async function pullSheet(body: Schemas["PullRequest"]) {
+  const result = savedOrWhy<Schemas["PullTaken"]>(await api.POST("/sheet/pull", { body }));
+  return result.kind === "meanwhile" ? { kind: "refused" as const, words: result.words } : result;
+}
+
 /** The app's own log in words; `q` finds words or an error ID. */
 export async function fetchAppLog(q: string, problems: boolean): Promise<Schemas["AppLog"]> {
   const { data, error, response } = await api.GET("/app-log", {

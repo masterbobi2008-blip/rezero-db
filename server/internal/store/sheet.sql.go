@@ -45,6 +45,15 @@ func (q *Queries) AddJobRun(ctx context.Context, arg AddJobRunParams) (string, e
 	return id, err
 }
 
+const addToLink = `-- name: AddToLink :exec
+INSERT INTO sheet.to_link (work_id) VALUES ($1::uuid) ON CONFLICT DO NOTHING
+`
+
+func (q *Queries) AddToLink(ctx context.Context, work string) error {
+	_, err := q.db.Exec(ctx, addToLink, work)
+	return err
+}
+
 const claimSheet = `-- name: ClaimSheet :one
 UPDATE sheet.link
    SET claim = uuidv4(), claimed_no = change_no, claimed_until = $1
@@ -76,6 +85,17 @@ func (q *Queries) ClaimSheet(ctx context.Context, arg ClaimSheetParams) (string,
 	var claim string
 	err := row.Scan(&claim)
 	return claim, err
+}
+
+const forgetPull = `-- name: ForgetPull :exec
+WITH ratings AS (DELETE FROM sheet.seen_rating), rows AS (DELETE FROM sheet.left_row)
+DELETE FROM sheet.to_link
+`
+
+// Another spreadsheet: what was seen in the old one says nothing about it.
+func (q *Queries) ForgetPull(ctx context.Context) error {
+	_, err := q.db.Exec(ctx, forgetPull)
+	return err
 }
 
 const getSheetLink = `-- name: GetSheetLink :one
@@ -119,35 +139,42 @@ func (q *Queries) GetSheetLink(ctx context.Context) (GetSheetLinkRow, error) {
 	return i, err
 }
 
-const lastSheetPushes = `-- name: LastSheetPushes :many
-SELECT DISTINCT ON (status) status, finished_at, code, error_id
+const lastSheetRuns = `-- name: LastSheetRuns :many
+SELECT DISTINCT ON (status) status, finished_at, code, error_id, rows_written
   FROM ops.job_run
- WHERE job = 'sheet_push' AND finished_at >= $1 AND status IN ('succeeded', 'failed')
+ WHERE job = $1 AND finished_at >= $2 AND status IN ('succeeded', 'failed')
  ORDER BY status, finished_at DESC
 `
 
-type LastSheetPushesRow struct {
-	Status     string
-	FinishedAt pgtype.Timestamptz
-	Code       *string
-	ErrorID    *string
+type LastSheetRunsParams struct {
+	Job   string
+	Since pgtype.Timestamptz
 }
 
-// The last push that went well and the last that didn't, since the sheet was linked.
-func (q *Queries) LastSheetPushes(ctx context.Context, since pgtype.Timestamptz) ([]LastSheetPushesRow, error) {
-	rows, err := q.db.Query(ctx, lastSheetPushes, since)
+type LastSheetRunsRow struct {
+	Status      string
+	FinishedAt  pgtype.Timestamptz
+	Code        *string
+	ErrorID     *string
+	RowsWritten *int32
+}
+
+// A job's last run that went well and its last that didn't, since the sheet was linked.
+func (q *Queries) LastSheetRuns(ctx context.Context, arg LastSheetRunsParams) ([]LastSheetRunsRow, error) {
+	rows, err := q.db.Query(ctx, lastSheetRuns, arg.Job, arg.Since)
 	if err != nil {
 		return nil, err
 	}
 	defer rows.Close()
-	items := []LastSheetPushesRow{}
+	items := []LastSheetRunsRow{}
 	for rows.Next() {
-		var i LastSheetPushesRow
+		var i LastSheetRunsRow
 		if err := rows.Scan(
 			&i.Status,
 			&i.FinishedAt,
 			&i.Code,
 			&i.ErrorID,
+			&i.RowsWritten,
 		); err != nil {
 			return nil, err
 		}
@@ -157,6 +184,21 @@ func (q *Queries) LastSheetPushes(ctx context.Context, since pgtype.Timestamptz)
 		return nil, err
 	}
 	return items, nil
+}
+
+const leaveRow = `-- name: LeaveRow :exec
+INSERT INTO sheet.left_row (name, row_key) VALUES ($1, $2)
+ON CONFLICT (name) DO UPDATE SET row_key = EXCLUDED.row_key, seen_at = now()
+`
+
+type LeaveRowParams struct {
+	Name   string
+	RowKey string
+}
+
+func (q *Queries) LeaveRow(ctx context.Context, arg LeaveRowParams) error {
+	_, err := q.db.Exec(ctx, leaveRow, arg.Name, arg.RowKey)
+	return err
 }
 
 const linkSheet = `-- name: LinkSheet :exec
@@ -184,6 +226,100 @@ type LinkSheetParams struct {
 func (q *Queries) LinkSheet(ctx context.Context, arg LinkSheetParams) error {
 	_, err := q.db.Exec(ctx, linkSheet, arg.Title, arg.Spreadsheet, arg.Now)
 	return err
+}
+
+const linked = `-- name: Linked :exec
+DELETE FROM sheet.to_link WHERE work_id = ANY ($1::uuid[])
+`
+
+// Their App Ids stand in the sheet now.
+func (q *Queries) Linked(ctx context.Context, works []string) error {
+	_, err := q.db.Exec(ctx, linked, works)
+	return err
+}
+
+const listLeftRows = `-- name: ListLeftRows :many
+SELECT name, row_key FROM sheet.left_row
+`
+
+type ListLeftRowsRow struct {
+	Name   string
+	RowKey string
+}
+
+func (q *Queries) ListLeftRows(ctx context.Context) ([]ListLeftRowsRow, error) {
+	rows, err := q.db.Query(ctx, listLeftRows)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []ListLeftRowsRow{}
+	for rows.Next() {
+		var i ListLeftRowsRow
+		if err := rows.Scan(&i.Name, &i.RowKey); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const listSeenRatings = `-- name: ListSeenRatings :many
+
+SELECT work_id, parts FROM sheet.seen_rating WHERE rubric_version_id = $1::uuid
+`
+
+type ListSeenRatingsRow struct {
+	WorkID string
+	Parts  string
+}
+
+// Pull (phase 72): what it remembers of the linked sheet.
+func (q *Queries) ListSeenRatings(ctx context.Context, rubric string) ([]ListSeenRatingsRow, error) {
+	rows, err := q.db.Query(ctx, listSeenRatings, rubric)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []ListSeenRatingsRow{}
+	for rows.Next() {
+		var i ListSeenRatingsRow
+		if err := rows.Scan(&i.WorkID, &i.Parts); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const listToLink = `-- name: ListToLink :many
+SELECT work_id FROM sheet.to_link ORDER BY added_at, work_id
+`
+
+func (q *Queries) ListToLink(ctx context.Context) ([]string, error) {
+	rows, err := q.db.Query(ctx, listToLink)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []string{}
+	for rows.Next() {
+		var work_id string
+		if err := rows.Scan(&work_id); err != nil {
+			return nil, err
+		}
+		items = append(items, work_id)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
 }
 
 const markSheet = `-- name: MarkSheet :one
@@ -234,6 +370,33 @@ func (q *Queries) ReleaseSheet(ctx context.Context, arg ReleaseSheetParams) (Rel
 	var i ReleaseSheetRow
 	err := row.Scan(&i.Behind, &i.ChangeNo)
 	return i, err
+}
+
+const seeRating = `-- name: SeeRating :exec
+INSERT INTO sheet.seen_rating (work_id, rubric_version_id, parts)
+VALUES ($1::uuid, $2::uuid, $3)
+ON CONFLICT (work_id, rubric_version_id) DO UPDATE SET parts = EXCLUDED.parts, seen_at = now()
+ WHERE seen_rating.parts <> EXCLUDED.parts
+`
+
+type SeeRatingParams struct {
+	Work   string
+	Rubric string
+	Parts  string
+}
+
+func (q *Queries) SeeRating(ctx context.Context, arg SeeRatingParams) error {
+	_, err := q.db.Exec(ctx, seeRating, arg.Work, arg.Rubric, arg.Parts)
+	return err
+}
+
+const setLastPull = `-- name: SetLastPull :exec
+UPDATE sheet.link SET last_pull_at = $1
+`
+
+func (q *Queries) SetLastPull(ctx context.Context, at pgtype.Timestamptz) error {
+	_, err := q.db.Exec(ctx, setLastPull, at)
+	return err
 }
 
 const setSheetPush = `-- name: SetSheetPush :exec

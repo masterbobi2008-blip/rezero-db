@@ -133,6 +133,20 @@ def own_tabs(data: Mapping[str, Any], at: Anchors) -> Own:
     )
 
 
+# --- App Ids ---------------------------------------------------------------------------
+
+
+def taken(data: Mapping[str, Any], at: Anchors) -> dict[str, int]:
+    """The rows Pull took (phase 72), by the story's ID: each found again by its name,
+    once, and still without an App Id. A story that has its row is no longer one."""
+    names = {story["id"]: folded(story["name"]) for story in data["stories"]}
+    return {
+        app_id: at.free[names[app_id]]
+        for app_id in data["toLink"]
+        if app_id not in at.ids and names.get(app_id) in at.free
+    }
+
+
 # --- Linking by name ---------------------------------------------------------------------
 
 

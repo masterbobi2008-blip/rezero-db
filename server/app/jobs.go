@@ -24,6 +24,8 @@ const (
 	jobsStart = time.Second
 	// jobsLook is how long opening a sheet may take.
 	jobsLook = 25 * time.Second
+	// maxJobsAnswer is the most it may answer: the Sidecontent tab as it stands.
+	maxJobsAnswer = 4 << 20
 )
 
 var (
@@ -95,7 +97,7 @@ var askJobs = func(ctx context.Context, path string, body any, limit time.Durati
 	if startOnly {
 		return nil, nil
 	}
-	out, err := io.ReadAll(io.LimitReader(res.Body, maxFormBody))
+	out, err := io.ReadAll(io.LimitReader(res.Body, maxJobsAnswer))
 	if err != nil {
 		return nil, errJobsUnreachable
 	}

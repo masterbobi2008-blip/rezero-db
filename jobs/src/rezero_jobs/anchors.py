@@ -47,6 +47,8 @@ class Anchors:
     lengths: dict[int, int] = field(default_factory=dict)  # by arc, and TOTAL
     ids: dict[str, int] = field(default_factory=dict)
     names: list[tuple[int, str]] = field(default_factory=list)  # Sidecontent's rows
+    free: dict[str, int] = field(default_factory=dict)
+    """Sidecontent's rows without an App Id, by a name that stands there once."""
 
 
 def cell(rows: Sequence[Sequence[Any]], row: int, column: int) -> Any:
@@ -96,7 +98,9 @@ HEADERS: dict[str, tuple[int, dict[int, str]]] = {
 
 def check_headers(seen: Seen) -> None:
     for tab, (row, words) in HEADERS.items():
-        if any(word not in folded(cell(seen[tab], row, column)) for column, word in words.items()):
+        if tab in seen and any(
+            word not in folded(cell(seen[tab], row, column)) for column, word in words.items()
+        ):
             raise SheetError("sheet.header_" + tab.lower().replace(" ", "_"))
 
 
@@ -116,7 +120,7 @@ def find(seen: Seen) -> Anchors:
             lengths.append((int(match[1]), i))
         elif setting == _TOTAL:
             lengths.append((TOTAL, i))
-    ids, names = [], []
+    ids, names, linked = [], [], set()
     for i, row in enumerate(seen[SIDE]):
         name = folded(cell(seen[SIDE], i, 0))
         if i == 0 or not name:
@@ -128,4 +132,7 @@ def find(seen: Seen) -> Anchors:
         app_id = cell(seen[SIDE], i, 23)
         if isinstance(app_id, str) and _ID.fullmatch(app_id.strip()):
             ids.append((app_id.strip(), i))  # gen 1's numbers are no IDs of the app
-    return Anchors(_once(volumes), _once(blocks), _once(lengths), _once(ids), names)
+            linked.add(i)
+    once = _once([(name, i) for i, name in names])
+    free = {name: i for name, i in once.items() if i not in linked}
+    return Anchors(_once(volumes), _once(blocks), _once(lengths), _once(ids), names, free)

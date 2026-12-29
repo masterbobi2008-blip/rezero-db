@@ -623,6 +623,9 @@ type FormPlan struct {
 	// the link.
 	Library      int
 	LibraryPages bool
+	// ToConfirm: the new story waits for "Confirm entry", as one from the sheet
+	// does (phase 72).
+	ToConfirm bool
 }
 
 // resolve finds what a typed name stands for: any entity of the kind with that

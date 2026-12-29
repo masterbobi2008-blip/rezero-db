@@ -62,6 +62,7 @@ type CoreChangeLog struct {
 	NewValue  *string
 	Device    *string
 	Actor     string
+	Via       *string
 }
 
 type CoreChapterMap struct {
@@ -465,6 +466,12 @@ type OpsLog struct {
 	Region    string
 }
 
+type SheetLeftRow struct {
+	Name   string
+	RowKey string
+	SeenAt pgtype.Timestamptz
+}
+
 type SheetLink struct {
 	OnlyOne       bool
 	SpreadsheetID *string
@@ -480,4 +487,16 @@ type SheetLink struct {
 	ClaimedNo     *int64
 	ClaimedUntil  pgtype.Timestamptz
 	LastPullAt    pgtype.Timestamptz
+}
+
+type SheetSeenRating struct {
+	WorkID          string
+	RubricVersionID string
+	Parts           string
+	SeenAt          pgtype.Timestamptz
+}
+
+type SheetToLink struct {
+	WorkID  string
+	AddedAt pgtype.Timestamptz
 }

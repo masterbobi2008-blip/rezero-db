@@ -1,8 +1,8 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { Link } from "@tanstack/react-router";
+import { Link, useNavigate } from "@tanstack/react-router";
 import { useRef, useState } from "react";
 import { linkSheet, pushSheet, setPushAfterSave, type SheetView } from "../../api/calls";
-import { ApiProblem } from "../../api/client";
+import { ApiProblem, type Schemas } from "../../api/client";
 import { sheetQuery } from "../../api/page-queries";
 import { Button } from "../../components/Button";
 import { cx } from "../../components/cx";
@@ -61,6 +61,7 @@ export function SheetRoom({ offline, phone }: { offline: boolean; phone: boolean
 
 function Room({ view, offline, phone }: { view: SheetView; offline: boolean; phone: boolean }) {
   const client = useQueryClient();
+  const navigate = useNavigate();
   const [linking, setLinking] = useState(false);
   const [starting, setStarting] = useState(false);
   const [failed, setFailed] = useState(false);
@@ -120,6 +121,18 @@ function Room({ view, offline, phone }: { view: SheetView; offline: boolean; pho
             {state === "lost" && (
               <Button variant="primary" isDisabled={offline} onPress={open}>
                 Change the link
+              </Button>
+            )}
+            {state !== "lost" && (
+              <Button
+                variant="secondary"
+                isDisabled={offline}
+                aria-disabled={busy ? "true" : undefined}
+                onPress={() => {
+                  if (!busy) void navigate({ to: "/settings/pull", state: { fromSettings: true } });
+                }}
+              >
+                Pull from the sheet
               </Button>
             )}
           </>
@@ -279,40 +292,55 @@ export function SheetLine({ phone }: { phone: boolean }) {
   );
 }
 
-/** How a job is doing (12B): when it last went well, and a failure of today with its way to the log. */
+/** How the two jobs are doing (12B): when each last went well, and what it did. */
 export function Plates() {
   const query = useQuery(sheetQuery);
   if (query.isError) return null;
-  const plate = query.data?.plate;
   return (
     <div className="se-plates">
-      <section aria-labelledby="se-plate-push" className="se-plate">
-        <h3 id="se-plate-push">Push</h3>
-        {plate === undefined ? (
-          <Loading>
-            <Skeleton className="h-7 w-40" />
-          </Loading>
-        ) : (
-          <>
-            {plate.when !== undefined && <p className="se-when">{plate.when}</p>}
-            <p>{plate.text}</p>
-            {plate.failed !== undefined && (
-              <Link
-                to="/settings/log"
-                search={{ open: plate.errorId }}
-                state={{ fromSettings: true }}
-                className="se-plate-failed"
-              >
-                <Icon name="alert" size={18} />
-                <span>
-                  {plate.failed}
-                  {plate.errorId !== undefined && `, ${plate.errorId}`}
-                </span>
-              </Link>
-            )}
-          </>
-        )}
-      </section>
+      <Plate id="push" name="Push" plate={query.data?.plate} />
+      <Plate id="pull" name="Pull" plate={query.data?.pull} />
     </div>
+  );
+}
+
+/** A failure of today stands under a line and leads to the log. */
+function Plate({
+  id,
+  name,
+  plate,
+}: {
+  id: string;
+  name: string;
+  plate: Schemas["JobPlate"] | undefined;
+}) {
+  return (
+    <section aria-labelledby={`se-plate-${id}`} className="se-plate">
+      <h3 id={`se-plate-${id}`}>{name}</h3>
+      {plate === undefined ? (
+        <Loading>
+          <Skeleton className="h-7 w-40" />
+        </Loading>
+      ) : (
+        <>
+          {plate.when !== undefined && <p className="se-when">{plate.when}</p>}
+          <p>{plate.text}</p>
+          {plate.failed !== undefined && (
+            <Link
+              to="/settings/log"
+              search={{ open: plate.errorId }}
+              state={{ fromSettings: true }}
+              className="se-plate-failed"
+            >
+              <Icon name="alert" size={18} />
+              <span>
+                {plate.failed}
+                {plate.errorId !== undefined && `, ${plate.errorId}`}
+              </span>
+            </Link>
+          )}
+        </>
+      )}
+    </section>
   );
 }

@@ -454,7 +454,8 @@ INSERT INTO core.side_story (work_id, status, banner_arc, banner_sort_key, story
 VALUES ($1::uuid, $2, $3, $4::text::numeric,
         $5, $6, $7,
         $8, $9, $10,
-        $11, $12, now())
+        $11, $12,
+        CASE WHEN NOT $13::boolean THEN now() END)
 `
 
 type InsertStoryParams struct {
@@ -470,9 +471,10 @@ type InsertStoryParams struct {
 	RatingNote      *string
 	LibraryStory    *int32
 	LibraryPages    bool
+	ToConfirm       bool
 }
 
-// Entries added in the app start confirmed (03).
+// Entries added in the app start confirmed (03); one from the sheet doesn't (phase 72).
 func (q *Queries) InsertStory(ctx context.Context, arg InsertStoryParams) error {
 	_, err := q.db.Exec(ctx, insertStory,
 		arg.WorkID,
@@ -487,6 +489,7 @@ func (q *Queries) InsertStory(ctx context.Context, arg InsertStoryParams) error 
 		arg.RatingNote,
 		arg.LibraryStory,
 		arg.LibraryPages,
+		arg.ToConfirm,
 	)
 	return err
 }
@@ -935,9 +938,9 @@ func (q *Queries) LockVolumeFacts(ctx context.Context, number int16) (LockVolume
 }
 
 const logChange = `-- name: LogChange :exec
-INSERT INTO core.change_log (save_id, table_name, row_id, action, field, old_value, new_value, device, actor)
+INSERT INTO core.change_log (save_id, table_name, row_id, action, field, old_value, new_value, device, actor, via)
 VALUES ($1::uuid, $2, $3::uuid, $4,
-        $5, $6, $7, $8, $9)
+        $5, $6, $7, $8, $9, $10)
 `
 
 type LogChangeParams struct {
@@ -950,6 +953,7 @@ type LogChangeParams struct {
 	NewValue  *string
 	Device    *string
 	Actor     string
+	Via       *string
 }
 
 func (q *Queries) LogChange(ctx context.Context, arg LogChangeParams) error {
@@ -963,6 +967,7 @@ func (q *Queries) LogChange(ctx context.Context, arg LogChangeParams) error {
 		arg.NewValue,
 		arg.Device,
 		arg.Actor,
+		arg.Via,
 	)
 	return err
 }

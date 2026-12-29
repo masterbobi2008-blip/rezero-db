@@ -59,11 +59,11 @@ UPDATE sheet.link
 UPDATE sheet.link SET push_after_save = sqlc.arg(push), version = version + 1
  WHERE push_after_save <> sqlc.arg(push);
 
--- name: LastSheetPushes :many
--- The last push that went well and the last that didn't, since the sheet was linked.
-SELECT DISTINCT ON (status) status, finished_at, code, error_id
+-- name: LastSheetRuns :many
+-- A job's last run that went well and its last that didn't, since the sheet was linked.
+SELECT DISTINCT ON (status) status, finished_at, code, error_id, rows_written
   FROM ops.job_run
- WHERE job = 'sheet_push' AND finished_at >= sqlc.arg(since) AND status IN ('succeeded', 'failed')
+ WHERE job = sqlc.arg(job) AND finished_at >= sqlc.arg(since) AND status IN ('succeeded', 'failed')
  ORDER BY status, finished_at DESC;
 
 -- name: AddJobRun :one
@@ -71,3 +71,39 @@ INSERT INTO ops.job_run (job, started_at, finished_at, status, rows_written, rep
 VALUES (sqlc.arg(job), sqlc.arg(started_at), sqlc.arg(finished_at), sqlc.arg(status), sqlc.arg(rows_written),
         sqlc.arg(report), sqlc.narg(code), sqlc.narg(error_id))
 RETURNING id;
+
+-- Pull (phase 72): what it remembers of the linked sheet.
+
+-- name: ListSeenRatings :many
+SELECT work_id, parts FROM sheet.seen_rating WHERE rubric_version_id = sqlc.arg(rubric)::uuid;
+
+-- name: SeeRating :exec
+INSERT INTO sheet.seen_rating (work_id, rubric_version_id, parts)
+VALUES (sqlc.arg(work)::uuid, sqlc.arg(rubric)::uuid, sqlc.arg(parts))
+ON CONFLICT (work_id, rubric_version_id) DO UPDATE SET parts = EXCLUDED.parts, seen_at = now()
+ WHERE seen_rating.parts <> EXCLUDED.parts;
+
+-- name: ListLeftRows :many
+SELECT name, row_key FROM sheet.left_row;
+
+-- name: LeaveRow :exec
+INSERT INTO sheet.left_row (name, row_key) VALUES (sqlc.arg(name), sqlc.arg(row_key))
+ON CONFLICT (name) DO UPDATE SET row_key = EXCLUDED.row_key, seen_at = now();
+
+-- name: ListToLink :many
+SELECT work_id FROM sheet.to_link ORDER BY added_at, work_id;
+
+-- name: AddToLink :exec
+INSERT INTO sheet.to_link (work_id) VALUES (sqlc.arg(work)::uuid) ON CONFLICT DO NOTHING;
+
+-- name: Linked :exec
+-- Their App Ids stand in the sheet now.
+DELETE FROM sheet.to_link WHERE work_id = ANY (sqlc.arg(works)::uuid[]);
+
+-- name: SetLastPull :exec
+UPDATE sheet.link SET last_pull_at = sqlc.arg(at);
+
+-- name: ForgetPull :exec
+-- Another spreadsheet: what was seen in the old one says nothing about it.
+WITH ratings AS (DELETE FROM sheet.seen_rating), rows AS (DELETE FROM sheet.left_row)
+DELETE FROM sheet.to_link;

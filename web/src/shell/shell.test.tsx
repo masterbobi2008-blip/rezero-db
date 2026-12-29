@@ -334,6 +334,7 @@ describe("page titles (NAV-8)", () => {
       "/settings": "Settings",
       "/settings_/$room": "Settings",
       "/settings_/log": "Log",
+      "/settings_/pull": "Pull from the sheet",
       "/side-content": "Side content",
       "/side-content_/$id": "Story",
       "/side-content_/$id_/chapters": "Chapters",

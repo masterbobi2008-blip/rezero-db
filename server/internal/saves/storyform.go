@@ -205,7 +205,7 @@ func (s *Save) book(ctx context.Context, b *views.PlanBook) (*string, error) {
 func nameError(code string, err error) error { return restoreError(code, err) }
 
 // AddStory makes a story from the plan and returns its work ID. It goes to the
-// end of its arc and starts confirmed.
+// end of its arc and starts confirmed, unless the plan says otherwise (Pull).
 func AddStory(ctx context.Context, s *Save, p views.FormPlan, listed func(string) bool) (string, error) {
 	book, err := s.book(ctx, p.Book)
 	if err != nil {
@@ -234,6 +234,7 @@ func AddStory(ctx context.Context, s *Save, p views.FormPlan, listed func(string
 		StoryPeriodID: strOrNil(p.Period), PlacementVolume: smallOrNil(p.Placement),
 		SourceTypeID: strOrNil(p.Source), CampID: camp, FocusNote: strOrNil(p.FocusNote),
 		RatingNote: strOrNil(p.NoteUnscored), LibraryStory: pagesOrNil(p.Library), LibraryPages: p.LibraryPages,
+		ToConfirm: p.ToConfirm,
 	}); err != nil {
 		return "", oplog.Coded("story.insert", err)
 	}

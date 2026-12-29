@@ -178,7 +178,7 @@ def test_push_now_comes_with_its_claim(asked: Asked) -> None:
 def test_only_the_key_opens_it(asked: Asked) -> None:
     body = {"why": "save", "change": 1}
     for key in ("", "wrong", KEY + "x"):
-        for path in ("/push", "/look"):
+        for path in ("/push", "/look", "/read"):
             assert asked("POST", "/api/v1/jobs" + path, body, HTTP_X_JOBS_KEY=key)[0] == 401
     for method, path in (
         ("GET", "/api/v1/jobs/push"),

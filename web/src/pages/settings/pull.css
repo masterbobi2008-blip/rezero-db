@@ -1,0 +1,302 @@
+/* Pull from the sheet (phase 72, 10C of the picks): the app and the sheet side by side, on the phone
+   one over the other, and a foot that is always in view. Tokens only. */
+
+html:has(.pf-foot) {
+  scroll-padding-bottom: 7rem;
+}
+
+.pf-page .pf-lost {
+  margin-top: 1.75rem;
+}
+
+.pf-table {
+  position: relative;
+  width: 100%;
+  margin-top: 1.25rem;
+  border-collapse: collapse;
+  font-variant-numeric: lining-nums tabular-nums;
+  table-layout: fixed;
+}
+
+/* Five equal columns to a side, 350 px of the picks, and some room before the sheet's. */
+.pf-table col {
+  width: 70px;
+}
+
+.pf-table col:first-child {
+  width: auto;
+}
+
+.pf-table col.pf-sheet {
+  width: 88px;
+}
+
+.pf-table :is(td, th).pf-sheet {
+  padding-left: 18px;
+}
+
+.pf-table th[scope="colgroup"] {
+  padding-block: 0;
+  color: var(--text);
+  font-weight: 500;
+  line-height: 1.4;
+  text-align: start;
+}
+
+.pf-table th[scope="col"] {
+  padding-block: 0 6px;
+  color: var(--muted);
+  font-size: 0.9375rem;
+  font-weight: 400;
+  text-align: center;
+}
+
+.pf-table tbody tr {
+  height: 58px;
+  border-top: 1px solid var(--line);
+}
+
+.pf-table tbody th {
+  padding-right: 1.25rem;
+  font-weight: 400;
+  text-align: start;
+}
+
+.pf-page td {
+  padding-block: 4px;
+  color: var(--text-2);
+  text-align: center;
+}
+
+.pf-page td.pf-words {
+  color: var(--muted);
+  text-align: start;
+}
+
+/* The tick box, then the name under the word "All". */
+.pf-page :is(.pf-table, .pf-stack) label {
+  width: 100%;
+  gap: 38px;
+}
+
+.pf-name {
+  display: block;
+  color: var(--text);
+  font-weight: 500;
+  line-height: 1.3;
+  overflow-wrap: anywhere;
+}
+
+.pf-note {
+  display: block;
+  color: var(--muted);
+  font-size: 0.9375rem;
+  line-height: 1.3;
+}
+
+/* A changed number: the weight and the line say it, not a colour alone. */
+.pf-changed {
+  position: relative;
+  display: block;
+  margin-inline: 3px;
+  padding-block: 4px;
+  border-bottom: 2px solid var(--action-edge);
+  color: var(--text);
+  font-weight: 500;
+}
+
+/* A row left out steps back, but stays readable (AA): the quietest ink, and its chip fades. */
+.pf-page [data-left] :is(td, .pf-name, .pf-changed) {
+  color: var(--muted);
+  font-weight: 400;
+}
+
+.pf-page [data-left] .pf-changed {
+  border-bottom-color: var(--line);
+}
+
+.pf-page [data-left] td [role="img"] {
+  opacity: 0.85;
+}
+
+/* --- What can't be pulled ----------------------------------------------------------------------- */
+
+.pf-not {
+  position: relative;
+  margin-top: 2rem;
+}
+
+.pf-not h2 {
+  font-family: var(--font-serif);
+  font-size: 1.25rem;
+  font-weight: 500;
+}
+
+.pf-not ul {
+  outline: none;
+}
+
+.pf-not li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0 1rem;
+  padding-block: 8px;
+  color: var(--text-2);
+}
+
+.pf-not li + li {
+  border-top: 1px solid var(--line);
+}
+
+.pf-not .pf-name {
+  color: var(--text-2);
+}
+
+/* A quiet button: its words stand under the text above it. */
+.pf-not > button {
+  margin-left: -1.25rem;
+}
+
+/* --- The foot ----------------------------------------------------------------------------------- */
+
+.pf-foot {
+  position: sticky;
+  z-index: 34;
+  bottom: 0;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 14px;
+  margin-top: 1.25rem;
+  padding-block: 1.75rem calc(1.25rem + env(safe-area-inset-bottom, 0px));
+  background: linear-gradient(to top, var(--ground) 72%, transparent);
+}
+
+/* The foot is the page's end: nothing is left under it. */
+.pf-page:has(.pf-foot):not(.sl-installed) .se-wrap {
+  padding-bottom: 0;
+}
+
+.pf-foot .se-wrong {
+  flex: 1 0 100%;
+}
+
+.pf-foot > [aria-disabled="true"]:not([data-pending]) {
+  opacity: 0.5;
+}
+
+html:has(.pf-foot) [aria-label="Notifications"] {
+  bottom: 6.5rem;
+}
+
+/* --- The tablet and the phone ------------------------------------------------------------------- */
+
+@media (max-width: 1000px) {
+  .pf-table col {
+    width: 54px;
+  }
+
+  .pf-table col.pf-sheet {
+    width: 66px;
+  }
+
+  .pf-table :is(td, th).pf-sheet {
+    padding-left: 12px;
+  }
+
+  .pf-table th[scope="col"] {
+    font-size: 0.8125rem;
+  }
+
+  .pf-page .pf-table label {
+    gap: 14px;
+  }
+}
+
+.pf-stack {
+  position: relative;
+  margin-top: 1.25rem;
+}
+
+.pf-stack li {
+  padding-block: 10px 14px;
+  border-top: 1px solid var(--line);
+}
+
+.pf-stack table {
+  width: 100%;
+  border-collapse: collapse;
+  font-variant-numeric: lining-nums tabular-nums;
+  table-layout: fixed;
+}
+
+.pf-stack :is(th, td) {
+  height: 32px;
+  padding: 0;
+}
+
+.pf-stack th {
+  color: var(--muted);
+  font-size: 0.9375rem;
+  font-weight: 400;
+}
+
+.pf-stack th[scope="row"] {
+  padding-left: 4px;
+  text-align: start;
+}
+
+@media (max-width: 700px) {
+  /* One way on at a time: the foot has the buttons here. */
+  :root:has(.pf-foot) .shell-log {
+    display: none;
+  }
+
+  .pf-foot {
+    padding-bottom: calc(1rem + env(safe-area-inset-bottom, 0px));
+  }
+
+  .sl-installed .pf-foot {
+    bottom: calc(var(--shell-bottom) - 0.75rem);
+    padding-bottom: 0.5rem;
+  }
+
+  /* Nothing peeks out between the foot and the bottom bar. */
+  .sl-installed .pf-foot::after {
+    content: "";
+    position: absolute;
+    z-index: -1;
+    top: 100%;
+    right: 0;
+    left: 0;
+    height: var(--shell-bottom);
+    background: var(--ground);
+  }
+
+  html:has(.pf-foot) [aria-label="Notifications"] {
+    bottom: calc(var(--shell-bottom) + 4rem);
+  }
+
+  html:has(.sl-installed .pf-foot) {
+    scroll-padding-bottom: calc(var(--shell-bottom) + 6rem);
+  }
+}
+
+@media (max-width: 380px) {
+  .pf-page .pf-stack label {
+    gap: 16px;
+  }
+
+  .pf-stack th {
+    font-size: 0.8125rem;
+  }
+}
+
+/* A short window (200 % zoom): the foot ends the page and takes no room from it. */
+@media (max-height: 500px) {
+  .pf-foot {
+    position: static;
+  }
+}

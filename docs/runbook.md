@@ -738,7 +738,7 @@ Then load `.env` again in the same window.
 - **`db.42P01`:** migration 18 isn't on this database: `go run ./server/cmd/migrate -env MIGRATE_DATABASE_URL up`.
 - **`db.28P01`:** the password is wrong; do the set-up again.
 
-## The Google Sheet (phases 69 to 71)
+## The Google Sheet (phases 69 to 72)
 The app writes into the sheet's **test copy** only: until phase 78 it refuses any spreadsheet whose title doesn't end with `(gen 2 test)`. The jobs service (`jobs/`) does it, with gen 1's service account.
 
 ### Once on the laptop
@@ -792,6 +792,16 @@ Once, and again after you add a story's row by hand:
 uv run --locked --project jobs python -m rezero_jobs link --check
 ```
 says how many rows of Sidecontent fit a story and which rows don't, by their number. Without `--check` it writes each story's App Id into column X, over gen 1's number. Only the same name counts (big or small letters and double spaces don't matter), and only if it stands once. Every other row is left alone: correct its name in the sheet and run it again. Then push.
+
+### Pull from the sheet
+Settings → Google Sheet → `Pull from the sheet`. The app reads your Sidecontent tab and shows what differs, the app beside the sheet. Looking changes nothing; only what you tick and accept is taken.
+
+- **Your ratings** in the columns of your Current version. A rating you clear in the sheet never removes the app's.
+- **New rows** become stories to confirm. What the app can't use (a status it doesn't know, for example) goes into the story's notes.
+- **Rows without an App Id** whose name is a story's are linked first; their rating comes with the next Pull.
+- **The first Pull shows every difference** between the test copy and the app, because the app has seen nothing there yet. Untick what you don't want: it stays away until you change it in the sheet.
+- **`Not pulled`** lists the rows that can't be taken, with the reason.
+- The App Id of a taken row is written by the push that follows. With `Push after each save` off that is your next `Push now`.
 
 ### On the live app
 It starts once these three are in Vercel (Settings → Environment Variables, only `Production`, all as Sensitive); until then the live app says it has no Google key:

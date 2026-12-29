@@ -7,7 +7,7 @@ sheet, so a mistake in a builder stops the push instead of touching a cell.
 
 from __future__ import annotations
 
-from collections.abc import Iterable
+from collections.abc import Container, Iterable
 from dataclasses import dataclass
 from typing import Any
 
@@ -51,13 +51,21 @@ _OWN_COLUMNS = {
 _APP_ID = 23
 
 
-def _his(write: Block, at: Anchors, linking: bool) -> bool:
+def _app_id(write: Block, at: Anchors, taken: Container[str]) -> bool:
+    """An App Id beside a row Pull took: one cell, still free, holding that story's ID."""
+    alone = write.width == 1 and write.height == 1 and len(write.rows) == 1
+    return alone and write.row in at.free.values() and write.rows[0][0] in taken
+
+
+def _his(write: Block, at: Anchors, linking: bool, taken: Container[str]) -> bool:
     """A cell of one of his tabs: the column is named in 06b and the row was found."""
     columns = set(range(write.column, write.column + write.width))
     rows = set(range(write.row, write.row + write.height))
-    if linking:  # App Ids are written only while linking, and nothing else then
+    if linking:  # only App Ids are written then
         named = {row for row, _ in at.names}
         return write.tab == SIDE and columns == {_APP_ID} and rows <= named
+    if write.tab == SIDE and columns == {_APP_ID}:
+        return _app_id(write, at, taken)
     if not columns <= _OWN_COLUMNS[write.tab]:
         return False
     match write.tab:
@@ -71,9 +79,9 @@ def _his(write: Block, at: Anchors, linking: bool) -> bool:
     return rows <= set(at.ids.values())
 
 
-def _allowed(write: Write, at: Anchors, linking: bool) -> bool:
+def _allowed(write: Write, at: Anchors, linking: bool, taken: Container[str]) -> bool:
     if write.tab in OWN_TABS:
-        return isinstance(write, Block) and _his(write, at, linking)
+        return isinstance(write, Block) and _his(write, at, linking, taken)
     if write.tab not in APP_TABS or linking:
         return False
     if isinstance(write, DateColumn):
@@ -81,9 +89,12 @@ def _allowed(write: Write, at: Anchors, linking: bool) -> bool:
     return write.row + write.height <= ROWS and write.column + write.width <= COLUMNS
 
 
-def checked(writes: Iterable[Write], at: Anchors, *, linking: bool = False) -> list[Write]:
+def checked(
+    writes: Iterable[Write], at: Anchors, *, linking: bool = False, taken: Container[str] = ()
+) -> list[Write]:
+    """``taken`` are the stories whose App Id a push may write: those Pull took."""
     listed = list(writes)
-    if not all(_allowed(write, at, linking) for write in listed):
+    if not all(_allowed(write, at, linking, taken) for write in listed):
         raise RuleError("sheet.outside_the_rule")
     return listed
 
