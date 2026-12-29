@@ -29,7 +29,7 @@
 openapi: 3.1.0
 info:
   title: Re:Zero DB API
-  version: "0.60"
+  version: "0.61"
   description: >-
     Bobi's reading journey and side-story ratings. Every answer is filtered
     to his reading position.
@@ -1821,6 +1821,168 @@ paths:
         "403": { $ref: "#/components/responses/CrossSite" }
         default: { $ref: "#/components/responses/Problem" }
 
+  /previews/rubric-draft:
+    post:
+      operationId: previewRubricDraft
+      summary: The formula of a Draft being typed
+      description: >-
+        Phase 61. The parts added up on one line and the range they reach
+        together. Half-typed parts are left out. Nothing is saved.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/RubricDraftAsk" }
+      responses:
+        "200":
+          description: The formula so far.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/RubricDraftFormula" }
+        "422": { $ref: "#/components/responses/Problem" }
+        "401": { $ref: "#/components/responses/SignedOut" }
+        "403": { $ref: "#/components/responses/CrossSite" }
+        default: { $ref: "#/components/responses/Problem" }
+
+  /rubric/versions:
+    post:
+      operationId: addRubricVersion
+      summary: Add a Draft
+      description: >-
+        Phase 61 (03, "Version rules"). Its code and its formula never change
+        again. Like v3 it starts with a copy of v3's four parts, their items and
+        their notes, with the ranges sent; a sum has the parts sent. Safe to
+        repeat with the same opId.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/RubricAdd" }
+      responses:
+        "200":
+          description: Done (or done before, and then the first answer again).
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/RubricSaved" }
+        "409": { $ref: "#/components/responses/RubricConflict" }
+        "422": { $ref: "#/components/responses/Problem" }
+        "401": { $ref: "#/components/responses/SignedOut" }
+        "403": { $ref: "#/components/responses/CrossSite" }
+        default: { $ref: "#/components/responses/Problem" }
+
+  /rubric/versions/{code}:
+    delete:
+      operationId: deleteRubricVersion
+      summary: Delete a Draft with its ratings
+      description: >-
+        Phase 61. Only a Draft can be deleted, and it can't be undone. The stamp
+        holds the number of its ratings, so a Draft that was rated meanwhile is
+        refused (409). Safe to repeat with the same opId.
+      parameters:
+        - { $ref: "#/components/parameters/RubricCode" }
+        - name: stamp
+          in: query
+          required: true
+          schema: { $ref: "#/components/schemas/RubricStamp" }
+        - name: opId
+          in: query
+          required: true
+          schema: { $ref: "#/components/schemas/OpId" }
+      responses:
+        "200":
+          description: Done (or done before, and then the first answer again).
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/RubricSaved" }
+        "409": { $ref: "#/components/responses/RubricConflict" }
+        "422": { $ref: "#/components/responses/Problem" }
+        "401": { $ref: "#/components/responses/SignedOut" }
+        "403": { $ref: "#/components/responses/CrossSite" }
+        default: { $ref: "#/components/responses/Problem" }
+
+  /rubric/versions/{code}/name:
+    put:
+      operationId: renameRubricVersion
+      summary: Rename a version
+      description: >-
+        Phase 61. The name only; the code stays. Safe to repeat with the same opId.
+      parameters:
+        - { $ref: "#/components/parameters/RubricCode" }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/RubricRename" }
+      responses:
+        "200":
+          description: Done (or done before, and then the first answer again).
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/RubricSaved" }
+        "409": { $ref: "#/components/responses/RubricConflict" }
+        "422": { $ref: "#/components/responses/Problem" }
+        "401": { $ref: "#/components/responses/SignedOut" }
+        "403": { $ref: "#/components/responses/CrossSite" }
+        default: { $ref: "#/components/responses/Problem" }
+
+  /rubric/versions/{code}/current:
+    put:
+      operationId: makeRubricCurrent
+      summary: Make a version Current
+      description: >-
+        Phase 61 (03, "Version rules"). The one that was Current becomes
+        Archived, and every official number follows. The new one gets today as
+        its introduced-on date only when it has none. The answer's undo is the
+        request that puts everything back. Safe to repeat with the same opId.
+      parameters:
+        - { $ref: "#/components/parameters/RubricCode" }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/RubricMakeCurrent" }
+      responses:
+        "200":
+          description: Done (or done before, and then the first answer again).
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/RubricSaved" }
+        "409": { $ref: "#/components/responses/RubricConflict" }
+        "422": { $ref: "#/components/responses/Problem" }
+        "401": { $ref: "#/components/responses/SignedOut" }
+        "403": { $ref: "#/components/responses/CrossSite" }
+        default: { $ref: "#/components/responses/Problem" }
+
+  /rubric/versions/{code}/parts/{part}:
+    put:
+      operationId: changeRubricPart
+      summary: Change a part of a version
+      description: >-
+        Phase 61. Its items, note and range, and its name while nothing is rated
+        with the version. The range can't leave out a value already given. The
+        stored values never change. A part changed elsewhere is refused (409)
+        with its stamp now, so the page can save its own text instead. Safe to
+        repeat with the same opId.
+      parameters:
+        - { $ref: "#/components/parameters/RubricCode" }
+        - { $ref: "#/components/parameters/RubricPartCode" }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/RubricPartChange" }
+      responses:
+        "200":
+          description: Done (or done before, and then the first answer again).
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/RubricSaved" }
+        "409": { $ref: "#/components/responses/RubricConflict" }
+        "422": { $ref: "#/components/responses/Problem" }
+        "401": { $ref: "#/components/responses/SignedOut" }
+        "403": { $ref: "#/components/responses/CrossSite" }
+        default: { $ref: "#/components/responses/Problem" }
+
   /names:
     post:
       operationId: addName
@@ -2175,6 +2337,20 @@ components:
       description: A queue item's ID. A malformed one gets the same "not found".
       schema:
         type: string
+    RubricCode:
+      name: code
+      in: path
+      required: true
+      description: A version's code, "v3" (case ignored). An unknown one gets the plain "not found".
+      schema:
+        type: string
+    RubricPartCode:
+      name: part
+      in: path
+      required: true
+      description: A part's code, "character". An unknown one gets the plain "not found".
+      schema:
+        type: string
     NameInPath:
       name: id
       in: path
@@ -2228,6 +2404,13 @@ components:
       content:
         application/problem+json:
           schema: { $ref: "#/components/schemas/Problem" }
+    RubricConflict:
+      description: >-
+        Nothing was saved: the version or its part changed on another device,
+        or this opId was used for a different request.
+      content:
+        application/problem+json:
+          schema: { $ref: "#/components/schemas/RubricRefused" }
     NameConflict:
       description: >-
         Nothing was saved: the name is taken or hidden by him, the row changed
@@ -5603,6 +5786,18 @@ components:
           description: The Current version first, then the Drafts, then the Archived ones, the newest first.
           type: array
           items: { $ref: "#/components/schemas/RubricVersionCard" }
+        like:
+          description: What a Draft like v3 starts with (phase 61); missing without a v3.
+          allOf: [{ $ref: "#/components/schemas/RubricLike" }]
+
+    RubricLike:
+      type: object
+      required: [formula, parts]
+      properties:
+        formula: { $ref: "#/components/schemas/RubricFormula" }
+        parts:
+          type: array
+          items: { $ref: "#/components/schemas/RubricPartTyped" }
 
     RubricFormula:
       type: object
@@ -5629,7 +5824,7 @@ components:
 
     RubricPart:
       type: object
-      required: [id, code, name, range, items, text, gave, track, spread]
+      required: [id, code, name, range, items, text, gave, track, spread, edit]
       properties:
         id: { type: string }
         code: { type: string }
@@ -5657,6 +5852,7 @@ components:
           type: array
           maxItems: 1
           items: { $ref: "#/components/schemas/RubricSpread" }
+        edit: { $ref: "#/components/schemas/RubricPartEdit" }
 
     RubricItem:
       type: object
@@ -5672,6 +5868,199 @@ components:
         below:
           description: It takes something away.
           type: boolean
+
+    RubricStamp:
+      description: What the page read, as a save compares it.
+      type: string
+      maxLength: 64
+      pattern: "^[^\\u0000]*$"
+
+    RubricPartEdit:
+      description: A part as its fields open (phase 61).
+      type: object
+      required: [stamp, name, nameFixed, from, to, items, note, text]
+      properties:
+        stamp: { $ref: "#/components/schemas/RubricStamp" }
+        name: { type: string }
+        nameFixed:
+          description: Stories are rated with the version, so the name can't change.
+          type: boolean
+        from: { type: string }
+        to: { type: string }
+        items:
+          type: array
+          items: { $ref: "#/components/schemas/RubricItemTyped" }
+        note: { type: string }
+        text:
+          description: The text of a part without items; "" with items or without a text.
+          type: string
+
+    RubricItemTyped:
+      type: object
+      required: [name, worth]
+      properties:
+        name:
+          type: string
+          maxLength: 80
+          pattern: "^[^\\u0000]*$"
+        worth:
+          description: 'As typed: "0.5", "-1".'
+          type: string
+          maxLength: 12
+          pattern: "^[^\\u0000]*$"
+
+    RubricPartChange:
+      type: object
+      required: [opId, stamp, name, from, to, items, note, text]
+      properties:
+        opId: { $ref: "#/components/schemas/OpId" }
+        stamp: { $ref: "#/components/schemas/RubricStamp" }
+        name:
+          type: string
+          maxLength: 80
+          pattern: "^[^\\u0000]*$"
+        from:
+          type: string
+          maxLength: 12
+          pattern: "^[^\\u0000]*$"
+        to:
+          type: string
+          maxLength: 12
+          pattern: "^[^\\u0000]*$"
+        items:
+          description: In their order; a row with nothing typed is left out.
+          type: array
+          maxItems: 12
+          items: { $ref: "#/components/schemas/RubricItemTyped" }
+        note:
+          type: string
+          maxLength: 1000
+          pattern: "^[^\\u0000]*$"
+        text:
+          type: string
+          maxLength: 2000
+          pattern: "^[^\\u0000]*$"
+
+    RubricPartTyped:
+      type: object
+      required: [name, from, to]
+      properties:
+        name:
+          type: string
+          maxLength: 80
+          pattern: "^[^\\u0000]*$"
+        from:
+          type: string
+          maxLength: 12
+          pattern: "^[^\\u0000]*$"
+        to:
+          type: string
+          maxLength: 12
+          pattern: "^[^\\u0000]*$"
+
+    RubricDraftAsk:
+      type: object
+      required: [parts]
+      properties:
+        parts:
+          type: array
+          maxItems: 12
+          items: { $ref: "#/components/schemas/RubricPartTyped" }
+
+    RubricDraftFormula:
+      type: object
+      required: [line, range]
+      properties:
+        line:
+          description: '"Score = Mood + Pace"; "" before a part has a name.'
+          type: string
+        range:
+          description: '"From −1 to 10, kept between 0 and 10."; "" before the ranges can be read.'
+          type: string
+
+    RubricAdd:
+      type: object
+      required: [opId, code, name, formula, parts]
+      properties:
+        opId: { $ref: "#/components/schemas/OpId" }
+        code:
+          type: string
+          maxLength: 40
+          pattern: "^[^\\u0000]*$"
+        name:
+          type: string
+          maxLength: 200
+          pattern: "^[^\\u0000]*$"
+        formula:
+          type: string
+          enum: [v3, sum]
+        parts:
+          description: Like v3 its four parts in their order (their names stay v3's).
+          type: array
+          maxItems: 12
+          items: { $ref: "#/components/schemas/RubricPartTyped" }
+
+    RubricRename:
+      type: object
+      required: [opId, stamp, name]
+      properties:
+        opId: { $ref: "#/components/schemas/OpId" }
+        stamp: { $ref: "#/components/schemas/RubricStamp" }
+        name:
+          type: string
+          maxLength: 200
+          pattern: "^[^\\u0000]*$"
+
+    RubricMakeCurrent:
+      type: object
+      required: [opId, stamp, now, undo, undated, draft]
+      properties:
+        opId: { $ref: "#/components/schemas/OpId" }
+        stamp: { $ref: "#/components/schemas/RubricStamp" }
+        now:
+          description: The code of the version that is Current, as the page showed it.
+          type: string
+          maxLength: 40
+          pattern: "^[^\\u0000]*$"
+        undo:
+          description: It puts back what the last save changed; the message says "again".
+          type: boolean
+        undated:
+          description: That save gave the one that leaves its date; it is taken away again when it is today's.
+          type: boolean
+        draft:
+          description: The one that leaves was a Draft before that save, so it is a Draft again (only with its date taken away).
+          type: boolean
+
+    RubricUndo:
+      description: What to send, with a new opId, to put the last save back.
+      type: object
+      required: [code, stamp, now, undated, draft]
+      properties:
+        code: { type: string }
+        stamp: { $ref: "#/components/schemas/RubricStamp" }
+        now: { type: string }
+        undated: { type: boolean }
+        draft: { type: boolean }
+
+    RubricSaved:
+      type: object
+      required: [code, message]
+      properties:
+        code: { type: string }
+        message:
+          description: 'What the snackbar says: "v4 is Current", "Character saved".'
+          type: string
+        undo: { $ref: "#/components/schemas/RubricUndo" }
+
+    RubricRefused:
+      allOf:
+        - $ref: "#/components/schemas/Problem"
+        - type: object
+          properties:
+            stamp:
+              description: The part's stamp now; sent with it, the page's own text is saved.
+              allOf: [{ $ref: "#/components/schemas/RubricStamp" }]
 
     RubricSpread:
       type: object
@@ -5800,6 +6189,9 @@ components:
       properties:
         id: { type: string }
         title: { type: string }
+        version:
+          description: Only under "No reason noted", the version a saved reason starts from.
+          type: integer
 
     RubricGroup:
       type: object
@@ -5850,7 +6242,7 @@ components:
 
     RubricVersionCard:
       type: object
-      required: [code, name, status, line, formula]
+      required: [code, name, status, line, formula, stamp, compare, deleteTitle]
       properties:
         code: { type: string }
         name: { type: string }
@@ -5861,6 +6253,22 @@ components:
           description: '"26 ratings, since 28 Nov 2026".'
           type: string
         formula: { type: string }
+        stamp: { $ref: "#/components/schemas/RubricStamp" }
+        compare:
+          description: What making it Current would change, as a small table; empty for the Current one.
+          type: array
+          items: { $ref: "#/components/schemas/RubricCompare" }
+        deleteTitle:
+          description: '"Delete v4 and its 3 ratings?"; "" for what can''t be deleted.'
+          type: string
+
+    RubricCompare:
+      type: object
+      required: [label, now, after]
+      properties:
+        label: { type: string }
+        now: { type: string }
+        after: { type: string }
 
     PageOtherVersion:
       type: object

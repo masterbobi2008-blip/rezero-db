@@ -8,11 +8,15 @@ type Refused = Extract<NameResult, { kind: "refused" }>;
 /** Said when a save didn't get through at all. */
 export const lost = "Couldn’t save. Check your connection and try again.";
 
-export interface Saving {
+/** What became of a save: `R` is the refusal of the page that asked. */
+type Result<S, R> =
+  { kind: "saved"; data: S } | R | { kind: "invalid"; problems: Record<string, string> };
+
+export interface Saving<S = Schemas["NameSaved"], R extends { kind: "refused" } = Refused> {
   busy: boolean;
   /** The server's reason for each field, by its name. */
   problems: Record<string, string>;
-  refused: Refused | undefined;
+  refused: R | undefined;
   /** The save didn't get through. */
   failed: boolean;
   /**
@@ -21,14 +25,17 @@ export interface Saving {
    */
   send: <B extends object>(
     body: B,
-    save: (body: B & { opId: string }) => Promise<NameResult>,
-  ) => Promise<Schemas["NameSaved"] | undefined>;
+    save: (body: B & { opId: string }) => Promise<Result<S, R>>,
+  ) => Promise<S | undefined>;
   /** Shows a problem the page found itself, or clears what was said. */
   say: (problems?: Record<string, string>) => void;
 }
 
-export function useSaving(): Saving {
-  const [state, setState] = useState<Omit<Saving, "send" | "say">>({
+export function useSaving<
+  S = Schemas["NameSaved"],
+  R extends { kind: "refused" } = Refused,
+>(): Saving<S, R> {
+  const [state, setState] = useState<Omit<Saving<S, R>, "send" | "say">>({
     busy: false,
     problems: {},
     refused: undefined,

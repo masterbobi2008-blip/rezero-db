@@ -11,6 +11,8 @@ export interface RubricSearch {
   story?: string;
   /** The open part, by its code. */
   part?: string;
+  /** The open part's fields. */
+  edit?: "yes";
   more?: "open";
   scene?: Exclude<SceneKey, "summer-evening">;
 }
@@ -20,11 +22,12 @@ const text = (value: unknown): string | undefined =>
 
 /** The address read; anything unknown or malformed is dropped. */
 export function readRubric(search: Record<string, unknown>): Omit<RubricSearch, "scene"> {
-  const { show, story, part, more } = search;
+  const { show, story, part, edit, more } = search;
   return {
     show: show === "scoring" || show === "versions" ? show : undefined,
     story: text(story),
     part: text(part),
+    edit: edit === "yes" && text(part) !== undefined ? "yes" : undefined,
     more: more === "open" ? "open" : undefined,
   };
 }

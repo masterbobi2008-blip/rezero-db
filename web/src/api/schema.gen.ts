@@ -1341,6 +1341,126 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/previews/rubric-draft": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * The formula of a Draft being typed
+         * @description Phase 61. The parts added up on one line and the range they reach together. Half-typed parts are left out. Nothing is saved.
+         */
+        post: operations["previewRubricDraft"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/rubric/versions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Add a Draft
+         * @description Phase 61 (03, "Version rules"). Its code and its formula never change again. Like v3 it starts with a copy of v3's four parts, their items and their notes, with the ranges sent; a sum has the parts sent. Safe to repeat with the same opId.
+         */
+        post: operations["addRubricVersion"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/rubric/versions/{code}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Delete a Draft with its ratings
+         * @description Phase 61. Only a Draft can be deleted, and it can't be undone. The stamp holds the number of its ratings, so a Draft that was rated meanwhile is refused (409). Safe to repeat with the same opId.
+         */
+        delete: operations["deleteRubricVersion"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/rubric/versions/{code}/name": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Rename a version
+         * @description Phase 61. The name only; the code stays. Safe to repeat with the same opId.
+         */
+        put: operations["renameRubricVersion"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/rubric/versions/{code}/current": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Make a version Current
+         * @description Phase 61 (03, "Version rules"). The one that was Current becomes Archived, and every official number follows. The new one gets today as its introduced-on date only when it has none. The answer's undo is the request that puts everything back. Safe to repeat with the same opId.
+         */
+        put: operations["makeRubricCurrent"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/rubric/versions/{code}/parts/{part}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Change a part of a version
+         * @description Phase 61. Its items, note and range, and its name while nothing is rated with the version. The range can't leave out a value already given. The stored values never change. A part changed elsewhere is refused (409) with its stamp now, so the page can save its own text instead. Safe to repeat with the same opId.
+         */
+        put: operations["changeRubricPart"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/names": {
         parameters: {
             query?: never;
@@ -3535,6 +3655,12 @@ export interface components {
             scoring: components["schemas"]["RubricScoring"];
             /** @description The Current version first, then the Drafts, then the Archived ones, the newest first. */
             versions: components["schemas"]["RubricVersionCard"][];
+            /** @description What a Draft like v3 starts with (phase 61); missing without a v3. */
+            like?: components["schemas"]["RubricLike"];
+        };
+        RubricLike: {
+            formula: components["schemas"]["RubricFormula"];
+            parts: components["schemas"]["RubricPartTyped"][];
         };
         RubricFormula: {
             /**
@@ -3569,6 +3695,7 @@ export interface components {
             track: components["schemas"]["PageSpan"];
             /** @description What was given, from the lowest to the highest; empty with no ratings. */
             spread: components["schemas"]["RubricSpread"][];
+            edit: components["schemas"]["RubricPartEdit"];
         };
         RubricItem: {
             name: string;
@@ -3578,6 +3705,95 @@ export interface components {
             share: components["schemas"]["Decimal"];
             /** @description It takes something away. */
             below: boolean;
+        };
+        /** @description What the page read, as a save compares it. */
+        RubricStamp: string;
+        /** @description A part as its fields open (phase 61). */
+        RubricPartEdit: {
+            stamp: components["schemas"]["RubricStamp"];
+            name: string;
+            /** @description Stories are rated with the version, so the name can't change. */
+            nameFixed: boolean;
+            from: string;
+            to: string;
+            items: components["schemas"]["RubricItemTyped"][];
+            note: string;
+            /** @description The text of a part without items; "" with items or without a text. */
+            text: string;
+        };
+        RubricItemTyped: {
+            name: string;
+            /** @description As typed: "0.5", "-1". */
+            worth: string;
+        };
+        RubricPartChange: {
+            opId: components["schemas"]["OpId"];
+            stamp: components["schemas"]["RubricStamp"];
+            name: string;
+            from: string;
+            to: string;
+            /** @description In their order; a row with nothing typed is left out. */
+            items: components["schemas"]["RubricItemTyped"][];
+            note: string;
+            text: string;
+        };
+        RubricPartTyped: {
+            name: string;
+            from: string;
+            to: string;
+        };
+        RubricDraftAsk: {
+            parts: components["schemas"]["RubricPartTyped"][];
+        };
+        RubricDraftFormula: {
+            /** @description "Score = Mood + Pace"; "" before a part has a name. */
+            line: string;
+            /** @description "From −1 to 10, kept between 0 and 10."; "" before the ranges can be read. */
+            range: string;
+        };
+        RubricAdd: {
+            opId: components["schemas"]["OpId"];
+            code: string;
+            name: string;
+            /** @enum {string} */
+            formula: "v3" | "sum";
+            /** @description Like v3 its four parts in their order (their names stay v3's). */
+            parts: components["schemas"]["RubricPartTyped"][];
+        };
+        RubricRename: {
+            opId: components["schemas"]["OpId"];
+            stamp: components["schemas"]["RubricStamp"];
+            name: string;
+        };
+        RubricMakeCurrent: {
+            opId: components["schemas"]["OpId"];
+            stamp: components["schemas"]["RubricStamp"];
+            /** @description The code of the version that is Current, as the page showed it. */
+            now: string;
+            /** @description It puts back what the last save changed; the message says "again". */
+            undo: boolean;
+            /** @description That save gave the one that leaves its date; it is taken away again when it is today's. */
+            undated: boolean;
+            /** @description The one that leaves was a Draft before that save, so it is a Draft again (only with its date taken away). */
+            draft: boolean;
+        };
+        /** @description What to send, with a new opId, to put the last save back. */
+        RubricUndo: {
+            code: string;
+            stamp: components["schemas"]["RubricStamp"];
+            now: string;
+            undated: boolean;
+            draft: boolean;
+        };
+        RubricSaved: {
+            code: string;
+            /** @description What the snackbar says: "v4 is Current", "Character saved". */
+            message: string;
+            undo?: components["schemas"]["RubricUndo"];
+        };
+        RubricRefused: components["schemas"]["Problem"] & {
+            /** @description The part's stamp now; sent with it, the page's own text is saved. */
+            stamp?: components["schemas"]["RubricStamp"];
         };
         RubricSpread: {
             /** @description From the lowest to the highest value, cut at zero. */
@@ -3661,6 +3877,8 @@ export interface components {
         RubricStoryRef: {
             id: string;
             title: string;
+            /** @description Only under "No reason noted", the version a saved reason starts from. */
+            version?: number;
         };
         RubricGroup: {
             /** @description Its name in the Stats page's address, "6-7.99". */
@@ -3696,6 +3914,16 @@ export interface components {
             /** @description "26 ratings, since 28 Nov 2026". */
             line: string;
             formula: string;
+            stamp: components["schemas"]["RubricStamp"];
+            /** @description What making it Current would change, as a small table; empty for the Current one. */
+            compare: components["schemas"]["RubricCompare"][];
+            /** @description "Delete v4 and its 3 ratings?"; "" for what can't be deleted. */
+            deleteTitle: string;
+        };
+        RubricCompare: {
+            label: string;
+            now: string;
+            after: string;
         };
         PageOtherVersion: {
             code: string;
@@ -4727,6 +4955,15 @@ export interface components {
                 "application/problem+json": components["schemas"]["Problem"];
             };
         };
+        /** @description Nothing was saved: the version or its part changed on another device, or this opId was used for a different request. */
+        RubricConflict: {
+            headers: {
+                [name: string]: unknown;
+            };
+            content: {
+                "application/problem+json": components["schemas"]["RubricRefused"];
+            };
+        };
         /** @description Nothing was saved: the name is taken or hidden by him, the row changed on another device, or this opId was used for a different request. */
         NameConflict: {
             headers: {
@@ -4764,6 +5001,10 @@ export interface components {
         VolumeInPath: string;
         /** @description A queue item's ID. A malformed one gets the same "not found". */
         QueueItemInPath: string;
+        /** @description A version's code, "v3" (case ignored). An unknown one gets the plain "not found". */
+        RubricCode: string;
+        /** @description A part's code, "character". An unknown one gets the plain "not found". */
+        RubricPartCode: string;
         /** @description The ID of a character or a place he has met. Any other one, a malformed one too, gets the same "not found". */
         NameInPath: string;
         /** @description A logged session's ID. Plain text on purpose: a malformed ID gets the same "not found" as a missing session. */
@@ -6797,6 +7038,192 @@ export interface operations {
             };
             401: components["responses"]["SignedOut"];
             403: components["responses"]["CrossSite"];
+            422: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    previewRubricDraft: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RubricDraftAsk"];
+            };
+        };
+        responses: {
+            /** @description The formula so far. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RubricDraftFormula"];
+                };
+            };
+            401: components["responses"]["SignedOut"];
+            403: components["responses"]["CrossSite"];
+            422: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    addRubricVersion: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RubricAdd"];
+            };
+        };
+        responses: {
+            /** @description Done (or done before, and then the first answer again). */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RubricSaved"];
+                };
+            };
+            401: components["responses"]["SignedOut"];
+            403: components["responses"]["CrossSite"];
+            409: components["responses"]["RubricConflict"];
+            422: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    deleteRubricVersion: {
+        parameters: {
+            query: {
+                stamp: components["schemas"]["RubricStamp"];
+                opId: components["schemas"]["OpId"];
+            };
+            header?: never;
+            path: {
+                /** @description A version's code, "v3" (case ignored). An unknown one gets the plain "not found". */
+                code: components["parameters"]["RubricCode"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Done (or done before, and then the first answer again). */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RubricSaved"];
+                };
+            };
+            401: components["responses"]["SignedOut"];
+            403: components["responses"]["CrossSite"];
+            409: components["responses"]["RubricConflict"];
+            422: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    renameRubricVersion: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description A version's code, "v3" (case ignored). An unknown one gets the plain "not found". */
+                code: components["parameters"]["RubricCode"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RubricRename"];
+            };
+        };
+        responses: {
+            /** @description Done (or done before, and then the first answer again). */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RubricSaved"];
+                };
+            };
+            401: components["responses"]["SignedOut"];
+            403: components["responses"]["CrossSite"];
+            409: components["responses"]["RubricConflict"];
+            422: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    makeRubricCurrent: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description A version's code, "v3" (case ignored). An unknown one gets the plain "not found". */
+                code: components["parameters"]["RubricCode"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RubricMakeCurrent"];
+            };
+        };
+        responses: {
+            /** @description Done (or done before, and then the first answer again). */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RubricSaved"];
+                };
+            };
+            401: components["responses"]["SignedOut"];
+            403: components["responses"]["CrossSite"];
+            409: components["responses"]["RubricConflict"];
+            422: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    changeRubricPart: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description A version's code, "v3" (case ignored). An unknown one gets the plain "not found". */
+                code: components["parameters"]["RubricCode"];
+                /** @description A part's code, "character". An unknown one gets the plain "not found". */
+                part: components["parameters"]["RubricPartCode"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RubricPartChange"];
+            };
+        };
+        responses: {
+            /** @description Done (or done before, and then the first answer again). */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RubricSaved"];
+                };
+            };
+            401: components["responses"]["SignedOut"];
+            403: components["responses"]["CrossSite"];
+            409: components["responses"]["RubricConflict"];
             422: components["responses"]["Problem"];
             default: components["responses"]["Problem"];
         };

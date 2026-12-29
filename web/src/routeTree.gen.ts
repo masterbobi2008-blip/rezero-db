@@ -33,6 +33,7 @@ import { Route as ConceptSplatRouteImport } from './routes/concept.$'
 import { Route as DevComponentsRouteImport } from './routes/dev.components'
 import { Route as DevCrashRouteImport } from './routes/dev.crash'
 import { Route as DevTokensRouteImport } from './routes/dev.tokens'
+import { Route as RubricNewRouteImport } from './routes/rubric_.new'
 import { Route as SideContentIdRouteImport } from './routes/side-content_.$id'
 import { Route as SideContentNewRouteImport } from './routes/side-content_.new'
 import { Route as VolumesNumberRouteImport } from './routes/volumes_.$number'
@@ -161,6 +162,11 @@ const DevTokensRoute = DevTokensRouteImport.update({
   path: '/dev/tokens',
   getParentRoute: () => rootRouteImport,
 } as any)
+const RubricNewRoute = RubricNewRouteImport.update({
+  id: '/rubric_/new',
+  path: '/rubric/new',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const SideContentIdRoute = SideContentIdRouteImport.update({
   id: '/side-content_/$id',
   path: '/side-content/$id',
@@ -222,6 +228,7 @@ export interface FileRoutesByFullPath {
   '/dev/components': typeof DevComponentsRoute
   '/dev/crash': typeof DevCrashRoute
   '/dev/tokens': typeof DevTokensRoute
+  '/rubric/new': typeof RubricNewRoute
   '/side-content/$id': typeof SideContentIdRoute
   '/side-content/new': typeof SideContentNewRoute
   '/volumes/$number': typeof VolumesNumberRoute
@@ -255,6 +262,7 @@ export interface FileRoutesByTo {
   '/dev/components': typeof DevComponentsRoute
   '/dev/crash': typeof DevCrashRoute
   '/dev/tokens': typeof DevTokensRoute
+  '/rubric/new': typeof RubricNewRoute
   '/side-content/$id': typeof SideContentIdRoute
   '/side-content/new': typeof SideContentNewRoute
   '/volumes/$number': typeof VolumesNumberRoute
@@ -289,6 +297,7 @@ export interface FileRoutesById {
   '/dev/components': typeof DevComponentsRoute
   '/dev/crash': typeof DevCrashRoute
   '/dev/tokens': typeof DevTokensRoute
+  '/rubric_/new': typeof RubricNewRoute
   '/side-content_/$id': typeof SideContentIdRoute
   '/side-content_/new': typeof SideContentNewRoute
   '/volumes_/$number': typeof VolumesNumberRoute
@@ -324,6 +333,7 @@ export interface FileRouteTypes {
     | '/dev/components'
     | '/dev/crash'
     | '/dev/tokens'
+    | '/rubric/new'
     | '/side-content/$id'
     | '/side-content/new'
     | '/volumes/$number'
@@ -357,6 +367,7 @@ export interface FileRouteTypes {
     | '/dev/components'
     | '/dev/crash'
     | '/dev/tokens'
+    | '/rubric/new'
     | '/side-content/$id'
     | '/side-content/new'
     | '/volumes/$number'
@@ -390,6 +401,7 @@ export interface FileRouteTypes {
     | '/dev/components'
     | '/dev/crash'
     | '/dev/tokens'
+    | '/rubric_/new'
     | '/side-content_/$id'
     | '/side-content_/new'
     | '/volumes_/$number'
@@ -424,6 +436,7 @@ export interface RootRouteChildren {
   DevComponentsRoute: typeof DevComponentsRoute
   DevCrashRoute: typeof DevCrashRoute
   DevTokensRoute: typeof DevTokensRoute
+  RubricNewRoute: typeof RubricNewRoute
   SideContentIdRoute: typeof SideContentIdRoute
   SideContentNewRoute: typeof SideContentNewRoute
   VolumesNumberRoute: typeof VolumesNumberRoute
@@ -603,6 +616,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof DevTokensRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/rubric_/new': {
+      id: '/rubric_/new'
+      path: '/rubric/new'
+      fullPath: '/rubric/new'
+      preLoaderRoute: typeof RubricNewRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/side-content_/$id': {
       id: '/side-content_/$id'
       path: '/side-content/$id'
@@ -680,6 +700,7 @@ const rootRouteChildren: RootRouteChildren = {
   DevComponentsRoute: DevComponentsRoute,
   DevCrashRoute: DevCrashRoute,
   DevTokensRoute: DevTokensRoute,
+  RubricNewRoute: RubricNewRoute,
   SideContentIdRoute: SideContentIdRoute,
   SideContentNewRoute: SideContentNewRoute,
   VolumesNumberRoute: VolumesNumberRoute,

@@ -328,6 +328,7 @@ describe("page titles (NAV-8)", () => {
       "/rankings": "Rankings",
       "/reading": "Daily Log",
       "/rubric": "Rubric",
+      "/rubric_/new": "Add Draft",
       "/settings": "Settings",
       "/side-content": "Side content",
       "/side-content_/$id": "Story",

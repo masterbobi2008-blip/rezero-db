@@ -986,6 +986,10 @@ async function rubricIsDrawn(page: Page): Promise<void> {
   await expect(page.getByRole("heading", { level: 1, name: /^Rubric: / })).toBeVisible();
   await expect(page.getByRole("tab", { selected: true })).toBeVisible();
 }
+async function addDraftIsDrawn(page: Page): Promise<void> {
+  await expect(page.getByRole("heading", { level: 1, name: "Add Draft" })).toBeVisible();
+  await expect(page.getByRole("textbox", { name: "Code" })).toBeVisible();
+}
 const rubricShow =
   (view: typeof rubricMade.sampleRubric) =>
   async (page: Page): Promise<void> => {
@@ -1023,6 +1027,103 @@ const rubric: readonly PageState[] = [
     open: async (page) => {
       await page.getByRole("button", { name: /Choose another$/ }).click();
       await expect(page.getByRole("dialog", { name: "Choose a story" })).toBeVisible();
+    },
+  },
+  // The saves (phase 61): each state up to the press that would save.
+  ...(["part=character", "part=craft"] as const).map((part) => ({
+    name: `Rubric, editing a part (${part.replace("part=", "")})`,
+    path: `/rubric?${part}&edit=yes`,
+    before: rubricShow(rubricMade.sampleRubric),
+    drawn: rubricIsDrawn,
+  })),
+  {
+    name: "Rubric, a part changed on another device",
+    path: "/rubric?part=character&edit=yes",
+    before: async (page) => {
+      await rubricShow(rubricMade.sampleRubric)(page);
+      await page.route("**/api/v1/rubric/versions/v3/parts/character", (route) =>
+        route.fulfill({
+          status: 409,
+          json: {
+            type: "about:blank",
+            title: "Character was changed on another device.",
+            status: 409,
+            stamp: "newer",
+          },
+        }),
+      );
+    },
+    expects: /status of 409/,
+    drawn: rubricIsDrawn,
+    open: async (page) => {
+      await page.getByRole("textbox", { name: "Note" }).fill("A made-up note");
+      await page.getByRole("button", { name: "Save changes" }).click();
+      await expect(page.getByRole("button", { name: "Save mine instead" })).toBeVisible();
+    },
+  },
+  {
+    name: "Rubric, unsaved changes",
+    path: "/rubric?part=character&edit=yes",
+    before: rubricShow(rubricMade.sampleRubric),
+    drawn: rubricIsDrawn,
+    open: async (page) => {
+      await page.getByRole("textbox", { name: "Note" }).fill("A made-up note");
+      await page.getByRole("button", { name: "Cancel" }).click();
+      await expect(page.getByRole("dialog", { name: "You have unsaved changes" })).toBeVisible();
+    },
+  },
+  {
+    name: "Rubric, adding a reason",
+    path: "/rubric?show=scoring",
+    before: rubricShow(rubricMade.sampleRubric),
+    drawn: rubricIsDrawn,
+    open: async (page) => {
+      await page.getByRole("button", { name: "Add reason" }).click();
+      await expect(page.getByRole("textbox", { name: "Why has it no score?" })).toBeVisible();
+    },
+  },
+  {
+    name: "Rubric, a version's three dots",
+    path: "/rubric?show=versions",
+    before: rubricShow(rubricMade.sampleRubric),
+    drawn: rubricIsDrawn,
+    open: async (page) => {
+      await page.getByRole("button", { name: "More for v4" }).click();
+      await expect(page.getByRole("menuitem", { name: "Delete Draft" })).toBeVisible();
+    },
+  },
+  ...(
+    [
+      ["renaming", "Rename", "Rename v4"],
+      ["making a Draft Current", "Make Current", "Make v4 Current?"],
+      ["deleting a Draft", "Delete Draft", "Delete v4 and its 3 ratings?"],
+    ] as const
+  ).map(([name, item, title]) => ({
+    name: `Rubric, ${name}`,
+    path: "/rubric?show=versions",
+    before: rubricShow(rubricMade.sampleRubric),
+    drawn: rubricIsDrawn,
+    open: async (page: Page) => {
+      await page.getByRole("button", { name: "More for v4" }).click();
+      await page.getByRole("menuitem", { name: item }).click();
+      await expect(page.getByRole("dialog", { name: title })).toBeVisible();
+    },
+  })),
+  {
+    name: "Add Draft, like v3",
+    path: "/rubric/new",
+    before: rubricShow(rubricMade.sampleRubric),
+    drawn: addDraftIsDrawn,
+  },
+  {
+    name: "Add Draft, a sum",
+    path: "/rubric/new",
+    before: rubricShow(rubricMade.sampleRubric),
+    drawn: addDraftIsDrawn,
+    open: async (page) => {
+      await page.getByText("The sum of the parts").click();
+      await page.getByRole("textbox", { name: "Part 1", exact: true }).fill("Mood");
+      await expect(page.getByText("Score = Mood")).toBeVisible();
     },
   },
   {

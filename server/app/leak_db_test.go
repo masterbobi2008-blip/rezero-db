@@ -105,6 +105,13 @@ func inJourney(t *testing.T, withSession bool, fn func(ctx context.Context, tx p
 	for _, n := range views.Build(d, leakNow).Locations().Names {
 		x.places = append(x.places, named{n.Id, n.Stamp, n.Name})
 	}
+	rubric := views.Build(d, leakNow).Rubric()
+	for _, v := range rubric.Versions {
+		x.rubrics = append(x.rubrics, named{v.Code, v.Stamp, v.Name})
+	}
+	for _, p := range rubric.Parts {
+		x.parts = append(x.parts, named{p.Code, p.Edit.Stamp, p.Name})
+	}
 	x.story = x.stories[0]
 	for _, s := range d.Stories {
 		if s.Work == x.story {

@@ -728,6 +728,24 @@ func (e RatingWorthIt) Valid() bool {
 	}
 }
 
+// Defines values for RubricAddFormula.
+const (
+	Sum RubricAddFormula = "sum"
+	V3  RubricAddFormula = "v3"
+)
+
+// Valid indicates whether the value is a known member of the RubricAddFormula enum.
+func (e RubricAddFormula) Valid() bool {
+	switch e {
+	case Sum:
+		return true
+	case V3:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for RubricFormulaForm.
 const (
 	Fraction RubricFormulaForm = "fraction"
@@ -4212,6 +4230,45 @@ type ReadingSessionView struct {
 	Version   int    `json:"version"`
 }
 
+// RubricAdd defines model for RubricAdd.
+type RubricAdd struct {
+	Code    string           `json:"code"`
+	Formula RubricAddFormula `json:"formula"`
+	Name    string           `json:"name"`
+
+	// OpId An operation's ID, made on the device (UUIDv7, D6 and D15): a save sent twice counts once.
+	//
+	// Examples: 0192f3a8-5b1c-7c3e-9a4d-2f6e8b1d0c57
+	OpId OpId `json:"opId"`
+
+	// Parts Like v3 its four parts in their order (their names stay v3's).
+	Parts []RubricPartTyped `json:"parts"`
+}
+
+// RubricAddFormula defines model for RubricAdd.Formula.
+type RubricAddFormula string
+
+// RubricCompare defines model for RubricCompare.
+type RubricCompare struct {
+	After string `json:"after"`
+	Label string `json:"label"`
+	Now   string `json:"now"`
+}
+
+// RubricDraftAsk defines model for RubricDraftAsk.
+type RubricDraftAsk struct {
+	Parts []RubricPartTyped `json:"parts"`
+}
+
+// RubricDraftFormula defines model for RubricDraftFormula.
+type RubricDraftFormula struct {
+	// Line "Score = Mood + Pace"; "" before a part has a name.
+	Line string `json:"line"`
+
+	// Range "From −1 to 10, kept between 0 and 10."; "" before the ranges can be read.
+	Range string `json:"range"`
+}
+
 // RubricExtreme defines model for RubricExtreme.
 type RubricExtreme struct {
 	// Label "0.28 lowest, open <the story>".
@@ -4279,9 +4336,49 @@ type RubricItem struct {
 	Worth string `json:"worth"`
 }
 
+// RubricItemTyped defines model for RubricItemTyped.
+type RubricItemTyped struct {
+	Name string `json:"name"`
+
+	// Worth As typed: "0.5", "-1".
+	Worth string `json:"worth"`
+}
+
+// RubricLike defines model for RubricLike.
+type RubricLike struct {
+	Formula RubricFormula     `json:"formula"`
+	Parts   []RubricPartTyped `json:"parts"`
+}
+
+// RubricMakeCurrent defines model for RubricMakeCurrent.
+type RubricMakeCurrent struct {
+	// Draft The one that leaves was a Draft before that save, so it is a Draft again (only with its date taken away).
+	Draft bool `json:"draft"`
+
+	// Now The code of the version that is Current, as the page showed it.
+	Now string `json:"now"`
+
+	// OpId An operation's ID, made on the device (UUIDv7, D6 and D15): a save sent twice counts once.
+	//
+	// Examples: 0192f3a8-5b1c-7c3e-9a4d-2f6e8b1d0c57
+	OpId OpId `json:"opId"`
+
+	// Stamp What the page read, as a save compares it.
+	Stamp RubricStamp `json:"stamp"`
+
+	// Undated That save gave the one that leaves its date; it is taken away again when it is today's.
+	Undated bool `json:"undated"`
+
+	// Undo It puts back what the last save changed; the message says "again".
+	Undo bool `json:"undo"`
+}
+
 // RubricPart defines model for RubricPart.
 type RubricPart struct {
 	Code string `json:"code"`
+
+	// Edit A part as its fields open (phase 61).
+	Edit RubricPartEdit `json:"edit"`
 
 	// Gave "You gave 0.28 to 5.00, 3.21 on average."
 	Gave string `json:"gave"`
@@ -4305,6 +4402,51 @@ type RubricPart struct {
 	Track PageSpan `json:"track"`
 }
 
+// RubricPartChange defines model for RubricPartChange.
+type RubricPartChange struct {
+	From string `json:"from"`
+
+	// Items In their order; a row with nothing typed is left out.
+	Items []RubricItemTyped `json:"items"`
+	Name  string            `json:"name"`
+	Note  string            `json:"note"`
+
+	// OpId An operation's ID, made on the device (UUIDv7, D6 and D15): a save sent twice counts once.
+	//
+	// Examples: 0192f3a8-5b1c-7c3e-9a4d-2f6e8b1d0c57
+	OpId OpId `json:"opId"`
+
+	// Stamp What the page read, as a save compares it.
+	Stamp RubricStamp `json:"stamp"`
+	Text  string      `json:"text"`
+	To    string      `json:"to"`
+}
+
+// RubricPartEdit A part as its fields open (phase 61).
+type RubricPartEdit struct {
+	From  string            `json:"from"`
+	Items []RubricItemTyped `json:"items"`
+	Name  string            `json:"name"`
+
+	// NameFixed Stories are rated with the version, so the name can't change.
+	NameFixed bool   `json:"nameFixed"`
+	Note      string `json:"note"`
+
+	// Stamp What the page read, as a save compares it.
+	Stamp RubricStamp `json:"stamp"`
+
+	// Text The text of a part without items; "" with items or without a text.
+	Text string `json:"text"`
+	To   string `json:"to"`
+}
+
+// RubricPartTyped defines model for RubricPartTyped.
+type RubricPartTyped struct {
+	From string `json:"from"`
+	Name string `json:"name"`
+	To   string `json:"to"`
+}
+
 // RubricReason defines model for RubricReason.
 type RubricReason struct {
 	// Kind noted is a reason on the story, unrated a story rated with another version only, none nothing noted (always last).
@@ -4326,6 +4468,55 @@ type RubricRef struct {
 
 // RubricRefStatus defines model for RubricRef.Status.
 type RubricRefStatus string
+
+// RubricRefused defines model for RubricRefused.
+type RubricRefused struct {
+	Detail *string `json:"detail,omitempty"`
+
+	// ErrorId Gen 1's error ID (E- and six characters), the same as in the log.
+	//
+	// Examples: E-7K2QXM
+	ErrorId *string `json:"errorId,omitempty"`
+
+	// Errors The fields to fix, for forms.
+	Errors *[]FieldError `json:"errors,omitempty"`
+
+	// Stamp The part's stamp now; sent with it, the page's own text is saved.
+	Stamp *RubricStamp `json:"stamp,omitempty"`
+
+	// Status The HTTP status code.
+	Status int `json:"status"`
+
+	// Title A short sentence for people.
+	Title string `json:"title"`
+
+	// Type What kind of problem, as a URN ("urn:rezero-db:problem:invalid-fields").
+	Type string `json:"type"`
+}
+
+// RubricRename defines model for RubricRename.
+type RubricRename struct {
+	Name string `json:"name"`
+
+	// OpId An operation's ID, made on the device (UUIDv7, D6 and D15): a save sent twice counts once.
+	//
+	// Examples: 0192f3a8-5b1c-7c3e-9a4d-2f6e8b1d0c57
+	OpId OpId `json:"opId"`
+
+	// Stamp What the page read, as a save compares it.
+	Stamp RubricStamp `json:"stamp"`
+}
+
+// RubricSaved defines model for RubricSaved.
+type RubricSaved struct {
+	Code string `json:"code"`
+
+	// Message What the snackbar says: "v4 is Current", "Character saved".
+	Message string `json:"message"`
+
+	// Undo What to send, with a new opId, to put the last save back.
+	Undo *RubricUndo `json:"undo,omitempty"`
+}
 
 // RubricScoring defines model for RubricScoring.
 type RubricScoring struct {
@@ -4356,6 +4547,9 @@ type RubricSpread struct {
 	Lowest  RubricExtreme `json:"lowest"`
 	Mean    string        `json:"mean"`
 }
+
+// RubricStamp What the page read, as a save compares it.
+type RubricStamp = string
 
 // RubricStory One rated story in the formula.
 type RubricStory struct {
@@ -4405,6 +4599,9 @@ type RubricStoryPartPlace string
 type RubricStoryRef struct {
 	Id    string `json:"id"`
 	Title string `json:"title"`
+
+	// Version Only under "No reason noted", the version a saved reason starts from.
+	Version *int `json:"version,omitempty"`
 }
 
 // RubricTabs defines model for RubricTabs.
@@ -4412,6 +4609,17 @@ type RubricTabs struct {
 	Current string `json:"current"`
 	Parts   string `json:"parts"`
 	Rated   string `json:"rated"`
+}
+
+// RubricUndo What to send, with a new opId, to put the last save back.
+type RubricUndo struct {
+	Code  string `json:"code"`
+	Draft bool   `json:"draft"`
+	Now   string `json:"now"`
+
+	// Stamp What the page read, as a save compares it.
+	Stamp   RubricStamp `json:"stamp"`
+	Undated bool        `json:"undated"`
 }
 
 // RubricUnscored defines model for RubricUnscored.
@@ -4423,12 +4631,21 @@ type RubricUnscored struct {
 
 // RubricVersionCard defines model for RubricVersionCard.
 type RubricVersionCard struct {
-	Code    string `json:"code"`
-	Formula string `json:"formula"`
+	Code string `json:"code"`
+
+	// Compare What making it Current would change, as a small table; empty for the Current one.
+	Compare []RubricCompare `json:"compare"`
+
+	// DeleteTitle "Delete v4 and its 3 ratings?"; "" for what can't be deleted.
+	DeleteTitle string `json:"deleteTitle"`
+	Formula     string `json:"formula"`
 
 	// Line "26 ratings, since 28 Nov 2026".
-	Line   string                  `json:"line"`
-	Name   string                  `json:"name"`
+	Line string `json:"line"`
+	Name string `json:"name"`
+
+	// Stamp What the page read, as a save compares it.
+	Stamp  RubricStamp             `json:"stamp"`
 	Status RubricVersionCardStatus `json:"status"`
 }
 
@@ -4443,6 +4660,9 @@ type RubricView struct {
 
 	// Latest The ID of the story rated last; missing with no ratings.
 	Latest *string `json:"latest,omitempty"`
+
+	// Like What a Draft like v3 starts with (phase 61); missing without a v3.
+	Like *RubricLike `json:"like,omitempty"`
 
 	// Line "v3, Current since 28 Nov 2026".
 	Line  string       `json:"line"`
@@ -6275,6 +6495,12 @@ type QueueItemInPath = string
 // ReadingSessionId defines model for ReadingSessionId.
 type ReadingSessionId = string
 
+// RubricCode defines model for RubricCode.
+type RubricCode = string
+
+// RubricPartCode defines model for RubricPartCode.
+type RubricPartCode = string
+
 // StoryId defines model for StoryId.
 type StoryId = string
 
@@ -6289,6 +6515,9 @@ type NameConflict = NameRefused
 
 // QueueConflict One error format for every route: RFC 9457 problem details, plus gen 1's error ID and, for forms, the fields to fix (D8). Not-found and wrong-method answers carry no error ID and write no log line (phase 8, pick 3a), so a hidden item's answer is byte-identical to a missing one's (phase 10).
 type QueueConflict = Problem
+
+// RubricConflict defines model for RubricConflict.
+type RubricConflict = RubricRefused
 
 // SignedOut One error format for every route: RFC 9457 problem details, plus gen 1's error ID and, for forms, the fields to fix (D8). Not-found and wrong-method answers carry no error ID and write no log line (phase 8, pick 3a), so a hidden item's answer is byte-identical to a missing one's (phase 10).
 type SignedOut = Problem
@@ -6314,6 +6543,12 @@ type RemoveFromQueueParams struct {
 type DeleteReadingSessionParams struct {
 	BaseVersion BaseVersion `form:"baseVersion" json:"baseVersion"`
 	OpId        OpId        `form:"opId" json:"opId"`
+}
+
+// DeleteRubricVersionParams defines parameters for DeleteRubricVersion.
+type DeleteRubricVersionParams struct {
+	Stamp RubricStamp `form:"stamp" json:"stamp"`
+	OpId  OpId        `form:"opId" json:"opId"`
 }
 
 // DeleteSideStoryParams defines parameters for DeleteSideStory.
@@ -6384,6 +6619,9 @@ type PreviewQueuePaceJSONRequestBody = QueuePaceTry
 // SearchForQueueJSONRequestBody defines body for SearchForQueue for application/json ContentType.
 type SearchForQueueJSONRequestBody = QueueSearch
 
+// PreviewRubricDraftJSONRequestBody defines body for PreviewRubricDraft for application/json ContentType.
+type PreviewRubricDraftJSONRequestBody = RubricDraftAsk
+
 // PreviewScoreJSONRequestBody defines body for PreviewScore for application/json ContentType.
 type PreviewScoreJSONRequestBody = ScorePreviewRequest
 
@@ -6422,6 +6660,18 @@ type ChangeReadingSessionJSONRequestBody = ReadingSessionChange
 
 // RestoreReadingSessionJSONRequestBody defines body for RestoreReadingSession for application/json ContentType.
 type RestoreReadingSessionJSONRequestBody = SessionRestore
+
+// AddRubricVersionJSONRequestBody defines body for AddRubricVersion for application/json ContentType.
+type AddRubricVersionJSONRequestBody = RubricAdd
+
+// MakeRubricCurrentJSONRequestBody defines body for MakeRubricCurrent for application/json ContentType.
+type MakeRubricCurrentJSONRequestBody = RubricMakeCurrent
+
+// RenameRubricVersionJSONRequestBody defines body for RenameRubricVersion for application/json ContentType.
+type RenameRubricVersionJSONRequestBody = RubricRename
+
+// ChangeRubricPartJSONRequestBody defines body for ChangeRubricPart for application/json ContentType.
+type ChangeRubricPartJSONRequestBody = RubricPartChange
 
 // SignInJSONRequestBody defines body for SignIn for application/json ContentType.
 type SignInJSONRequestBody = SignIn
@@ -6521,6 +6771,9 @@ type ServerInterface interface {
 	// SearchForQueue What can be added to the queue
 	// (POST /previews/queue-search)
 	SearchForQueue(w http.ResponseWriter, r *http.Request)
+	// PreviewRubricDraft The formula of a Draft being typed
+	// (POST /previews/rubric-draft)
+	PreviewRubricDraft(w http.ResponseWriter, r *http.Request)
 	// PreviewScore The live "Yield + Craft = Score · Worth it" line
 	// (POST /previews/score)
 	PreviewScore(w http.ResponseWriter, r *http.Request)
@@ -6569,6 +6822,21 @@ type ServerInterface interface {
 	// RestoreReadingSession Restore a deleted session from the Trash
 	// (POST /reading-sessions/{id}/restore)
 	RestoreReadingSession(w http.ResponseWriter, r *http.Request, id ReadingSessionId)
+	// AddRubricVersion Add a Draft
+	// (POST /rubric/versions)
+	AddRubricVersion(w http.ResponseWriter, r *http.Request)
+	// DeleteRubricVersion Delete a Draft with its ratings
+	// (DELETE /rubric/versions/{code})
+	DeleteRubricVersion(w http.ResponseWriter, r *http.Request, code RubricCode, params DeleteRubricVersionParams)
+	// MakeRubricCurrent Make a version Current
+	// (PUT /rubric/versions/{code}/current)
+	MakeRubricCurrent(w http.ResponseWriter, r *http.Request, code RubricCode)
+	// RenameRubricVersion Rename a version
+	// (PUT /rubric/versions/{code}/name)
+	RenameRubricVersion(w http.ResponseWriter, r *http.Request, code RubricCode)
+	// ChangeRubricPart Change a part of a version
+	// (PUT /rubric/versions/{code}/parts/{part})
+	ChangeRubricPart(w http.ResponseWriter, r *http.Request, code RubricCode, part RubricPartCode)
 	// SignOut Sign this device out
 	// (DELETE /session)
 	SignOut(w http.ResponseWriter, r *http.Request)
@@ -7018,6 +7286,20 @@ func (siw *ServerInterfaceWrapper) SearchForQueue(w http.ResponseWriter, r *http
 	handler.ServeHTTP(w, r)
 }
 
+// PreviewRubricDraft operation middleware
+func (siw *ServerInterfaceWrapper) PreviewRubricDraft(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.PreviewRubricDraft(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
 // PreviewScore operation middleware
 func (siw *ServerInterfaceWrapper) PreviewScore(w http.ResponseWriter, r *http.Request) {
 
@@ -7398,6 +7680,162 @@ func (siw *ServerInterfaceWrapper) RestoreReadingSession(w http.ResponseWriter, 
 
 	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		siw.Handler.RestoreReadingSession(w, r, id)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// AddRubricVersion operation middleware
+func (siw *ServerInterfaceWrapper) AddRubricVersion(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.AddRubricVersion(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// DeleteRubricVersion operation middleware
+func (siw *ServerInterfaceWrapper) DeleteRubricVersion(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "code" -------------
+	var code RubricCode
+
+	err = runtime.BindStyledParameterWithOptions("simple", "code", r.PathValue("code"), &code, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "code", Err: err})
+		return
+	}
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params DeleteRubricVersionParams
+
+	// ------------- Required query parameter "stamp" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, true, "stamp", r.URL.Query(), &params.Stamp, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "stamp"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "stamp", Err: err})
+		}
+		return
+	}
+
+	// ------------- Required query parameter "opId" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, true, "opId", r.URL.Query(), &params.OpId, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "opId"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "opId", Err: err})
+		}
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.DeleteRubricVersion(w, r, code, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// MakeRubricCurrent operation middleware
+func (siw *ServerInterfaceWrapper) MakeRubricCurrent(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "code" -------------
+	var code RubricCode
+
+	err = runtime.BindStyledParameterWithOptions("simple", "code", r.PathValue("code"), &code, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "code", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.MakeRubricCurrent(w, r, code)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// RenameRubricVersion operation middleware
+func (siw *ServerInterfaceWrapper) RenameRubricVersion(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "code" -------------
+	var code RubricCode
+
+	err = runtime.BindStyledParameterWithOptions("simple", "code", r.PathValue("code"), &code, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "code", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.RenameRubricVersion(w, r, code)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// ChangeRubricPart operation middleware
+func (siw *ServerInterfaceWrapper) ChangeRubricPart(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "code" -------------
+	var code RubricCode
+
+	err = runtime.BindStyledParameterWithOptions("simple", "code", r.PathValue("code"), &code, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "code", Err: err})
+		return
+	}
+
+	// ------------- Path parameter "part" -------------
+	var part RubricPartCode
+
+	err = runtime.BindStyledParameterWithOptions("simple", "part", r.PathValue("part"), &part, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "part", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ChangeRubricPart(w, r, code, part)
 	}))
 
 	for _, middleware := range siw.HandlerMiddlewares {
@@ -8689,6 +9127,12 @@ func HandlerWithOptions(si ServerInterface, options StdHTTPServerOptions) http.H
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/views/story-form", wrapper.GetNewStoryForm)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/views/story-form/{id}", wrapper.GetStoryForm)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/previews/name-merge", wrapper.PreviewNameMerge)
+	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/previews/rubric-draft", wrapper.PreviewRubricDraft)
+	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/rubric/versions", wrapper.AddRubricVersion)
+	m.HandleFunc(http.MethodDelete+" "+options.BaseURL+"/rubric/versions/{code}", wrapper.DeleteRubricVersion)
+	m.HandleFunc(http.MethodPut+" "+options.BaseURL+"/rubric/versions/{code}/name", wrapper.RenameRubricVersion)
+	m.HandleFunc(http.MethodPut+" "+options.BaseURL+"/rubric/versions/{code}/current", wrapper.MakeRubricCurrent)
+	m.HandleFunc(http.MethodPut+" "+options.BaseURL+"/rubric/versions/{code}/parts/{part}", wrapper.ChangeRubricPart)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/names", wrapper.AddName)
 	m.HandleFunc(http.MethodPut+" "+options.BaseURL+"/names/{id}/name", wrapper.RenameName)
 	m.HandleFunc(http.MethodPut+" "+options.BaseURL+"/names/{id}/other-names", wrapper.SetOtherNames)
@@ -8713,6 +9157,8 @@ type ProblemApplicationProblemPlusJSONResponse Problem
 type QueueConflictApplicationProblemPlusJSONResponse Problem
 
 type QueueSavedJSONResponse QueueSaved
+
+type RubricConflictApplicationProblemPlusJSONResponse RubricRefused
 
 type SignedOutApplicationProblemPlusJSONResponse Problem
 
@@ -10017,6 +10463,93 @@ type SearchForQueuedefaultApplicationProblemPlusJSONResponse struct {
 }
 
 func (response SearchForQueuedefaultApplicationProblemPlusJSONResponse) VisitSearchForQueueResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(response.StatusCode)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type PreviewRubricDraftRequestObject struct {
+	Body *PreviewRubricDraftJSONRequestBody
+}
+
+type PreviewRubricDraftResponseObject interface {
+	VisitPreviewRubricDraftResponse(w http.ResponseWriter) error
+}
+
+type PreviewRubricDraft200JSONResponse RubricDraftFormula
+
+func (response PreviewRubricDraft200JSONResponse) VisitPreviewRubricDraftResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type PreviewRubricDraft401ApplicationProblemPlusJSONResponse struct {
+	SignedOutApplicationProblemPlusJSONResponse
+}
+
+func (response PreviewRubricDraft401ApplicationProblemPlusJSONResponse) VisitPreviewRubricDraftResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.SignedOutApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type PreviewRubricDraft403ApplicationProblemPlusJSONResponse struct {
+	CrossSiteApplicationProblemPlusJSONResponse
+}
+
+func (response PreviewRubricDraft403ApplicationProblemPlusJSONResponse) VisitPreviewRubricDraftResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.CrossSiteApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type PreviewRubricDraft422ApplicationProblemPlusJSONResponse struct {
+	ProblemApplicationProblemPlusJSONResponse
+}
+
+func (response PreviewRubricDraft422ApplicationProblemPlusJSONResponse) VisitPreviewRubricDraftResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.ProblemApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(422)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type PreviewRubricDraftdefaultApplicationProblemPlusJSONResponse struct {
+	Body       Problem
+	StatusCode int
+}
+
+func (response PreviewRubricDraftdefaultApplicationProblemPlusJSONResponse) VisitPreviewRubricDraftResponse(w http.ResponseWriter) error {
 
 	var buf bytes.Buffer
 	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
@@ -11538,6 +12071,526 @@ type RestoreReadingSessiondefaultApplicationProblemPlusJSONResponse struct {
 }
 
 func (response RestoreReadingSessiondefaultApplicationProblemPlusJSONResponse) VisitRestoreReadingSessionResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(response.StatusCode)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type AddRubricVersionRequestObject struct {
+	Body *AddRubricVersionJSONRequestBody
+}
+
+type AddRubricVersionResponseObject interface {
+	VisitAddRubricVersionResponse(w http.ResponseWriter) error
+}
+
+type AddRubricVersion200JSONResponse RubricSaved
+
+func (response AddRubricVersion200JSONResponse) VisitAddRubricVersionResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type AddRubricVersion401ApplicationProblemPlusJSONResponse struct {
+	SignedOutApplicationProblemPlusJSONResponse
+}
+
+func (response AddRubricVersion401ApplicationProblemPlusJSONResponse) VisitAddRubricVersionResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.SignedOutApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type AddRubricVersion403ApplicationProblemPlusJSONResponse struct {
+	CrossSiteApplicationProblemPlusJSONResponse
+}
+
+func (response AddRubricVersion403ApplicationProblemPlusJSONResponse) VisitAddRubricVersionResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.CrossSiteApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type AddRubricVersion409ApplicationProblemPlusJSONResponse struct {
+	RubricConflictApplicationProblemPlusJSONResponse
+}
+
+func (response AddRubricVersion409ApplicationProblemPlusJSONResponse) VisitAddRubricVersionResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.RubricConflictApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(409)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type AddRubricVersion422ApplicationProblemPlusJSONResponse struct {
+	ProblemApplicationProblemPlusJSONResponse
+}
+
+func (response AddRubricVersion422ApplicationProblemPlusJSONResponse) VisitAddRubricVersionResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.ProblemApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(422)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type AddRubricVersiondefaultApplicationProblemPlusJSONResponse struct {
+	Body       Problem
+	StatusCode int
+}
+
+func (response AddRubricVersiondefaultApplicationProblemPlusJSONResponse) VisitAddRubricVersionResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(response.StatusCode)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type DeleteRubricVersionRequestObject struct {
+	Code   RubricCode `json:"code"`
+	Params DeleteRubricVersionParams
+}
+
+type DeleteRubricVersionResponseObject interface {
+	VisitDeleteRubricVersionResponse(w http.ResponseWriter) error
+}
+
+type DeleteRubricVersion200JSONResponse RubricSaved
+
+func (response DeleteRubricVersion200JSONResponse) VisitDeleteRubricVersionResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type DeleteRubricVersion401ApplicationProblemPlusJSONResponse struct {
+	SignedOutApplicationProblemPlusJSONResponse
+}
+
+func (response DeleteRubricVersion401ApplicationProblemPlusJSONResponse) VisitDeleteRubricVersionResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.SignedOutApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type DeleteRubricVersion403ApplicationProblemPlusJSONResponse struct {
+	CrossSiteApplicationProblemPlusJSONResponse
+}
+
+func (response DeleteRubricVersion403ApplicationProblemPlusJSONResponse) VisitDeleteRubricVersionResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.CrossSiteApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type DeleteRubricVersion409ApplicationProblemPlusJSONResponse struct {
+	RubricConflictApplicationProblemPlusJSONResponse
+}
+
+func (response DeleteRubricVersion409ApplicationProblemPlusJSONResponse) VisitDeleteRubricVersionResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.RubricConflictApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(409)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type DeleteRubricVersion422ApplicationProblemPlusJSONResponse struct {
+	ProblemApplicationProblemPlusJSONResponse
+}
+
+func (response DeleteRubricVersion422ApplicationProblemPlusJSONResponse) VisitDeleteRubricVersionResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.ProblemApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(422)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type DeleteRubricVersiondefaultApplicationProblemPlusJSONResponse struct {
+	Body       Problem
+	StatusCode int
+}
+
+func (response DeleteRubricVersiondefaultApplicationProblemPlusJSONResponse) VisitDeleteRubricVersionResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(response.StatusCode)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type MakeRubricCurrentRequestObject struct {
+	Code RubricCode `json:"code"`
+	Body *MakeRubricCurrentJSONRequestBody
+}
+
+type MakeRubricCurrentResponseObject interface {
+	VisitMakeRubricCurrentResponse(w http.ResponseWriter) error
+}
+
+type MakeRubricCurrent200JSONResponse RubricSaved
+
+func (response MakeRubricCurrent200JSONResponse) VisitMakeRubricCurrentResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type MakeRubricCurrent401ApplicationProblemPlusJSONResponse struct {
+	SignedOutApplicationProblemPlusJSONResponse
+}
+
+func (response MakeRubricCurrent401ApplicationProblemPlusJSONResponse) VisitMakeRubricCurrentResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.SignedOutApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type MakeRubricCurrent403ApplicationProblemPlusJSONResponse struct {
+	CrossSiteApplicationProblemPlusJSONResponse
+}
+
+func (response MakeRubricCurrent403ApplicationProblemPlusJSONResponse) VisitMakeRubricCurrentResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.CrossSiteApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type MakeRubricCurrent409ApplicationProblemPlusJSONResponse struct {
+	RubricConflictApplicationProblemPlusJSONResponse
+}
+
+func (response MakeRubricCurrent409ApplicationProblemPlusJSONResponse) VisitMakeRubricCurrentResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.RubricConflictApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(409)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type MakeRubricCurrent422ApplicationProblemPlusJSONResponse struct {
+	ProblemApplicationProblemPlusJSONResponse
+}
+
+func (response MakeRubricCurrent422ApplicationProblemPlusJSONResponse) VisitMakeRubricCurrentResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.ProblemApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(422)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type MakeRubricCurrentdefaultApplicationProblemPlusJSONResponse struct {
+	Body       Problem
+	StatusCode int
+}
+
+func (response MakeRubricCurrentdefaultApplicationProblemPlusJSONResponse) VisitMakeRubricCurrentResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(response.StatusCode)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type RenameRubricVersionRequestObject struct {
+	Code RubricCode `json:"code"`
+	Body *RenameRubricVersionJSONRequestBody
+}
+
+type RenameRubricVersionResponseObject interface {
+	VisitRenameRubricVersionResponse(w http.ResponseWriter) error
+}
+
+type RenameRubricVersion200JSONResponse RubricSaved
+
+func (response RenameRubricVersion200JSONResponse) VisitRenameRubricVersionResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type RenameRubricVersion401ApplicationProblemPlusJSONResponse struct {
+	SignedOutApplicationProblemPlusJSONResponse
+}
+
+func (response RenameRubricVersion401ApplicationProblemPlusJSONResponse) VisitRenameRubricVersionResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.SignedOutApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type RenameRubricVersion403ApplicationProblemPlusJSONResponse struct {
+	CrossSiteApplicationProblemPlusJSONResponse
+}
+
+func (response RenameRubricVersion403ApplicationProblemPlusJSONResponse) VisitRenameRubricVersionResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.CrossSiteApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type RenameRubricVersion409ApplicationProblemPlusJSONResponse struct {
+	RubricConflictApplicationProblemPlusJSONResponse
+}
+
+func (response RenameRubricVersion409ApplicationProblemPlusJSONResponse) VisitRenameRubricVersionResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.RubricConflictApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(409)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type RenameRubricVersion422ApplicationProblemPlusJSONResponse struct {
+	ProblemApplicationProblemPlusJSONResponse
+}
+
+func (response RenameRubricVersion422ApplicationProblemPlusJSONResponse) VisitRenameRubricVersionResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.ProblemApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(422)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type RenameRubricVersiondefaultApplicationProblemPlusJSONResponse struct {
+	Body       Problem
+	StatusCode int
+}
+
+func (response RenameRubricVersiondefaultApplicationProblemPlusJSONResponse) VisitRenameRubricVersionResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(response.StatusCode)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ChangeRubricPartRequestObject struct {
+	Code RubricCode     `json:"code"`
+	Part RubricPartCode `json:"part"`
+	Body *ChangeRubricPartJSONRequestBody
+}
+
+type ChangeRubricPartResponseObject interface {
+	VisitChangeRubricPartResponse(w http.ResponseWriter) error
+}
+
+type ChangeRubricPart200JSONResponse RubricSaved
+
+func (response ChangeRubricPart200JSONResponse) VisitChangeRubricPartResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ChangeRubricPart401ApplicationProblemPlusJSONResponse struct {
+	SignedOutApplicationProblemPlusJSONResponse
+}
+
+func (response ChangeRubricPart401ApplicationProblemPlusJSONResponse) VisitChangeRubricPartResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.SignedOutApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ChangeRubricPart403ApplicationProblemPlusJSONResponse struct {
+	CrossSiteApplicationProblemPlusJSONResponse
+}
+
+func (response ChangeRubricPart403ApplicationProblemPlusJSONResponse) VisitChangeRubricPartResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.CrossSiteApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ChangeRubricPart409ApplicationProblemPlusJSONResponse struct {
+	RubricConflictApplicationProblemPlusJSONResponse
+}
+
+func (response ChangeRubricPart409ApplicationProblemPlusJSONResponse) VisitChangeRubricPartResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.RubricConflictApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(409)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ChangeRubricPart422ApplicationProblemPlusJSONResponse struct {
+	ProblemApplicationProblemPlusJSONResponse
+}
+
+func (response ChangeRubricPart422ApplicationProblemPlusJSONResponse) VisitChangeRubricPartResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.ProblemApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(422)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ChangeRubricPartdefaultApplicationProblemPlusJSONResponse struct {
+	Body       Problem
+	StatusCode int
+}
+
+func (response ChangeRubricPartdefaultApplicationProblemPlusJSONResponse) VisitChangeRubricPartResponse(w http.ResponseWriter) error {
 
 	var buf bytes.Buffer
 	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
@@ -15129,6 +16182,9 @@ type StrictServerInterface interface {
 	// SearchForQueue What can be added to the queue
 	// (POST /previews/queue-search)
 	SearchForQueue(ctx context.Context, request SearchForQueueRequestObject) (SearchForQueueResponseObject, error)
+	// PreviewRubricDraft The formula of a Draft being typed
+	// (POST /previews/rubric-draft)
+	PreviewRubricDraft(ctx context.Context, request PreviewRubricDraftRequestObject) (PreviewRubricDraftResponseObject, error)
 	// PreviewScore The live "Yield + Craft = Score · Worth it" line
 	// (POST /previews/score)
 	PreviewScore(ctx context.Context, request PreviewScoreRequestObject) (PreviewScoreResponseObject, error)
@@ -15177,6 +16233,21 @@ type StrictServerInterface interface {
 	// RestoreReadingSession Restore a deleted session from the Trash
 	// (POST /reading-sessions/{id}/restore)
 	RestoreReadingSession(ctx context.Context, request RestoreReadingSessionRequestObject) (RestoreReadingSessionResponseObject, error)
+	// AddRubricVersion Add a Draft
+	// (POST /rubric/versions)
+	AddRubricVersion(ctx context.Context, request AddRubricVersionRequestObject) (AddRubricVersionResponseObject, error)
+	// DeleteRubricVersion Delete a Draft with its ratings
+	// (DELETE /rubric/versions/{code})
+	DeleteRubricVersion(ctx context.Context, request DeleteRubricVersionRequestObject) (DeleteRubricVersionResponseObject, error)
+	// MakeRubricCurrent Make a version Current
+	// (PUT /rubric/versions/{code}/current)
+	MakeRubricCurrent(ctx context.Context, request MakeRubricCurrentRequestObject) (MakeRubricCurrentResponseObject, error)
+	// RenameRubricVersion Rename a version
+	// (PUT /rubric/versions/{code}/name)
+	RenameRubricVersion(ctx context.Context, request RenameRubricVersionRequestObject) (RenameRubricVersionResponseObject, error)
+	// ChangeRubricPart Change a part of a version
+	// (PUT /rubric/versions/{code}/parts/{part})
+	ChangeRubricPart(ctx context.Context, request ChangeRubricPartRequestObject) (ChangeRubricPartResponseObject, error)
 	// SignOut Sign this device out
 	// (DELETE /session)
 	SignOut(ctx context.Context, request SignOutRequestObject) (SignOutResponseObject, error)
@@ -15827,6 +16898,37 @@ func (sh *strictHandler) SearchForQueue(w http.ResponseWriter, r *http.Request) 
 	}
 }
 
+// PreviewRubricDraft operation middleware
+func (sh *strictHandler) PreviewRubricDraft(w http.ResponseWriter, r *http.Request) {
+	var request PreviewRubricDraftRequestObject
+
+	var body PreviewRubricDraftJSONRequestBody
+	if err := runtime.BindJSONBody(r, &body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.PreviewRubricDraft(ctx, request.(PreviewRubricDraftRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "PreviewRubricDraft")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(PreviewRubricDraftResponseObject); ok {
+		if err := validResponse.VisitPreviewRubricDraftResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
 // PreviewScore operation middleware
 func (sh *strictHandler) PreviewScore(w http.ResponseWriter, r *http.Request) {
 	var request PreviewScoreRequestObject
@@ -16317,6 +17419,164 @@ func (sh *strictHandler) RestoreReadingSession(w http.ResponseWriter, r *http.Re
 		sh.options.ResponseErrorHandlerFunc(w, r, err)
 	} else if validResponse, ok := response.(RestoreReadingSessionResponseObject); ok {
 		if err := validResponse.VisitRestoreReadingSessionResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// AddRubricVersion operation middleware
+func (sh *strictHandler) AddRubricVersion(w http.ResponseWriter, r *http.Request) {
+	var request AddRubricVersionRequestObject
+
+	var body AddRubricVersionJSONRequestBody
+	if err := runtime.BindJSONBody(r, &body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.AddRubricVersion(ctx, request.(AddRubricVersionRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "AddRubricVersion")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(AddRubricVersionResponseObject); ok {
+		if err := validResponse.VisitAddRubricVersionResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// DeleteRubricVersion operation middleware
+func (sh *strictHandler) DeleteRubricVersion(w http.ResponseWriter, r *http.Request, code RubricCode, params DeleteRubricVersionParams) {
+	var request DeleteRubricVersionRequestObject
+
+	request.Code = code
+	request.Params = params
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.DeleteRubricVersion(ctx, request.(DeleteRubricVersionRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "DeleteRubricVersion")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(DeleteRubricVersionResponseObject); ok {
+		if err := validResponse.VisitDeleteRubricVersionResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// MakeRubricCurrent operation middleware
+func (sh *strictHandler) MakeRubricCurrent(w http.ResponseWriter, r *http.Request, code RubricCode) {
+	var request MakeRubricCurrentRequestObject
+
+	request.Code = code
+
+	var body MakeRubricCurrentJSONRequestBody
+	if err := runtime.BindJSONBody(r, &body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.MakeRubricCurrent(ctx, request.(MakeRubricCurrentRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "MakeRubricCurrent")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(MakeRubricCurrentResponseObject); ok {
+		if err := validResponse.VisitMakeRubricCurrentResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// RenameRubricVersion operation middleware
+func (sh *strictHandler) RenameRubricVersion(w http.ResponseWriter, r *http.Request, code RubricCode) {
+	var request RenameRubricVersionRequestObject
+
+	request.Code = code
+
+	var body RenameRubricVersionJSONRequestBody
+	if err := runtime.BindJSONBody(r, &body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.RenameRubricVersion(ctx, request.(RenameRubricVersionRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "RenameRubricVersion")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(RenameRubricVersionResponseObject); ok {
+		if err := validResponse.VisitRenameRubricVersionResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// ChangeRubricPart operation middleware
+func (sh *strictHandler) ChangeRubricPart(w http.ResponseWriter, r *http.Request, code RubricCode, part RubricPartCode) {
+	var request ChangeRubricPartRequestObject
+
+	request.Code = code
+	request.Part = part
+
+	var body ChangeRubricPartJSONRequestBody
+	if err := runtime.BindJSONBody(r, &body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.ChangeRubricPart(ctx, request.(ChangeRubricPartRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "ChangeRubricPart")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(ChangeRubricPartResponseObject); ok {
+		if err := validResponse.VisitChangeRubricPartResponse(w); err != nil {
 			sh.options.ResponseErrorHandlerFunc(w, r, err)
 		}
 	} else if response != nil {

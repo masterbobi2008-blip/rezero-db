@@ -2,6 +2,7 @@ import { Menu, MenuItem, MenuTrigger } from "react-aria-components/Menu";
 import { Popover } from "react-aria-components/Popover";
 import type { Schemas } from "../../api/client";
 import { Button } from "../../components/Button";
+import { cx } from "../../components/cx";
 import { Icon, type IconName } from "../../components/icons";
 import type { Sort } from "./address";
 
@@ -18,6 +19,8 @@ export interface DotsItem {
   end?: string;
   /** Offline: it stays where it is, unavailable. */
   off?: boolean;
+  /** It takes something away for good. */
+  danger?: boolean;
 }
 
 export function Dots({
@@ -50,7 +53,7 @@ export function Dots({
               id={item.id}
               textValue={item.label}
               isDisabled={item.off}
-              className={itemClass}
+              className={cx(itemClass, item.danger && "nm-menu-danger")}
             >
               <Icon name={item.icon} />
               <span>{item.label}</span>

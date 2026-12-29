@@ -11,10 +11,70 @@ export const sampleRubric: RubricView = {
     said: "Score equals 5 times Top plus 2 times Mid plus Low, divided by 4, plus Craft. The fraction is called Yield.",
   },
   latest: "story-11",
+  like: {
+    formula: {
+      form: "fraction",
+      line: "Score = Yield + Craft",
+      said: "Score equals 5 times Top plus 2 times Mid plus Low, divided by 4, plus Craft. The fraction is called Yield.",
+    },
+    parts: [
+      {
+        from: "0",
+        name: "Character",
+        to: "5",
+      },
+      {
+        from: "0",
+        name: "World",
+        to: "5",
+      },
+      {
+        from: "0",
+        name: "Reach",
+        to: "5",
+      },
+      {
+        from: "−3",
+        name: "Craft",
+        to: "1",
+      },
+    ],
+  },
   line: "v3, Current since 28 Nov 2026",
   parts: [
     {
       code: "character",
+      edit: {
+        from: "0",
+        items: [
+          {
+            name: "Focus",
+            worth: "0.50",
+          },
+          {
+            name: "Interiority",
+            worth: "0.75",
+          },
+          {
+            name: "New (canon)",
+            worth: "1.00",
+          },
+          {
+            name: "Pressure",
+            worth: "1.25",
+          },
+          {
+            name: "Origin",
+            worth: "1.50",
+          },
+        ],
+        name: "Character",
+        nameFixed: true,
+        note: "Substance adds −0.25 to +0.25, by page share.",
+        stamp: "3b89c445985f2e19",
+        text: "",
+        to: "5",
+      },
       gave: "You gave 0.00 to 5.00, 2.50 on average.",
       id: "v3-character",
       items: [
@@ -83,6 +143,37 @@ export const sampleRubric: RubricView = {
     },
     {
       code: "world",
+      edit: {
+        from: "0",
+        items: [
+          {
+            name: "Detail",
+            worth: "0.50",
+          },
+          {
+            name: "Explained",
+            worth: "0.75",
+          },
+          {
+            name: "New (canon)",
+            worth: "1.00",
+          },
+          {
+            name: "History",
+            worth: "1.25",
+          },
+          {
+            name: "Rules",
+            worth: "1.50",
+          },
+        ],
+        name: "World",
+        nameFixed: true,
+        note: "Substance adds −0.25 to +0.25, by page share.",
+        stamp: "15bf1cdf14c23be4",
+        text: "",
+        to: "5",
+      },
       gave: "You gave 0.00 to 4.90, 2.64 on average.",
       id: "v3-world",
       items: [
@@ -151,6 +242,37 @@ export const sampleRubric: RubricView = {
     },
     {
       code: "reach",
+      edit: {
+        from: "0",
+        items: [
+          {
+            name: "Anchored",
+            worth: "0.50",
+          },
+          {
+            name: "Linked",
+            worth: "0.75",
+          },
+          {
+            name: "Bridges",
+            worth: "1.00",
+          },
+          {
+            name: "Reframes",
+            worth: "1.25",
+          },
+          {
+            name: "Required",
+            worth: "1.50",
+          },
+        ],
+        name: "Reach",
+        nameFixed: true,
+        note: "All but Anchored need canon. Substance adds −0.25 to +0.25, by page share.",
+        stamp: "f63265c6bec6009d",
+        text: "",
+        to: "5",
+      },
       gave: "You gave 0.00 to 5.00, 2.26 on average.",
       id: "v3-reach",
       items: [
@@ -219,6 +341,37 @@ export const sampleRubric: RubricView = {
     },
     {
       code: "craft",
+      edit: {
+        from: "−3",
+        items: [
+          {
+            name: "Fanservice premise",
+            worth: "−1.00",
+          },
+          {
+            name: "Out of character",
+            worth: "−1.00",
+          },
+          {
+            name: "Tropes, up to",
+            worth: "−1.00",
+          },
+          {
+            name: "Amplified",
+            worth: "0.50",
+          },
+          {
+            name: "Elevated",
+            worth: "0.50",
+          },
+        ],
+        name: "Craft",
+        nameFixed: true,
+        note: "Elevated needs Amplified. Translation quality never counts.",
+        stamp: "a58a8de7028c708c",
+        text: "",
+        to: "1",
+      },
       gave: "You gave −2.50 to 1.00, −0.22 on average.",
       id: "v3-craft",
       items: [
@@ -394,14 +547,17 @@ export const sampleRubric: RubricView = {
             {
               id: "story-13",
               title: "An Evening of Riddles",
+              version: 1,
             },
             {
               id: "story-15",
               title: "Footsteps in the Archive",
+              version: 1,
             },
             {
               id: "story-10",
               title: "The Last Tea of Summer",
+              version: 1,
             },
           ],
           words: "3 stories",
@@ -920,23 +1076,74 @@ export const sampleRubric: RubricView = {
   versions: [
     {
       code: "v3",
+      compare: [],
+      deleteTitle: "",
       formula: "Score = Yield + Craft",
       line: "10 ratings, since 28 Nov 2026",
       name: "Sidecontent Rating Index v3",
+      stamp: "e4f488f8dffd0212",
       status: "current",
     },
     {
       code: "v4",
+      compare: [
+        {
+          after: "3",
+          label: "Stories with a score",
+          now: "10",
+        },
+        {
+          after: "13",
+          label: "Stories without a score",
+          now: "6",
+        },
+        {
+          after: "7.85",
+          label: "Average score",
+          now: "5.71",
+        },
+        {
+          after: "0",
+          label: "At 10.00",
+          now: "1",
+        },
+      ],
+      deleteTitle: "Delete v4 and its 3 ratings?",
       formula: "Score = Yield + Craft",
       line: "3 ratings",
       name: "Sidecontent Rating Index v4",
+      stamp: "0045125e286d62a8",
       status: "draft",
     },
     {
       code: "v2",
+      compare: [
+        {
+          after: "8",
+          label: "Stories with a score",
+          now: "10",
+        },
+        {
+          after: "8",
+          label: "Stories without a score",
+          now: "6",
+        },
+        {
+          after: "5.0",
+          label: "Average score",
+          now: "5.71",
+        },
+        {
+          after: "0",
+          label: "At 10.00",
+          now: "1",
+        },
+      ],
+      deleteTitle: "",
       formula: "Score = Psychology + Lore + Delivery",
       line: "8 ratings",
       name: "The Observer's Refined Index v2",
+      stamp: "37e4487613529b81",
       status: "archived",
     },
   ],
@@ -973,6 +1180,7 @@ export const summed: RubricView = {
     items: [],
     note: undefined,
     text: ["Made-up words about this part."],
+    edit: { ...part.edit, items: [], note: "", text: "Made-up words about this part." },
   })),
   stories: sampleRubric.stories.map((story) => ({
     ...story,

@@ -203,6 +203,7 @@ type ids struct {
 	queue           []string // the queue's items still to read, in order
 	names           []named  // the characters listed, most stories first (phase 54)
 	places          []named  // the places listed (phase 56)
+	rubrics, parts  []named  // the rubric's versions and the Current one's parts, by code (phase 61)
 }
 
 // named is a listed name with the stamp a save sends.
@@ -757,6 +758,45 @@ func everyCall(x ids) []call {
 		)
 	}
 
+	// The Rubric page's saves (phase 61). The made-up journey has a Current and
+	// an Archived version; a Draft lives only inside its own call.
+	draft := func(n, code, name, formula, parts string) string {
+		return `{"opId":"` + op(n) + `","code":"` + code + `","name":"` + name + `","formula":"` + formula + `","parts":[` + parts + `]}`
+	}
+	partBody := func(n, stamp, name, from, to string) string {
+		return `{"opId":"` + op(n) + `","stamp":"` + stamp + `","name":"` + name + `","from":"` + from + `","to":"` + to +
+			`","items":[{"name":"A Made-up Item","worth":"0.5"}],"note":"A made-up note","text":""}`
+	}
+	add(
+		api("PreviewRubricDraft", http.MethodPost, "/previews/rubric-draft", `{"parts":[{"name":"Mood","from":"0","to":"5"},{"name":"","from":"x","to":""}]}`),
+		api("PreviewRubricDraft", http.MethodPost, "/previews/rubric-draft", `{"parts":[{"name":"`+strings.Repeat("a", 81)+`","from":"0","to":"5"}]}`),
+		api("AddRubricVersion", http.MethodPost, "/rubric/versions", draft("e0", "v8", "A Made-up Draft", "sum", `{"name":"Mood","from":"0","to":"10"}`)),
+		api("AddRubricVersion", http.MethodPost, "/rubric/versions", draft("e1", "new", "", "sum", `{"name":"Mood","from":"5","to":"1"}`)),
+		api("AddRubricVersion", http.MethodPost, "/rubric/versions", draft("e2", "v8", "A Made-up Draft", "other", "")),
+		missing(api("RenameRubricVersion", http.MethodPut, "/rubric/versions/v9/name", `{"opId":"`+op("e3")+`","stamp":"","name":"A Made-up Name"}`)),
+		missing(api("MakeRubricCurrent", http.MethodPut, "/rubric/versions/v9/current", `{"opId":"`+op("e4")+`","stamp":"","now":"v3","undo":false,"undated":false,"draft":false}`)),
+		missing(api("DeleteRubricVersion", http.MethodDelete, "/rubric/versions/v9?stamp=&opId="+op("e5"), "")),
+		missing(api("ChangeRubricPart", http.MethodPut, "/rubric/versions/v9/parts/mood", partBody("e6", "", "Mood", "0", "5"))),
+	)
+	for _, v := range x.rubrics {
+		path := "/rubric/versions/" + v.id
+		add(
+			api("RenameRubricVersion", http.MethodPut, path+"/name", `{"opId":"`+op("e7")+`","stamp":"`+v.stamp+`","name":"A Made-up Name"}`),
+			api("RenameRubricVersion", http.MethodPut, path+"/name", `{"opId":"`+op("e8")+`","stamp":"an older one","name":"A Made-up Name"}`),
+			api("MakeRubricCurrent", http.MethodPut, path+"/current", `{"opId":"`+op("e9")+`","stamp":"`+v.stamp+`","now":"v3","undo":false,"undated":false,"draft":false}`),
+			api("DeleteRubricVersion", http.MethodDelete, path+"?stamp="+v.stamp+"&opId="+op("ea"), ""),
+			missing(api("ChangeRubricPart", http.MethodPut, path+"/parts/nothing", partBody("eb", "", "Mood", "0", "5"))),
+		)
+	}
+	for _, p := range x.parts {
+		path := "/rubric/versions/v3/parts/" + p.id
+		add(
+			api("ChangeRubricPart", http.MethodPut, path, partBody("ec", p.stamp, p.name, "-3", "9")),
+			api("ChangeRubricPart", http.MethodPut, path, partBody("ed", "an older one", p.name, "-3", "9")),
+			api("ChangeRubricPart", http.MethodPut, path, partBody("ee", p.stamp, "Another Made-up Name", "5", "x")),
+		)
+	}
+
 	// Go's pages outside the contract: the golden page (public for good) and
 	// the dev page, with each story picked and each form sent.
 	page := func(method, path, body string) call {
@@ -839,9 +879,10 @@ var someIDs = ids{
 	storyVersion: 1, settingsVersion: 1,
 	session: "9c1d2c3b-4a59-4e8f-9d7c-1b2a3c4d5e6f", sessionVersion: 1, sessionWork: "7a1d2c3b-4a59-4e8f-9d7c-1b2a3c4d5e6f",
 	target: "9d1d2c3b-4a59-4e8f-9d7c-1b2a3c4d5e6f", targetVersion: 1,
-	queue:  []string{"9e1d2c3b-4a59-4e8f-9d7c-1b2a3c4d5e6f", "9f1d2c3b-4a59-4e8f-9d7c-1b2a3c4d5e6f"},
-	names:  []named{{"a01d2c3b-4a59-4e8f-9d7c-1b2a3c4d5e6f", "x", "Somebody"}, {"a11d2c3b-4a59-4e8f-9d7c-1b2a3c4d5e6f", "x", "Somebody Else"}},
-	places: []named{{"b01d2c3b-4a59-4e8f-9d7c-1b2a3c4d5e6f", "x", "Somewhere"}, {"b11d2c3b-4a59-4e8f-9d7c-1b2a3c4d5e6f", "x", "Somewhere Else"}},
+	queue:   []string{"9e1d2c3b-4a59-4e8f-9d7c-1b2a3c4d5e6f", "9f1d2c3b-4a59-4e8f-9d7c-1b2a3c4d5e6f"},
+	names:   []named{{"a01d2c3b-4a59-4e8f-9d7c-1b2a3c4d5e6f", "x", "Somebody"}, {"a11d2c3b-4a59-4e8f-9d7c-1b2a3c4d5e6f", "x", "Somebody Else"}},
+	places:  []named{{"b01d2c3b-4a59-4e8f-9d7c-1b2a3c4d5e6f", "x", "Somewhere"}, {"b11d2c3b-4a59-4e8f-9d7c-1b2a3c4d5e6f", "x", "Somewhere Else"}},
+	rubrics: []named{{"v3", "x", "A Rubric"}, {"v2", "x", "An Older Rubric"}}, parts: []named{{"mood", "x", "Mood"}},
 }
 
 // plantLeaks is true when the planted leaks join the real checks (the

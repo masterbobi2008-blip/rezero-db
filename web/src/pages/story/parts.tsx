@@ -23,7 +23,7 @@ export function Change({
   children: ReactNode;
   variant?: ButtonProps["variant"];
   onPress?: () => void;
-} & Pick<ButtonProps, "aria-describedby" | "id">) {
+} & Pick<ButtonProps, "aria-describedby" | "aria-label" | "id">) {
   const button = (
     <Button
       {...rest}

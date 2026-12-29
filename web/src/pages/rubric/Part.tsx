@@ -1,9 +1,25 @@
-import type { CSSProperties, Ref } from "react";
+import { useEffect, useRef, type CSSProperties, type Ref } from "react";
+import type { RubricView } from "../../api/calls";
 import type { Schemas } from "../../api/client";
-import { cx } from "../../components/cx";
 import { IconButton } from "../../components/IconButton";
+import { Change } from "../story/parts";
+import { Bar } from "./Bar";
+import { EditPart } from "./EditPart";
 
 type RubricPart = Schemas["RubricPart"];
+
+/** What changing a part needs from the page. */
+export interface Editing {
+  code: string;
+  phone: boolean;
+  offline: boolean;
+  /** The part's fields are open. */
+  open: boolean;
+  onOpen: () => void;
+  onCancel: () => void;
+  onSaved: (saved: Schemas["RubricSaved"]) => Promise<void>;
+  onRefresh: () => Promise<RubricView | undefined>;
+}
 
 /** An opened part as a picture (5C): one bar made of its items, each as wide as it is worth. */
 export function Part({
@@ -12,6 +28,7 @@ export function Part({
   gave,
   at,
   of,
+  editing,
   onClose,
 }: {
   ref: Ref<HTMLElement>;
@@ -21,8 +38,16 @@ export function Part({
   /** Its plate's column, and how many there are: where the tip points. */
   at: number;
   of: number;
+  editing: Editing;
   onClose: () => void;
 }) {
+  // Back from the fields, the focus returns to the button that opened them.
+  const head = useRef<HTMLElement>(null);
+  const was = useRef(editing.open);
+  useEffect(() => {
+    if (was.current && !editing.open) head.current?.querySelector("button")?.focus();
+    was.current = editing.open;
+  }, [editing.open]);
   return (
     <section
       ref={ref}
@@ -31,61 +56,58 @@ export function Part({
       className="rb-part"
       style={{ "--rb-at": at, "--rb-of": of } as CSSProperties}
       onKeyDown={(e) => {
-        if (e.key === "Escape") onClose();
+        if (e.key !== "Escape") return;
+        if (editing.open) editing.onCancel();
+        else onClose();
       }}
     >
-      <header>
-        <h3 id="rb-part-name">
-          {part.name} <small>{part.range}</small>
-        </h3>
-        <IconButton icon="close" label={`Close ${part.name}`} onPress={onClose} />
-      </header>
-      {part.items.length > 0 && <Bar items={part.items} />}
-      {part.text.map((p) => (
-        <p key={p} className="rb-text">
-          {p}
-        </p>
-      ))}
-      {part.note !== undefined && <p className="rb-text">{part.note}</p>}
-      <p className="rb-gave">
-        {gave !== undefined && (
-          <>
-            <b>
-              {gave.title}: {gave.line}
-            </b>
-            {". "}
-          </>
-        )}
-        {part.gave}
-      </p>
+      {editing.open ? (
+        <EditPart
+          code={editing.code}
+          part={part}
+          phone={editing.phone}
+          offline={editing.offline}
+          onSaved={editing.onSaved}
+          onRefresh={editing.onRefresh}
+          onCancel={editing.onCancel}
+        />
+      ) : (
+        <>
+          <header ref={head}>
+            <h3 id="rb-part-name">
+              {part.name} <small>{part.range}</small>
+            </h3>
+            <Change
+              offline={editing.offline}
+              reason="You can edit when you’re back online"
+              icon="pencil"
+              aria-label={`Edit part: ${part.name}`}
+              onPress={editing.onOpen}
+            >
+              Edit part
+            </Change>
+            <IconButton icon="close" label={`Close ${part.name}`} onPress={onClose} />
+          </header>
+          {part.items.length > 0 && <Bar items={part.items} />}
+          {part.text.map((p) => (
+            <p key={p} className="rb-text">
+              {p}
+            </p>
+          ))}
+          {part.note !== undefined && <p className="rb-text">{part.note}</p>}
+          <p className="rb-gave">
+            {gave !== undefined && (
+              <>
+                <b>
+                  {gave.title}: {gave.line}
+                </b>
+                {". "}
+              </>
+            )}
+            {part.gave}
+          </p>
+        </>
+      )}
     </section>
-  );
-}
-
-/** The bar with its names under the pieces; on the phone, and for a screen reader, the list. */
-export function Bar({ items }: { items: readonly Schemas["RubricItem"][] }) {
-  const zero = items.findIndex((i) => !i.below);
-  return (
-    <>
-      <div aria-hidden="true" className="rb-bar">
-        {items.map((item, i) => (
-          <span
-            key={`${String(i)}-${item.name}`}
-            className={cx("rb-piece", item.below && "rb-below", i === zero && i > 0 && "rb-zero")}
-            style={{ "--rb-share": item.share } as CSSProperties}
-          >
-            <b>{item.worth}</b>
-            <span>{item.name}</span>
-          </span>
-        ))}
-      </div>
-      <ul className="rb-items" style={{ "--rb-half": items.length / 2 } as CSSProperties}>
-        {items.map((item, i) => (
-          <li key={`${String(i)}-${item.name}`}>
-            {item.name} <b>{item.worth}</b>
-          </li>
-        ))}
-      </ul>
-    </>
   );
 }

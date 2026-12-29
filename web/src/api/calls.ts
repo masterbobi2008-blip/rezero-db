@@ -388,6 +388,90 @@ export async function fetchRubric(): Promise<RubricView> {
   throw problemFrom(response.status, error);
 }
 
+/** What became of a save about the rubric; `stamp` is the changed part's, for "Save mine instead". */
+export type RubricResult =
+  | { kind: "saved"; data: Schemas["RubricSaved"] }
+  | { kind: "refused"; words: string; stamp?: string }
+  | { kind: "invalid"; problems: Record<string, string> };
+
+function rubricResult(answer: Answer<Schemas["RubricSaved"]>): RubricResult {
+  const result = savedOrWhy(answer);
+  if (result.kind !== "meanwhile") return result;
+  const { stamp } = answer.error as Schemas["RubricRefused"];
+  return { kind: "refused", words: result.words, stamp };
+}
+
+const versionAt = (code: string) => ({ params: { path: { code } } });
+
+export async function addRubric(body: Schemas["RubricAdd"]): Promise<RubricResult> {
+  return rubricResult(await api.POST("/rubric/versions", { body }));
+}
+
+export async function renameRubric(
+  code: string,
+  body: Schemas["RubricRename"],
+): Promise<RubricResult> {
+  return rubricResult(await api.PUT("/rubric/versions/{code}/name", { ...versionAt(code), body }));
+}
+
+/** Makes another version Current, or puts that back. */
+export async function makeRubricCurrent(
+  code: string,
+  body: Schemas["RubricMakeCurrent"],
+): Promise<RubricResult> {
+  return rubricResult(
+    await api.PUT("/rubric/versions/{code}/current", { ...versionAt(code), body }),
+  );
+}
+
+/** Deletes a Draft and its ratings, for good. */
+export async function deleteRubric(
+  code: string,
+  query: { stamp: string; opId: string },
+): Promise<RubricResult> {
+  return rubricResult(
+    await api.DELETE("/rubric/versions/{code}", { params: { path: { code }, query } }),
+  );
+}
+
+export async function changeRubricPart(
+  code: string,
+  part: string,
+  body: Schemas["RubricPartChange"],
+): Promise<RubricResult> {
+  return rubricResult(
+    await api.PUT("/rubric/versions/{code}/parts/{part}", {
+      params: { path: { code, part } },
+      body,
+    }),
+  );
+}
+
+/** The formula of a Draft while its parts are typed. */
+export async function previewRubricDraft(
+  parts: Schemas["RubricPartTyped"][],
+): Promise<Schemas["RubricDraftFormula"]> {
+  const { data, error, response } = await api.POST("/previews/rubric-draft", { body: { parts } });
+  if (data !== undefined) return data;
+  throw problemFrom(response.status, error);
+}
+
+/** Why a story has no score: its rating note, the same one as on its edit page. */
+export async function saveReason(
+  id: string,
+  baseVersion: number,
+  ratingNote: string,
+): Promise<
+  { kind: "saved" } | { kind: "meanwhile" } | { kind: "invalid"; problems: Record<string, string> }
+> {
+  const answer = await api.PATCH("/side-stories/{id}", {
+    params: { path: { id } },
+    body: { baseVersion, ratingNote },
+  });
+  const result = savedOrWhy(answer);
+  return result.kind === "invalid" ? result : { kind: result.kind };
+}
+
 /** The Camps page (phase 58). */
 export async function fetchCamps(): Promise<CampsView> {
   const { data, error, response } = await api.GET("/views/camps");
