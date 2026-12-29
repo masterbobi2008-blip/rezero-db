@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type CSSProperties, type KeyboardEvent } from "react";
-import type { StatsView } from "../../api/client";
+import type { StatsView } from "../../api/calls";
 import { cx } from "../../components/cx";
 import { Icon, type IconName } from "../../components/icons";
 import { glideTo } from "../journey/glide";

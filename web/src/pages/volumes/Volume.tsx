@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Input } from "react-aria-components/Input";
-import type { VolumeView } from "../../api/client";
+import type { VolumeView } from "../../api/calls";
 import { Button } from "../../components/Button";
 import { cx } from "../../components/cx";
 import { ErrorState } from "../../components/ErrorState";

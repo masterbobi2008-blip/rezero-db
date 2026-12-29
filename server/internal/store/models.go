@@ -265,6 +265,20 @@ type CoreRubricComponent struct {
 	Version         int32
 	DeletedAt       pgtype.Timestamptz
 	ChangeSeq       int64
+	Note            string
+}
+
+type CoreRubricItem struct {
+	ID          string
+	ComponentID string
+	Name        string
+	Worth       pgtype.Numeric
+	Position    int32
+	CreatedAt   pgtype.Timestamptz
+	UpdatedAt   pgtype.Timestamptz
+	Version     int32
+	DeletedAt   pgtype.Timestamptz
+	ChangeSeq   int64
 }
 
 type CoreRubricVersion struct {
@@ -400,6 +414,11 @@ type CoreWorkEntity struct {
 	Version    int32
 	DeletedAt  pgtype.Timestamptz
 	ChangeSeq  int64
+}
+
+type FilledPart struct {
+	ID   string
+	Code string
 }
 
 type MediaFile struct {

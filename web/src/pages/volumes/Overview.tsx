@@ -1,6 +1,7 @@
 import { Link, useLocation } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
-import type { Schemas, VolumesView } from "../../api/client";
+import type { VolumesView } from "../../api/calls";
+import type { Schemas } from "../../api/client";
 import { cx } from "../../components/cx";
 import { ErrorState } from "../../components/ErrorState";
 import { Icon } from "../../components/icons";

@@ -1,5 +1,6 @@
 import { useState, type CSSProperties, type MouseEvent } from "react";
-import type { JourneyView, Schemas } from "../../api/client";
+import type { JourneyView } from "../../api/calls";
+import type { Schemas } from "../../api/client";
 import { cx } from "../../components/cx";
 import { formatWhole } from "../../format/format";
 import { SmallSpine } from "../volumes/SmallSpine";

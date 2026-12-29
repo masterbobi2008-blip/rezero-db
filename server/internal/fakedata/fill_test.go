@@ -90,8 +90,12 @@ func TestFillReadAndReset(t *testing.T) {
 			t.Errorf("chapter parts: %d (%v)", len(parts), err)
 		}
 		values, err := q.ListRatingValues(ctx)
-		if err != nil || len(values) != 4*sum.Ratings {
-			t.Errorf("rating values: %d (%v), want %d", len(values), err, 4*sum.Ratings)
+		want := 0
+		for _, s := range d.Stories {
+			want += len(s.Rating) + len(s.RatingV2)
+		}
+		if err != nil || len(values) != want {
+			t.Errorf("rating values: %d (%v), want %d", len(values), err, want)
 		}
 		for _, v := range values {
 			if _, ok, err := store.Decimal(v.Value); !ok || err != nil {
@@ -109,6 +113,7 @@ func TestFillReadAndReset(t *testing.T) {
 			func() error { _, err := q.ListFileDetails(ctx, []string{}); return err },
 			func() error { _, err := q.ListRubricVersions(ctx); return err },
 			func() error { _, err := q.ListRubricComponents(ctx); return err },
+			func() error { _, err := q.ListRubricItems(ctx); return err },
 			func() error { _, err := q.ListRatings(ctx); return err },
 			func() error { _, err := q.ListChapterMaps(ctx); return err },
 			func() error { _, err := q.GetSettings(ctx); return err },

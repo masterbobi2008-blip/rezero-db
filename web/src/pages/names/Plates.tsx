@@ -1,5 +1,6 @@
 import type { CSSProperties } from "react";
-import type { NamesView, Schemas } from "../../api/client";
+import type { NamesView } from "../../api/calls";
+import type { Schemas } from "../../api/client";
 import { cx } from "../../components/cx";
 import { Icon } from "../../components/icons";
 import { ScoreChip } from "../../components/ScoreChip";

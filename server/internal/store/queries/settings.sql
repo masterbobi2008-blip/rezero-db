@@ -22,8 +22,10 @@ SELECT
     (SELECT count(DISTINCT w.publication_id)
        FROM core.main_volume mv JOIN core.work w ON w.id = mv.work_id
       WHERE mv.deleted_at IS NULL AND w.publication_id IS NOT NULL)::bigint AS volume_books,
-    (SELECT count(*) FROM core.rubric_version WHERE deleted_at IS NULL)::bigint AS rubric_versions,
-    (SELECT count(*) FROM core.rubric_component WHERE deleted_at IS NULL)::bigint AS rubric_components,
+    -- The two seeded versions only: a Draft added later (phase 61) is no seed.
+    (SELECT count(*) FROM core.rubric_version WHERE deleted_at IS NULL AND code IN ('v2', 'v3'))::bigint AS rubric_versions,
+    (SELECT count(*) FROM core.rubric_component c JOIN core.rubric_version v ON v.id = c.rubric_version_id
+      WHERE c.deleted_at IS NULL AND v.deleted_at IS NULL AND v.code IN ('v2', 'v3'))::bigint AS rubric_components,
     (SELECT count(*) FROM core.entity
       WHERE kind = 'camp' AND deleted_at IS NULL
         AND name IN ('Emilia', 'Crusch', 'Felt', 'Priscilla', 'Anastasia'))::bigint AS camps,

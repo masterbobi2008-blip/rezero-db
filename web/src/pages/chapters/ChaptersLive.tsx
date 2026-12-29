@@ -1,10 +1,11 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useLocation, useRouter } from "@tanstack/react-router";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { ApiProblem, previewChapters, saveChapters, type ChapterTarget } from "../../api/client";
+import { previewChapters, saveChapters, type ChapterTarget } from "../../api/calls";
+import { ApiProblem } from "../../api/client";
 import { useAsOf } from "../../api/kept";
 import { newOpId } from "../../api/opId";
-import { chaptersQuery, storyQuery, volumeQuery } from "../../api/queries";
+import { chaptersQuery, storyQuery, volumeQuery } from "../../api/page-queries";
 import { snackbar } from "../../components/Snackbar";
 import { isNetworkFailure, useOnline } from "../../outbox/connection";
 import type { SceneKey } from "../../scenes/scenes";

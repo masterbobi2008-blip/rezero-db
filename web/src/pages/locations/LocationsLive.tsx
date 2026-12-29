@@ -1,4 +1,4 @@
-import { locationsQuery } from "../../api/queries";
+import { locationsQuery } from "../../api/page-queries";
 import type { NamesSearch } from "../names/address";
 import { NamesLive } from "../names/NamesLive";
 import { placeWords } from "./words";

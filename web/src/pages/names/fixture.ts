@@ -1,4 +1,5 @@
-import type { NamesView, Schemas } from "../../api/client";
+import type { NamesView } from "../../api/calls";
+import type { Schemas } from "../../api/client";
 
 // A made-up stand-in for the server's answer, for tests only (the app never imports it): the 82
 // characters of the prototype, in made-up stories. The sums here stand for Go's.

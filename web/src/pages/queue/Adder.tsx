@@ -1,6 +1,7 @@
 import { useEffect, useId, useRef, useState } from "react";
 import { Input } from "react-aria-components/Input";
-import { searchForQueue, type Schemas } from "../../api/client";
+import { searchForQueue } from "../../api/calls";
+import { type Schemas } from "../../api/client";
 import { Button } from "../../components/Button";
 import { cx } from "../../components/cx";
 import { controlClass } from "../../components/Field";

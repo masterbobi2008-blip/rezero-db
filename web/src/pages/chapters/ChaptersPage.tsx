@@ -2,7 +2,7 @@ import { Link, useBlocker } from "@tanstack/react-router";
 import { useEffect, useRef, useState, type CSSProperties, type RefObject } from "react";
 import { Dialog } from "react-aria-components/Dialog";
 import { Popover } from "react-aria-components/Popover";
-import type { ChapterTarget } from "../../api/client";
+import type { ChapterTarget } from "../../api/calls";
 import { Button } from "../../components/Button";
 import { cx } from "../../components/cx";
 import { ErrorState } from "../../components/ErrorState";

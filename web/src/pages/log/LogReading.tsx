@@ -2,7 +2,7 @@ import { useQuery } from "@tanstack/react-query";
 import { useRouter } from "@tanstack/react-router";
 import { useEffect } from "react";
 import { ApiProblem } from "../../api/client";
-import { logViewQuery, readingSessionQuery } from "../../api/queries";
+import { logViewQuery, readingSessionQuery } from "../../api/page-queries";
 import { safeNext } from "../../auth/next";
 import { Button } from "../../components/Button";
 import { Loading, Skeleton } from "../../components/Skeleton";

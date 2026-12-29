@@ -1,6 +1,6 @@
 import { useNavigate } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
-import type { StatsView } from "../../api/client";
+import type { StatsView } from "../../api/calls";
 import { Button } from "../../components/Button";
 import { cx } from "../../components/cx";
 import { ErrorState } from "../../components/ErrorState";

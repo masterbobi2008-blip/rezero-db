@@ -1,6 +1,6 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
-import { signOut, signOutEverywhere } from "../api/client";
+import { signOut, signOutEverywhere } from "../api/calls";
 import { sessionQuery } from "../api/queries";
 import { requireSignIn } from "../auth/guard";
 import { forgetEverything } from "../auth/watch";

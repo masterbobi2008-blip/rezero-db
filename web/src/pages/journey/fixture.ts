@@ -1,4 +1,5 @@
-import type { JourneyView, Schemas } from "../../api/client";
+import type { JourneyView } from "../../api/calls";
+import type { Schemas } from "../../api/client";
 
 type Arc = Schemas["JourneyArc"];
 type Day = Schemas["JourneyDay"];

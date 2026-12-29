@@ -1,6 +1,6 @@
 import { useQueryClient } from "@tanstack/react-query";
 import { createFileRoute, useRouter } from "@tanstack/react-router";
-import { signIn } from "../api/client";
+import { signIn } from "../api/calls";
 import { sessionQuery } from "../api/queries";
 import { safeNext } from "../auth/next";
 import { flushHeldReports } from "../crash/report";

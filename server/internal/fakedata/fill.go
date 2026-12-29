@@ -158,6 +158,7 @@ func Fill(ctx context.Context, db store.DBTX, d Data) (Summary, error) {
 			WorkID: works[i], Status: s.Status, BannerArc: int16(s.BannerArc), BannerSortKey: store.Numeric(decimal.NewFromInt(int64(s.SortKey))),
 			StoryPeriodID: &period, PlacementVolume: optional(int16(s.Placement)), SourceTypeID: &st, CampID: camp,
 			FocusNote: ptr("Made-up focus note"), ConfirmedAt: pgtype.Timestamptz{Time: time.Date(2026, 7, 1, 12, 0, 0, 0, time.UTC), Valid: true},
+			RatingNote: optionalText(s.Reason),
 		})
 		if err != nil {
 			return sum, fmt.Errorf("add a story: %w", err)
@@ -212,29 +213,38 @@ func Fill(ctx context.Context, db store.DBTX, d Data) (Summary, error) {
 	}
 	sum.Sessions = len(d.Sessions)
 
-	for i, s := range d.Stories {
-		if s.Rating == nil {
-			continue
+	rate := func(i int, version string, components, typed []string) error {
+		if typed == nil {
+			return nil
 		}
 		rating, err := q.InsertRating(ctx, store.InsertRatingParams{
-			WorkID: works[i], RubricVersionID: w.v3, RatedOn: store.PgDate(JourneyStart.AddDays(lastDay[i])),
+			WorkID: works[i], RubricVersionID: version, RatedOn: store.PgDate(JourneyStart.AddDays(lastDay[i])),
 		})
 		if err != nil {
-			return sum, fmt.Errorf("add a rating: %w", err)
+			return fmt.Errorf("add a rating: %w", err)
 		}
-		for j, v := range s.Rating {
+		for j, v := range typed {
 			value, err := decimal.NewFromString(v)
 			if err != nil {
-				return sum, fmt.Errorf("a made-up rating value: %w", err)
+				return fmt.Errorf("a made-up rating value: %w", err)
 			}
 			err = q.InsertRatingValue(ctx, store.InsertRatingValueParams{
-				RatingID: rating, RubricVersionID: w.v3, ComponentID: w.v3Components[j], Value: store.Numeric(value),
+				RatingID: rating, RubricVersionID: version, ComponentID: components[j], Value: store.Numeric(value),
 			})
 			if err != nil {
-				return sum, fmt.Errorf("add a rating value: %w", err)
+				return fmt.Errorf("add a rating value: %w", err)
 			}
 		}
 		sum.Ratings++
+		return nil
+	}
+	for i, s := range d.Stories {
+		if err := rate(i, w.v3, w.v3Components, s.Rating); err != nil {
+			return sum, err
+		}
+		if err := rate(i, w.v2, w.v2Components, s.RatingV2); err != nil {
+			return sum, err
+		}
 	}
 
 	for i, it := range d.Queue {
@@ -428,7 +438,8 @@ type seeds struct {
 	periodNamed  map[string]bool   // sort key → has a name
 	camps        []string          // camp IDs, sorted by name
 	arcNamed     map[int]bool
-	v3           string
+	v2, v3       string
+	v2Components []string // Psychology, Lore, Delivery
 	v3Components []string // Character, World, Reach, Craft
 }
 
@@ -492,12 +503,15 @@ func loadSeeds(ctx context.Context, q *store.Queries) (seeds, error) {
 		return s, fmt.Errorf("read the rubric versions: %w", err)
 	}
 	for _, v := range versions {
-		if v.Code == "v3" {
+		switch v.Code {
+		case "v3":
 			s.v3 = v.ID
+		case "v2":
+			s.v2 = v.ID
 		}
 	}
-	if s.v3 == "" {
-		return s, errors.New("rubric v3 isn't seeded")
+	if s.v3 == "" || s.v2 == "" {
+		return s, errors.New("rubric v3 or v2 isn't seeded")
 	}
 	components, err := q.ListRubricComponents(ctx) // in their order
 	if err != nil {
@@ -507,9 +521,12 @@ func loadSeeds(ctx context.Context, q *store.Queries) (seeds, error) {
 		if c.RubricVersionID == s.v3 {
 			s.v3Components = append(s.v3Components, c.ID)
 		}
+		if c.RubricVersionID == s.v2 {
+			s.v2Components = append(s.v2Components, c.ID)
+		}
 	}
-	if len(s.v3Components) != 4 {
-		return s, errors.New("rubric v3 doesn't have its four components")
+	if len(s.v3Components) != 4 || len(s.v2Components) != 3 {
+		return s, errors.New("rubric v3 doesn't have its four components, or v2 its three")
 	}
 	return s, nil
 }

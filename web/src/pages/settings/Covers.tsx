@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { changeSettings, fetchSettings } from "../../api/client";
+import { changeSettings, fetchSettings } from "../../api/calls";
 import { Panel } from "../../components/Panel";
 import { snackbar } from "../../components/Snackbar";
 import { Switch } from "../../components/Switch";

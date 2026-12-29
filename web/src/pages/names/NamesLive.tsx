@@ -1,6 +1,7 @@
 import { useQuery, useQueryClient, type UseQueryOptions } from "@tanstack/react-query";
 import { useNavigate, useRouter } from "@tanstack/react-router";
-import { ApiProblem, hideName, type NamesView } from "../../api/client";
+import { hideName, type NamesView } from "../../api/calls";
+import { ApiProblem } from "../../api/client";
 import { useAsOf } from "../../api/kept";
 import { newOpId } from "../../api/opId";
 import { useOnline } from "../../outbox/connection";

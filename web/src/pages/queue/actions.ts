@@ -8,9 +8,8 @@ import {
   setQueuePace,
   setQueuePages,
   undoInQueue,
-  type QueueResult,
-  type Schemas,
-} from "../../api/client";
+} from "../../api/calls";
+import { type QueueResult, type Schemas } from "../../api/client";
 import { newOpId } from "../../api/opId";
 import { queueQuery } from "../../api/queries";
 import { snackbar } from "../../components/Snackbar";

@@ -1,6 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
-import type { WhatsNewItem, WhatsNewPhase } from "../api/client";
-import { whatsNewQuery } from "../api/queries";
+import type { WhatsNewItem, WhatsNewPhase } from "../api/calls";
+import { whatsNewQuery } from "../api/page-queries";
 import { formatDate } from "../format/format";
 import { LoadFailed } from "./LoadFailed";
 

@@ -50,6 +50,7 @@ func everyAnswer(t *testing.T, d *Data, stories, askAlso []string) map[string]st
 	characters := w.Characters()
 	put("characters", characters, nil)
 	put("camps", w.Camps(), nil)
+	put("rubric", w.Rubric(), nil)
 	locations := w.Locations()
 	put("locations", locations, nil)
 	for _, e := range locations.Names {

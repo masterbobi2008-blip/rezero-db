@@ -6,7 +6,8 @@ import {
   type CSSProperties,
   type PointerEvent,
 } from "react";
-import type { CampsView, Schemas } from "../../api/client";
+import type { CampsView } from "../../api/calls";
+import type { Schemas } from "../../api/client";
 import { cx } from "../../components/cx";
 import { ScoreChip } from "../../components/ScoreChip";
 import { StatusIcon } from "../../components/StatusIcon";

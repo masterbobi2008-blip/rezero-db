@@ -2,7 +2,7 @@ import { useQuery } from "@tanstack/react-query";
 import { useNavigate, useRouter } from "@tanstack/react-router";
 import { ApiProblem } from "../../api/client";
 import { useAsOf } from "../../api/kept";
-import { campsQuery } from "../../api/queries";
+import { campsQuery } from "../../api/page-queries";
 import { useOnline } from "../../outbox/connection";
 import { sceneFrom } from "../../scenes/scenes";
 import { useSceneOnRoot } from "../../scenes/useSceneOnRoot";

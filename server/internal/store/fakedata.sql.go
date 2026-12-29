@@ -539,8 +539,8 @@ func (q *Queries) InsertSession(ctx context.Context, arg InsertSessionParams) er
 
 const insertSideStory = `-- name: InsertSideStory :exec
 INSERT INTO core.side_story (work_id, status, banner_arc, banner_sort_key, story_period_id,
-                             placement_volume, source_type_id, camp_id, focus_note, confirmed_at)
-VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)
+                             placement_volume, source_type_id, camp_id, focus_note, confirmed_at, rating_note)
+VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11)
 `
 
 type InsertSideStoryParams struct {
@@ -554,6 +554,7 @@ type InsertSideStoryParams struct {
 	CampID          *string
 	FocusNote       *string
 	ConfirmedAt     pgtype.Timestamptz
+	RatingNote      *string
 }
 
 func (q *Queries) InsertSideStory(ctx context.Context, arg InsertSideStoryParams) error {
@@ -568,6 +569,7 @@ func (q *Queries) InsertSideStory(ctx context.Context, arg InsertSideStoryParams
 		arg.CampID,
 		arg.FocusNote,
 		arg.ConfirmedAt,
+		arg.RatingNote,
 	)
 	return err
 }

@@ -1,6 +1,6 @@
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import type { SignInResult } from "../api/client";
+import type { SignInResult } from "../api/calls";
 import { SignIn } from "./SignIn";
 
 afterEach(cleanup);

@@ -3,7 +3,7 @@ import { useState, type CSSProperties } from "react";
 import { Dialog } from "react-aria-components/Dialog";
 import { Heading } from "react-aria-components/Heading";
 import { Popover } from "react-aria-components/Popover";
-import { diaryPageQuery } from "../../api/queries";
+import { diaryPageQuery } from "../../api/page-queries";
 import { cx } from "../../components/cx";
 import { Icon } from "../../components/icons";
 import { IconButton } from "../../components/IconButton";

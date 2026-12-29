@@ -1,4 +1,4 @@
-import type { StatsView } from "../../api/client";
+import type { StatsView } from "../../api/calls";
 import type { SceneKey } from "../../scenes/scenes";
 
 // What Stats' address holds (docs/design/stats-picks.md, "The address"): the chart, what is

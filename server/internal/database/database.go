@@ -75,13 +75,14 @@ var Tables = []Table{
 	{"core", "library_chapter", false},
 	{"core", "library_pdf", false},
 	{"core", "library_text", false},
+	{"core", "rubric_item", true},
 }
 
 // Migration is the last migration this code expects: the highest number in
 // db/migrations/ (TestMigrationMatchesFiles keeps them in step). The health
 // check reports a database behind it as not ready; one ahead of it is fine,
 // so the previous version still runs after a rollback (phase 8).
-const Migration = 19
+const Migration = 20
 
 // ErrNotConfigured means DATABASE_URL isn't set (a deploy with no database).
 var ErrNotConfigured = errors.New("no database configured")

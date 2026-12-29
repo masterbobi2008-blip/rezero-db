@@ -1,4 +1,4 @@
-import type { CampsView } from "../../api/client";
+import type { CampsView } from "../../api/calls";
 import { cx } from "../../components/cx";
 import { EmptyState } from "../../components/EmptyState";
 import { ErrorState } from "../../components/ErrorState";

@@ -19,6 +19,7 @@ import { answerForm, editPath, formView } from "./story-form.ts";
 import { journeyView, made as journeyMade } from "./journey.ts";
 import { aMerge, charactersView, locationsView, made as namesMade, mergePreview } from "./names.ts";
 import { campsView, made as campsMade } from "./camps.ts";
+import { made as rubricMade, rubricView } from "./rubric.ts";
 import { made as statsMade, statsView } from "./stats.ts";
 import { answerVolume, made as volumesMade, volumesView } from "./volumes.ts";
 
@@ -980,6 +981,90 @@ const camps: readonly PageState[] = [
   },
 ];
 
+/** Rubric (phase 60): the rules, a story in them, the parts, the scoring, the versions. */
+async function rubricIsDrawn(page: Page): Promise<void> {
+  await expect(page.getByRole("heading", { level: 1, name: /^Rubric: / })).toBeVisible();
+  await expect(page.getByRole("tab", { selected: true })).toBeVisible();
+}
+const rubricShow =
+  (view: typeof rubricMade.sampleRubric) =>
+  async (page: Page): Promise<void> => {
+    await page.route(rubricView, (route) => route.fulfill({ json: view }));
+  };
+
+const rubric: readonly PageState[] = [
+  { name: "Rubric", path: "/rubric", drawn: rubricIsDrawn },
+  {
+    name: "Rubric, installed app",
+    path: "/rubric",
+    drawn: rubricIsDrawn,
+    installed: true,
+    only: "phone",
+  },
+  ...(
+    [
+      ["a part open", "?part=character"],
+      ["a story and Craft open", "?story=story-2&part=craft"],
+      ["a story at 10.00", "?story=story-1"],
+      ["your scoring", "?show=scoring&more=open"],
+      ["versions", "?show=versions"],
+    ] as const
+  ).map(([name, search]) => ({
+    name: `Rubric, ${name}`,
+    path: `/rubric${search}`,
+    before: rubricShow(rubricMade.sampleRubric),
+    drawn: rubricIsDrawn,
+  })),
+  {
+    name: "Rubric, choosing a story",
+    path: "/rubric?story=story-2",
+    before: rubricShow(rubricMade.sampleRubric),
+    drawn: rubricIsDrawn,
+    open: async (page) => {
+      await page.getByRole("button", { name: /Choose another$/ }).click();
+      await expect(page.getByRole("dialog", { name: "Choose a story" })).toBeVisible();
+    },
+  },
+  {
+    name: "Rubric, a sum as the Current one",
+    path: "/rubric?story=story-2&part=character",
+    before: rubricShow(rubricMade.summed),
+    drawn: rubricIsDrawn,
+  },
+  {
+    name: "Rubric, no ratings",
+    path: "/rubric?show=scoring",
+    before: rubricShow(rubricMade.unrated),
+    drawn: async (page) => {
+      await expect(page.getByRole("heading", { name: "No ratings yet" })).toBeVisible();
+    },
+  },
+  {
+    name: "Rubric, loading",
+    path: "/rubric",
+    before: (page) => page.route(rubricView, () => new Promise<void>(() => undefined)),
+  },
+  {
+    name: "Rubric, failed",
+    path: "/rubric",
+    before: (page) => page.route(rubricView, (route) => route.fulfill({ status: 404 })),
+    expects: /status of 404/,
+    drawn: async (page) => {
+      await expect(page.getByText("Couldn't load your rubric")).toBeVisible({ timeout: 30_000 });
+    },
+  },
+  {
+    name: "Rubric, offline",
+    path: "/rubric",
+    drawn: rubricIsDrawn,
+    offline: true,
+    open: async (page) => {
+      await goOffline(page);
+      await expect(page.getByText(/You’re offline/).first()).toBeVisible();
+    },
+  },
+];
+
 const volumes: readonly PageState[] = [
   { name: "Volumes", path: "/volumes", drawn: volumesAreDrawn },
   {
@@ -1595,6 +1680,7 @@ export const pageStates: readonly PageState[] = [
   ...characters,
   ...locations,
   ...camps,
+  ...rubric,
   { name: "Page not found", path: "/no-such-page" },
   { name: "The crash panel", path: "/dev/crash", crash: true },
   {

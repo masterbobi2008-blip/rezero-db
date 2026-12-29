@@ -1,6 +1,7 @@
 import { QueryClient } from "@tanstack/react-query";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { fetchHome, fetchSession, onSignedOut, signIn } from "../api/client";
+import { signIn } from "../api/calls";
+import { fetchHome, fetchSession, onSignedOut } from "../api/client";
 import { fakeServer } from "../test-server";
 import { watchForSignOut } from "./watch";
 

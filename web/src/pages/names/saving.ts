@@ -1,5 +1,6 @@
 import { useRef, useState } from "react";
-import type { NameResult, Schemas } from "../../api/client";
+import type { NameResult } from "../../api/calls";
+import type { Schemas } from "../../api/client";
 import { newOpId } from "../../api/opId";
 
 type Refused = Extract<NameResult, { kind: "refused" }>;
