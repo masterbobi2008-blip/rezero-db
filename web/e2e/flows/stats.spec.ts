@@ -1,6 +1,6 @@
 // Stats (phase 52), on the made-up data through the API: the way there, the three charts, a week
 // and its way to the Daily Log, a book, a score group and its way to Rankings, and More stats.
-import { openSection } from "../support/flows.ts";
+import { homeIsDrawn, openSection, openSideContent } from "../support/flows.ts";
 import { expect, test } from "../support/test.ts";
 
 test("Reading leads there; the charts change, and Back returns to the one before", async ({
@@ -106,4 +106,32 @@ test("the table is remembered, and More stats leads to the lists", async ({ page
   await guard.scan("More stats");
   await page.getByRole("link", { name: /side-story pages still to read$/ }).click();
   await expect(page).toHaveURL(/\/side-content\?status=upcoming/);
+});
+
+test("after Home and a story the chart stands exactly where it stands on its own", async ({
+  page,
+}) => {
+  // Every page's styles stay loaded during a visit, so this opens them one after another.
+  const places = async () => {
+    await expect(page.getByRole("tablist", { name: "Charts" })).toBeVisible();
+    return page.evaluate(() => {
+      const at = (e: Element | null) => {
+        const box = e?.getBoundingClientRect();
+        return box === undefined ? null : [box.x, box.y + window.scrollY, box.width, box.height];
+      };
+      const stage = document.querySelector("[role=tabpanel]");
+      return [at(stage), at(stage?.firstElementChild ?? null)];
+    });
+  };
+  await page.goto("/stats");
+  const alone = await places();
+  await page.goto("/");
+  await homeIsDrawn(page);
+  await openSideContent(page);
+  await page.getByRole("button", { name: "Covers" }).click();
+  await page.getByRole("main").getByRole("listitem").getByRole("link").first().click();
+  await expect(page.locator(".st-title h1")).toBeVisible();
+  await (await openSection(page, "Reading")).getByRole("link", { name: "Stats" }).click();
+  await expect(page).toHaveURL(/\/stats$/);
+  await expect.poll(places).toEqual(alone);
 });

@@ -15,9 +15,9 @@ const labelRoom = 34;
 /** The grid behind a chart, each line with its value at the left. */
 export function Grid({ scale }: { scale: readonly Schemas["StatsLine"][] }) {
   return (
-    <div aria-hidden="true" className="st-grid">
+    <div aria-hidden="true" className="sa-grid">
       {scale.map((line) => (
-        <span key={line.label} className="st-line" style={{ bottom: `${line.at}%` }}>
+        <span key={line.label} className="sa-line" style={{ bottom: `${line.at}%` }}>
           <span>{line.label}</span>
         </span>
       ))}
@@ -116,25 +116,25 @@ export function WeeksChart({
     <>
       <div
         className={cx(
-          "st-chart st-weeks",
-          long && "st-weeks-long",
-          open >= 0 && "st-has-open",
-          kind === "side" && "st-of-side",
+          "sa-chart sa-weeks",
+          long && "sa-weeks-long",
+          open >= 0 && "sa-has-open",
+          kind === "side" && "sa-of-side",
         )}
-        style={{ "--st-room": room, "--st-count": shown.length } as CSSProperties}
+        style={{ "--sa-room": room, "--sa-count": shown.length } as CSSProperties}
       >
         <Grid scale={weeks.scale} />
         <div
           ref={plot}
           role={started ? "group" : undefined}
           aria-label={started ? "Weeks" : undefined}
-          className="st-plot"
+          className="sa-plot"
           onKeyDown={onKeyDown}
           onPointerLeave={() => {
             setRest(undefined);
           }}
         >
-          {!started && <span aria-hidden="true" className="st-first" />}
+          {!started && <span aria-hidden="true" className="sa-first" />}
           {started &&
             // Kept by place, not by week: moving the window must not play the bars again.
             shown.map((w, i) => {
@@ -147,8 +147,8 @@ export function WeeksChart({
                   aria-label={bar.label}
                   aria-pressed={list[open] === w}
                   tabIndex={w.monday === tabStop ? 0 : -1}
-                  className="st-week"
-                  style={{ "--st-i": i, "--st-h": bar.height } as CSSProperties}
+                  className="sa-week"
+                  style={{ "--sa-i": i, "--sa-h": bar.height } as CSSProperties}
                   onFocus={() => {
                     setStop(w.monday);
                   }}
@@ -161,22 +161,22 @@ export function WeeksChart({
                 >
                   <span
                     className={cx(
-                      "st-bar",
-                      w.part && "st-bar-part",
-                      bar.pages === "0" && "st-bar-none",
+                      "sa-bar",
+                      w.part && "sa-bar-part",
+                      bar.pages === "0" && "sa-bar-none",
                     )}
                   />
-                  {bar.best && <span className="st-best">{bar.pages}</span>}
+                  {bar.best && <span className="sa-best">{bar.pages}</span>}
                 </button>
               );
             })}
           {tip !== undefined && list[open] !== tip && (
             <span
               aria-hidden="true"
-              className={cx("st-tip", tip[kind].best && "st-tip-best")}
+              className={cx("sa-tip", tip[kind].best && "sa-tip-best")}
               style={
                 {
-                  "--st-i": resting,
+                  "--sa-i": resting,
                   bottom: pct(tip[kind].height),
                 } as CSSProperties
               }
@@ -185,11 +185,11 @@ export function WeeksChart({
             </span>
           )}
         </div>
-        <div aria-hidden="true" className="st-months">
+        <div aria-hidden="true" className="sa-months">
           {names.map((name) => (
             <span key={name.left} style={{ left: name.left }}>
               {name.month}
-              {name.says && <span className="st-year">{name.year}</span>}
+              {name.says && <span className="sa-year">{name.year}</span>}
             </span>
           ))}
         </div>
@@ -281,22 +281,22 @@ function Strip({
   };
 
   return (
-    <div className={cx("st-strip", kind === "side" && "st-of-side")}>
+    <div className={cx("sa-strip", kind === "side" && "sa-of-side")}>
       <p>All {weeks.length} weeks</p>
       <div
         ref={box}
-        className="st-strip-box"
-        style={{ "--st-all": weeks.length, "--st-at": at } as CSSProperties}
+        className="sa-strip-box"
+        style={{ "--sa-all": weeks.length, "--sa-at": at } as CSSProperties}
         onPointerDown={onPointerDown}
         onPointerMove={onPointerMove}
         onPointerUp={drop}
         onPointerCancel={drop}
       >
-        <div aria-hidden="true" className="st-strip-bars">
+        <div aria-hidden="true" className="sa-strip-bars">
           {weeks.map((w, i) => (
             <i
               key={w.monday}
-              className={cx(i >= at && i < at + windowWeeks && "st-in")}
+              className={cx(i >= at && i < at + windowWeeks && "sa-in")}
               style={{ height: pct(w[kind].height) }}
             />
           ))}
@@ -309,7 +309,7 @@ function Strip({
           aria-valuemax={starts.length}
           aria-valuenow={at + 1}
           aria-valuetext={starts[at]?.window}
-          className="st-frame"
+          className="sa-frame"
           onKeyDown={onKeyDown}
         />
       </div>

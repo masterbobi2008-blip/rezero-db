@@ -135,30 +135,30 @@ export function TotalChart({
     <>
       <div
         className={cx(
-          "st-chart st-total",
-          long && "st-total-long",
-          books.length > 0 && "st-has-books",
-          thin && "st-thin",
-          kind === "side" && "st-of-side",
+          "sa-chart sa-total",
+          long && "sa-total-long",
+          books.length > 0 && "sa-has-books",
+          thin && "sa-thin",
+          kind === "side" && "sa-of-side",
         )}
         style={
           {
             "--spine-w": `${String(spine)}px`,
-            "--st-months": months.length,
-            "--st-books": books.length,
+            "--sa-months": months.length,
+            "--sa-books": books.length,
           } as CSSProperties
         }
       >
         <Grid scale={total.scale} />
-        <div ref={plot} className="st-plot">
+        <div ref={plot} className="sa-plot">
           <svg
             aria-hidden="true"
             viewBox="0 0 100 100"
             preserveAspectRatio="none"
-            className="st-drawing"
+            className="sa-drawing"
           >
             <clipPath id={clip}>
-              <rect className="st-curtain" x="-1" y="-4" width="102" height="108" />
+              <rect className="sa-curtain" x="-1" y="-4" width="102" height="108" />
             </clipPath>
             <polyline
               clipPath={`url(#${clip})`}
@@ -168,16 +168,16 @@ export function TotalChart({
           </svg>
 
           {books.length > 0 && (
-            <div aria-hidden="true" className="st-threads">
+            <div aria-hidden="true" className="sa-threads">
               {books.map((b, i) => (
                 <span
                   key={b.number}
-                  className={cx("st-thread", b === book && "st-on")}
+                  className={cx("sa-thread", b === book && "sa-on")}
                   style={
                     {
                       left: `${b.at}%`,
                       height: `${kind === "volumes" ? b.volumes : b.all}%`,
-                      "--st-i": i,
+                      "--sa-i": i,
                     } as CSSProperties
                   }
                 />
@@ -189,7 +189,7 @@ export function TotalChart({
             <div
               role="group"
               aria-label="Months"
-              className={cx("st-points", every > 1 && "st-points-small")}
+              className={cx("sa-points", every > 1 && "sa-points-small")}
               onKeyDown={monthStop.onKeyDown}
             >
               {months.map((m, i) => {
@@ -205,12 +205,12 @@ export function TotalChart({
                     aria-label={words.label}
                     aria-pressed={m === month}
                     tabIndex={monthStop.tabIndex(m.id)}
-                    className="st-month"
+                    className="sa-month"
                     style={
                       {
                         left: `${String(left)}%`,
                         width: `${String(right - left)}%`,
-                        "--st-i": i,
+                        "--sa-i": i,
                       } as CSSProperties
                     }
                     onFocus={() => {
@@ -226,18 +226,18 @@ export function TotalChart({
                 <span
                   key={m.id}
                   aria-hidden="true"
-                  className={cx("st-point", m === month && "st-on")}
+                  className={cx("sa-point", m === month && "sa-on")}
                   style={
                     {
                       left: `${m.at}%`,
                       bottom: `${m[kind].height}%`,
-                      "--st-i": i,
+                      "--sa-i": i,
                     } as CSSProperties
                   }
                 >
                   <i />
                   {saysTotal(m, i) && (
-                    <span className={cx("st-point-total", m === today && "st-at-end")}>
+                    <span className={cx("sa-point-total", m === today && "sa-at-end")}>
                       {m[kind].total}
                     </span>
                   )}
@@ -246,11 +246,11 @@ export function TotalChart({
             </div>
           )}
 
-          <div aria-hidden="true" className="st-month-names">
+          <div aria-hidden="true" className="sa-month-names">
             {names.map(({ m, last, name, says }) => (
-              <span key={m.id} className={cx(last && "st-at-end")} style={{ left: `${m.at}%` }}>
+              <span key={m.id} className={cx(last && "sa-at-end")} style={{ left: `${m.at}%` }}>
                 {name}
-                {says !== undefined && <span className="st-year">{says}</span>}
+                {says !== undefined && <span className="sa-year">{says}</span>}
               </span>
             ))}
           </div>
@@ -259,10 +259,10 @@ export function TotalChart({
             <div
               role="group"
               aria-label="Finished volumes"
-              className="st-shelf"
+              className="sa-shelf"
               onKeyDown={bookStop.onKeyDown}
             >
-              <span aria-hidden="true" className="st-plank" />
+              <span aria-hidden="true" className="sa-plank" />
               {books.map((b, i) => {
                 const x = places[i] ?? 0;
                 const left = i === 0 ? Math.max(-12, x - 24) : (x + (places[i - 1] ?? 0)) / 2;
@@ -278,13 +278,13 @@ export function TotalChart({
                     aria-label={b.label}
                     aria-pressed={b === book}
                     tabIndex={bookStop.tabIndex(String(b.number))}
-                    className="st-book"
+                    className="sa-book"
                     style={
                       {
                         left,
                         width: right - left,
-                        "--st-x": `${String(x - left)}px`,
-                        "--st-i": i,
+                        "--sa-x": `${String(x - left)}px`,
+                        "--sa-i": i,
                       } as CSSProperties
                     }
                     onFocus={() => {
@@ -294,9 +294,9 @@ export function TotalChart({
                       onChange({ volume: b === book ? undefined : b.number, month: undefined });
                     }}
                   >
-                    <SmallSpine volume={b.number} image={b.image} className="st-spine" />
+                    <SmallSpine volume={b.number} image={b.image} className="sa-spine" />
                     {thin && b.number % 5 === 0 && (
-                      <span aria-hidden="true" className="st-book-number">
+                      <span aria-hidden="true" className="sa-book-number">
                         {b.number}
                       </span>
                     )}
@@ -308,7 +308,7 @@ export function TotalChart({
         </div>
       </div>
       {started && (
-        <div ref={infoRef} aria-live="polite" className="st-info">
+        <div ref={infoRef} aria-live="polite" className="sa-info">
           {book !== undefined ? (
             <>
               <b>{book.name}</b>
@@ -316,7 +316,7 @@ export function TotalChart({
               <Link
                 to="/volumes/$number"
                 params={{ number: String(book.number) }}
-                className="st-link"
+                className="sa-link"
               >
                 {book.link}
               </Link>

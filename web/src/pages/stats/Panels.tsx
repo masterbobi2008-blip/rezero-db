@@ -28,7 +28,7 @@ function PanelButton({
       aria-label={label}
       title={label}
       aria-disabled={off || undefined}
-      className="st-panel-button"
+      className="sa-panel-button"
       onClick={off ? undefined : onPress}
     >
       <Icon name={icon} />
@@ -53,15 +53,15 @@ function Panel({
 }) {
   const id = useId();
   return (
-    <section ref={ref} aria-labelledby={id} className="st-panel">
+    <section ref={ref} aria-labelledby={id} className="sa-panel">
       <header>
         <h3 id={id}>{heading}</h3>
-        <span className="st-panel-buttons">
+        <span className="sa-panel-buttons">
           {buttons}
           <PanelButton icon="close" label="Close" onPress={onClose} />
         </span>
       </header>
-      <p className="st-panel-line">{line}</p>
+      <p className="sa-panel-line">{line}</p>
       {children}
     </section>
   );
@@ -113,7 +113,7 @@ export function WeekPanel({
         key={week.monday}
         role="img"
         aria-label={words.daysLabel}
-        className={cx("st-days", kind === "side" && "st-of-side")}
+        className={cx("sa-days", kind === "side" && "sa-of-side")}
       >
         {week.days.map((day, i) => {
           const { pages, height } = day[kind];
@@ -122,21 +122,21 @@ export function WeekPanel({
             <span
               key={day.name}
               aria-hidden="true"
-              style={{ "--st-i": i, "--st-share": height } as CSSProperties}
+              style={{ "--sa-i": i, "--sa-share": height } as CSSProperties}
             >
               {day.counted && (
                 <>
-                  <b className={cx(rest && "st-rest")}>{rest ? "rest" : pages}</b>
-                  <i className={cx(rest && "st-flat")} />
+                  <b className={cx(rest && "sa-rest")}>{rest ? "rest" : pages}</b>
+                  <i className={cx(rest && "sa-flat")} />
                 </>
               )}
-              <span className="st-day">{day.name}</span>
+              <span className="sa-day">{day.name}</span>
             </span>
           );
         })}
       </div>
       {sources.length > 0 && (
-        <ul className="st-sources">
+        <ul className="sa-sources">
           {sources.map((s) => (
             <li key={s.name}>
               <span>{s.name}</span> <span>{s.pages}</span>
@@ -144,7 +144,7 @@ export function WeekPanel({
           ))}
         </ul>
       )}
-      <Link to="/daily-log" search={{ day: week.logDay }} className="st-link">
+      <Link to="/daily-log" search={{ day: week.logDay }} className="sa-link">
         Open in the Daily Log
       </Link>
     </Panel>
@@ -163,7 +163,7 @@ export function GroupPanel({
 }) {
   return (
     <Panel ref={ref} heading={group.heading} line={group.words} onClose={onClose}>
-      <ul className="st-stories">
+      <ul className="sa-stories">
         {group.stories.map((story) => (
           <li key={story.id}>
             <Link to="/side-content/$id" params={{ id: story.id }}>
@@ -173,7 +173,7 @@ export function GroupPanel({
           </li>
         ))}
       </ul>
-      <Link to="/rankings" search={{ group: group.key }} className="st-link">
+      <Link to="/rankings" search={{ group: group.key }} className="sa-link">
         {group.link}
       </Link>
     </Panel>
