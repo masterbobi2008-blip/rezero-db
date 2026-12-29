@@ -22,7 +22,7 @@ test("the menu leads there, and an example is its page's own number", async ({ p
   const [perDay, perReadingDay] = [...pace.matchAll(/[\d.]+/g)].map(String);
   await expect(topic.getByText(`= ${perDay ?? "?"} a day`)).toBeVisible();
   await expect(
-    topic.getByText(new RegExp(`reading days? = ${perReadingDay ?? "?"}$`)),
+    topic.getByText(new RegExp(`reading days? =\\s${perReadingDay ?? "?"}$`)),
   ).toBeVisible();
   await guard.scan("How it's calculated");
 });
