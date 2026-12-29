@@ -95,7 +95,9 @@ interface Stop {
 export async function walkFocus(page: Page, limit = 60): Promise<string[]> {
   await page.evaluate(() => {
     (document.activeElement as HTMLElement | null)?.blur();
-    window.scrollTo(0, 0);
+    // An open menu or window locks the page's scrolling and keeps the focus: nobody can reach the
+    // top then, and a menu beside a button further down would be judged where it can never stand.
+    if (getComputedStyle(document.documentElement).overflowY !== "hidden") window.scrollTo(0, 0);
   });
   const problems: string[] = [];
   const seen = new Set<string>();
