@@ -78,7 +78,10 @@ describe("The info icon", () => {
     await waitFor(() => {
       expect(screen.queryByRole("dialog")).toBeNull();
     });
-    expect(document.activeElement).toBe(icon);
+    // The focus comes back a frame after the bubble is gone.
+    await waitFor(() => {
+      expect(document.activeElement).toBe(icon);
+    });
   });
 
   it("closes on a press anywhere else", async () => {
