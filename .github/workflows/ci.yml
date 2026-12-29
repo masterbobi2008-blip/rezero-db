@@ -574,8 +574,15 @@ jobs:
           owner="$(bash .github/scripts/neon.sh url "preview/$GITHUB_REF_NAME")"
           echo "::add-mask::$owner"
           DATABASE_URL="$owner" MEDIA_API_KEY="$key" go run ./server/cmd/account service-key
+          # The jobs service (phase 71): a key made new the same way, and no
+          # Google key. Its sheet is a stand-in that takes every write and
+          # keeps nothing, so nothing of a preview ever reaches Google.
+          jobs="$(openssl rand -hex 32)"
+          echo "::add-mask::$jobs"
+          DATABASE_URL="$owner" JOBS_API_KEY="$jobs" go run ./server/cmd/account jobs-key
           address="$(npx --yes vercel@68 deploy --yes --env DATABASE_URL="$db" \
-            --env MEDIA_DATABASE_URL="$media" --env MEDIA_API_KEY="$key")"
+            --env MEDIA_DATABASE_URL="$media" --env MEDIA_API_KEY="$key" \
+            --env JOBS_API_KEY="$jobs" --env JOBS_SHEET=stand-in)"
           echo "Preview: $address"
           echo "address=$address" >> "$GITHUB_OUTPUT"
       - name: Health check of the preview
@@ -584,6 +591,16 @@ jobs:
         env:
           ADDRESS: ${{ steps.deploy.outputs.address }}
         run: bash .github/scripts/health.sh "$ADDRESS" --protected
+      - name: A burst of saves is one push into the sheet (phase 71)
+        # On the preview itself, with the stand-in sheet that only counts: ten
+        # saves, one push, within a minute (D9 W2). It works in the preview's
+        # own copy of the database and takes away what it made.
+        env:
+          ADDRESS: ${{ steps.deploy.outputs.address }}
+        run: |
+          url="$(bash .github/scripts/neon.sh url "preview/$GITHUB_REF_NAME")"
+          echo "::add-mask::$url"
+          DATABASE_URL="$url" go run ./server/cmd/sheetproof "$ADDRESS"
 
   deploy:
     name: Publish to production

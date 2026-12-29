@@ -381,6 +381,12 @@ class FakeGo:
         self.claim: str | None = None
         self.ended: list[dict[str, Any]] = []
         self.save_meanwhile = False
+        self.auto = True
+        self.change = 0
+        self.pushed = 0
+        self._claimed_no = 0
+        self.asked: list[dict[str, Any]] = []
+        """The claims asked for."""
         self.fail: dict[str, int] = {}
         """A route's name → the status it answers with; 0 for no answer."""
 
@@ -407,8 +413,15 @@ class FakeGo:
         if name == "claim":
             if "spreadsheet" not in self.data:
                 return refused("not-linked")
+            asked = _body(request)
+            self.asked.append(asked)
             if self.claim:
                 return refused("busy")
+            if asked["why"] != "now" and not self.auto:
+                return refused("nothing-to-do")
+            if asked["why"] == "save" and not self.pushed < self.change <= asked["change"]:
+                return refused("nothing-to-do")
+            self._claimed_no = self.change
             self.claim = f"claim-{len(self.ended)}"
             return _answer(200, {"claim": self.claim})
         body = _body(request)
@@ -416,7 +429,12 @@ class FakeGo:
             return refused("claim-over")
         self.claim = None
         self.ended.append(body)
-        ended: dict[str, Any] = {"run": "run-1", "behind": self.save_meanwhile or "code" in body}
+        if self.save_meanwhile:
+            self.change += 1
+        if "code" not in body and body["job"] == "push":
+            self.pushed = self._claimed_no
+        behind = self.pushed < self.change or "code" in body
+        ended: dict[str, Any] = {"run": "run-1", "behind": behind, "change": self.change}
         if "code" in body:
             ended["errorId"] = "E-7K2QXM"
         return _answer(200, ended)

@@ -228,6 +228,7 @@ const (
 	GuideDrawingKindPace   GuideDrawingKind = "pace"
 	GuideDrawingKindPieces GuideDrawingKind = "pieces"
 	GuideDrawingKindScale  GuideDrawingKind = "scale"
+	GuideDrawingKindSheet  GuideDrawingKind = "sheet"
 	GuideDrawingKindShelf  GuideDrawingKind = "shelf"
 	GuideDrawingKindSteps  GuideDrawingKind = "steps"
 )
@@ -250,6 +251,8 @@ func (e GuideDrawingKind) Valid() bool {
 	case GuideDrawingKindPieces:
 		return true
 	case GuideDrawingKindScale:
+		return true
+	case GuideDrawingKindSheet:
 		return true
 	case GuideDrawingKindShelf:
 		return true
@@ -1055,6 +1058,27 @@ func (e SheetBookType) Valid() bool {
 	}
 }
 
+// Defines values for SheetClaimRequestWhy.
+const (
+	Daily SheetClaimRequestWhy = "daily"
+	Now   SheetClaimRequestWhy = "now"
+	Save  SheetClaimRequestWhy = "save"
+)
+
+// Valid indicates whether the value is a known member of the SheetClaimRequestWhy enum.
+func (e SheetClaimRequestWhy) Valid() bool {
+	switch e {
+	case Daily:
+		return true
+	case Now:
+		return true
+	case Save:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for SheetNameKind.
 const (
 	SheetNameKindCamp      SheetNameKind = "Camp"
@@ -1169,6 +1193,39 @@ func (e SheetStoryWorthIt) Valid() bool {
 	case SheetStoryWorthItNo:
 		return true
 	case SheetStoryWorthItYes:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for SheetViewState.
+const (
+	SheetViewStateBehind  SheetViewState = "behind"
+	SheetViewStateGood    SheetViewState = "good"
+	SheetViewStateLinked  SheetViewState = "linked"
+	SheetViewStateLost    SheetViewState = "lost"
+	SheetViewStateNone    SheetViewState = "none"
+	SheetViewStatePushing SheetViewState = "pushing"
+	SheetViewStateWaiting SheetViewState = "waiting"
+)
+
+// Valid indicates whether the value is a known member of the SheetViewState enum.
+func (e SheetViewState) Valid() bool {
+	switch e {
+	case SheetViewStateBehind:
+		return true
+	case SheetViewStateGood:
+		return true
+	case SheetViewStateLinked:
+		return true
+	case SheetViewStateLost:
+		return true
+	case SheetViewStateNone:
+		return true
+	case SheetViewStatePushing:
+		return true
+	case SheetViewStateWaiting:
 		return true
 	default:
 		return false
@@ -2552,6 +2609,18 @@ type HomeView struct {
 
 // HomeViewGreeting By Sofia time (03, "Greeting").
 type HomeViewGreeting string
+
+// JobPlate How a job is doing (How the app is doing).
+type JobPlate struct {
+	ErrorId *string `json:"errorId,omitempty"`
+
+	// Failed A failure of today, such as "20:52 failed".
+	Failed *string `json:"failed,omitempty"`
+	Text   string  `json:"text"`
+
+	// When When it last went well; missing when it never did.
+	When *string `json:"when,omitempty"`
+}
 
 // JourneyArc defines model for JourneyArc.
 type JourneyArc struct {
@@ -5488,6 +5557,13 @@ type SettingsChangedElsewhere struct {
 	Type string `json:"type"`
 }
 
+// SettingsLine The line at the top of Settings; missing until a sheet is linked.
+type SettingsLine struct {
+	Problem bool   `json:"problem"`
+	Text    string `json:"text"`
+	Title   string `json:"title"`
+}
+
 // SettingsRubric The Current rubric version; missing when there is none.
 type SettingsRubric struct {
 	Code string `json:"code"`
@@ -5540,11 +5616,28 @@ type SheetBook struct {
 // SheetBookType defines model for SheetBook.Type.
 type SheetBookType string
 
+// SheetChange defines model for SheetChange.
+type SheetChange struct {
+	PushAfterSave bool `json:"pushAfterSave"`
+}
+
 // SheetClaim A push that may start.
 type SheetClaim struct {
 	// Claim Send it back at the end.
 	Claim string `json:"claim"`
 }
+
+// SheetClaimRequest defines model for SheetClaimRequest.
+type SheetClaimRequest struct {
+	// Change After a save, the change it answers.
+	Change *int64 `json:"change,omitempty"`
+
+	// Why After a save, the daily push, or one asked for. The first two are refused while "Push after each save" is off.
+	Why SheetClaimRequestWhy `json:"why"`
+}
+
+// SheetClaimRequestWhy After a save, the daily push, or one asked for. The first two are refused while "Push after each save" is off.
+type SheetClaimRequestWhy string
 
 // SheetData What the push writes, each list in its tab's order (docs/spec/06b-sheet-layout.md).
 type SheetData struct {
@@ -5564,6 +5657,11 @@ type SheetData struct {
 	// Timeline What the Journey Timeline tab gets (phase 70).
 	Timeline SheetTimeline `json:"timeline"`
 	Volumes  []SheetVolume `json:"volumes"`
+}
+
+// SheetLinkRequest defines model for SheetLinkRequest.
+type SheetLinkRequest struct {
+	Link string `json:"link"`
 }
 
 // SheetMeta app_Meta's eighteen values.
@@ -5664,6 +5762,9 @@ type SheetPart struct {
 type SheetPushEnded struct {
 	// Behind A save made meanwhile isn't in the sheet yet.
 	Behind bool `json:"behind"`
+
+	// Change The newest change there is; the next push answers it when the sheet is behind.
+	Change int64 `json:"change"`
 
 	// ErrorId The failed push's error ID, as the log has it.
 	ErrorId *string `json:"errorId,omitempty"`
@@ -5848,6 +5949,35 @@ type SheetValue struct {
 	// Examples: 5.075
 	Value Decimal `json:"value"`
 }
+
+// SheetView How the sheet is doing, in words (phase 71).
+type SheetView struct {
+	// Again Whether an open app should ask for the push again in a minute.
+	Again bool `json:"again"`
+
+	// Behind A save isn't in the sheet yet.
+	Behind   bool    `json:"behind"`
+	ErrorId  *string `json:"errorId,omitempty"`
+	LastPull *string `json:"lastPull,omitempty"`
+
+	// Line The line at the top of Settings; missing until a sheet is linked.
+	Line *SettingsLine `json:"line,omitempty"`
+
+	// Name The linked spreadsheet's name; missing while none is.
+	Name *string `json:"name,omitempty"`
+
+	// Plate How a job is doing (How the app is doing).
+	Plate         JobPlate `json:"plate"`
+	PushAfterSave bool     `json:"pushAfterSave"`
+
+	// State No sheet; linked and never written; up to date; a save waits; a push runs; the last push failed; the app may no longer open the sheet.
+	State SheetViewState `json:"state"`
+	Text  string         `json:"text"`
+	Title string         `json:"title"`
+}
+
+// SheetViewState No sheet; linked and never written; up to date; a save waits; a push runs; the last push failed; the app may no longer open the sheet.
+type SheetViewState string
 
 // SheetVolume One of the 46 volumes; its days are journey days.
 type SheetVolume struct {
@@ -7653,6 +7783,15 @@ type SignInJSONRequestBody = SignIn
 // ChangeSettingsJSONRequestBody defines body for ChangeSettings for application/json ContentType.
 type ChangeSettingsJSONRequestBody = SettingsChange
 
+// ChangeSheetJSONRequestBody defines body for ChangeSheet for application/json ContentType.
+type ChangeSheetJSONRequestBody = SheetChange
+
+// LinkSheetJSONRequestBody defines body for LinkSheet for application/json ContentType.
+type LinkSheetJSONRequestBody = SheetLinkRequest
+
+// ClaimSheetPushJSONRequestBody defines body for ClaimSheetPush for application/json ContentType.
+type ClaimSheetPushJSONRequestBody = SheetClaimRequest
+
 // FinishSheetPushJSONRequestBody defines body for FinishSheetPush for application/json ContentType.
 type FinishSheetPushJSONRequestBody = SheetPushResult
 
@@ -7838,9 +7977,21 @@ type ServerInterface interface {
 	// ChangeSettings Change the planning pace, the list density, whether all covers show or the volumes out in English
 	// (PATCH /settings)
 	ChangeSettings(w http.ResponseWriter, r *http.Request)
+	// GetSheet How the Google Sheet is doing
+	// (GET /sheet)
+	GetSheet(w http.ResponseWriter, r *http.Request)
+	// ChangeSheet Turn "Push after each save" on or off
+	// (PATCH /sheet)
+	ChangeSheet(w http.ResponseWriter, r *http.Request)
 	// GetSheetData Everything the push writes into the Google Sheet (asked by the jobs service)
 	// (GET /sheet/data)
 	GetSheetData(w http.ResponseWriter, r *http.Request)
+	// LinkSheet Link a Google Sheet
+	// (PUT /sheet/link)
+	LinkSheet(w http.ResponseWriter, r *http.Request)
+	// PushSheet Push now
+	// (POST /sheet/push)
+	PushSheet(w http.ResponseWriter, r *http.Request)
 	// ClaimSheetPush Take the sheet for one push (asked by the jobs service)
 	// (POST /sheet/push/claim)
 	ClaimSheetPush(w http.ResponseWriter, r *http.Request)
@@ -9005,11 +9156,67 @@ func (siw *ServerInterfaceWrapper) ChangeSettings(w http.ResponseWriter, r *http
 	handler.ServeHTTP(w, r)
 }
 
+// GetSheet operation middleware
+func (siw *ServerInterfaceWrapper) GetSheet(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.GetSheet(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// ChangeSheet operation middleware
+func (siw *ServerInterfaceWrapper) ChangeSheet(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ChangeSheet(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
 // GetSheetData operation middleware
 func (siw *ServerInterfaceWrapper) GetSheetData(w http.ResponseWriter, r *http.Request) {
 
 	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		siw.Handler.GetSheetData(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// LinkSheet operation middleware
+func (siw *ServerInterfaceWrapper) LinkSheet(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.LinkSheet(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// PushSheet operation middleware
+func (siw *ServerInterfaceWrapper) PushSheet(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.PushSheet(w, r)
 	}))
 
 	for _, middleware := range siw.HandlerMiddlewares {
@@ -10330,6 +10537,10 @@ func HandlerWithOptions(si ServerInterface, options StdHTTPServerOptions) http.H
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/sheet/data", wrapper.GetSheetData)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/sheet/push/claim", wrapper.ClaimSheetPush)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/sheet/push/finish", wrapper.FinishSheetPush)
+	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/sheet", wrapper.GetSheet)
+	m.HandleFunc(http.MethodPatch+" "+options.BaseURL+"/sheet", wrapper.ChangeSheet)
+	m.HandleFunc(http.MethodPut+" "+options.BaseURL+"/sheet/link", wrapper.LinkSheet)
+	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/sheet/push", wrapper.PushSheet)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/views/story-form", wrapper.GetNewStoryForm)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/views/story-form/{id}", wrapper.GetStoryForm)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/previews/name-merge", wrapper.PreviewNameMerge)
@@ -14461,6 +14672,115 @@ func (response ChangeSettingsdefaultApplicationProblemPlusJSONResponse) VisitCha
 	return err
 }
 
+type GetSheetRequestObject struct {
+}
+
+type GetSheetResponseObject interface {
+	VisitGetSheetResponse(w http.ResponseWriter) error
+}
+
+type GetSheet200JSONResponse SheetView
+
+func (response GetSheet200JSONResponse) VisitGetSheetResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetSheet401ApplicationProblemPlusJSONResponse struct {
+	SignedOutApplicationProblemPlusJSONResponse
+}
+
+func (response GetSheet401ApplicationProblemPlusJSONResponse) VisitGetSheetResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.SignedOutApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetSheetdefaultApplicationProblemPlusJSONResponse struct {
+	Body       Problem
+	StatusCode int
+}
+
+func (response GetSheetdefaultApplicationProblemPlusJSONResponse) VisitGetSheetResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(response.StatusCode)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ChangeSheetRequestObject struct {
+	Body *ChangeSheetJSONRequestBody
+}
+
+type ChangeSheetResponseObject interface {
+	VisitChangeSheetResponse(w http.ResponseWriter) error
+}
+
+type ChangeSheet200JSONResponse SheetView
+
+func (response ChangeSheet200JSONResponse) VisitChangeSheetResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ChangeSheet401ApplicationProblemPlusJSONResponse struct {
+	SignedOutApplicationProblemPlusJSONResponse
+}
+
+func (response ChangeSheet401ApplicationProblemPlusJSONResponse) VisitChangeSheetResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.SignedOutApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ChangeSheetdefaultApplicationProblemPlusJSONResponse struct {
+	Body       Problem
+	StatusCode int
+}
+
+func (response ChangeSheetdefaultApplicationProblemPlusJSONResponse) VisitChangeSheetResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(response.StatusCode)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type GetSheetDataRequestObject struct {
 }
 
@@ -14515,7 +14835,133 @@ func (response GetSheetDatadefaultApplicationProblemPlusJSONResponse) VisitGetSh
 	return err
 }
 
+type LinkSheetRequestObject struct {
+	Body *LinkSheetJSONRequestBody
+}
+
+type LinkSheetResponseObject interface {
+	VisitLinkSheetResponse(w http.ResponseWriter) error
+}
+
+type LinkSheet200JSONResponse SheetView
+
+func (response LinkSheet200JSONResponse) VisitLinkSheetResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type LinkSheet401ApplicationProblemPlusJSONResponse struct {
+	SignedOutApplicationProblemPlusJSONResponse
+}
+
+func (response LinkSheet401ApplicationProblemPlusJSONResponse) VisitLinkSheetResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.SignedOutApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type LinkSheet422ApplicationProblemPlusJSONResponse struct {
+	ProblemApplicationProblemPlusJSONResponse
+}
+
+func (response LinkSheet422ApplicationProblemPlusJSONResponse) VisitLinkSheetResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.ProblemApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(422)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type LinkSheetdefaultApplicationProblemPlusJSONResponse struct {
+	Body       Problem
+	StatusCode int
+}
+
+func (response LinkSheetdefaultApplicationProblemPlusJSONResponse) VisitLinkSheetResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(response.StatusCode)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type PushSheetRequestObject struct {
+}
+
+type PushSheetResponseObject interface {
+	VisitPushSheetResponse(w http.ResponseWriter) error
+}
+
+type PushSheet200JSONResponse SheetView
+
+func (response PushSheet200JSONResponse) VisitPushSheetResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type PushSheet401ApplicationProblemPlusJSONResponse struct {
+	SignedOutApplicationProblemPlusJSONResponse
+}
+
+func (response PushSheet401ApplicationProblemPlusJSONResponse) VisitPushSheetResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.SignedOutApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type PushSheetdefaultApplicationProblemPlusJSONResponse struct {
+	Body       Problem
+	StatusCode int
+}
+
+func (response PushSheetdefaultApplicationProblemPlusJSONResponse) VisitPushSheetResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(response.StatusCode)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type ClaimSheetPushRequestObject struct {
+	Body *ClaimSheetPushJSONRequestBody
 }
 
 type ClaimSheetPushResponseObject interface {
@@ -14564,6 +15010,22 @@ func (response ClaimSheetPush409ApplicationProblemPlusJSONResponse) VisitClaimSh
 	}
 	w.Header().Set("Content-Type", "application/problem+json")
 	w.WriteHeader(409)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ClaimSheetPush422ApplicationProblemPlusJSONResponse struct {
+	ProblemApplicationProblemPlusJSONResponse
+}
+
+func (response ClaimSheetPush422ApplicationProblemPlusJSONResponse) VisitClaimSheetPushResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.ProblemApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(422)
 	_, err := buf.WriteTo(w)
 	return err
 }
@@ -18095,9 +18557,21 @@ type StrictServerInterface interface {
 	// ChangeSettings Change the planning pace, the list density, whether all covers show or the volumes out in English
 	// (PATCH /settings)
 	ChangeSettings(ctx context.Context, request ChangeSettingsRequestObject) (ChangeSettingsResponseObject, error)
+	// GetSheet How the Google Sheet is doing
+	// (GET /sheet)
+	GetSheet(ctx context.Context, request GetSheetRequestObject) (GetSheetResponseObject, error)
+	// ChangeSheet Turn "Push after each save" on or off
+	// (PATCH /sheet)
+	ChangeSheet(ctx context.Context, request ChangeSheetRequestObject) (ChangeSheetResponseObject, error)
 	// GetSheetData Everything the push writes into the Google Sheet (asked by the jobs service)
 	// (GET /sheet/data)
 	GetSheetData(ctx context.Context, request GetSheetDataRequestObject) (GetSheetDataResponseObject, error)
+	// LinkSheet Link a Google Sheet
+	// (PUT /sheet/link)
+	LinkSheet(ctx context.Context, request LinkSheetRequestObject) (LinkSheetResponseObject, error)
+	// PushSheet Push now
+	// (POST /sheet/push)
+	PushSheet(ctx context.Context, request PushSheetRequestObject) (PushSheetResponseObject, error)
 	// ClaimSheetPush Take the sheet for one push (asked by the jobs service)
 	// (POST /sheet/push/claim)
 	ClaimSheetPush(ctx context.Context, request ClaimSheetPushRequestObject) (ClaimSheetPushResponseObject, error)
@@ -19651,6 +20125,61 @@ func (sh *strictHandler) ChangeSettings(w http.ResponseWriter, r *http.Request) 
 	}
 }
 
+// GetSheet operation middleware
+func (sh *strictHandler) GetSheet(w http.ResponseWriter, r *http.Request) {
+	var request GetSheetRequestObject
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.GetSheet(ctx, request.(GetSheetRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "GetSheet")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(GetSheetResponseObject); ok {
+		if err := validResponse.VisitGetSheetResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// ChangeSheet operation middleware
+func (sh *strictHandler) ChangeSheet(w http.ResponseWriter, r *http.Request) {
+	var request ChangeSheetRequestObject
+
+	var body ChangeSheetJSONRequestBody
+	if err := runtime.BindJSONBody(r, &body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.ChangeSheet(ctx, request.(ChangeSheetRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "ChangeSheet")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(ChangeSheetResponseObject); ok {
+		if err := validResponse.VisitChangeSheetResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
 // GetSheetData operation middleware
 func (sh *strictHandler) GetSheetData(w http.ResponseWriter, r *http.Request) {
 	var request GetSheetDataRequestObject
@@ -19675,9 +20204,71 @@ func (sh *strictHandler) GetSheetData(w http.ResponseWriter, r *http.Request) {
 	}
 }
 
+// LinkSheet operation middleware
+func (sh *strictHandler) LinkSheet(w http.ResponseWriter, r *http.Request) {
+	var request LinkSheetRequestObject
+
+	var body LinkSheetJSONRequestBody
+	if err := runtime.BindJSONBody(r, &body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.LinkSheet(ctx, request.(LinkSheetRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "LinkSheet")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(LinkSheetResponseObject); ok {
+		if err := validResponse.VisitLinkSheetResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// PushSheet operation middleware
+func (sh *strictHandler) PushSheet(w http.ResponseWriter, r *http.Request) {
+	var request PushSheetRequestObject
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.PushSheet(ctx, request.(PushSheetRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "PushSheet")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(PushSheetResponseObject); ok {
+		if err := validResponse.VisitPushSheetResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
 // ClaimSheetPush operation middleware
 func (sh *strictHandler) ClaimSheetPush(w http.ResponseWriter, r *http.Request) {
 	var request ClaimSheetPushRequestObject
+
+	var body ClaimSheetPushJSONRequestBody
+	if err := runtime.BindJSONBody(r, &body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
 
 	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
 		return sh.ssi.ClaimSheetPush(ctx, request.(ClaimSheetPushRequestObject))

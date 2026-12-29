@@ -56,9 +56,20 @@ def test_the_go_api_address() -> None:
 
 
 def test_vercels_requirements_are_the_locked_ones() -> None:
+    """Vercel installs one file for both Python functions (phase 71): this service's
+    locked modules and the jobs service's, each once
+    (.github/scripts/api-requirements.sh)."""
+    made = [*_locked("media"), *_locked("jobs")]
+    there = (ROOT / "api" / "requirements.txt").read_text(encoding="utf-8").splitlines()
+    assert sorted(there) == sorted(made)
+    names = [line.partition("==")[0] for line in there]
+    assert len(names) == len(set(names))
+
+
+def _locked(project: str) -> list[str]:
     uv = shutil.which("uv")
     assert uv
-    made = subprocess.run(  # noqa: S603 - fixed command
+    return subprocess.run(  # noqa: S603 - fixed command
         [
             uv,
             "export",
@@ -69,12 +80,11 @@ def test_vercels_requirements_are_the_locked_ones() -> None:
             "--no-header",
             "--no-annotate",
         ],
-        cwd=ROOT / "media",
+        cwd=ROOT / project,
         capture_output=True,
         text=True,
         check=True,
-    ).stdout
-    assert (ROOT / "api" / "requirements.txt").read_text(encoding="utf-8").split() == made.split()
+    ).stdout.splitlines()
 
 
 def test_vercel_runs_the_python_the_code_is_written_for() -> None:

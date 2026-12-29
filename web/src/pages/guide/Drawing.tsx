@@ -146,6 +146,8 @@ function Shape({ drawing }: { drawing: Drawing }) {
       return <Shelf marks={marks} counted={drawing.more === true} />;
     case "met":
       return <Met before={marks[0]} after={marks[1]} />;
+    case "sheet":
+      return <Copy />;
     case "covers":
       return (
         <div className="gd-three">
@@ -224,6 +226,32 @@ function Shelf({ marks, counted }: { marks: readonly Mark[]; counted: boolean })
               />
             )),
       ])}
+    </div>
+  );
+}
+
+/** The app and its copy, an arrow each way; a very narrow drawing has shorter words. */
+function Copy() {
+  const words = (wide: string, narrow: string) => (
+    <>
+      <span className="gd-wide">{wide}</span>
+      <span className="gd-narrow">{narrow}</span>
+    </>
+  );
+  return (
+    <div className="gd-copy">
+      <span className="gd-piece">
+        <b>The app</b>
+      </span>
+      <div>
+        <p>{words("after every change", "each change")}</p>
+        <i className="gd-to" />
+        <i className="gd-back" />
+        <p>{words("only what you tick", "what you tick")}</p>
+      </div>
+      <span className="gd-piece">
+        <b>{words("Your sheet", "Sheet")}</b>
+      </span>
     </div>
   );
 }

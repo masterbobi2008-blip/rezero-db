@@ -46,6 +46,43 @@ type Save struct {
 	q      *store.Queries
 	id     string
 	device *string // the signed-in device's label, for the change log
+	sheet  bool    // something the Google Sheet shows changed (phase 71)
+}
+
+// SheetMark says what a save left for the Google Sheet (phase 71): the number of
+// its change, and whether a push should follow by itself. Zero: nothing changed
+// that the sheet shows.
+type SheetMark struct {
+	Change int64
+	Push   bool
+}
+
+type markKey struct{}
+
+// WithSheetMark lets the caller see the mark of the saves made with ctx, once
+// they are committed.
+func WithSheetMark(ctx context.Context, m *SheetMark) context.Context {
+	return context.WithValue(ctx, markKey{}, m)
+}
+
+// notInSheet are the changes the Google Sheet doesn't show: whole tables, and
+// single fields. Everything else marks it as behind, so a new table counts until
+// someone says otherwise.
+var notInSheet = map[string]bool{
+	"core.volume_spine": true, "core.work_attachment": true, "core.rubric_item": true,
+	"core.settings.list_density": true, "core.settings.show_all_covers": true, "core.settings.english_volumes_released": true,
+	"core.publication.cover_file_id": true, "core.side_story.cover_file_id": true,
+	"core.rubric_component.definition": true, "core.rubric_component.note": true, "core.rubric_version.introduced_on": true,
+}
+
+func (s *Save) shows(table string, fields []Field) {
+	if notInSheet[table] {
+		return
+	}
+	for _, f := range fields {
+		s.sheet = s.sheet || !notInSheet[table+"."+f.Name]
+	}
+	s.sheet = s.sheet || len(fields) == 0 // a row made, deleted or brought back
 }
 
 type deviceKey struct{}
@@ -75,23 +112,41 @@ func Run(ctx context.Context, pool database.DB, fn func(context.Context, *Save) 
 		return oplog.Coded("save.begin", err)
 	}
 	defer func() { _ = tx.Rollback(ctx) }()
-	if err := RunIn(ctx, tx, fn); err != nil {
+	mark, err := runIn(ctx, tx, fn)
+	if err != nil {
 		return err
 	}
 	if err := tx.Commit(ctx); err != nil {
 		return oplog.Coded("save.commit", err)
+	}
+	if m, ok := ctx.Value(markKey{}).(*SheetMark); ok && mark.Change > 0 {
+		*m = mark
 	}
 	return nil
 }
 
 // RunIn runs fn as one save inside a transaction the caller owns (tests).
 func RunIn(ctx context.Context, tx pgx.Tx, fn func(context.Context, *Save) error) error {
+	_, err := runIn(ctx, tx, fn)
+	return err
+}
+
+func runIn(ctx context.Context, tx pgx.Tx, fn func(context.Context, *Save) error) (SheetMark, error) {
 	q := store.New(tx)
 	id, err := q.NewSaveID(ctx)
 	if err != nil {
-		return oplog.Coded("save.id", err)
+		return SheetMark{}, oplog.Coded("save.id", err)
 	}
-	return fn(ctx, &Save{q: q, id: id, device: deviceFrom(ctx)})
+	s := &Save{q: q, id: id, device: deviceFrom(ctx)}
+	if err := fn(ctx, s); err != nil || !s.sheet {
+		return SheetMark{}, err
+	}
+	// Last, so the one row every save shares is locked for a moment only.
+	m, err := q.MarkSheet(ctx)
+	if err != nil {
+		return SheetMark{}, oplog.Coded("save.sheet", err)
+	}
+	return SheetMark{Change: m.ChangeNo, Push: m.Push}, nil
 }
 
 // Check stops the save when the row's version isn't the one the page
@@ -131,6 +186,7 @@ func Changed(fields ...Field) []Field {
 // LogInsert writes the change-log row of a row made by the save (action
 // "insert", no field): the row's later changes are logged field by field.
 func (s *Save) LogInsert(ctx context.Context, table, row string) error {
+	s.shows(table, nil)
 	if err := s.q.LogChange(ctx, store.LogChangeParams{
 		SaveID: s.id, TableName: table, RowID: row, Action: "insert", Device: s.device, Actor: Actor,
 	}); err != nil {
@@ -146,6 +202,7 @@ func (s *Save) Log(ctx context.Context, table, row string, fields []Field) error
 	if len(fields) == 0 {
 		return errors.New("saves: a save with nothing changed logs nothing")
 	}
+	s.shows(table, fields)
 	for _, f := range fields {
 		name := f.Name
 		if err := s.q.LogChange(ctx, store.LogChangeParams{
@@ -161,6 +218,7 @@ func (s *Save) Log(ctx context.Context, table, row string, fields []Field) error
 // LogAction writes the change-log row of a delete or a restore (no field):
 // the row is marked deleted, or brought back from the Trash (D6, phase 28).
 func (s *Save) LogAction(ctx context.Context, table, row, action string) error {
+	s.shows(table, nil)
 	if err := s.q.LogChange(ctx, store.LogChangeParams{
 		SaveID: s.id, TableName: table, RowID: row, Action: action, Device: s.device, Actor: Actor,
 	}); err != nil {

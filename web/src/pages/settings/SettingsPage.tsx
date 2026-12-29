@@ -28,6 +28,7 @@ import { Reading, RubricRoom } from "./Reading";
 import { RoomList } from "./RoomList";
 import { roomNames, type RoomKey } from "./rooms";
 import type { Off } from "./Row";
+import { SheetLine, SheetRoom } from "./Sheet";
 import "./settings.css";
 
 // Settings (phase 68, Bobi's picks in docs/design/settings-picks.md): a list of rooms with the
@@ -120,7 +121,7 @@ export function SettingsPage({
   const view = query.data;
   const off: Off = offline ? "offline" : view === undefined ? "loading" : undefined;
   const failed = view === undefined && query.isError;
-  const fromServer = open !== "app" && open !== "about";
+  const fromServer = open !== "app" && open !== "about" && open !== "sheet";
 
   const inside = open !== undefined && (
     <>
@@ -153,6 +154,7 @@ export function SettingsPage({
           onVolume={onVolume}
         />
       )}
+      {open === "sheet" && <SheetRoom offline={offline} phone={phone} />}
       {open === "app" && <Doing />}
       {open === "about" && <About />}
     </>
@@ -185,6 +187,7 @@ export function SettingsPage({
           <div className="sl-head-text se-title">
             <h1>Settings</h1>
           </div>
+          <SheetLine phone={phone} />
           <div className="se-columns">
             <RoomList current={open} phone={phone} />
             {open !== undefined && (

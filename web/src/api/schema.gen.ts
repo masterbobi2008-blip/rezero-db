@@ -1301,7 +1301,7 @@ export interface paths {
         put?: never;
         /**
          * Take the sheet for one push (asked by the jobs service)
-         * @description Phase 69. Two pushes never run at once: the claim is refused (409) while another holds it, and runs out by itself if a push dies on the way. Also 409 when no sheet is linked. Read the data after the claim, never before.
+         * @description Phase 69. Two pushes never run at once: the claim is refused (409) while another holds it, and runs out by itself if a push dies on the way. Also 409 when no sheet is linked. Read the data after the claim, never before. Phase 71: a push after a save says which change it answers; it is refused when a newer one came (that one pushes for both), except when the sheet has been behind for 30 seconds, and when there is nothing to write.
          */
         post: operations["claimSheetPush"];
         delete?: never;
@@ -1324,6 +1324,70 @@ export interface paths {
          * @description Phase 69. Gives the claim back and writes the run down: counts, tab names, codes and IDs, never a name. 409 when the claim isn't held any more; the run is then not written down.
          */
         post: operations["finishSheetPush"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/sheet": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * How the Google Sheet is doing
+         * @description Phase 71. The Google Sheet's room of Settings, the line at the top of Settings and the Push plate, in words. The spreadsheet's ID is never sent.
+         */
+        get: operations["getSheet"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /**
+         * Turn "Push after each save" on or off
+         * @description Phase 71. The last press counts.
+         */
+        patch: operations["changeSheet"];
+        trace?: never;
+    };
+    "/sheet/link": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Link a Google Sheet
+         * @description Phase 71. Takes the sheet's address (or its ID). The jobs service opens it first; what doesn't open, or isn't the test copy, is a 422 on "link" and nothing changes. Linking writes nothing into the sheet.
+         */
+        put: operations["linkSheet"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/sheet/push": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Push now
+         * @description Phase 71. Takes the sheet and asks the jobs service to write it; the answer doesn't wait for that, so the page asks again until it isn't "pushing" any more. While a push runs, or when no sheet is linked, it only answers how things are.
+         */
+        post: operations["pushSheet"];
         delete?: never;
         options?: never;
         head?: never;
@@ -2093,6 +2157,60 @@ export interface components {
             map: string;
             parts: components["schemas"]["SheetPart"][];
         };
+        SheetClaimRequest: {
+            /**
+             * @description After a save, the daily push, or one asked for. The first two are refused while "Push after each save" is off.
+             * @enum {string}
+             */
+            why: "save" | "daily" | "now";
+            /**
+             * Format: int64
+             * @description After a save, the change it answers.
+             */
+            change?: number;
+        };
+        /** @description How the sheet is doing, in words (phase 71). */
+        SheetView: {
+            /**
+             * @description No sheet; linked and never written; up to date; a save waits; a push runs; the last push failed; the app may no longer open the sheet.
+             * @enum {string}
+             */
+            state: "none" | "linked" | "good" | "waiting" | "pushing" | "behind" | "lost";
+            title: string;
+            text: string;
+            errorId?: string;
+            /** @description The linked spreadsheet's name; missing while none is. */
+            name?: string;
+            lastPull?: string;
+            pushAfterSave: boolean;
+            /** @description A save isn't in the sheet yet. */
+            behind: boolean;
+            /** @description Whether an open app should ask for the push again in a minute. */
+            again: boolean;
+            line?: components["schemas"]["SettingsLine"];
+            plate: components["schemas"]["JobPlate"];
+        };
+        /** @description The line at the top of Settings; missing until a sheet is linked. */
+        SettingsLine: {
+            problem: boolean;
+            title: string;
+            text: string;
+        };
+        /** @description How a job is doing (How the app is doing). */
+        JobPlate: {
+            /** @description When it last went well; missing when it never did. */
+            when?: string;
+            text: string;
+            /** @description A failure of today, such as "20:52 failed". */
+            failed?: string;
+            errorId?: string;
+        };
+        SheetChange: {
+            pushAfterSave: boolean;
+        };
+        SheetLinkRequest: {
+            link: string;
+        };
         /** @description A push that may start. */
         SheetClaim: {
             /** @description Send it back at the end. */
@@ -2127,6 +2245,11 @@ export interface components {
         /** @description The push as it was written down. */
         SheetPushEnded: {
             run: string;
+            /**
+             * Format: int64
+             * @description The newest change there is; the next push answers it when the sheet is behind.
+             */
+            change: number;
             /** @description A save made meanwhile isn't in the sheet yet. */
             behind: boolean;
             /** @description The failed push's error ID, as the log has it. */
@@ -3411,7 +3534,7 @@ export interface components {
         /** @description A small drawing of the example. It is hidden from screen readers: the lines and the sentences say it all. */
         GuideDrawing: {
             /** @enum {string} */
-            kind: "line" | "pieces" | "pace" | "bars" | "dots" | "scale" | "steps" | "shelf" | "met" | "covers";
+            kind: "line" | "pieces" | "pace" | "bars" | "dots" | "scale" | "steps" | "shelf" | "met" | "covers" | "sheet";
             marks: components["schemas"]["GuideMark"][];
             /** @description What the drawing says beside its marks; "2,214 pages" on the bar, "▲ 0.48" at the older score. */
             whole?: string;
@@ -7599,7 +7722,11 @@ export interface operations {
             path?: never;
             cookie?: never;
         };
-        requestBody?: never;
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SheetClaimRequest"];
+            };
+        };
         responses: {
             /** @description The sheet is this push's. */
             200: {
@@ -7612,6 +7739,7 @@ export interface operations {
             };
             401: components["responses"]["SignedOut"];
             409: components["responses"]["SheetRefused"];
+            422: components["responses"]["Problem"];
             default: components["responses"]["Problem"];
         };
     };
@@ -7640,6 +7768,103 @@ export interface operations {
             401: components["responses"]["SignedOut"];
             409: components["responses"]["SheetRefused"];
             422: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    getSheet: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The sheet as it is now. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SheetView"];
+                };
+            };
+            401: components["responses"]["SignedOut"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    changeSheet: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SheetChange"];
+            };
+        };
+        responses: {
+            /** @description The sheet as it is now. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SheetView"];
+                };
+            };
+            401: components["responses"]["SignedOut"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    linkSheet: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SheetLinkRequest"];
+            };
+        };
+        responses: {
+            /** @description Linked. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SheetView"];
+                };
+            };
+            401: components["responses"]["SignedOut"];
+            422: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    pushSheet: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The sheet as it is now. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SheetView"];
+                };
+            };
+            401: components["responses"]["SignedOut"];
             default: components["responses"]["Problem"];
         };
     };

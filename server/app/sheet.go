@@ -2,10 +2,12 @@ package app
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
 	"net/http"
 	"regexp"
 	"slices"
+	"strings"
 	"time"
 
 	"github.com/jackc/pgx/v5"
@@ -35,6 +37,7 @@ const (
 	typeSheetBusy      = "urn:rezero-db:problem:sheet-busy"
 	typeSheetNotLinked = "urn:rezero-db:problem:sheet-not-linked"
 	typeSheetClaimOver = "urn:rezero-db:problem:sheet-claim-over"
+	typeSheetNothing   = "urn:rezero-db:problem:sheet-nothing-to-do"
 )
 
 var runCode = regexp.MustCompile(`^[a-z0-9_.]{1,60}$`)
@@ -66,8 +69,22 @@ func (server) GetSheetData(ctx context.Context, _ api.GetSheetDataRequestObject)
 	return api.GetSheetData200JSONResponse(out), nil
 }
 
-// ClaimSheetPush takes the sheet for one push.
-func (server) ClaimSheetPush(ctx context.Context, _ api.ClaimSheetPushRequestObject) (api.ClaimSheetPushResponseObject, error) {
+// ClaimSheetPush takes the sheet for one push. One the app starts by itself is
+// refused while there is nothing for it to do.
+func (server) ClaimSheetPush(ctx context.Context, req api.ClaimSheetPushRequestObject) (api.ClaimSheetPushResponseObject, error) {
+	why, change := req.Body.Why, req.Body.Change
+	var c checker
+	switch {
+	case !why.Valid():
+		c.add("why", "unknown", "Send save, daily or now.")
+	case (why == api.Save) != (change != nil):
+		c.add("change", "missing", "Send the change with a push after a save, and only then.")
+	}
+	if len(c.errs) > 0 {
+		return api.ClaimSheetPush422ApplicationProblemPlusJSONResponse{
+			ProblemApplicationProblemPlusJSONResponse: api.ProblemApplicationProblemPlusJSONResponse(fieldProblems(ctx, c.errs)),
+		}, nil
+	}
 	pool, err := database.Pool()
 	if err != nil {
 		return nil, oplog.Coded("sheet.pool", err)
@@ -76,7 +93,7 @@ func (server) ClaimSheetPush(ctx context.Context, _ api.ClaimSheetPushRequestObj
 	defer cancel()
 	q := store.New(pool)
 	t := now()
-	claim, err := q.ClaimSheet(ctx, store.ClaimSheetParams{Until: at(t.Add(claimLasts)), Now: at(t)})
+	claim, err := q.ClaimSheet(ctx, store.ClaimSheetParams{Until: at(t.Add(claimLasts)), Now: at(t), Own: why != api.Now, Change: change})
 	if err == nil {
 		return api.ClaimSheetPush200JSONResponse{Claim: claim}, nil
 	}
@@ -87,9 +104,12 @@ func (server) ClaimSheetPush(ctx context.Context, _ api.ClaimSheetPushRequestObj
 	if err != nil {
 		return nil, oplog.Coded("sheet.link", err)
 	}
-	refused := sheetRefused(typeSheetBusy, "Another push is running.")
-	if link.SpreadsheetID == nil {
+	refused := sheetRefused(typeSheetNothing, "There is nothing for this push to do.")
+	switch {
+	case link.SpreadsheetID == nil:
 		refused = sheetRefused(typeSheetNotLinked, "No sheet is linked.")
+	case link.ClaimedUntil.Valid && link.ClaimedUntil.Time.After(t):
+		refused = sheetRefused(typeSheetBusy, "Another push is running.")
 	}
 	return api.ClaimSheetPush409ApplicationProblemPlusJSONResponse{SheetRefusedApplicationProblemPlusJSONResponse: refused}, nil
 }
@@ -141,52 +161,244 @@ func (server) FinishSheetPush(ctx context.Context, req api.FinishSheetPushReques
 	if !uuidText.MatchString(b.Claim) {
 		return over, nil
 	}
+	ended, err := finishSheet(ctx, b.Claim, "sheet_"+string(job), rows, views.SheetRunWords(b.Tabs, missing), b.Code)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return over, nil
+	}
+	if err != nil {
+		return nil, err
+	}
+	return api.FinishSheetPush200JSONResponse(ended), nil
+}
+
+// sameTrouble is how long a push that fails in the same way again keeps the first
+// one's error ID and adds no line to the log: an open app tries every minute.
+const sameTrouble = time.Hour
+
+// finishSheet gives the claim back and writes the run down; pgx.ErrNoRows when the
+// claim isn't held any more.
+func finishSheet(ctx context.Context, claim, job string, rows int, report string, code *string) (api.SheetPushEnded, error) {
+	none := api.SheetPushEnded{}
 	pool, err := database.Pool()
 	if err != nil {
-		return nil, oplog.Coded("sheet.pool", err)
+		return none, oplog.Coded("sheet.pool", err)
 	}
 	ctx, cancel := context.WithTimeout(ctx, dbTimeout)
 	defer cancel()
 	tx, err := pool.Begin(ctx)
 	if err != nil {
-		return nil, oplog.Coded("sheet.begin", err)
+		return none, oplog.Coded("sheet.begin", err)
 	}
 	defer func() { _ = tx.Rollback(ctx) }()
 	q := store.New(tx)
-	until, err := q.SheetClaimedUntil(ctx, &b.Claim)
+	until, err := q.SheetClaimedUntil(ctx, &claim)
 	if errors.Is(err, pgx.ErrNoRows) {
-		return over, nil
+		return none, err
 	}
 	if err != nil {
-		return nil, oplog.Coded("sheet.claim", err)
+		return none, oplog.Coded("sheet.claim", err)
 	}
-	good := b.Code == nil
-	behind, err := q.ReleaseSheet(ctx, store.ReleaseSheetParams{Good: good && job == api.Push, Claim: &b.Claim})
+	good := code == nil
+	left, err := q.ReleaseSheet(ctx, store.ReleaseSheetParams{Good: good && job == pushJob, Claim: &claim})
 	if err != nil {
-		return nil, oplog.Coded("sheet.release", err)
+		return none, oplog.Coded("sheet.release", err)
 	}
 	run := store.AddJobRunParams{
-		Job: "sheet_" + string(job), StartedAt: at(until.Time.Add(-claimLasts)), FinishedAt: at(now()), Status: "succeeded",
-		RowsWritten: int32p(rows), Report: views.SheetRunWords(b.Tabs, missing),
+		Job: job, StartedAt: at(until.Time.Add(-claimLasts)), FinishedAt: at(now()), Status: "succeeded",
+		RowsWritten: int32p(rows), Report: report,
 	}
+	again := false
 	if !good {
 		id := oplog.NewErrorID()
-		run.Status, run.Code, run.ErrorID = "failed", b.Code, &id
+		if job == pushJob {
+			last, err := q.LastSheetPushes(ctx, at(now().Add(-sameTrouble)))
+			if err != nil {
+				return none, oplog.Coded("sheet.runs", err)
+			}
+			if good, failed := lastRuns(last); failed != nil && failed.Code == *code && (good == nil || failed.At.After(good.At)) {
+				id, again = failed.ErrorID, true
+			}
+		}
+		run.Status, run.Code, run.ErrorID = "failed", code, &id
 	}
 	id, err := q.AddJobRun(ctx, run)
 	if err != nil {
-		return nil, oplog.Coded("sheet.run", err)
+		return none, oplog.Coded("sheet.run", err)
 	}
 	if err := tx.Commit(ctx); err != nil {
-		return nil, oplog.Coded("sheet.commit", err)
+		return none, oplog.Coded("sheet.commit", err)
 	}
-	if !good {
+	if !good && !again {
 		info := infoFrom(ctx)
 		oplog.Record(ctx, oplog.Line{
-			Level: oplog.Error, Event: "sheet.push_failed", ErrorID: *run.ErrorID, Method: info.method, Route: info.route, Cause: *b.Code,
+			Level: oplog.Error, Event: "sheet.push_failed", ErrorID: *run.ErrorID, Method: info.method, Route: info.route, Cause: *code,
 		})
 	}
-	return api.FinishSheetPush200JSONResponse{Run: id, Behind: behind, ErrorId: run.ErrorID}, nil
+	return api.SheetPushEnded{Run: id, Behind: left.Behind, Change: left.ChangeNo, ErrorId: run.ErrorID}, nil
+}
+
+// lastRuns are the last push that went well and the last that failed.
+func lastRuns(rows []store.LastSheetPushesRow) (good, failed *views.SheetRun) {
+	for _, r := range rows {
+		run := &views.SheetRun{At: r.FinishedAt.Time}
+		if r.Status == "succeeded" {
+			good = run
+			continue
+		}
+		if r.Code != nil && r.ErrorID != nil {
+			run.Code, run.ErrorID = *r.Code, *r.ErrorID
+		}
+		failed = run
+	}
+	return good, failed
+}
+
+// --- The room of Settings (phase 71) --------------------------------------------------
+
+// sheetNow is the sheet as Settings shows it.
+func sheetNow(ctx context.Context) (api.SheetView, error) {
+	s, err := sheetFacts(ctx)
+	if err != nil {
+		return api.SheetView{}, err
+	}
+	return views.SheetView(s, now()), nil
+}
+
+// sheetFacts is what the app knows about its sheet.
+func sheetFacts(ctx context.Context) (views.SheetNow, error) {
+	pool, err := database.Pool()
+	if err != nil {
+		return views.SheetNow{}, oplog.Coded("sheet.pool", err)
+	}
+	ctx, cancel := context.WithTimeout(ctx, dbTimeout)
+	defer cancel()
+	q := store.New(pool)
+	link, err := q.GetSheetLink(ctx)
+	if err != nil {
+		return views.SheetNow{}, oplog.Coded("sheet.link", err)
+	}
+	s := views.SheetNow{
+		Linked: link.SpreadsheetID != nil, Auto: link.PushAfterSave, Keyed: sheetKeyed(),
+		Behind: link.ChangeNo > link.PushedNo, BehindSince: link.BehindSince.Time,
+		ClaimedUntil: link.ClaimedUntil.Time, LastPull: link.LastPullAt.Time,
+	}
+	if link.Title != nil {
+		s.Name = *link.Title
+	}
+	if s.Linked {
+		runs, err := q.LastSheetPushes(ctx, link.LinkedAt)
+		if err != nil {
+			return views.SheetNow{}, oplog.Coded("sheet.runs", err)
+		}
+		s.Good, s.Failed = lastRuns(runs)
+	}
+	return s, nil
+}
+
+// GetSheet is the Google Sheet's room, the line at the top and the Push plate.
+func (server) GetSheet(ctx context.Context, _ api.GetSheetRequestObject) (api.GetSheetResponseObject, error) {
+	v, err := sheetNow(ctx)
+	if err != nil {
+		return nil, err
+	}
+	return api.GetSheet200JSONResponse(v), nil
+}
+
+// ChangeSheet turns "Push after each save" on or off. With two values nothing can
+// be overwritten that he'd want to be asked about, so the last press counts.
+func (server) ChangeSheet(ctx context.Context, req api.ChangeSheetRequestObject) (api.ChangeSheetResponseObject, error) {
+	pool, err := database.Pool()
+	if err != nil {
+		return nil, oplog.Coded("sheet.pool", err)
+	}
+	tctx, cancel := context.WithTimeout(ctx, dbTimeout)
+	defer cancel()
+	if err := store.New(pool).SetSheetPush(tctx, req.Body.PushAfterSave); err != nil {
+		return nil, oplog.Coded("sheet.push_after_save", err)
+	}
+	v, err := sheetNow(ctx)
+	if err != nil {
+		return nil, err
+	}
+	return api.ChangeSheet200JSONResponse(v), nil
+}
+
+// sheetAddress finds the spreadsheet's ID in what he pasted.
+var sheetAddress = regexp.MustCompile(`^(?:https://docs\.google\.com/spreadsheets/(?:u/[0-9]+/)?d/)?([A-Za-z0-9_-]{20,100})(?:[/?#].*)?$`)
+
+// LinkSheet links a spreadsheet, once the jobs service could open it. Nothing is
+// written into it: the first push is his, or follows the next save.
+func (server) LinkSheet(ctx context.Context, req api.LinkSheetRequestObject) (api.LinkSheetResponseObject, error) {
+	refuse := func(words string) (api.LinkSheetResponseObject, error) {
+		return api.LinkSheet422ApplicationProblemPlusJSONResponse{
+			ProblemApplicationProblemPlusJSONResponse: api.ProblemApplicationProblemPlusJSONResponse(
+				fieldProblems(ctx, []api.FieldError{{Field: "link", Code: "refused", Message: words}})),
+		}, nil
+	}
+	m := sheetAddress.FindStringSubmatch(strings.TrimSpace(req.Body.Link))
+	if m == nil {
+		return refuse("This isn’t the address of a Google Sheet.")
+	}
+	var seen struct{ Title, Code string }
+	answer, err := askJobs(ctx, "/look", map[string]string{"spreadsheet": m[1]}, jobsLook, false)
+	if err != nil {
+		return refuse(views.SheetLinkRefused(err.Error()))
+	}
+	if err := json.Unmarshal(answer, &seen); err != nil {
+		return refuse(views.SheetLinkRefused(""))
+	}
+	if seen.Code == "" && !strings.HasSuffix(strings.TrimRight(seen.Title, " "), views.SheetTestCopy) {
+		seen.Code = views.SheetNotTheTestCopy
+	}
+	if seen.Code != "" {
+		return refuse(views.SheetLinkRefused(seen.Code))
+	}
+	pool, err := database.Pool()
+	if err != nil {
+		return nil, oplog.Coded("sheet.pool", err)
+	}
+	tctx, cancel := context.WithTimeout(ctx, dbTimeout)
+	defer cancel()
+	if err := store.New(pool).LinkSheet(tctx, store.LinkSheetParams{Title: &seen.Title, Spreadsheet: &m[1], Now: at(now())}); err != nil {
+		return nil, oplog.Coded("sheet.link", err)
+	}
+	v, err := sheetNow(ctx)
+	if err != nil {
+		return nil, err
+	}
+	return api.LinkSheet200JSONResponse(v), nil
+}
+
+// PushSheet is "Push now": it takes the sheet itself, so the answer already says
+// "pushing" and two presses can't start two pushes.
+func (server) PushSheet(ctx context.Context, _ api.PushSheetRequestObject) (api.PushSheetResponseObject, error) {
+	if sheetKeyed() {
+		pool, err := database.Pool()
+		if err != nil {
+			return nil, oplog.Coded("sheet.pool", err)
+		}
+		tctx, cancel := context.WithTimeout(ctx, dbTimeout)
+		defer cancel()
+		t := now()
+		claim, err := store.New(pool).ClaimSheet(tctx, store.ClaimSheetParams{Until: at(t.Add(claimLasts)), Now: at(t)})
+		switch {
+		case errors.Is(err, pgx.ErrNoRows): // none linked, or a push runs already
+		case err != nil:
+			return nil, oplog.Coded("sheet.claim", err)
+		default:
+			if _, err := askJobs(ctx, "/push", jobsPush{Why: api.Now, Claim: claim}, jobsStart, true); err != nil {
+				code := errJobsUnreachable.Error()
+				if _, err := finishSheet(ctx, claim, pushJob, 0, "", &code); err != nil && !errors.Is(err, pgx.ErrNoRows) {
+					return nil, err
+				}
+			}
+		}
+	}
+	v, err := sheetNow(ctx)
+	if err != nil {
+		return nil, err
+	}
+	return api.PushSheet200JSONResponse(v), nil
 }
 
 // sheetTabs are the tabs a push may name in its report: a name can't get into

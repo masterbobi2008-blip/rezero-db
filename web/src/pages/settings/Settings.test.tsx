@@ -9,6 +9,7 @@ import { routeTree } from "../../routeTree.gen";
 import { fakeServer } from "../../test-server";
 import { sampleView } from "../side-content/fixture";
 import { forgetVisit } from "../names/visit";
+import { sheets } from "./fixture";
 
 // Settings (phase 68): the rooms, what the account keeps and what this device keeps, on a made-up
 // server.
@@ -64,6 +65,7 @@ function open(path: string, replies: Replies = {}, { narrow = false } = {}) {
     "GET /api/v1/views/settings": { status: 200, body: view },
     "GET /api/v1/views/spines": { status: 200, body: { volumes: spines } },
     "GET /api/v1/views/side-content": { status: 200, body: sampleView },
+    "GET /api/v1/sheet": { status: 200, body: sheets.none },
     ...replies,
   };
   const sent = fakeServer(all);
@@ -126,7 +128,7 @@ describe("The rooms", () => {
       "Reading",
       "Rubric",
       "Covers and spines",
-      "Google Sheet Later",
+      "Google Sheet",
       "Backups Later",
       "How the app is doing",
       "Account",
@@ -134,7 +136,7 @@ describe("The rooms", () => {
       "About and credits",
     ]);
     // What isn't built yet can't be pressed.
-    expect(within(list).queryByRole("link", { name: /Google Sheet|Backups/ })).toBeNull();
+    expect(within(list).queryByRole("link", { name: /Backups/ })).toBeNull();
     expect(within(list).getByRole("link", { name: "Display" }).getAttribute("aria-current")).toBe(
       "page",
     );
@@ -426,6 +428,123 @@ describe("The shelf", () => {
     await user.click(screen.getByRole("button", { name: "Volume 9, picture stored" }));
     await screen.findByText("Picture stored");
     expect(document.querySelectorAll(".se-small img")).toHaveLength(0);
+  });
+});
+
+describe("The Google Sheet", () => {
+  const room = "/settings/sheet";
+  const now = (view: object) => ({ status: 200, body: view });
+
+  it("is linked by its address, and says why one can't be", async () => {
+    const { replies, sent, user } = open(room, {
+      "PUT /api/v1/sheet/link": {
+        status: 422,
+        body: {
+          title: "x",
+          status: 422,
+          errors: [
+            {
+              field: "link",
+              code: "refused",
+              message: "This isn’t the address of a Google Sheet.",
+            },
+          ],
+        },
+      },
+    });
+    await screen.findByText("No sheet linked yet");
+    expect(screen.queryByRole("switch")).toBeNull();
+    expect(document.querySelector(".se-topline")).toBeNull(); // no line before there is a sheet
+    await user.click(screen.getByRole("button", { name: "Link your sheet" }));
+    const asked = await screen.findByRole("dialog", { name: "Link your sheet" });
+    const field = within(asked).getByLabelText<HTMLInputElement>("Link to the sheet");
+    within(asked).getByText("Share the sheet with the app first, as Editor.");
+    const save = within(asked).getByRole("button", { name: "Link sheet" });
+    await user.click(save);
+    await within(asked).findByText("Paste the sheet’s address first.");
+    expect(sent.some((s) => s.method === "PUT")).toBe(false);
+    await user.type(field, "somewhere else");
+    await user.click(save);
+    await within(asked).findByText("This isn’t the address of a Google Sheet.");
+    replies["PUT /api/v1/sheet/link"] = now(sheets.good);
+    replies["GET /api/v1/sheet"] = now(sheets.good);
+    await user.click(save);
+    const title = await screen.findByText("Your sheet is up to date");
+    await waitFor(() => {
+      expect(document.activeElement).toBe(title);
+    });
+    expect(sent.filter((s) => s.method === "PUT").at(-1)?.body).toEqual({ link: "somewhere else" });
+    await screen.findByRole("link", { name: /^Everything is all right/ });
+  });
+
+  it("pushes now, shows that it runs, and asks until it is done", async () => {
+    const { replies, sent, user } = open(room, {
+      "GET /api/v1/sheet": now(sheets.good),
+      "POST /api/v1/sheet/push": now(sheets.pushing),
+    });
+    const push = await screen.findByRole("button", { name: "Push now" });
+    replies["GET /api/v1/sheet"] = now(sheets.pushing);
+    await user.click(push);
+    await screen.findByText("Writing to your sheet…");
+    expect(push.getAttribute("aria-disabled")).toBe("true");
+    await user.click(push);
+    expect(sent.filter((s) => s.method === "POST")).toHaveLength(1);
+    replies["GET /api/v1/sheet"] = now(sheets.good);
+    await screen.findByText("Your sheet is up to date");
+    expect(push.getAttribute("aria-disabled")).toBeNull();
+  });
+
+  it("says when a push couldn't be started", async () => {
+    const { user } = open(room, {
+      "GET /api/v1/sheet": now(sheets.good),
+      "POST /api/v1/sheet/push": { status: 500, body: { title: "x", status: 500 } },
+    });
+    await user.click(await screen.findByRole("button", { name: "Push now" }));
+    await screen.findByText("Couldn’t start it. Check your connection and try again.");
+  });
+
+  it("turns the push after each save off", async () => {
+    const { replies, patches, user } = open(room, {
+      "GET /api/v1/sheet": now(sheets.good),
+      "PATCH /api/v1/sheet": now({ ...sheets.good, pushAfterSave: false }),
+    });
+    const push = await screen.findByRole<HTMLInputElement>("switch", {
+      name: "Push after each save",
+    });
+    expect(push.checked).toBe(true);
+    replies["GET /api/v1/sheet"] = now({ ...sheets.good, pushAfterSave: false });
+    await user.click(push);
+    await screen.findByText("Saved");
+    expect(push.checked).toBe(false);
+    expect(patches()).toEqual([{ pushAfterSave: false }]);
+  });
+
+  it("says what is wrong, on top too, and leads to it from there", async () => {
+    const { user } = open("/settings", { "GET /api/v1/sheet": now(sheets.behind) });
+    await user.click(await screen.findByRole("link", { name: /^Your sheet is behind/ }));
+    await screen.findByRole("heading", { name: "Google Sheet", level: 2 });
+    await screen.findByText(sheets.behind.text);
+    screen.getByText("Error ID: E-7K2M4P");
+  });
+
+  it("offers another link when the app may no longer open it", async () => {
+    const { user } = open(room, { "GET /api/v1/sheet": now(sheets.lost) });
+    await user.click(await screen.findByRole("button", { name: "Change the link" }));
+    const asked = await screen.findByRole("dialog", { name: "Your sheet" });
+    within(asked).getByText("Now linked: Made-up sheet (gen 2 test)");
+    within(asked).getByRole("button", { name: "Save link" });
+  });
+
+  it("has a plate with its last push and today's failure, which leads into the log", async () => {
+    const { router, user } = open("/settings/app", {
+      "GET /api/v1/sheet": now(sheets.behind),
+      "GET /api/v1/app-log": { status: 200, body: { days: [] } },
+    });
+    await screen.findByRole("heading", { name: "Push", level: 3 });
+    await screen.findByText("Yesterday at 21:38");
+    await user.click(screen.getByRole("link", { name: "20:52 failed, E-7K2M4P" }));
+    await screen.findByRole("heading", { name: "Log", level: 1 });
+    expect(router.state.location.search).toEqual({ open: "E-7K2M4P" });
   });
 });
 

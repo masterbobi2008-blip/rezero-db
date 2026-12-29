@@ -1004,6 +1004,12 @@ async function searchTopics(page: Page, words: string): Promise<void> {
 const guide: readonly PageState[] = [
   { name: "How it's calculated", path: "/guide", drawn: guideIsDrawn },
   {
+    name: "How it's calculated, the Google Sheet",
+    path: "/guide#sheet",
+    before: guideShow(guideMade.guideView),
+    drawn: guideIsDrawn,
+  },
+  {
     name: "How it's calculated, every example",
     path: "/guide",
     before: guideShow(guideMade.guideView),
@@ -1946,6 +1952,18 @@ async function logIsDrawn(page: Page): Promise<void> {
   await expect(page.locator(".se-days h2").first()).toBeVisible();
 }
 
+/** The Google Sheet as a made-up answer (phase 71): the test server has none linked. */
+const sheetIs = (view: (typeof settingsMade.sheets)[keyof typeof settingsMade.sheets]) => {
+  return (page: Page) => page.route("**/api/v1/sheet", (route) => route.fulfill({ json: view }));
+};
+const sheetSays = (words: string) => async (page: Page) => {
+  await expect(page.getByText(words, { exact: true }).first()).toBeVisible();
+};
+const openLink = async (page: Page) => {
+  await page.getByRole("button", { name: "Link your sheet" }).click();
+  await dialogIsOpen(page);
+};
+
 const settings: readonly PageState[] = [
   { name: "Settings", path: "/settings", drawn: roomsAreDrawn },
   {
@@ -2067,6 +2085,87 @@ const settings: readonly PageState[] = [
     drawn: async (page) => {
       await expect(page.getByRole("link", { name: /^Open the log/ })).toBeVisible();
     },
+  },
+  {
+    name: "Settings, Google Sheet, none linked",
+    path: "/settings/sheet",
+    drawn: sheetSays("No sheet linked yet"),
+  },
+  {
+    name: "Settings, Google Sheet, the link refused",
+    path: "/settings/sheet",
+    before: (page) =>
+      page.route("**/api/v1/sheet/link", (route) =>
+        route.fulfill({
+          status: 422,
+          contentType: "application/problem+json",
+          json: {
+            title: "x",
+            status: 422,
+            errors: [
+              {
+                field: "link",
+                code: "refused",
+                message: "The app can’t open this sheet. Share it with the app first, as Editor.",
+              },
+            ],
+          },
+        }),
+      ),
+    expects: /status of 422/,
+    drawn: sheetSays("No sheet linked yet"),
+    open: async (page) => {
+      await openLink(page);
+      await page.getByLabel("Link to the sheet").fill("made up");
+      await page.getByRole("button", { name: "Link sheet" }).click();
+      await expect(page.getByText(/^The app can’t open this sheet\./)).toBeVisible();
+    },
+  },
+  {
+    name: "Settings, Google Sheet, up to date",
+    path: "/settings/sheet",
+    before: sheetIs(settingsMade.sheets.good),
+    drawn: sheetSays("Your sheet is up to date"),
+  },
+  {
+    name: "Settings, Google Sheet, pushing",
+    path: "/settings/sheet",
+    before: sheetIs(settingsMade.sheets.pushing),
+    drawn: sheetSays("Writing to your sheet…"),
+  },
+  {
+    name: "Settings, Google Sheet, behind",
+    path: "/settings/sheet",
+    before: sheetIs(settingsMade.sheets.behind),
+    drawn: sheetSays("Your sheet is behind"),
+  },
+  {
+    name: "Settings, Google Sheet, lost",
+    path: "/settings/sheet",
+    before: sheetIs(settingsMade.sheets.lost),
+    drawn: sheetSays("The app can’t open your sheet any more"),
+    open: async (page) => {
+      await page.getByRole("button", { name: "Change the link" }).click();
+      await dialogIsOpen(page);
+    },
+  },
+  {
+    name: "Settings, the line on top, all right",
+    path: "/settings",
+    before: sheetIs(settingsMade.sheets.good),
+    drawn: sheetSays("Everything is all right"),
+  },
+  {
+    name: "Settings, the line on top, red",
+    path: "/settings",
+    before: sheetIs(settingsMade.sheets.behind),
+    drawn: sheetSays("Your sheet is behind"),
+  },
+  {
+    name: "Settings, a push that failed today",
+    path: "/settings/app",
+    before: sheetIs(settingsMade.sheets.behind),
+    drawn: sheetSays("Yesterday at 21:38"),
   },
   { name: "Settings, About and credits", path: "/settings/about" },
   { name: "The log", path: "/settings/log", drawn: logIsDrawn },

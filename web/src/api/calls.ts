@@ -117,6 +117,34 @@ export async function fetchSettingsView(): Promise<Schemas["SettingsView"]> {
   throw problemFrom(response.status, error);
 }
 
+/** How the Google Sheet is doing (phase 71); every answer about it has this shape. */
+export type SheetView = Schemas["SheetView"];
+
+const sheetOr = ({ data, error, response }: Answer<SheetView>): SheetView => {
+  if (data !== undefined) return data;
+  throw problemFrom(response.status, error);
+};
+
+export async function fetchSheet(): Promise<SheetView> {
+  return sheetOr(await api.GET("/sheet"));
+}
+
+/** Push now; it answers at once, and the push goes on without the page. */
+export async function pushSheet(): Promise<SheetView> {
+  return sheetOr(await api.POST("/sheet/push"));
+}
+
+export async function setPushAfterSave(pushAfterSave: boolean): Promise<SheetView> {
+  return sheetOr(await api.PATCH("/sheet", { body: { pushAfterSave } }));
+}
+
+/** Links a sheet by its address; the server says in words why one can't be. */
+export async function linkSheet(link: string) {
+  const result = savedOrWhy<SheetView>(await api.PUT("/sheet/link", { body: { link } }));
+  if (result.kind === "meanwhile") throw new ApiProblem(409);
+  return result;
+}
+
 /** The app's own log in words; `q` finds words or an error ID. */
 export async function fetchAppLog(q: string, problems: boolean): Promise<Schemas["AppLog"]> {
   const { data, error, response } = await api.GET("/app-log", {

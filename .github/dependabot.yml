@@ -44,8 +44,8 @@ updates:
     cooldown:
       default-days: 7
   - package-ecosystem: uv
-    # The media service (phase 38); api/requirements.txt is made from its lock
-    # (media/CLAUDE.md), and a test keeps the two the same.
+    # The media service (phase 38); api/requirements.txt is made from its lock and
+    # the jobs service's (media/CLAUDE.md), and a test keeps them the same.
     directory: /media
     schedule:
       interval: weekly

@@ -1,12 +1,14 @@
 import { Link } from "@tanstack/react-router";
 import { Icon } from "../../components/icons";
+import { Plates } from "./Sheet";
 
 // The two rooms that only tell (phase 68). What they say comes from the build itself.
 
-/** How the app is doing: its log and its version. The sheet's and the backups' plates come later. */
+/** How the app is doing: its log and its version. The backups' plate comes later. */
 export function Doing() {
   return (
     <>
+      <Plates />
       <Link to="/settings/log" state={{ fromSettings: true }} className="se-row se-open">
         <span>Open the log</span>
         <span className="se-aside">Last 30 days</span>

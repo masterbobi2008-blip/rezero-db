@@ -57,7 +57,7 @@ func newMux() *http.ServeMux {
 		api.StdHTTPServerOptions{
 			BaseURL:          BaseURL,
 			BaseRouter:       m,
-			Middlewares:      []api.MiddlewareFunc{objectBody, rememberRoute, requireSession, crossOrigin},
+			Middlewares:      []api.MiddlewareFunc{objectBody, rememberRoute, afterSave, requireSession, crossOrigin},
 			ErrorHandlerFunc: badParameter,
 		})
 	m.HandleFunc("GET /golden", goldenChecks)

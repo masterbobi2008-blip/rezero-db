@@ -1,6 +1,6 @@
 # jobs/: the jobs service (Python)
 
-The Google Sheet (phase 69 on; D9 W1 and W2): what goes into which cell, and the push that writes it. The root `CLAUDE.md` and `docs/GEN2-DECISIONS.md` still apply, above all the spoiler rules.
+The Google Sheet (phases 69 to 71; D9 W1 and W2): what goes into which cell, and the push that writes it. The root `CLAUDE.md` and `docs/GEN2-DECISIONS.md` still apply, above all the spoiler rules.
 
 ## Never break these
 - **The app writes only what the write rule allows** (`docs/spec/06-sheet-link.md`, cells in `06b-sheet-layout.md`). Every change goes through `writes.checked`; nothing else reaches the sheet. A cell that isn't named there is never written, also not with the same value.
@@ -14,11 +14,13 @@ The Google Sheet (phase 69 on; D9 W1 and W2): what goes into which cell, and the
 - **No test talks to Google.** `tests/fake.py` is a made-up Google at the level of HTTP; it keeps its own copy of the write rule on purpose. Never make it import the code's.
 
 ## Layout (`src/rezero_jobs/`)
-`cells.py` (what a cell can hold, a block of them), `tabs.py` (the app's tabs, column by column: a pure builder), `anchors.py` (finds the rows of Bobi's tabs, checks their headings), `own.py` (his tabs' cells, and linking by name), `writes.py` (the write rule, and changes as Google's requests), `google.py` (the only file that talks to Google: the layout, values, one write; four tries, inside its time), `api.py` (the questions to Go), `push.py` (claim, read, build, check, write, give back; the linking; and the dry runs), `__main__.py` (the laptop's commands).
+`cells.py` (what a cell can hold, a block of them), `tabs.py` (the app's tabs, column by column: a pure builder), `anchors.py` (finds the rows of Bobi's tabs, checks their headings), `own.py` (his tabs' cells, and linking by name), `writes.py` (the write rule, and changes as Google's requests), `google.py` (the only file that talks to Google: the layout, values, one write; four tries, inside its time), `api.py` (the questions to Go), `push.py` (claim, read, build, check, write, give back; the linking; and the dry runs), `web.py` (phase 71: the WSGI app behind `api/jobs.py` on Vercel and `serve` on the laptop: the push after a save, a look at a spreadsheet's name, the daily clock), `stand_in.py` (the sheet that isn't there, for previews only: `JOBS_SHEET=stand-in`, never on production), `__main__.py` (the laptop's commands).
+
+**When it pushes (phase 71):** Go asks after a save with the change's number; `push_after_saves` waits until 5 quiet seconds have passed (at most 60), claims, writes once and follows up if more was saved meanwhile. An answer goes out before the work ("started"), so a save never waits for Google; how it ended goes to Go only. The two Python functions on Vercel share `api/requirements.txt`: after changing a module run `bash .github/scripts/api-requirements.sh` (a test in `media/` checks it).
 
 `tests/made_up/journey.json` is Go's answer for the made-up journey: made by `go test ./internal/views -run TestTheJobsTestsUseThisData -update` in `server/`, and a Go test keeps it the same. `tests/expected/` holds one file per tab: after a change that is meant, run the tests once with `UPDATE_EXPECTED=1` and read the difference.
 
-Settings (environment only): `JOBS_API_KEY` (its hash goes into the database with `account jobs-key`), `GOOGLE_KEY_FILE` (the laptop: the path of the key file, outside the repository) or `GOOGLE_SERVICE_ACCOUNT` (Vercel: the key itself), `JOBS_API_URL` on the laptop only. How Bobi runs it: `docs/runbook.md`, "The Google Sheet".
+Settings (environment only): `JOBS_API_KEY` (its hash goes into the database with `account jobs-key`), `GOOGLE_KEY_FILE` (the laptop: the path of the key file, outside the repository) or `GOOGLE_SERVICE_ACCOUNT` (Vercel: the key itself), `JOBS_API_URL` on the laptop only, `CRON_SECRET` on Vercel only. How Bobi runs it: `docs/runbook.md`, "The Google Sheet".
 
 ## Tooling
 The same as `tools/move/CLAUDE.md`'s "Tooling": Python 3.15 with uv (`jobs/` is its own project), exact versions, ruff, mypy strict, pytest, and **a new module needs Bobi's OK first** (`google-auth`, Apache-2.0, and `requests`, Apache-2.0, approved for phases 69 to 72; what they bring: cryptography, cffi, pycparser, pyasn1, pyasn1-modules, urllib3, certifi, idna, charset-normalizer, all free licences).

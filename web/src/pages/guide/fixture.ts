@@ -341,6 +341,18 @@ export const guideView: GuideView = {
         "Files you add to a story keep their own name.",
       ],
     },
+    {
+      drawing: { kind: "sheet", marks: [] },
+      id: "sheet",
+      lines: ["Last push: 17 Dec 2026, 21:38"],
+      name: "The Google Sheet",
+      sentences: [
+        "The app is the original, and your sheet is its copy.",
+        "A few seconds after every change the app writes your reading and your scores into it.",
+        "Back into the app comes only what you pull and tick yourself.",
+        "The app never writes into cells that are yours.",
+      ],
+    },
   ],
 };
 
@@ -480,6 +492,7 @@ export const dayOne = withExamples({
     id: "covers",
     lines: [],
   },
+  sheet: { drawing: { kind: "sheet", marks: [] }, id: "sheet", lines: [] },
 });
 
 /** Nothing logged yet. */
@@ -573,4 +586,5 @@ export const nothingYet = withExamples({
     lines: [],
   },
   covers: { drawing: { kind: "covers", marks: [] }, id: "covers", lines: [] },
+  sheet: { drawing: { kind: "sheet", marks: [] }, id: "sheet", lines: [] },
 });

@@ -268,7 +268,16 @@ func everyCall(x ids) []call {
 	jobs := func(c call) call { c.jobs = true; return c }
 	add(
 		jobs(api("GetSheetData", http.MethodGet, "/sheet/data", "")),
-		jobs(api("ClaimSheetPush", http.MethodPost, "/sheet/push/claim", "")),
+		jobs(api("ClaimSheetPush", http.MethodPost, "/sheet/push/claim", `{"why":"now"}`)),
+		jobs(api("ClaimSheetPush", http.MethodPost, "/sheet/push/claim", `{"why":"save","change":3}`)),
+		jobs(api("ClaimSheetPush", http.MethodPost, "/sheet/push/claim", `{"why":"save"}`)),
+		jobs(api("ClaimSheetPush", http.MethodPost, "/sheet/push/claim", `{"why":"A story"}`)),
+		api("GetSheet", http.MethodGet, "/sheet", ""),
+		api("ChangeSheet", http.MethodPatch, "/sheet", `{"pushAfterSave":false}`),
+		api("ChangeSheet", http.MethodPatch, "/sheet", `{"pushAfterSave":"no"}`),
+		api("PushSheet", http.MethodPost, "/sheet/push", ""),
+		api("LinkSheet", http.MethodPut, "/sheet/link", `{"link":"https://docs.google.com/spreadsheets/d/made-up-sheet-0123456789-abcdefghijklmnop/edit#gid=0"}`),
+		api("LinkSheet", http.MethodPut, "/sheet/link", `{"link":"A story"}`),
 		jobs(api("FinishSheetPush", http.MethodPost, "/sheet/push/finish", `{"claim":"`+nothing+`","tabs":[{"tab":"app_Meta","rows":19,"cells":38}]}`)),
 		jobs(api("FinishSheetPush", http.MethodPost, "/sheet/push/finish", `{"claim":"not-a-claim","code":"google.refused","tabs":[]}`)),
 		jobs(api("FinishSheetPush", http.MethodPost, "/sheet/push/finish", `{"claim":"`+nothing+`","job":"link","tabs":[],"missing":[{"tab":"Sidecontent","count":1,"rows":["`+nothing+`"]}]}`)),
