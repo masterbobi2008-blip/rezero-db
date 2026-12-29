@@ -457,6 +457,7 @@ Left over for phase 1.1: Vercel's function region (Frankfurt, next to Neon).
 **Phase 61 · Build: Rubric 2: versions** · Major · 7/10
 - Builds: a part edited in place; the versions as plates; adding a Draft on a page of its own, where the formula grows while you type; Make Current with a small table, now and after, and Undo; renaming; deleting a Draft; adding a missing reason; every version rule from `03`.
 - You check: make a test Draft current and switch back; the official numbers follow.
+- *Note (29 Dec 2026):* built in the run of phases 60, 61, 63, 65, 66 and 68, from the picks in `docs/design/rubric-picks.md`. Version 0.61.
 
 **Phase 62 · Design: Rubric version pages** · Modest · 4/10
 - Builds: the design hand-off, your picks in the desktop app, then one prototype with made-up data; no app code (see "How a phase works").

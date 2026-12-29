@@ -28,11 +28,6 @@
   background: var(--sl-back);
 }
 
-.rb-later {
-  color: var(--muted);
-  font-size: 0.9375rem;
-}
-
 /* --- The top ----------------------------------------------------------------------------- */
 
 .rb-title {
@@ -982,10 +977,6 @@ a.rb-group:hover .rb-range {
   font-weight: 500;
 }
 
-.rb-chips + .rb-later {
-  margin-top: 0.5rem;
-}
-
 .rb-empty {
   padding-block: 2rem;
 }
@@ -1048,6 +1039,21 @@ a.rb-group:hover .rb-range {
   gap: 0.875rem;
 }
 
+/* Its three dots lie over the plate, which is one large button. */
+.rb-version-top > button {
+  position: relative;
+  z-index: 1;
+  margin-right: -0.5rem;
+}
+
+:is(.rb-version-top, .rb-item-row, .rb-new-part) > button {
+  color: var(--text-2);
+}
+
+.rb-version-top > .rb-pill {
+  margin-left: auto;
+}
+
 .rb-version-top > b {
   font-family: var(--font-serif);
   font-size: 1.875rem;
@@ -1096,6 +1102,398 @@ a.rb-group:hover .rb-range {
 
 .rb-version:not(.rb-version-large) .rb-version-formula {
   font-size: 1.125rem;
+}
+
+/* --- Changing a part ------------------------------------------------------------------------------ */
+
+.rb-edit {
+  display: grid;
+  gap: 1rem;
+}
+
+.rb-edit h3:focus {
+  outline: none;
+}
+
+.rb-edit > .rb-bar {
+  margin-top: 0;
+}
+
+.rb-cell {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: 0.25rem;
+}
+
+/* A field on the raised card or on the ground: a shade deeper than both. */
+.rb-control {
+  min-height: 3rem;
+  background: color-mix(in srgb, black 22%, var(--ground));
+}
+
+.rb-lines {
+  padding-block: 0.625rem;
+  resize: vertical;
+}
+
+:root[data-theme="light"] .rb-control {
+  background: color-mix(in srgb, white 55%, var(--ground));
+}
+
+@media (prefers-color-scheme: light) {
+  :root:not([data-theme]) .rb-control {
+    background: color-mix(in srgb, white 55%, var(--ground));
+  }
+}
+
+.rb-label {
+  font-weight: 500;
+}
+
+.rb-range-cells {
+  display: flex;
+  gap: 0.75rem;
+}
+
+.rb-range-cells > .rb-cell {
+  width: 110px;
+}
+
+.rb-item-rows {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.5rem 1.5rem;
+  margin-top: 0.25rem;
+}
+
+.rb-item-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 84px 44px;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.rb-problem {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.375rem;
+  color: var(--danger-ink);
+}
+
+.rb-problem > svg {
+  flex: none;
+  margin-top: 0.25rem;
+}
+
+:is(.rb-edit, .rb-new-form) > .rb-problem {
+  margin-top: -0.625rem;
+}
+
+.rb-changed {
+  padding: 0.875rem;
+  border: 1px solid var(--danger);
+  border-radius: 0.75rem;
+}
+
+.rb-changed b {
+  font-weight: 500;
+}
+
+.rb-changed p + p {
+  color: var(--text-2);
+}
+
+.rb-changed > div {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.625rem;
+  margin-top: 0.625rem;
+}
+
+.rb-edit-buttons {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 0.625rem;
+}
+
+/* --- A reason in place ------------------------------------------------------------------------------ */
+
+.rb-chips .rb-add-reason button {
+  border-style: dashed;
+  color: var(--text);
+}
+
+.rb-reason-form {
+  display: grid;
+  gap: 0.75rem;
+  margin-top: 0.75rem;
+}
+
+.rb-reason-line {
+  display: flex;
+  align-items: flex-end;
+  gap: 0.625rem;
+}
+
+.rb-reason-line > :first-child {
+  flex: 1;
+}
+
+/* With a problem under the field the buttons stay beside the field itself. */
+.rb-reason-line:has([data-invalid]) {
+  align-items: center;
+}
+
+.rb-reason-line > div:last-child {
+  display: flex;
+  gap: 0.625rem;
+}
+
+/* --- The windows of a version ------------------------------------------------------------------------ */
+
+.lg-dialog.rb-window-wide {
+  width: min(620px, calc(100vw - 2.5rem));
+}
+
+.rb-window-words {
+  color: var(--text-2);
+}
+
+p.rb-window-words + .nm-win-buttons {
+  margin-top: 1rem;
+}
+
+.nm-win-head + .rb-window-words {
+  margin-top: 0.75rem;
+}
+
+.rb-compare {
+  width: 100%;
+  border-collapse: collapse;
+  font-variant-numeric: lining-nums tabular-nums;
+}
+
+.rb-compare :is(th, td) {
+  height: 2.875rem;
+  padding: 0;
+  border-bottom: 1px solid var(--line);
+  font-weight: 400;
+  text-align: left;
+}
+
+.rb-compare :is(th, td):not(:first-child) {
+  width: 6.25rem;
+  text-align: right;
+}
+
+.rb-compare tbody th {
+  font-weight: 500;
+}
+
+.rb-compare tbody td {
+  font-family: var(--font-serif);
+  font-size: 1.375rem;
+}
+
+.rb-compare :is(th, td):nth-child(2) {
+  color: var(--muted);
+}
+
+.rb-compare :is(th, td):nth-child(3) {
+  font-weight: 500;
+}
+
+/* --- Add Draft ----------------------------------------------------------------------------------------- */
+
+/* The labels start under the painting, not on it. */
+.rb-new.sl-page .lg-band {
+  height: 260px;
+}
+
+.rb-new .rb-wrap > button:first-child {
+  margin-top: 0.75rem;
+  background: color-mix(in srgb, var(--ground) var(--band-backing), transparent);
+}
+
+.rb-new .rb-title {
+  margin-top: 0.875rem;
+}
+
+.rb-new-columns {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 420px;
+  align-items: start;
+  gap: 3rem;
+  margin-top: 2.5rem;
+}
+
+.rb-new-form {
+  display: grid;
+  grid-row: 1;
+  gap: 1rem;
+  min-width: 0;
+}
+
+.rb-new-names {
+  display: grid;
+  grid-template-columns: 110px minmax(0, 1fr);
+  gap: 0.75rem;
+}
+
+.rb-choices {
+  display: grid;
+  gap: 0.5rem;
+  margin-top: 0.5rem;
+}
+
+.rb-choice {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.75rem;
+  min-height: 4rem;
+  padding: 0.75rem 0.875rem;
+  border: 1px solid var(--line);
+  border-radius: 0.75rem;
+  background: var(--raised);
+  cursor: default;
+  outline: none;
+}
+
+.rb-choice[data-hovered] {
+  border-color: var(--edge);
+}
+
+.rb-choice[data-selected] {
+  border-color: transparent;
+  box-shadow: 0 0 0 2px var(--action-edge);
+}
+
+.rb-choice[data-focus-visible] {
+  outline: 3px solid var(--focus);
+  outline-offset: 3px;
+}
+
+.rb-choice i {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 1.25rem;
+  height: 1.25rem;
+  margin-top: 0.125rem;
+  border: 1px solid var(--edge);
+  border-radius: 50%;
+}
+
+.rb-choice[data-selected] i::after {
+  content: "";
+  width: 0.625rem;
+  height: 0.625rem;
+  border-radius: 50%;
+  background: var(--action-ink);
+}
+
+.rb-choice b {
+  display: block;
+  font-weight: 500;
+  line-height: 1.3;
+}
+
+.rb-choice small {
+  color: var(--muted);
+  font-size: 0.9375rem;
+}
+
+.rb-new-parts {
+  display: grid;
+  gap: 0.5rem;
+  margin-top: 0.5rem;
+}
+
+.rb-new-part {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 74px 74px 44px;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.rb-new-part.rb-label {
+  margin-bottom: -0.25rem;
+}
+
+.rb-new-parts > button {
+  justify-self: start;
+}
+
+.rb-locked {
+  display: flex;
+  align-items: center;
+  min-height: 3rem;
+  padding-inline: 0.75rem;
+  border: 1px dashed var(--edge);
+  border-radius: 0.75rem;
+  color: var(--text-2);
+  overflow-wrap: anywhere;
+}
+
+.rb-new-fixed {
+  color: var(--muted);
+}
+
+.rb-new-formula {
+  position: sticky;
+  top: calc(var(--shell-top) + 1rem);
+  padding: 1rem 1.5rem 1.25rem;
+  border: 1px solid var(--line);
+  border-radius: 1rem;
+  background: var(--raised);
+}
+
+.rb-new-formula > p:first-child {
+  color: var(--muted);
+}
+
+.rb-new-formula .rb-formula {
+  justify-content: flex-start;
+  gap: 0.5rem;
+  flex-direction: row;
+  align-items: flex-start;
+  width: auto;
+  margin: 0.625rem 0 0;
+  font-size: 1.375rem;
+}
+
+.rb-new-formula :is(.rb-formula-start, .rb-formula-end) {
+  padding-top: 0.56em;
+  align-self: flex-start;
+}
+
+.rb-new-formula :is(.rb-brace, .rb-yield small) {
+  display: none;
+}
+
+.rb-new-line {
+  margin-top: 0.375rem;
+  font-family: var(--font-serif);
+  font-size: 1.875rem;
+  font-weight: 500;
+  line-height: 1.2;
+  overflow-wrap: anywhere;
+}
+
+.rb-new-says {
+  margin-top: 0.625rem;
+  color: var(--text-2);
+  font-variant-numeric: lining-nums;
+}
+
+.rb-waiting-form {
+  height: 26rem;
+}
+
+.rb-waiting-panel {
+  height: 10rem;
 }
 
 /* --- Loading ----------------------------------------------------------------------------------------- */
@@ -1160,6 +1558,19 @@ a.rb-group:hover .rb-range {
     display: none;
   }
 
+  .rb-new-columns {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 1.5rem;
+  }
+
+  .rb-new-form {
+    grid-row: auto;
+  }
+
+  .rb-new-formula {
+    position: static;
+  }
+
   .rb-axis,
   .rb-row {
     --rb-name: 96px;
@@ -1176,6 +1587,31 @@ a.rb-group:hover .rb-range {
 /* --- Phone --------------------------------------------------------------------------------------------- */
 
 @media (max-width: 700px) {
+  .rb-item-rows {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .rb-reason-line {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .rb-reason-line > div:last-child {
+    justify-content: space-between;
+  }
+
+  .rb-new-line {
+    font-size: 1.5rem;
+  }
+
+  .rb-new-formula .rb-formula {
+    font-size: 1.1875rem;
+  }
+
+  .rb-compare :is(th, td):not(:first-child) {
+    width: 4.75rem;
+  }
+
   .rb-wrap.sl-wrap {
     width: calc(100% - 2.5rem);
   }
@@ -1358,6 +1794,24 @@ a.rb-group:hover .rb-range {
 
 /* The smallest screens, and a laptop at high zoom. */
 @media (max-width: 380px) {
+  .rb-part header .st-off svg,
+  .rb-part header button:not(:last-child) svg {
+    display: none;
+  }
+
+  .rb-new-formula {
+    padding-inline: 1rem;
+  }
+
+  .rb-new-formula .rb-formula {
+    font-size: 0.9375rem;
+  }
+
+  .rb-new-part {
+    grid-template-columns: minmax(0, 1fr) 56px 56px 44px;
+    gap: 0.375rem;
+  }
+
   .rb-title h1 {
     font-size: 1.625rem;
   }

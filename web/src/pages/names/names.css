@@ -737,6 +737,11 @@
   color: var(--text-2);
 }
 
+.nm-menu-danger,
+.nm-menu-danger > svg {
+  color: var(--danger-ink);
+}
+
 .nm-menu-end {
   margin-left: auto;
   color: var(--text-2);

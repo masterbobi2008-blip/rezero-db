@@ -8,7 +8,7 @@ import { glideTo } from "../journey/glide";
 import { lastStory, rememberStory, type Change, type RubricSearch } from "./address";
 import { ChooseStory } from "./ChooseStory";
 import { useFlight } from "./flight";
-import { Part } from "./Part";
+import { Part, type Editing } from "./Part";
 import type { Size } from "./RubricPage";
 
 type Story = Schemas["RubricStory"];
@@ -21,6 +21,7 @@ export function Rules({
   size,
   smooth,
   arriving,
+  editing,
   onChange,
 }: {
   view: RubricView;
@@ -30,6 +31,7 @@ export function Rules({
   smooth: boolean;
   /** The parts rise into the formula. */
   arriving: boolean;
+  editing: Editing;
   onChange: Change;
 }) {
   const story = view.stories.find((s) => s.id === search.story);
@@ -47,11 +49,11 @@ export function Rules({
 
   const press = (at: number) => {
     pressed.current = at !== open;
-    onChange({ part: at === open ? undefined : view.parts[at]?.code });
+    onChange({ part: at === open ? undefined : view.parts[at]?.code, edit: undefined });
   };
   const close = () => {
     const code = view.parts[open]?.code;
-    onChange({ part: undefined });
+    onChange({ part: undefined, edit: undefined });
     if (code !== undefined) {
       root.current?.querySelector<HTMLElement>(`[data-plate="${CSS.escape(code)}"]`)?.focus({
         preventScroll: true,
@@ -60,7 +62,7 @@ export function Rules({
   };
   const pick = (id: string) => {
     rememberStory(id);
-    onChange({ story: id });
+    onChange({ story: id, edit: undefined });
   };
 
   // On the phone the open part unfolds under its own row of two; else under all of them.
@@ -77,7 +79,7 @@ export function Rules({
               type="button"
               aria-pressed={story === undefined}
               onClick={() => {
-                onChange({ story: undefined });
+                onChange({ story: undefined, edit: undefined });
               }}
             >
               In words
@@ -89,7 +91,7 @@ export function Rules({
                 if (story !== undefined) return;
                 const last = lastStory();
                 const known = view.stories.some((s) => s.id === last) ? last : view.latest;
-                onChange({ story: known });
+                onChange({ story: known, edit: undefined });
               }}
             >
               With a story
@@ -144,6 +146,7 @@ export function Rules({
                 gave={story === undefined ? undefined : gaveOf(story, open)}
                 at={open % columns}
                 of={columns}
+                editing={editing}
                 onClose={close}
               />
             ),
@@ -165,7 +168,13 @@ const gaveOf = (story: Story, at: number) => ({
 });
 
 /** A drawing for the eyes, with one sentence for a screen reader. */
-function Formula({ view, story }: { view: RubricView; story: Story | undefined }) {
+export function Formula({
+  view,
+  story,
+}: {
+  view: Pick<RubricView, "formula">;
+  story: Story | undefined;
+}) {
   const said = story?.said ?? view.formula.said;
   if (view.formula.form === "line") {
     return (

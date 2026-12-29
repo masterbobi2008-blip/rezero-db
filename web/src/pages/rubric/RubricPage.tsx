@@ -1,5 +1,6 @@
 import { useState, type CSSProperties, type KeyboardEvent } from "react";
 import type { RubricView } from "../../api/calls";
+import type { Schemas } from "../../api/client";
 import { cx } from "../../components/cx";
 import { ErrorState } from "../../components/ErrorState";
 import { Icon } from "../../components/icons";
@@ -13,12 +14,14 @@ import { SectionTabs } from "../../shell/SectionTabs";
 import { useMediaQuery } from "../../shell/useMediaQuery";
 import { Band } from "../log/Band";
 import "../log/log.css";
+import "../names/names.css";
 import { useOpening } from "../names/useOpening";
 import "../side-content/side-content.css";
 import type { Change, RubricSearch, Show } from "./address";
 import { Rules } from "./Rules";
 import { Scoring } from "./Scoring";
 import { Versions } from "./Versions";
+import type { Asked } from "./Windows";
 import "./rubric.css";
 
 // Rubric (phase 60, Bobi's picks in docs/design/rubric-picks.md): the system's name at the top, and
@@ -40,10 +43,25 @@ export interface RubricPageProps {
   search: RubricSearch;
   onChange: Change;
   onRetry: () => void;
+  onRefresh: () => Promise<RubricView | undefined>;
+  /** A save went through: the views are asked for again and the page says so. */
+  onSaved: (saved: Schemas["RubricSaved"], what: Asked["kind"] | "part") => Promise<void>;
 }
 
 export function RubricPage(props: RubricPageProps) {
-  const { scene, status, view, offline, asOf, errorId, search, onChange, onRetry } = props;
+  const {
+    scene,
+    status,
+    view,
+    offline,
+    asOf,
+    errorId,
+    search,
+    onChange,
+    onRetry,
+    onRefresh,
+    onSaved,
+  } = props;
   const phone = useMediaQuery("(max-width: 700px)");
   const narrow = useMediaQuery("(max-width: 1000px)");
   const installed = useInstalledApp() && phone;
@@ -122,6 +140,23 @@ export function RubricPage(props: RubricPageProps) {
                   size={size}
                   smooth={motion === "full"}
                   arriving={opening === "full" && motion === "full"}
+                  editing={{
+                    code: view.code,
+                    phone,
+                    offline,
+                    open: search.edit === "yes",
+                    onOpen: () => {
+                      onChange({ edit: "yes" }, true);
+                    },
+                    onCancel: () => {
+                      onChange({ edit: undefined });
+                    },
+                    onSaved: async (saved) => {
+                      await onSaved(saved, "part");
+                      onChange({ edit: undefined });
+                    },
+                    onRefresh,
+                  }}
                   onChange={onChange}
                 />
               )}
@@ -130,10 +165,29 @@ export function RubricPage(props: RubricPageProps) {
                   view={view}
                   more={search.more === "open"}
                   smooth={motion === "full"}
+                  offline={offline}
                   onChange={onChange}
+                  onRefresh={onRefresh}
                 />
               )}
-              {show === "versions" && <Versions view={view} onChange={onChange} />}
+              {show === "versions" && (
+                <Versions
+                  view={view}
+                  phone={phone}
+                  offline={offline}
+                  onChange={onChange}
+                  onRefresh={onRefresh}
+                  onSaved={async (saved, what) => {
+                    await onSaved(saved, what);
+                    // The plate whose menu asked may be gone or somewhere else: the focus stays near.
+                    requestAnimationFrame(() => {
+                      if (document.activeElement === document.body) {
+                        document.getElementById("rb-tab-versions")?.focus({ preventScroll: true });
+                      }
+                    });
+                  }}
+                />
+              )}
             </section>
           </>
         )}
@@ -167,7 +221,13 @@ function Three({
   const go = (to: Show) => {
     if (to === show) return;
     onChange(
-      { show: to === "rules" ? undefined : to, story: undefined, part: undefined, more: undefined },
+      {
+        show: to === "rules" ? undefined : to,
+        story: undefined,
+        part: undefined,
+        edit: undefined,
+        more: undefined,
+      },
       true,
     );
   };

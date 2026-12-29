@@ -23,7 +23,7 @@ import (
 func (w *World) Rubric() api.RubricView {
 	v := api.RubricView{
 		Title: "Rubric", Rules: []string{}, Parts: []api.RubricPart{}, Stories: []api.RubricStory{},
-		Formula: api.RubricFormula{Form: api.Line}, Versions: w.rubricCards(),
+		Formula: api.RubricFormula{Form: api.Line}, Versions: w.rubricCards(), Like: w.rubricLike(),
 	}
 	if w.current == nil {
 		v.Scoring = api.RubricScoring{
@@ -45,7 +45,9 @@ func (w *World) Rubric() api.RubricView {
 	}
 	given := w.given(r, ranked)
 	for _, c := range r.Components {
-		v.Parts = append(v.Parts, w.rubricPart(c, given))
+		part := w.rubricPart(c, given)
+		part.Edit = w.partEdit(r, &c)
+		v.Parts = append(v.Parts, part)
 	}
 	for _, g := range given {
 		v.Stories = append(v.Stories, w.rubricStory(r, g))
@@ -208,10 +210,14 @@ func spreadBars(low, high decimal.Decimal) []api.PageBar {
 }
 
 // rubricItemsOf is a part's bar: one piece per item, as wide as it is worth,
-// the ones below zero first. With such a piece every worth carries its sign.
+// the ones below zero first. With such a piece every worth carries its sign,
+// and one decimal when none of them needs two.
 func rubricItemsOf(items []RubricItem) []api.RubricItem {
-	total, signed := decimal.Zero, false
+	total, signed, places := decimal.Zero, false, int32(1)
 	for _, i := range items {
+		if !rounding.Round(i.Worth, 1).Equal(i.Worth) {
+			places = 2
+		}
 		total = total.Add(i.Worth.Abs())
 		signed = signed || i.Worth.IsNegative()
 	}
@@ -223,7 +229,7 @@ func rubricItemsOf(items []RubricItem) []api.RubricItem {
 			}
 			worth := shownValue(i.Worth, 2)
 			if signed {
-				worth = shownValue(i.Worth, 1)
+				worth = shownValue(i.Worth, places)
 				if !below {
 					worth = "+" + worth
 				}
@@ -404,7 +410,11 @@ func (w *World) rubricUnscored(unscored []Story) api.RubricUnscored {
 		case w.ratedElsewhere(s.Work):
 			to = &other
 		}
-		to.Stories = append(to.Stories, w.storyRef(s.Work))
+		ref := w.storyRef(s.Work)
+		if to == &none {
+			ref.Version = some2(s.Version)
+		}
+		to.Stories = append(to.Stories, ref)
 	}
 	for _, r := range noted {
 		out.Reasons = append(out.Reasons, *r)
@@ -441,16 +451,7 @@ func (w *World) ratedElsewhere(work string) bool {
 // rubricCards is every version as a plate: the Current one, then the Drafts,
 // then the Archived ones, each the newest first.
 func (w *World) rubricCards() []api.RubricVersionCard {
-	counts := map[string]int{}
-	for _, s := range w.d.Stories {
-		for _, x := range w.d.Ratings[s.Work] {
-			if r := w.rubrics[x.Rubric]; r != nil {
-				if _, done := rate(r, x.Values); done {
-					counts[r.ID]++
-				}
-			}
-		}
-	}
+	counts := w.ratingCounts()
 	order := map[string]int{"current": 0, "draft": 1, "archived": 2}
 	sorted := slices.Clone(w.d.Rubrics)
 	slices.SortStableFunc(sorted, func(a, b Rubric) int {
@@ -468,8 +469,13 @@ func (w *World) rubricCards() []api.RubricVersionCard {
 		if !r.Introduced.IsZero() {
 			line += ", since " + r.Introduced.Display()
 		}
+		compare := []api.RubricCompare{}
+		if r.Status != "current" {
+			compare = w.compare(&r)
+		}
 		cards = append(cards, api.RubricVersionCard{
 			Code: r.Code, Name: r.Name, Status: api.RubricVersionCardStatus(r.Status), Line: line, Formula: formulaLine(&r),
+			Stamp: versionStamp(&r, r.Status, r.Introduced, n), Compare: compare, DeleteTitle: deleteTitle(&r, n),
 		})
 	}
 	return cards

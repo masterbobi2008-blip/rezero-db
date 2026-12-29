@@ -1,12 +1,14 @@
 import { Link, useNavigate } from "@tanstack/react-router";
-import { useEffect, useRef, useState, type CSSProperties } from "react";
+import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import type { RubricView } from "../../api/calls";
 import type { Schemas } from "../../api/client";
 import { Button } from "../../components/Button";
 import { cx } from "../../components/cx";
 import { Icon } from "../../components/icons";
 import { glideTo } from "../journey/glide";
-import type { Change } from "./address";
+import { Change } from "../story/parts";
+import type { Change as ChangeAddress } from "./address";
+import { Reason } from "./Reason";
 import { span } from "./RubricPage";
 
 /** Your scoring (7A, 8C, 9C, 11B): two figures, what was given to each part, the smaller figures
@@ -15,12 +17,16 @@ export function Scoring({
   view,
   more,
   smooth,
+  offline,
   onChange,
+  onRefresh,
 }: {
   view: RubricView;
   more: boolean;
   smooth: boolean;
-  onChange: Change;
+  offline: boolean;
+  onChange: ChangeAddress;
+  onRefresh: () => Promise<unknown>;
 }) {
   const navigate = useNavigate();
   const { scoring } = view;
@@ -82,7 +88,9 @@ export function Scoring({
       <Link to="/stats" search={{ chart: "scores" }} className="rb-link">
         Open the scores on Stats
       </Link>
-      {scoring.unscored.reasons.length > 0 && <Unscored unscored={scoring.unscored} />}
+      {scoring.unscored.reasons.length > 0 && (
+        <Unscored unscored={scoring.unscored} offline={offline} onRefresh={onRefresh} />
+      )}
     </>
   );
 }
@@ -146,7 +154,7 @@ function More({
   scoring: Schemas["RubricScoring"];
   open: boolean;
   smooth: boolean;
-  onChange: Change;
+  onChange: ChangeAddress;
 }) {
   const box = useRef<HTMLDivElement>(null);
   const pressed = useRef(false);
@@ -210,7 +218,13 @@ const few = 6;
 const many = 8;
 
 /** Stories as chips that open their page; a long group shows a few of them first. */
-function Chips({ stories }: { stories: readonly Schemas["RubricStoryRef"][] }) {
+function Chips({
+  stories,
+  children,
+}: {
+  stories: readonly Schemas["RubricStoryRef"][];
+  children?: ReactNode;
+}) {
   const [all, setAll] = useState(false);
   const shown = all || stories.length <= many ? stories : stories.slice(0, few);
   return (
@@ -234,11 +248,28 @@ function Chips({ stories }: { stories: readonly Schemas["RubricStoryRef"][] }) {
           </button>
         </li>
       )}
+      {children}
     </ul>
   );
 }
 
-function Unscored({ unscored }: { unscored: Schemas["RubricUnscored"] }) {
+/** The stories without a score by reason; the ones without a reason can be given one in place. */
+function Unscored({
+  unscored,
+  offline,
+  onRefresh,
+}: {
+  unscored: Schemas["RubricUnscored"];
+  offline: boolean;
+  onRefresh: () => Promise<unknown>;
+}) {
+  const [writing, setWriting] = useState(false);
+  const add = useRef<HTMLLIElement>(null);
+  const was = useRef(false);
+  useEffect(() => {
+    if (was.current && !writing) add.current?.querySelector("button")?.focus();
+    was.current = writing;
+  }, [writing]);
   return (
     <>
       <h2 className="rb-h2">{unscored.heading}</h2>
@@ -249,8 +280,32 @@ function Unscored({ unscored }: { unscored: Schemas["RubricUnscored"] }) {
             <p>{r.words}</p>
           </div>
           <div>
-            <Chips stories={r.stories} />
-            {r.kind === "none" && <p className="rb-later">Adding a reason here: comes later.</p>}
+            <Chips stories={r.stories}>
+              {r.kind === "none" && !writing && (
+                <li ref={add} className="rb-add-reason">
+                  <Change
+                    offline={offline}
+                    reason="You can add a reason when you’re back online"
+                    icon="plus"
+                    onPress={() => {
+                      setWriting(true);
+                    }}
+                  >
+                    Add reason
+                  </Change>
+                </li>
+              )}
+            </Chips>
+            {r.kind === "none" && writing && (
+              <Reason
+                stories={r.stories}
+                offline={offline}
+                onRefresh={onRefresh}
+                onClose={() => {
+                  setWriting(false);
+                }}
+              />
+            )}
           </div>
         </div>
       ))}

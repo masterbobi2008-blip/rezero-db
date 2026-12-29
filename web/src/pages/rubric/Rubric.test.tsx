@@ -6,7 +6,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { RubricView } from "../../api/calls";
 import { dropAllViews } from "../../api/kept";
 import { routeTree } from "../../routeTree.gen";
-import { fakeServer } from "../../test-server";
+import { fakeServer, type Sent } from "../../test-server";
 import { forgetVisit } from "../names/visit";
 import { readRubric } from "./address";
 import { allRated, sampleRubric, summed, unrated } from "./fixture";
@@ -303,5 +303,251 @@ describe("the versions and the states", () => {
     expect(alert.textContent).toContain("Couldn't load your rubric");
     expect(alert.textContent).toContain("Error ID: E-7K2MQD");
     expect(screen.getByRole("heading", { level: 1, name: "Rubric" })).toBeTruthy();
+  });
+});
+
+/** The server with an answer to one save; what was sent comes back. */
+const serveSave = (route: string, reply: { status: number; body?: unknown }, view = sampleRubric) =>
+  fakeServer({
+    ...base,
+    "GET /api/v1/views/rubric": { status: 200, body: view },
+    [route]: reply,
+  });
+const lastSent = (sent: Sent[], method: string) =>
+  sent.filter((s) => s.method === method && !s.path.endsWith("/session")).at(-1);
+const character = "PUT /api/v1/rubric/versions/v3/parts/character";
+
+describe("changing a part in place", () => {
+  it("opens with the part's texts, redraws the bar and sends what was read", async () => {
+    const sent = serveSave(character, {
+      status: 200,
+      body: { code: "v3", message: "Character saved" },
+    });
+    const { user, address } = open("/rubric?part=character");
+    await title();
+    await user.click(screen.getByRole("button", { name: "Edit part: Character" }));
+    expect(address()).toBe("/rubric?part=character&edit=yes");
+    expect(document.activeElement?.textContent).toBe("Edit Character");
+    const worth = screen.getByRole("textbox", { name: "What Focus is worth" });
+    expect(worth).toHaveProperty("value", "0.50");
+    await user.clear(worth);
+    await user.type(worth, "-1");
+    const pieces = () =>
+      [...document.querySelectorAll(".rb-edit .rb-piece")].map((p) => p.textContent);
+    // What takes away stands first, as it will after the save.
+    expect(pieces()[0]).toBe("−1Focus");
+    await user.click(screen.getByRole("button", { name: "Remove Origin" }));
+    expect(document.activeElement).toHaveProperty("value", "Pressure");
+    await user.click(screen.getByRole("button", { name: "Add item" }));
+    await user.keyboard("Something new");
+    expect(pieces()).toHaveLength(4); // without a worth it has no piece yet
+    await user.click(screen.getByRole("button", { name: "Save changes" }));
+    await waitFor(() => {
+      expect(address()).toBe("/rubric?part=character");
+    });
+    const body = lastSent(sent, "PUT")?.body as { stamp: string; items: unknown[]; note: string };
+    const was = sampleRubric.parts[0]?.edit;
+    expect(body).toMatchObject({ stamp: was?.stamp, note: was?.note, from: "0", to: "5" });
+    expect(body.items[0]).toEqual({ name: "Focus", worth: "-1" });
+    expect(body.items.at(-1)).toEqual({ name: "Something new", worth: "" });
+    expect(await screen.findByText("Character saved")).toBeTruthy();
+  });
+
+  it("says what is wrong beside its field, and takes it back when that changes", async () => {
+    serveSave(character, {
+      status: 422,
+      body: {
+        title: "x",
+        status: 422,
+        errors: [
+          { field: "to", code: "out_of_range", message: "You’ve already given 5.00, so no." },
+        ],
+      },
+    });
+    const { user } = open("/rubric?part=character&edit=yes");
+    const to = await screen.findByRole("textbox", { name: "To" });
+    await user.clear(to);
+    await user.type(to, "4.5");
+    await user.click(screen.getByRole("button", { name: "Save changes" }));
+    expect((await screen.findByRole("alert")).textContent).toContain("already given 5.00");
+    expect(to.getAttribute("aria-invalid")).toBe("true");
+    await user.type(to, "1");
+    expect(screen.queryByRole("alert")).toBeNull();
+  });
+
+  it("never writes over another device's text unseen", async () => {
+    const newer = structuredClone(sampleRubric);
+    const part = newer.parts[0];
+    if (part === undefined) throw new Error("no part");
+    part.edit = { ...part.edit, stamp: "newer", note: "Another device's note" };
+    const sent = serveSave(character, {
+      status: 409,
+      body: { title: "Character was changed on another device.", status: 409, stamp: "newer" },
+    });
+    const { user } = open("/rubric?part=character&edit=yes");
+    const note = await screen.findByRole("textbox", { name: "Note" });
+    await user.clear(note);
+    await user.type(note, "Mine");
+    await user.click(screen.getByRole("button", { name: "Save changes" }));
+    const alert = await screen.findByRole("alert");
+    expect(alert.textContent).toContain("Your changes aren’t saved yet.");
+    await user.click(screen.getByRole("button", { name: "Save mine instead" }));
+    await waitFor(() => {
+      expect(lastSent(sent, "PUT")?.body).toMatchObject({ stamp: "newer", note: "Mine" });
+    });
+    serve(newer);
+    await user.click(await screen.findByRole("button", { name: "Show the new text" }));
+    await waitFor(() => {
+      expect(screen.getByRole("textbox", { name: "Note" })).toHaveProperty(
+        "value",
+        "Another device's note",
+      );
+    });
+  });
+
+  it("asks before typed changes are lost, at Escape and at another part", async () => {
+    const { user, address } = open("/rubric?part=character&edit=yes");
+    const note = await screen.findByRole("textbox", { name: "Note" });
+    await user.type(note, " more");
+    await user.keyboard("{Escape}");
+    const asks = await screen.findByRole("dialog", { name: "You have unsaved changes" });
+    await user.click(within(asks).getByRole("button", { name: "Keep editing" }));
+    expect(address()).toContain("edit=yes");
+    await user.click(plate(/^World/));
+    await user.click(await screen.findByRole("button", { name: "Discard changes" }));
+    await waitFor(() => {
+      expect(address()).toBe("/rubric?part=world");
+    });
+  });
+});
+
+describe("the versions' windows", () => {
+  const menu = async (user: ReturnType<typeof userEvent.setup>, code: string, item: string) => {
+    await user.click(await screen.findByRole("button", { name: `More for ${code}` }));
+    await user.click(await screen.findByRole("menuitem", { name: item }));
+  };
+
+  it("holds only what a version can do", async () => {
+    const { user } = open("/rubric?show=versions");
+    const items = async (code: string) => {
+      await user.click(await screen.findByRole("button", { name: `More for ${code}` }));
+      const names = (await screen.findAllByRole("menuitem")).map((i) => i.textContent);
+      await user.keyboard("{Escape}");
+      return names;
+    };
+    expect(await items("v3")).toEqual(["Rename"]);
+    expect(await items("v4")).toEqual(["Rename", "Make Current", "Delete Draft"]);
+    expect(await items("v2")).toEqual(["Rename", "Make Current"]);
+  });
+
+  it("shows now and after, makes it Current and gives the way back", async () => {
+    const undo = { code: "v3", stamp: "after", now: "v4", undated: true, draft: true };
+    const sent = serveSave("PUT /api/v1/rubric/versions/v4/current", {
+      status: 200,
+      body: { code: "v4", message: "v4 is Current", undo },
+    });
+    const { user } = open("/rubric?show=versions");
+    await menu(user, "v4", "Make Current");
+    const window = await screen.findByRole("dialog", { name: "Make v4 Current?" });
+    expect(within(window).getByRole("row", { name: /^Stories with a score/ }).textContent).toBe(
+      "Stories with a score103",
+    );
+    await user.click(within(window).getByRole("button", { name: "Make v4 Current" }));
+    await waitFor(() => {
+      expect(lastSent(sent, "PUT")?.body).toMatchObject({ now: "v3", undo: false });
+    });
+    await user.click(await screen.findByRole("button", { name: "Undo" }));
+    await waitFor(() => {
+      const last = lastSent(sent, "PUT");
+      expect(last?.path).toBe("/api/v1/rubric/versions/v3/current");
+      expect(last?.body).toMatchObject({
+        stamp: "after",
+        now: "v4",
+        undo: true,
+        undated: true,
+        draft: true,
+      });
+    });
+  });
+
+  it("deletes a Draft with the stamp of what the window showed", async () => {
+    const sent = serveSave("DELETE /api/v1/rubric/versions/v4", {
+      status: 409,
+      body: { title: "v4 was changed on another device.", status: 409 },
+    });
+    const { user } = open("/rubric?show=versions");
+    await menu(user, "v4", "Delete Draft");
+    const window = await screen.findByRole("dialog", { name: "Delete v4 and its 3 ratings?" });
+    await user.click(screen.getByRole("button", { name: "Delete Draft" }));
+    expect((await within(window).findByRole("alert")).textContent).toContain(
+      "v4 was changed on another device.",
+    );
+    expect(sent.some((s) => s.method === "DELETE")).toBe(true);
+  });
+});
+
+describe("a reason", () => {
+  it("is written in place and saved as the story's note", async () => {
+    const none = sampleRubric.scoring.unscored.reasons.find((r) => r.kind === "none");
+    const [first] = none?.stories ?? [];
+    const sent = serveSave(`PATCH /api/v1/side-stories/${first?.id ?? ""}`, {
+      status: 200,
+      body: { id: first?.id, version: 2 },
+    });
+    const { user } = open("/rubric?show=scoring");
+    await user.click(await screen.findByRole("button", { name: "Add reason" }));
+    const field = screen.getByRole("textbox", { name: "Why has it no score?" });
+    await user.click(screen.getByRole("button", { name: "Save reason" }));
+    expect(field.getAttribute("aria-invalid")).toBe("true");
+    await user.type(field, "Too short to score");
+    await user.click(screen.getByRole("button", { name: "Save reason" }));
+    await waitFor(() => {
+      expect(lastSent(sent, "PATCH")?.body).toEqual({
+        baseVersion: first?.version,
+        ratingNote: "Too short to score",
+      });
+    });
+  });
+});
+
+describe("Add Draft", () => {
+  it("keeps the rows of each formula, and sends the chosen one's", async () => {
+    const sent = fakeServer({
+      ...base,
+      "GET /api/v1/views/rubric": { status: 200, body: sampleRubric },
+      "POST /api/v1/previews/rubric-draft": {
+        status: 200,
+        body: { line: "Score = Mood", range: "From 0 to 9, kept between 0 and 10." },
+      },
+      "POST /api/v1/rubric/versions": { status: 200, body: { code: "v5", message: "v5 added" } },
+    });
+    const { user, address } = open("/rubric/new");
+    await user.type(await screen.findByRole("textbox", { name: "Code" }), "v5");
+    await user.type(screen.getByRole("textbox", { name: "Name" }), "A Made-up Sum");
+    expect(screen.queryByRole("textbox", { name: "Part 1" })).toBeNull(); // like v3: fixed names
+    await user.click(screen.getByRole("radio", { name: /^The sum of the parts/ }));
+    await user.type(screen.getByRole("textbox", { name: "Part 1" }), "Mood");
+    await user.type(screen.getByRole("textbox", { name: "Mood, from" }), "0");
+    await user.type(screen.getByRole("textbox", { name: "Mood, to" }), "9");
+    await user.click(screen.getByRole("button", { name: "Remove Part 2" }));
+    expect(screen.queryByRole("button", { name: /^Remove/ })).toBeNull(); // never the last one
+    expect(await screen.findByText("From 0 to 9, kept between 0 and 10.")).toBeTruthy();
+    await user.click(screen.getByRole("button", { name: "Add Draft" }));
+    await waitFor(() => {
+      expect(address()).toBe("/rubric?show=versions");
+    });
+    expect(sent.find((s) => s.path === "/api/v1/rubric/versions")?.body).toMatchObject({
+      code: "v5",
+      name: "A Made-up Sum",
+      formula: "sum",
+      parts: [{ name: "Mood", from: "0", to: "9" }],
+    });
+  });
+
+  it("offers only the sum without a v3", async () => {
+    serve({ ...sampleRubric, like: undefined });
+    open("/rubric/new");
+    expect(await screen.findByRole("textbox", { name: "Part 1" })).toBeTruthy();
+    expect(screen.queryByRole("radio")).toBeNull();
   });
 });
