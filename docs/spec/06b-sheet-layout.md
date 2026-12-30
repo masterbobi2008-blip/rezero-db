@@ -34,7 +34,7 @@ Banner rows: `Arc 1`, `Arc 2`, … in column A alone, then that arc's stories in
 | P | Days Taken | distinct session days |
 | Q | Pages / Day | pages read ÷ days taken, 1 decimal |
 | R | Source | the source type |
-| S | Character / Faction Focus | the focus note as typed |
+| S | Character / Faction Focus | built from the story's links: main, then supporting characters joined with `, `, then ` \| `, then the camp and the places joined with ` / ` (`Alder, Cassia \| Harbour camp / The Old Lighthouse`). The five fixed camps get ` camp` after the name, the others don't. An empty half and its ` \| ` are left out. Met names only. **Only a story without any link has the typed note.** *Corrected 30 Dec 2026: checked against all 106 stories.* |
 | T | Id | |
 | U | Arc | number of the banner arc |
 | V | Uncapped score | unrounded |
@@ -70,7 +70,7 @@ A Volume · B Arc · C Pages (only of volumes reached) · D First text page · E
 ### app_Queue
 In queue order, finished items included.
 
-A # · B Bridge (the heading) · C Item · D Kind (`Volume`, `Side content`, for typed items `Something else`) · E Volume · F Story Id · G Status (`Finished` for a volume that is done, else the status word) · H Score (unrounded) · I Pages · J Pages read · K Pages left (0 when finished) · L Counted (`Yes` / `No`) · M Days needed (unrounded) · N Cumulative days (unrounded) · O Projected day · P Projected date (date) · Q Notes · R Projected date (text)
+A # · B Bridge (the heading) · C Item · D Kind (`Volume`, `Side content`, for typed items `Something else`) · E Volume · F Story Id · G Status (`Finished` for a volume that is done, else the status word) · H Score (unrounded) · I Pages (a volume's counted from its first text page: 272, not 284; *corrected 30 Dec 2026*) · J Pages read · K Pages left (0 when finished) · L Counted (`Yes` / `No`) · M Days needed (unrounded) · N Cumulative days (unrounded) · O Projected day · P Projected date (date) · Q Notes · R Projected date (text)
 
 M to P and R are empty for an item that isn't counted.
 

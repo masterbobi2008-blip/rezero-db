@@ -35,6 +35,10 @@
 - **Phases 60, 61, 63, 65, 66 and 68 follow the picks** of 59, 62, 64 and 67 (`docs/design/rubric-picks.md`, `rubric-version-picks.md`, `how-its-calculated-picks.md`, `settings-picks.md`): one stage with three buttons instead of a page of figures, a list of changes instead of the dot chart, one long page to read instead of folding topics, rooms instead of an index and rows. No number moves.
 - **Phases 69 to 72 (the Google Sheet) are built in one run against a fake sheet** (`GEN2-DECISIONS.md`, D18 F11). Their checks in the test copy follow afterwards, with Bobi. No number moves.
 
+### Changed after approval (30 Dec 2026)
+- **Two phases added, no number moves:** 72.1 (two columns of the sheet put right) and 74.1 (the automatic comparison of gen 1 and gen 2). They are built in one run with 73 and 74 (`GEN2-DECISIONS.md`, D18 F12).
+- **Phases 73 and 74 no longer use Google Drive** (`GEN2-DECISIONS.md`, D9 W3): the nightly backup goes into the private Blob store, and the laptop fetches its copies.
+
 ## How a phase works
 - **One phase = one Claude Code session = one branch = one squashed commit** (design phases from 35 on have none of their own, see below). CI must be green. Vercel builds a preview with its own Neon branch; Bobi checks it on the laptop and the phone; then it merges.
 - **The app's version is the last finished phase that shipped code** (0.25 after phase 25; a design phase from 35 on has no version, so 0.34.1 is followed by 0.36). The switch from gen 1 (phase 78) makes it 1.0.
@@ -79,7 +83,7 @@
 | F | 31–41 (with 34.1, 38.1–38.3, 39.1, 39.2) | Side stories, ratings, files, covers and spines, the story library, Rankings |
 | G | 42–52 (with 45.1, 52.1) | The queue, volumes, chapter maps, Journey, Stats |
 | H | 53–66 | Characters, Locations, Camps, the Rubric pages, How it's calculated |
-| I | 67–74 | Settings, the Google Sheet, backups |
+| I | 67–74 (with 72.1, 74.1) | Settings, the Google Sheet, backups |
 | J | 75–78 (with 78.1) | Parity and the switch (version 1.0) |
 | K | 79–91 | Streaks, forecasts and recaps (deadline: 30 Jun 2027) |
 | L | 92–95 | The spoiler system upgrade and the next master lists |
@@ -512,9 +516,13 @@ Left over for phase 1.1: Vercel's function region (Frankfurt, next to Neon).
 - You check: change a rating in the test copy, Pull, accept it; decline another and it isn't offered again.
 - *Note (29 Dec 2026):* its part of Settings is in `docs/design/settings-picks.md`: Pull, its page and the Pull plate.
 
+**Phase 72.1 · Two columns put right** · Minor · 2/10
+- Builds: the Focus text built as in gen 1; a volume's pages in the queue's tab from its first text page.
+- You check: the comparison of 74.1.
+
 **Phase 73 · Backups 1** · Critical · 9/10
-- Builds: the daily backup job to your Drive (tables as plain files plus new Blob files), the keep rule, the backup list, the health warning, "Download everything" (JSON and Excel), progress for long jobs.
-- You check: next morning, a backup is in Drive; the Excel download opens.
+- Builds: the nightly backup into the private store, the keep rule, the laptop's copy, the Backups room, the warning, `Download everything` (Excel and JSON).
+- You check: next morning a new backup is in the list; the Excel download opens; a copy is on the laptop.
 - *Note (29 Dec 2026):* its part of Settings is in `docs/design/settings-picks.md`: the Backups room (`Back up now`, `Download everything`, the warning) and the Backup plate.
 
 **Phase 74 · Backups 2: restore and verify** · Critical · 9/10
@@ -522,11 +530,16 @@ Left over for phase 1.1: Vercel's function region (Frankfurt, next to Neon).
 - You check: verify a backup from Settings; restore one into a branch by following the runbook.
 - *Note (29 Dec 2026):* its part of Settings is in `docs/design/settings-picks.md`: `Check this backup`.
 
+**Phase 74.1 · The automatic comparison** · Critical · 9/10
+- Builds: one command that compares gen 1 and gen 2, every record and every calculated cell, with a short list of what is different on purpose and what is wrong.
+- You check: run it after a fresh move; it ends with `Everything matches`, or you send its list to Claude.
+
 ## Block J: parity and the switch
 
 **Phase 75 · Parity walkthrough** · Critical · 9/10
 - Builds: a checklist of every gen-1 page and feature against gen 2, with screenshots side by side on the laptop and the real S26; a list of fixes.
 - You check: you walk the whole list on both devices.
+- *Note (30 Dec 2026):* `docs/parity.md` (every page and feature of gen 1 and where it is in gen 2) and the comparison of phase 74.1 come first; what is left is only what a person can judge.
 
 **Phase 76 · Parity fixes** · Major · 7/10
 - Builds: the fixes from phase 75 (split into 76.1, 76.2… as needed).
@@ -537,7 +550,7 @@ Left over for phase 1.1: Vercel's function region (Frankfurt, next to Neon).
 - You check: all your data is there, and the golden checks pass on it.
 
 **Phase 78 · The switch** (laptop) · Foundational · 10/10
-- Builds: a fresh gen-1 backup → the move → every check → gen 2's IDs into Sidecontent column X → gen 2 pushes to the real sheet → gen 1 frozen (look-up only) → version 1.0.
+- Builds: a fresh gen-1 backup → the move → every check → gen 2's IDs into Sidecontent column X → gen 2 pushes to the real sheet → the comparison of phase 74.1 → gen 1 frozen (look-up only) → version 1.0.
 - You check: the real sheet updates from gen 2; gen 1 no longer pushes; Home matches gen 1's last day.
 
 **Phase 78.1 · The library on the live app** (laptop) · Major · 7/10
