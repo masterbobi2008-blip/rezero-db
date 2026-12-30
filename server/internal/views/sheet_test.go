@@ -223,7 +223,7 @@ func TestTheRowsOfAPush(t *testing.T) {
 	}
 	eq("the queue", queue, `[[null,"Volume 1","Volume",1,null,"Finished",100,100,0,false,false,null],`+
 		`["Now","Story A","Side content",null,"a","Reading",40,10,30,true,true,"A note"],`+
-		`[null,"Volume 2","Volume",2,null,"Reading",200,25,175,true,true,null],`+
+		`[null,"Volume 2","Volume",2,null,"Reading",192,25,175,true,true,null],`+
 		`[null,"Story C","Side content",null,"c","Upcoming",null,0,null,true,false,null],`+
 		`[null,"A typed book","Something else",null,null,"Reading",50,20,30,true,true,null],`+
 		`[null,"Story D","Side content",null,"d","Completed",9,9,0,false,false,null]]`)
@@ -275,5 +275,47 @@ func TestTheMadeUpPushHoldsWhatIsMet(t *testing.T) {
 	}
 	if !reflect.DeepEqual(d, w.Sheet(testNow)) {
 		t.Error("the same journey gives another push")
+	}
+}
+
+// TestTheFocusOfAStory: built from the links, met names only; the typed note
+// stands only in a story without any (06b, column S).
+func TestTheFocusOfAStory(t *testing.T) {
+	now := testNow.AddDate(0, 0, -1)
+	person, place := "character", "location"
+	names := []Entity{
+		{ID: "alder", Kind: person, Name: "Alder", Visibility: "met"}, {ID: "cassia", Kind: person, Name: "Cassia", Visibility: "met"},
+		{ID: "bram", Kind: person, Name: "Bram", Visibility: "met"}, {ID: "hidden", Kind: person, Name: "CANARY#1", Visibility: "auto", FirstVolume: 9},
+		{ID: "house", Kind: place, Name: "The Old Lighthouse", Visibility: "met"}, {ID: "pier", Kind: place, Name: "Pier", Visibility: "met"},
+		{ID: "gone", Kind: place, Name: "CANARY#2", Visibility: "auto", FirstVolume: 9},
+		{ID: "harbour", Kind: "camp", Name: "Harbour", Visibility: "met", Seeded: true}, {ID: "own", Kind: "camp", Name: "The Ferrymen", Visibility: "met"},
+	}
+	main := func(id string) Link { return Link{Entity: id, Kind: person, Role: "main"} }
+	support := func(id string) Link { return Link{Entity: id, Kind: person, Role: "supporting"} }
+	at := func(id string) Link { return Link{Entity: id, Kind: place} }
+	for _, c := range []struct {
+		name, camp, want string
+		links            []Link
+	}{
+		{"everything", "harbour", "Alder, Cassia, Bram | Harbour camp / The Old Lighthouse / Pier", []Link{at("house"), support("bram"), main("alder"), main("cassia"), at("pier")}},
+		{"a camp of his own", "own", "Alder | The Ferrymen", []Link{main("alder")}},
+		{"people only", "", "Bram", []Link{support("bram")}},
+		{"a camp only", "harbour", "Harbour camp", nil},
+		{"places only", "", "Pier / The Old Lighthouse", []Link{at("pier"), at("house")}},
+		{"unmet names leave no trace", "harbour", "Alder | Harbour camp / Pier", []Link{main("hidden"), main("alder"), at("gone"), at("pier")}},
+		{"only unmet names is like no link", "", "As typed", []Link{main("hidden"), at("gone")}},
+		{"no link", "", "As typed", nil},
+	} {
+		d := smallJourney()
+		d.Entities = names
+		d.Stories[2].Camp, d.Stories[2].FocusNote = c.camp, "As typed"
+		d.Links = map[string][]Link{"c": c.links} // C isn't begun: reading a story would meet its names
+		got := Build(d, now).Sheet(now).Stories[2].Focus
+		if got == nil || *got != c.want {
+			t.Errorf("%s: %v, want %q", c.name, got, c.want)
+		}
+	}
+	if f := Build(smallJourney(), now).Sheet(now).Stories[2].Focus; f != nil {
+		t.Errorf("no link and nothing typed: %q, want an empty cell", *f)
 	}
 }

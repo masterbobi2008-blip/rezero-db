@@ -6018,9 +6018,11 @@ type SheetSessionType string
 
 // SheetStory One side story as its row says it.
 type SheetStory struct {
-	Arc            int      `json:"arc"`
-	Camp           *string  `json:"camp,omitempty"`
-	DaysTaken      *int     `json:"daysTaken,omitempty"`
+	Arc       int     `json:"arc"`
+	Camp      *string `json:"camp,omitempty"`
+	DaysTaken *int    `json:"daysTaken,omitempty"`
+
+	// Focus Built from the story's links, met names only (06b, column S); the typed note only without any.
 	Focus          *string  `json:"focus,omitempty"`
 	Id             string   `json:"id"`
 	Locations      []string `json:"locations"`

@@ -32,8 +32,14 @@ func (w *World) Sheet(now time.Time) api.SheetData {
 		Volumes: w.sheetVolumes(), Queue: w.sheetQueue(), Index: w.sheetIndex(), Chapters: w.sheetChapters(),
 		Timeline: w.sheetTimeline(), ToLink: []string{},
 	}
+	fixed := map[string]bool{} // the five camps the app began with
+	for _, e := range w.d.Entities {
+		fixed[e.ID] = e.Seeded
+	}
 	for _, s := range w.d.Stories {
-		d.Stories = append(d.Stories, w.sheetStory(s))
+		row := w.sheetStory(s)
+		row.Focus = some(sheetFocus(row, fixed[s.Camp], s.FocusNote))
+		d.Stories = append(d.Stories, row)
 	}
 	return d
 }
@@ -141,7 +147,7 @@ func (w *World) sheetStory(s Story) api.SheetStory {
 	row := api.SheetStory{
 		Id: s.Work, Name: work.Title, Arc: s.BannerArc, Parts: []api.SheetValue{}, Period: w.period(s.Period),
 		Status: sheetStatus(s.Status), Pages: some(work.Pages), PagesRead: p.PagesRead, PagesLeft: w.pagesNotRead(s.Work),
-		Focus: some(s.FocusNote), ToConfirm: !s.Confirmed, RatingNote: some(s.RatingNote), Notes: some(work.Notes),
+		ToConfirm: !s.Confirmed, RatingNote: some(s.RatingNote), Notes: some(work.Notes),
 		MainCharacters: []string{}, SupportingCharacters: []string{}, Locations: []string{},
 	}
 	if s.Placement > 0 {
@@ -194,6 +200,33 @@ func (w *World) sheetStory(s Story) api.SheetStory {
 		}
 	}
 	return row
+}
+
+// sheetFocus is the text of Character / Faction Focus, built from the story's
+// links as gen 1 did, because Bobi's Clean Data tab reads it (06b, column S):
+// "Alder, Cassia | Harbour camp / The Old Lighthouse". The row holds met names
+// only, so a story whose every link is unmet reads like one without any, and has
+// the typed note.
+func sheetFocus(row api.SheetStory, fixedCamp bool, typed string) string {
+	places := slices.Clone(row.Locations)
+	if row.Camp != nil {
+		camp := *row.Camp
+		if fixedCamp {
+			camp += " camp"
+		}
+		places = slices.Insert(places, 0, camp)
+	}
+	var halves []string
+	if people := slices.Concat(row.MainCharacters, row.SupportingCharacters); len(people) > 0 {
+		halves = append(halves, strings.Join(people, ", "))
+	}
+	if len(places) > 0 {
+		halves = append(halves, strings.Join(places, " / "))
+	}
+	if len(halves) == 0 {
+		return typed
+	}
+	return strings.Join(halves, " | ")
 }
 
 func sheetParts(rub *Rubric, r Rating) []api.SheetValue {
@@ -314,7 +347,11 @@ func (w *World) sheetQueue() []api.SheetQueueItem {
 			row.PagesRead = queue.TypedDone(it.Work.ID, w.sessions)
 		default:
 			book, _ := w.asWork(it.Work.ID)
-			row.PagesRead = w.progress(book).PagesRead
+			p := w.progress(book)
+			row.PagesRead = p.PagesRead
+			if it.Kind == queue.Volume && p.TextPages > 0 {
+				row.Pages = &p.TextPages // from its first text page: 272, not 284 (06b)
+			}
 		}
 		switch {
 		case it.Kind == queue.Story:

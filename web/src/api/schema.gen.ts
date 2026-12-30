@@ -2088,6 +2088,7 @@ export interface components {
             daysTaken?: number;
             pagesPerDay?: components["schemas"]["Decimal"];
             source?: string;
+            /** @description Built from the story's links, met names only (06b, column S); the typed note only without any. */
             focus?: string;
             toConfirm: boolean;
             camp?: string;

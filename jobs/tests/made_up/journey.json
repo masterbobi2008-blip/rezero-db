@@ -770,7 +770,7 @@
    "item": "Volume 2",
    "kind": "Volume",
    "note": "Made-up data (fakedata)",
-   "pages": 288,
+   "pages": 276,
    "pagesLeft": 0,
    "pagesRead": 276,
    "status": "Finished",
@@ -793,7 +793,7 @@
    "item": "Volume 3",
    "kind": "Volume",
    "note": "Made-up data (fakedata)",
-   "pages": 300,
+   "pages": 287,
    "pagesLeft": 0,
    "pagesRead": 287,
    "status": "Finished",
@@ -2997,7 +2997,7 @@
    "arc": 1,
    "camp": "Camp A",
    "daysTaken": 2,
-   "focus": "Made-up focus note",
+   "focus": "Arlen Vantor, Fenna Halloway | Camp A camp / Saltmere",
    "id": "story-0",
    "locations": [
     "Saltmere"
@@ -3047,7 +3047,7 @@
   {
    "arc": 1,
    "daysTaken": 2,
-   "focus": "Made-up focus note",
+   "focus": "Bexa Merrow, Garrow Dunmore",
    "id": "story-1",
    "locations": [],
    "mainCharacters": [
@@ -3095,7 +3095,7 @@
   {
    "arc": 2,
    "daysTaken": 3,
-   "focus": "Made-up focus note",
+   "focus": "Corwin Tallis, Hesta Brisk | Brindle Hollow",
    "id": "story-2",
    "locations": [
     "Brindle Hollow"
@@ -3146,7 +3146,7 @@
    "arc": 2,
    "camp": "Camp D",
    "daysTaken": 3,
-   "focus": "Made-up focus note",
+   "focus": "Dalia Quenby, Ilan Corvale, Nerys Holt | Camp D camp",
    "id": "story-3",
    "locations": [],
    "mainCharacters": [
@@ -3195,7 +3195,7 @@
   {
    "arc": 2,
    "daysTaken": 4,
-   "focus": "Made-up focus note",
+   "focus": "Evrin Ashgrove, Jessamy Pike | Oakhurst Ferry",
    "id": "story-4",
    "locations": [
     "Oakhurst Ferry"
@@ -3244,7 +3244,7 @@
   },
   {
    "arc": 2,
-   "focus": "Made-up focus note",
+   "focus": "Fenna Halloway, Korrin Wade",
    "id": "story-5",
    "locations": [],
    "mainCharacters": [
@@ -3271,7 +3271,7 @@
    "arc": 2,
    "camp": "Camp B",
    "daysTaken": 3,
-   "focus": "Made-up focus note",
+   "focus": "Garrow Dunmore, Lusa Fenwick | Camp B camp / Glasswater",
    "id": "story-6",
    "locations": [
     "Glasswater"
@@ -3322,7 +3322,7 @@
    "arc": 3,
    "camp": "The Mill Folk (made up)",
    "daysTaken": 4,
-   "focus": "Made-up focus note",
+   "focus": "Hesta Brisk, Arlen Vantor | The Mill Folk (made up)",
    "id": "story-7",
    "locations": [],
    "mainCharacters": [
@@ -3370,7 +3370,7 @@
   {
    "arc": 3,
    "daysTaken": 4,
-   "focus": "Made-up focus note",
+   "focus": "Ilan Corvale, Bexa Merrow, Mattias Rook | Saltmere",
    "id": "story-8",
    "locations": [
     "Saltmere"
@@ -3420,7 +3420,7 @@
    "arc": 3,
    "camp": "Camp E",
    "daysTaken": 2,
-   "focus": "Made-up focus note",
+   "focus": "Jessamy Pike, Corwin Tallis | Camp E camp",
    "id": "story-9",
    "locations": [],
    "mainCharacters": [
@@ -3466,7 +3466,7 @@
   {
    "arc": 3,
    "daysTaken": 1,
-   "focus": "Made-up focus note",
+   "focus": "Korrin Wade, Dalia Quenby | Brindle Hollow",
    "id": "story-10",
    "locations": [
     "Brindle Hollow"
@@ -3494,7 +3494,7 @@
   {
    "arc": 3,
    "daysTaken": 2,
-   "focus": "Made-up focus note",
+   "focus": "Lusa Fenwick, Evrin Ashgrove",
    "id": "story-11",
    "locations": [],
    "mainCharacters": [
@@ -3540,7 +3540,7 @@
   {
    "arc": 3,
    "camp": "Camp C",
-   "focus": "Made-up focus note",
+   "focus": "Arlen Vantor, Fenna Halloway | Camp C camp / Oakhurst Ferry",
    "id": "story-12",
    "locations": [
     "Oakhurst Ferry"
@@ -3566,7 +3566,7 @@
   },
   {
    "arc": 3,
-   "focus": "Made-up focus note",
+   "focus": "Bexa Merrow, Garrow Dunmore",
    "id": "story-13",
    "locations": [],
    "mainCharacters": [
@@ -3590,7 +3590,7 @@
   {
    "arc": 3,
    "camp": "The Mill Folk (made up)",
-   "focus": "Made-up focus note",
+   "focus": "Corwin Tallis, Hesta Brisk | The Mill Folk (made up) / Glasswater",
    "id": "story-14",
    "locations": [
     "Glasswater"
@@ -3617,7 +3617,7 @@
   {
    "arc": 3,
    "camp": "Camp A",
-   "focus": "Made-up focus note",
+   "focus": "Dalia Quenby, Ilan Corvale | Camp A camp",
    "id": "story-15",
    "locations": [],
    "mainCharacters": [
