@@ -118,6 +118,19 @@ Bobi approved this for that run only, on the branch `phase-69-70-71-72`; afterwa
 - **Small choices** take the safest option that is easy to change and are written down in the log. After three different real tries a stuck part becomes a plain `Later`. A refused permission is not worked around. Stop only for a spoiler risk, possible data loss, a password or money.
 - No test, golden check, leak check, accessibility check or spoiler guard is weakened, skipped or deleted.
 
+## The run of 30 Dec 2026, night (phases 72.1, 73, 74 and 74.1)
+Bobi approved this for that run only, on the branch `phase-72-1-73-74-74-1`; afterwards the ordinary rules hold again. Its log is `docs/phase-notes/run-72-1-73-74-74-1.md`: **after a break or a compacted context, read it first and carry on from there** (also when he only writes "continue").
+- **In this order:** 72.1, 73, 74, 74.1, then the list for phase 75. One branch and one pull request, one main commit per phase plus small fix commits.
+- **One phase at a time,** finished completely, pushed, and green in CI before the next one starts. The branch is never left red. No question to Bobi and no stop between phases.
+- Claude commits and pushes to that branch and opens its pull request without asking. **Never merge, never push to `main`, never force-push, never delete a branch, never publish to production, never change settings on GitHub, Vercel, Neon, Google or Windows.**
+- **Nothing talks to Google.** No Drive code at all.
+- **What wins** is listed in the log.
+- **Migrations only add,** and Claude never runs one on `dev`. Backups, restores, moves and comparisons are tried only on made-up data in the test and preview databases. Nothing is read from or written to Bobi's real data.
+- **New in `jobs/`:** only `openpyxl` and `psycopg`. No new account, nothing that costs money.
+- `data/sealed/`, `data/compare/` and the folder of backups stay closed. No key, address or ID goes into a file, a commit, a log or the chat.
+- **Small choices** take the safest option that is easy to change and are written down in the log. After three different real tries a stuck part becomes a plain `Later`. A refused permission is not worked around. Stop only for a spoiler risk, possible data loss, a password or money.
+- No test, golden check, leak check, accessibility check or spoiler guard is weakened, skipped or deleted.
+
 ## Other rules
 - **No secrets in any file.** Keys, passwords and connection strings go in `.env` (never committed), Vercel's settings or GitHub secrets. Never print a secret's value.
 - **Free only.** Flag anything that could cost money before using it.
