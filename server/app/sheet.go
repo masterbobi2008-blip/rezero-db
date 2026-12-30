@@ -263,13 +263,17 @@ func lastRuns(rows []store.LastSheetRunsRow) (good, failed *views.SheetRun) {
 
 // --- The room of Settings (phase 71) --------------------------------------------------
 
-// sheetNow is the sheet as Settings shows it.
+// sheetNow is the sheet as Settings shows it; the line at the top speaks of the backups too.
 func sheetNow(ctx context.Context) (api.SheetView, error) {
 	s, err := sheetFacts(ctx)
 	if err != nil {
 		return api.SheetView{}, err
 	}
-	return views.SheetView(s, now()), nil
+	b, err := backupFacts(ctx)
+	if err != nil {
+		return api.SheetView{}, err
+	}
+	return views.SheetView(s, b, now()), nil
 }
 
 // sheetFacts is what the app knows about its sheet.

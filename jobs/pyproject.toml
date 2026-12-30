@@ -1,13 +1,18 @@
 [project]
 name = "rezero-jobs"
-version = "0.72.1"
-description = "The Google Sheet: what goes into which cell, and the push that writes it (phase 69)."
+version = "0.73.0"
+description = "The Google Sheet (phase 69) and the backups (phase 73)."
 requires-python = ">=3.15"
 # Exact versions only (jobs/CLAUDE.md); uv.lock holds the rest.
-dependencies = ["google-auth==2.63.7", "requests==2.34.2"]
+dependencies = [
+    "google-auth==2.63.7",
+    "openpyxl==3.1.5",
+    "psycopg[binary]==3.3.10",
+    "requests==2.34.2",
+]
 
 [dependency-groups]
-dev = ["mypy==2.4.1", "pytest==9.2.0", "ruff==0.17.6"]
+dev = ["mypy==2.4.1", "pytest==9.2.0", "ruff==0.17.6", "types-openpyxl==3.1.5.20261204"]
 
 [build-system]
 requires = ["uv_build>=0.13.13,<0.14"]
@@ -38,3 +43,4 @@ files = ["src", "tests"]
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 addopts = "-ra -p no:cacheprovider"
+markers = ["db: needs TEST_DATABASE_URL (CI's throwaway Postgres)"]

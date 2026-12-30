@@ -54,7 +54,8 @@ func everyAnswer(t *testing.T, d *Data, stories, askAlso []string) map[string]st
 	put("guide", w.Guide(), nil)
 	put("settings", w.Settings(), nil)
 	put("spines", w.Spines(), nil)
-	put("sheet", w.Sheet(testNow), nil) // what a push writes (phase 69)
+	put("sheet", w.Sheet(testNow), nil)   // what a push writes (phase 69)
+	put("export", w.Export(testNow), nil) // "Download everything" (phase 73)
 	// Pull (phase 72): new rows whose Focus names everyone there is, met or not, and
 	// rows named like every library story.
 	rows := []madeUpRow{arc3}

@@ -8,7 +8,7 @@ generate:
   models: true
   std-http-server: true
   strict-server: true
-# The media routes are the media service's (Python), not Go's (phase 38).
+# The media and jobs routes are the Python services', not Go's (phases 38 and 73).
 output-options:
-  exclude-tags: [media]
+  exclude-tags: [media, jobs]
   skip-prune: false

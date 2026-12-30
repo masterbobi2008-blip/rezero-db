@@ -329,7 +329,7 @@ func TestPullInWords(t *testing.T) {
 	w := Build(withIDs(), testNow)
 	p := w.Pull(tab(arc3, numbers("0.6", "3.8", "2.45", "0").with(madeUpRow{0: "x", 23: madeUpID(8)}), madeUpRow{0: "New one"}, madeUpRow{0: "New two"}, madeUpRow{0: "Paper Boats"}), PullMemory{}, anyFits)
 	v := p.View(time.Time{}, now)
-	if v.State != api.Offers || *v.Summary != "1 changed rating, 2 new rows, 1 row to link" || len(v.Offers) != 4 {
+	if v.State != api.PullViewStateOffers || *v.Summary != "1 changed rating, 2 new rows, 1 row to link" || len(v.Offers) != 4 {
 		t.Errorf("%+v", v)
 	}
 	if want := []api.PullColumn{{Name: "Character", Short: "Char."}, {Name: "World", Short: "World"}, {Name: "Reach", Short: "Reach"}, {Name: "Craft", Short: "Craft"}}; !slices.Equal(v.Parts, want) {
@@ -344,7 +344,7 @@ func TestPullInWords(t *testing.T) {
 		{now.Add(-24 * time.Hour), "Your last pull was yesterday at 22:00. Nothing changed since then."},
 		{now.AddDate(0, 0, -5), "Your last pull was on 12 Dec 2026, at 22:00. Nothing changed since then."},
 	} {
-		if v := (Pull{}).View(c.last, now); v.State != api.Unchanged || *v.Title != "Nothing new in your sheet" || *v.Text != c.want {
+		if v := (Pull{}).View(c.last, now); v.State != api.PullViewStateUnchanged || *v.Title != "Nothing new in your sheet" || *v.Text != c.want {
 			t.Errorf("%v: %q", c.last, *v.Text)
 		}
 	}

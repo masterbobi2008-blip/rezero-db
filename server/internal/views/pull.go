@@ -566,9 +566,9 @@ func TakenWords(taken, again int) string {
 
 // View is the page: the offers, or the words instead of them.
 func (p Pull) View(lastPull, now time.Time) api.PullView {
-	out := api.PullView{State: api.Unchanged, Parts: p.Columns, Offers: []api.PullOffer{}, NotPulled: p.Refused}
+	out := api.PullView{State: api.PullViewStateUnchanged, Parts: p.Columns, Offers: []api.PullOffer{}, NotPulled: p.Refused}
 	if len(p.Offers) > 0 {
-		out.State = api.Offers
+		out.State = api.PullViewStateOffers
 		var c PullCounts
 		for _, o := range p.Offers {
 			c.Count(o)
@@ -602,12 +602,12 @@ func pullWords(state api.PullViewState, title, text string) api.PullView {
 
 // PullUnlinked is the page without a sheet.
 func PullUnlinked() api.PullView {
-	return pullWords(api.Unlinked, "No sheet linked yet", "Link your sheet first, then the app can read it.")
+	return pullWords(api.PullViewStateUnlinked, "No sheet linked yet", "Link your sheet first, then the app can read it.")
 }
 
 // PullFailed is the page when the sheet couldn't be read.
 func PullFailed(code, errorID string, now time.Time) api.PullView {
-	v := pullWords(api.Failed, "Your sheet couldn’t be read", PullWhy(code, now))
+	v := pullWords(api.PullViewStateFailed, "Your sheet couldn’t be read", PullWhy(code, now))
 	v.ErrorId = some(errorID)
 	return v
 }

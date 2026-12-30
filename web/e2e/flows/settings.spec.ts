@@ -185,6 +185,23 @@ test("a sheet can't be linked without the app's Google key, and it says so", asy
   await expect(page.getByText("No sheet linked yet")).toBeVisible();
 });
 
+test("everything is downloaded as one file from the Backups room", async ({ page }) => {
+  // The test server has no jobs service: the file is made up, the way it reaches the disk isn't.
+  await page.route("**/api/v1/jobs/export/json", (route) =>
+    route.fulfill({ json: { made: "made up" } }),
+  );
+  await page.goto("/settings");
+  await page.getByRole("link", { name: "Backups" }).click();
+  await expect(page.getByText("Backups aren’t set up yet")).toBeVisible();
+  await expect(page.getByRole("button", { name: "Back up now" })).toHaveCount(0);
+  await page.getByRole("button", { name: "Download everything" }).press("Enter");
+  const coming = page.waitForEvent("download");
+  await page.getByRole("menuitem", { name: "JSON" }).click();
+  const file = await coming;
+  expect(file.suggestedFilename()).toMatch(/^rezero-db-\d{4}-\d\d-\d\d\.json$/);
+  expect(await file.failure()).toBeNull();
+});
+
 test("Pull takes what is ticked with the keyboard, and ends in the sheet's room", async ({
   page,
 }) => {

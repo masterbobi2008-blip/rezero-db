@@ -9,7 +9,7 @@ import { routeTree } from "../../routeTree.gen";
 import { fakeServer, type Sent } from "../../test-server";
 import { sampleView } from "../side-content/fixture";
 import { forgetVisit } from "../names/visit";
-import { pulls, sheets } from "./fixture";
+import { backups, oldBackupLine, pulls, sheets } from "./fixture";
 
 // Settings (phase 68): the rooms, what the account keeps and what this device keeps, on a made-up
 // server.
@@ -66,6 +66,7 @@ function open(path: string, replies: Replies = {}, { narrow = false } = {}) {
     "GET /api/v1/views/spines": { status: 200, body: { volumes: spines } },
     "GET /api/v1/views/side-content": { status: 200, body: sampleView },
     "GET /api/v1/sheet": { status: 200, body: sheets.none },
+    "GET /api/v1/backups": { status: 200, body: backups.none },
     ...replies,
   };
   const sent = fakeServer(all);
@@ -129,14 +130,13 @@ describe("The rooms", () => {
       "Rubric",
       "Covers and spines",
       "Google Sheet",
-      "Backups Later",
+      "Backups",
       "How the app is doing",
       "Account",
       "What’s new New",
       "About and credits",
     ]);
     // What isn't built yet can't be pressed.
-    expect(within(list).queryByRole("link", { name: /Backups/ })).toBeNull();
     expect(within(list).getByRole("link", { name: "Display" }).getAttribute("aria-current")).toBe(
       "page",
     );
@@ -549,6 +549,135 @@ describe("The Google Sheet", () => {
     await user.click(screen.getByRole("link", { name: "20:52 failed, E-7K2M4P" }));
     await screen.findByRole("heading", { name: "Log", level: 1 });
     expect(router.state.location.search).toEqual({ open: "E-7K2M4P" });
+  });
+});
+
+describe("Backups", () => {
+  const room = "/settings/backups";
+  const now = (view: object) => ({ status: 200, body: view });
+  const list = () => screen.getByRole("list", { name: "Your backups" });
+
+  it("says that they aren't set up, with nothing to press but the download", async () => {
+    open(room);
+    await screen.findByText("Backups aren’t set up yet");
+    expect(screen.queryByRole("button", { name: "Back up now" })).toBeNull();
+    expect(screen.queryByRole("list", { name: "Your backups" })).toBeNull();
+    screen.getByRole("button", { name: "Download everything" });
+  });
+
+  it("makes one now, shows that it runs, and asks until it is done", async () => {
+    const { replies, sent, user } = open(room, {
+      "GET /api/v1/backups": now(backups.empty),
+      "POST /api/v1/backups": now(backups.running),
+    });
+    const button = await screen.findByRole("button", { name: "Back up now" });
+    replies["GET /api/v1/backups"] = now(backups.running);
+    await user.click(button);
+    await screen.findByText("Backing up…");
+    // Pressed again it stays where it is and starts nothing.
+    await user.click(screen.getByRole("button", { name: "Back up now" }));
+    expect(sent.filter((s) => s.method === "POST" && s.path.endsWith("/backups"))).toHaveLength(1);
+    const lines = () => sent.filter((s) => s.path.endsWith("/sheet")).length;
+    const before = lines();
+    replies["GET /api/v1/backups"] = now(backups.good);
+    await screen.findByText("Your data is backed up");
+    screen.getByText("On your laptop since 30 Dec 2026, 20:14");
+    // The line at the top of Settings is asked for again.
+    await waitFor(() => {
+      expect(lines()).toBeGreaterThan(before);
+    });
+  });
+
+  it("shows four, and then all of them", async () => {
+    const { user } = open(room, { "GET /api/v1/backups": now(backups.good) });
+    await screen.findByText("Your data is backed up");
+    expect(within(list()).getAllByRole("listitem")).toHaveLength(4);
+    await user.click(screen.getByRole("button", { name: "Show all 6" }));
+    expect(within(list()).getAllByRole("listitem")).toHaveLength(6);
+    await user.click(screen.getByRole("button", { name: "Show fewer" }));
+    expect(within(list()).getAllByRole("listitem")).toHaveLength(4);
+  });
+
+  it("says when one didn't work, and tries again", async () => {
+    const { sent, user } = open(room, {
+      "GET /api/v1/backups": now(backups.failed),
+      "POST /api/v1/backups": { status: 500, body: { title: "x", status: 500 } },
+    });
+    await screen.findByText("The backup didn’t work");
+    screen.getByText("Error ID: E-4M8RTD");
+    await user.click(screen.getByRole("button", { name: "Try again" }));
+    await screen.findByText("Couldn’t start it. Check your connection and try again.");
+    expect(sent.some((s) => s.method === "POST" && s.path.endsWith("/backups"))).toBe(true);
+  });
+
+  it("can't be loaded, and says so", async () => {
+    const { replies, user } = open(room, {
+      "GET /api/v1/backups": {
+        status: 500,
+        body: { title: "x", status: 500, errorId: "E-7K2M4P" },
+      },
+    });
+    await screen.findByText("Couldn’t load your backups");
+    screen.getByText("Error ID: E-7K2M4P");
+    replies["GET /api/v1/backups"] = now(backups.good);
+    await user.click(screen.getByRole("button", { name: "Try again" }));
+    await screen.findByText("Your data is backed up");
+  });
+
+  it("downloads everything as Excel or JSON, named after the day", async () => {
+    const made = vi.fn(() => "blob:made-up");
+    vi.stubGlobal("URL", Object.assign(URL, { createObjectURL: made, revokeObjectURL: vi.fn() }));
+    const files: string[] = [];
+    const click = vi.spyOn(HTMLAnchorElement.prototype, "click").mockImplementation(function (
+      this: HTMLAnchorElement,
+    ) {
+      files.push(this.download);
+    });
+    const { replies, user } = open(room, {
+      "GET /api/v1/backups": now(backups.good),
+      "GET /api/v1/jobs/export/excel": now({ made: "up" }),
+    });
+    const press = async (format: string) => {
+      await user.click(await screen.findByRole("button", { name: "Download everything" }));
+      await user.click(await screen.findByRole("menuitem", { name: format }));
+    };
+    await press("Excel");
+    await waitFor(() => {
+      expect(files).toHaveLength(1);
+    });
+    expect(files[0]).toMatch(/^rezero-db-\d{4}-\d\d-\d\d\.xlsx$/);
+    await press("JSON"); // the made-up server has none
+    await screen.findByText("Couldn’t make the file. Check your connection and try again.");
+    expect(files).toHaveLength(1);
+    replies["GET /api/v1/jobs/export/json"] = now({ made: "up" });
+    await press("JSON");
+    await waitFor(() => {
+      expect(files[1]).toMatch(/\.json$/);
+    });
+    expect(screen.queryByText(/^Couldn’t make the file/)).toBeNull();
+    click.mockRestore();
+  });
+
+  it("is what the red line on top opens when the last one is old", async () => {
+    const { user } = open("/settings", {
+      "GET /api/v1/sheet": now({ ...sheets.good, line: oldBackupLine }),
+      "GET /api/v1/backups": now(backups.old),
+    });
+    await user.click(await screen.findByRole("link", { name: /^Last backup 4 days ago/ }));
+    await screen.findByRole("heading", { name: "Backups", level: 2 });
+    await screen.findByText(backups.old.text);
+  });
+
+  it("has a plate before the sheet's two", async () => {
+    open("/settings/app", { "GET /api/v1/backups": now(backups.failed) });
+    const plate = await screen.findByRole("region", { name: "Backup" });
+    await within(plate).findByText("1.2 MB, 5 backups kept");
+    within(plate).getByRole("link", { name: "01:06 failed, E-4M8RTD" });
+    expect(screen.getAllByRole("heading", { level: 3 }).map((h) => h.textContent)).toEqual([
+      "Backup",
+      "Push",
+      "Pull",
+    ]);
   });
 });
 

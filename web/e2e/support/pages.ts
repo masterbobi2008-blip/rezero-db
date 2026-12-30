@@ -1959,6 +1959,10 @@ const sheetIs = (view: (typeof settingsMade.sheets)[keyof typeof settingsMade.sh
 const sheetSays = (words: string) => async (page: Page) => {
   await expect(page.getByText(words, { exact: true }).first()).toBeVisible();
 };
+/** The backups as a made-up answer (phase 73): the test server can make none. */
+const backupsAre = (view: (typeof settingsMade.backups)[keyof typeof settingsMade.backups]) => {
+  return (page: Page) => page.route("**/api/v1/backups", (route) => route.fulfill({ json: view }));
+};
 /** What Pull would find in a sheet (phase 72). */
 const pullFinds = (view: (typeof settingsMade.pulls)[keyof typeof settingsMade.pulls]) => {
   return (page: Page) =>
@@ -2171,6 +2175,64 @@ const settings: readonly PageState[] = [
     path: "/settings/app",
     before: sheetIs(settingsMade.sheets.behind),
     drawn: sheetSays("Yesterday at 21:38"),
+  },
+  {
+    name: "Settings, the line on top, an old backup",
+    path: "/settings",
+    before: (page) =>
+      page.route("**/api/v1/sheet", (route) =>
+        route.fulfill({ json: { ...settingsMade.sheets.good, line: settingsMade.oldBackupLine } }),
+      ),
+    drawn: sheetSays("Last backup 4 days ago"),
+  },
+  {
+    name: "Settings, Backups, not set up",
+    path: "/settings/backups",
+    drawn: sheetSays("Backups aren’t set up yet"),
+  },
+  {
+    name: "Settings, Backups, none yet",
+    path: "/settings/backups",
+    before: backupsAre(settingsMade.backups.empty),
+    drawn: sheetSays("No backup yet"),
+  },
+  {
+    name: "Settings, Backups, all of them",
+    path: "/settings/backups",
+    before: backupsAre(settingsMade.backups.good),
+    drawn: sheetSays("Your data is backed up"),
+    open: async (page) => {
+      await page.getByRole("button", { name: "Show all 6" }).click();
+      await expect(page.getByRole("button", { name: "Show fewer" })).toBeVisible();
+    },
+  },
+  {
+    name: "Settings, Backups, Excel or JSON",
+    path: "/settings/backups",
+    before: backupsAre(settingsMade.backups.good),
+    drawn: sheetSays("Your data is backed up"),
+    open: async (page) => {
+      await page.getByRole("button", { name: "Download everything" }).click();
+      await expect(page.getByRole("menuitem", { name: "Excel" })).toBeVisible();
+    },
+  },
+  {
+    name: "Settings, Backups, an old one",
+    path: "/settings/backups",
+    before: backupsAre(settingsMade.backups.old),
+    drawn: sheetSays("Last backup 4 days ago"),
+  },
+  {
+    name: "Settings, Backups, running",
+    path: "/settings/backups",
+    before: backupsAre(settingsMade.backups.running),
+    drawn: sheetSays("Backing up…"),
+  },
+  {
+    name: "Settings, Backups, failed",
+    path: "/settings/backups",
+    before: backupsAre(settingsMade.backups.failed),
+    drawn: sheetSays("The backup didn’t work"),
   },
   { name: "Settings, About and credits", path: "/settings/about" },
   {

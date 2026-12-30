@@ -11,9 +11,12 @@
 //	go run ./server/cmd/account status                  who, and on which devices
 //	go run ./server/cmd/account service-key             store the media service's key
 //	go run ./server/cmd/account jobs-key                store the jobs service's key
+//	go run ./server/cmd/account backup-key              store the key of the laptop's backup command
 //
 // service-key (phase 38) reads the key from MEDIA_API_KEY and keeps only its
-// hash. jobs-key (phase 69) does the same with JOBS_API_KEY. They print neither.
+// hash. jobs-key (phase 69) does the same with JOBS_API_KEY, and backup-key (phase 73)
+// with BACKUP_FETCH_KEY, the key of the laptop's command that fetches backups. They
+// print none.
 //
 // The name is typed in the open; the passphrase is typed twice with nothing
 // shown. It goes straight into the hash: never into PowerShell's history, a
@@ -55,7 +58,7 @@ func main() {
 func run() error {
 	envName := flag.String("env", "DATABASE_URL", "the environment variable holding the connection string")
 	flag.Usage = func() {
-		fmt.Fprintln(os.Stderr, "usage: account [-env NAME] create | password | sign-out-everywhere | clear-tries | status | service-key | jobs-key")
+		fmt.Fprintln(os.Stderr, "usage: account [-env NAME] create | password | sign-out-everywhere | clear-tries | status | service-key | jobs-key | backup-key")
 	}
 	flag.Parse()
 	if flag.NArg() != 1 {
@@ -64,7 +67,7 @@ func run() error {
 	}
 	command := flag.Arg(0)
 	switch command {
-	case "create", "password", "sign-out-everywhere", "clear-tries", "status", "service-key", "jobs-key":
+	case "create", "password", "sign-out-everywhere", "clear-tries", "status", "service-key", "jobs-key", "backup-key":
 	default:
 		flag.Usage()
 		return fmt.Errorf("unknown command %q", command)
@@ -110,6 +113,8 @@ func run() error {
 		return serviceKey(ctx, pool, "media", "MEDIA_API_KEY")
 	case "jobs-key":
 		return serviceKey(ctx, pool, "jobs", "JOBS_API_KEY")
+	case "backup-key":
+		return serviceKey(ctx, pool, "backup", "BACKUP_FETCH_KEY")
 	}
 	return nil
 }

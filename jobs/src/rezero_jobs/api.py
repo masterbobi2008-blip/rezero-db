@@ -1,6 +1,8 @@
 """Asking the Go API (D8 A4): what to write, may I now, and how it ended.
 
-The jobs service has no database login. Its key opens the /sheet routes only.
+The push has no database login. The jobs key opens the /sheet routes and a backup's
+beginning and end (phase 73), nothing else. ``Asker`` asks with somebody else's right:
+the visitor's session for the export, the laptop's key for a stored backup.
 """
 
 from __future__ import annotations
@@ -17,6 +19,9 @@ _REFUSED = {
     "urn:rezero-db:problem:sheet-not-linked": "sheet.not_linked",
     "urn:rezero-db:problem:sheet-claim-over": "sheet.claim_over",
     "urn:rezero-db:problem:sheet-nothing-to-do": "sheet.nothing_to_do",
+    "urn:rezero-db:problem:backup-busy": "backup.busy",
+    "urn:rezero-db:problem:backup-made": "backup.made",
+    "urn:rezero-db:problem:backup-over": "backup.over",
 }
 
 
@@ -24,9 +29,15 @@ class ApiError(Exception):
     """A short code only."""
 
 
-class Api:
+class Asker:
+    """One Go API, asked with the headers given."""
+
     def __init__(
-        self, base_url: str, key: str, bypass: str = "", session: requests.Session | None = None
+        self,
+        base_url: str,
+        headers: Mapping[str, str],
+        bypass: str = "",
+        session: requests.Session | None = None,
     ) -> None:
         parts = urllib.parse.urlsplit(base_url)
         local = parts.hostname in {"127.0.0.1", "localhost"}
@@ -34,16 +45,14 @@ class Api:
             parts.scheme != "https" and not (parts.scheme == "http" and local)
         ):
             raise ApiError("api.bad_address")
-        if len(key) < 32:
-            raise ApiError("api.no_key")
         self._base = f"{parts.scheme}://{parts.netloc}/api/v1"
-        self._headers = {"x-jobs-key": key, "user-agent": "rezero-jobs"}
+        self._headers = {**headers, "user-agent": "rezero-jobs"}
         if bypass:  # past Vercel's sign-in wall, on a preview
             self._headers["x-vercel-protection-bypass"] = bypass
         self._session = session or requests.Session()
 
-    def __repr__(self) -> str:  # the key never shows
-        return "Api(...)"
+    def __repr__(self) -> str:  # no key and no cookie shows
+        return f"{type(self).__name__}(...)"
 
     def _ask(self, method: str, path: str, body: Mapping[str, Any] | None = None) -> Any:
         try:
@@ -55,16 +64,55 @@ class Api:
                 timeout=_TIMEOUT,
                 allow_redirects=False,
             )
-            value = answer.json()
+            value = answer.json() if answer.status_code != 204 else None
         except requests.RequestException, ValueError:
             raise ApiError("api.unreachable") from None
-        if answer.status_code == 200:
+        if answer.status_code in {200, 204}:
             return value
         if answer.status_code == 401:
             raise ApiError("api.key_refused")
+        if answer.status_code == 404:
+            raise ApiError("api.not_found")
         if answer.status_code == 409 and isinstance(value, dict):
             raise ApiError(_REFUSED.get(value.get("type", ""), "api.http_409"))
         raise ApiError(f"api.http_{answer.status_code}")
+
+    def export(self) -> dict[str, Any]:
+        """Everything the app shows whoever asks, as tables."""
+        value: dict[str, Any] = self._ask("GET", "/export")
+        return value
+
+    def stored(self) -> list[dict[str, Any]]:
+        """The finished backups, newest first."""
+        value: list[dict[str, Any]] = self._ask("GET", "/backups/stored")["backups"]
+        return value
+
+    def stored_one(self, backup: str) -> dict[str, Any]:
+        value: dict[str, Any] = self._ask("GET", f"/backups/stored/{backup}")
+        return value
+
+    def arrived(self, backup: str) -> None:
+        self._ask("POST", f"/backups/stored/{backup}/arrived", {})
+
+
+class Api(Asker):
+    """The Go API, asked with the jobs service's own key."""
+
+    def __init__(
+        self, base_url: str, key: str, bypass: str = "", session: requests.Session | None = None
+    ) -> None:
+        super().__init__(base_url, {"x-jobs-key": key}, bypass, session)
+        if len(key) < 32:
+            raise ApiError("api.no_key")
+
+    def claim_backup(self) -> dict[str, Any]:
+        """The night's backup may begin."""
+        value: dict[str, Any] = self._ask("POST", "/backups/claim", {})
+        return value
+
+    def finish_backup(self, result: Mapping[str, Any]) -> dict[str, Any]:
+        value: dict[str, Any] = self._ask("POST", "/backups/finish", result)
+        return value
 
     def data(self) -> dict[str, Any]:
         """Everything a push writes, every name already through the reveal rules."""

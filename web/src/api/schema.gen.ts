@@ -1434,6 +1434,170 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/backups": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * How the backups are doing
+         * @description Phase 73. The Backups room of Settings and its plate, in words. No name in the store, no checksum and nothing out of a backup is sent.
+         */
+        get: operations["getBackups"];
+        put?: never;
+        /**
+         * Back up now
+         * @description Phase 73. Asks the jobs service for a backup; the answer doesn't wait for it, so the page asks again until it isn't "running" any more. While one runs, or when the server has no keys for it, it only answers how things are.
+         */
+        post: operations["makeBackup"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/backups/claim": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Begin the night's backup (asked by the jobs service)
+         * @description Phase 73. Two backups never run at once, and one night makes one: refused (409) while another runs, and when the last daily one is less than 20 hours old. A backup that died is written off after 10 minutes.
+         */
+        post: operations["claimBackup"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/backups/finish": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Say how a backup ended (asked by the jobs service)
+         * @description Phase 73. Writes the backup down: counts, its own name, a checksum, a code. The answer names the daily ones the keep rule lets go: all but the newest of each of the 14 most recent days and 6 most recent months that have one. 409 when this backup isn't running any more.
+         */
+        post: operations["finishBackup"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/backups/stored": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The finished backups (asked by the laptop's command)
+         * @description Phase 73. Newest first, with what the command needs to check a copy. Only its own key opens this: a session alone gets the plain 401.
+         */
+        get: operations["getStoredBackups"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/backups/stored/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * One finished backup (asked by the jobs service for the laptop's command)
+         * @description Phase 73. The jobs service sends a backup's bytes only after this answer.
+         */
+        get: operations["getStoredBackup"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/backups/stored/{id}/arrived": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Say that a backup is on the laptop (asked by the laptop's command)
+         * @description Phase 73. Said once the backup and every file it names are there, their checksums right. The first time counts.
+         */
+        post: operations["backupArrived"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/export": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Everything the app would show, as tables
+         * @description Phase 73 ("Download everything"). For reading, not for restoring: every name comes through the reveal rules, and nothing is said about the rest. The jobs service makes the Excel or JSON file from it, asking with the session of whoever pressed the button.
+         */
+        get: operations["getExport"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/jobs/export/{format}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Download everything, as Excel or JSON
+         * @description Phase 73. The file made from /export, asked with the visitor's own session.
+         */
+        get: operations["downloadExport"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/media/uploads": {
         parameters: {
             query?: never;
@@ -2234,9 +2398,14 @@ export interface components {
             plate: components["schemas"]["JobPlate"];
             pull: components["schemas"]["JobPlate"];
         };
-        /** @description The line at the top of Settings; missing until a sheet is linked. */
+        /** @description The line at the top of Settings; missing until a sheet is linked or a backup can be made. */
         SettingsLine: {
             problem: boolean;
+            /**
+             * @description The room it opens.
+             * @enum {string}
+             */
+            room: "sheet" | "backups" | "app";
             title: string;
             text: string;
         };
@@ -2248,6 +2417,85 @@ export interface components {
             /** @description A failure of today, such as "20:52 failed". */
             failed?: string;
             errorId?: string;
+        };
+        /** @description How the backups are doing, in words (phase 73). */
+        BackupsView: {
+            /**
+             * @description Not set up on the server; none made yet; fine; the last one is more than 2 days old; one runs; the last one failed.
+             * @enum {string}
+             */
+            state: "none" | "empty" | "good" | "old" | "running" | "failed";
+            title: string;
+            text: string;
+            errorId?: string;
+            /** @description Whether the laptop has a copy; missing until there is a backup. */
+            laptop?: string;
+            /** @description Whether this server can make one. */
+            canBackUp: boolean;
+            backups: components["schemas"]["BackupRow"][];
+            plate: components["schemas"]["JobPlate"];
+        };
+        /** @description One backup the store holds. */
+        BackupRow: {
+            id: string;
+            when: string;
+            size: string;
+        };
+        /** @description A backup that may begin. */
+        BackupClaim: {
+            /** @description Send it back at the end. */
+            claim: string;
+            /** Format: date-time */
+            startedAt: string;
+            /** @description The app's version */
+            app: string;
+        };
+        /** @description How a backup ended. One without a code went well, and then name, size and sha256 are there. */
+        BackupResult: {
+            claim: string;
+            code?: string;
+            name?: string;
+            /** Format: int64 */
+            size?: number;
+            sha256?: string;
+            tables?: number;
+            rows?: number;
+            files?: number;
+            /** @description Every backup of this environment that the store holds now. */
+            stored?: string[];
+        };
+        BackupEnded: {
+            errorId?: string;
+            /** @description What the keep rule lets go. */
+            remove: string[];
+        };
+        StoredBackups: {
+            backups: components["schemas"]["StoredBackup"][];
+        };
+        StoredBackup: {
+            id: string;
+            name: string;
+            /** Format: int64 */
+            size: number;
+            sha256: string;
+            onLaptop: boolean;
+        };
+        ExportData: {
+            /** @description The moment, in words. */
+            made: string;
+            tables: components["schemas"]["ExportTable"][];
+        };
+        /** @description One kind of thing. */
+        ExportTable: {
+            name: string;
+            columns: components["schemas"]["ExportColumn"][];
+            /** @description Every value as text, null when there is none; the column says what it is. */
+            rows: (string | null)[][];
+        };
+        ExportColumn: {
+            name: string;
+            /** @enum {string} */
+            kind: "text" | "number" | "date";
         };
         /** @description What Pull offers (phase 72), every number and sentence ready. */
         PullView: {
@@ -5833,6 +6081,15 @@ export interface components {
                 "application/problem+json": components["schemas"]["RubricRefused"];
             };
         };
+        /** @description Another backup runs, tonight's is made already, or this one is over. */
+        BackupRefused: {
+            headers: {
+                [name: string]: unknown;
+            };
+            content: {
+                "application/problem+json": components["schemas"]["Problem"];
+            };
+        };
         /** @description Not now: no sheet is linked, another push is running, this push's claim is over, or the sheet couldn't be read. The problem's type says which. */
         SheetRefused: {
             headers: {
@@ -5875,6 +6132,8 @@ export interface components {
     parameters: {
         /** @description The story's ID. Plain text on purpose: a malformed ID gets the same "not found" as a missing story. */
         StoryId: string;
+        /** @description A backup's ID. A malformed one gets the same "not found". */
+        BackupInPath: string;
         /** @description The volume's number. A malformed one gets the same "not found". */
         VolumeInPath: string;
         /** @description A queue item's ID. A malformed one gets the same "not found". */
@@ -8031,6 +8290,219 @@ export interface operations {
             403: components["responses"]["CrossSite"];
             409: components["responses"]["SheetRefused"];
             422: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    getBackups: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The backups as they are now. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BackupsView"];
+                };
+            };
+            401: components["responses"]["SignedOut"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    makeBackup: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The backups as they are now. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BackupsView"];
+                };
+            };
+            401: components["responses"]["SignedOut"];
+            403: components["responses"]["CrossSite"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    claimBackup: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The backup may begin. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BackupClaim"];
+                };
+            };
+            401: components["responses"]["SignedOut"];
+            409: components["responses"]["BackupRefused"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    finishBackup: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BackupResult"];
+            };
+        };
+        responses: {
+            /** @description Written down. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BackupEnded"];
+                };
+            };
+            401: components["responses"]["SignedOut"];
+            409: components["responses"]["BackupRefused"];
+            422: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    getStoredBackups: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The backups the store holds. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StoredBackups"];
+                };
+            };
+            401: components["responses"]["SignedOut"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    getStoredBackup: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description A backup's ID. A malformed one gets the same "not found". */
+                id: components["parameters"]["BackupInPath"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The backup. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StoredBackup"];
+                };
+            };
+            401: components["responses"]["SignedOut"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    backupArrived: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description A backup's ID. A malformed one gets the same "not found". */
+                id: components["parameters"]["BackupInPath"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Written down. */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            401: components["responses"]["SignedOut"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    getExport: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The tables, in the file's order. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ExportData"];
+                };
+            };
+            401: components["responses"]["SignedOut"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    downloadExport: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                format: "excel" | "json";
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The file. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet": string;
+                    "application/json": string;
+                };
+            };
+            401: components["responses"]["SignedOut"];
             default: components["responses"]["Problem"];
         };
     };

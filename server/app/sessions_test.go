@@ -43,9 +43,13 @@ func stubAuthenticate(_ context.Context, token string) (auth.Session, error) {
 // database, and the stored one in the database tests' journey.
 const stubJobsKey = "a-made-up-jobs-key-for-the-tests-0123456789"
 
+// stubBackupKey is the same for the laptop's backup command (phase 73).
+const stubBackupKey = "a-made-up-backup-key-for-the-tests-0123456789"
+
 func init() {
 	authenticate = stubAuthenticate
 	jobsKeyOK = func(_ context.Context, key string) (bool, error) { return key == stubJobsKey, nil }
+	backupKeyOK = func(_ context.Context, key string) (bool, error) { return key == stubBackupKey, nil }
 }
 
 // useRealSessions puts the database's session lookup back for a test, with

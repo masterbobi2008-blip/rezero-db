@@ -108,15 +108,16 @@ func clockWords(t, now time.Time) string {
 
 func upperFirst(s string) string { return strings.ToUpper(s[:1]) + s[1:] }
 
-// SheetView puts the sheet's state into words.
-func SheetView(s SheetNow, now time.Time) api.SheetView {
+// SheetView puts the sheet's state into words; the line at the top speaks of the backups
+// too (phase 73).
+func SheetView(s SheetNow, b BackupsNow, now time.Time) api.SheetView {
 	out := api.SheetView{PushAfterSave: s.Auto, Behind: s.Behind}
 	if !s.Linked {
 		out.State = api.SheetViewStateNone
 		out.Title = "No sheet linked yet"
 		out.Text = "The app can keep a copy of your reading and scores in a Google Sheet."
 		out.Plate = api.JobPlate{Text: "No sheet linked yet"}
-		out.Pull = out.Plate
+		out.Pull, out.Line = out.Plate, settingsLine(out, s, b, now)
 		return out
 	}
 	out.Name = &s.Name
@@ -181,21 +182,9 @@ func SheetView(s SheetNow, now time.Time) api.SheetView {
 	default:
 		out.State, out.Title, out.Text = api.SheetViewStateGood, "Your sheet is up to date", pushed
 	}
-	out.Line = sheetLine(out, s, now)
+	out.Line = settingsLine(out, s, b, now)
 	out.Plate, out.Pull = sheetPlate(out, s, now), pullPlate(s, now)
 	return out
-}
-
-// sheetLine speaks only of the sheet until the backups exist (settled 12).
-func sheetLine(v api.SheetView, s SheetNow, now time.Time) *api.SettingsLine {
-	written := "Nothing is written into your sheet yet"
-	if s.Good != nil {
-		written = "Sheet written " + strings.TrimPrefix(clockWords(s.Good.At, now), "today ")
-	}
-	if v.State == api.SheetViewStateBehind || v.State == api.SheetViewStateLost {
-		return &api.SettingsLine{Problem: true, Title: v.Title, Text: written}
-	}
-	return &api.SettingsLine{Title: "Everything is all right", Text: written}
 }
 
 func sheetPlate(v api.SheetView, s SheetNow, now time.Time) api.JobPlate {

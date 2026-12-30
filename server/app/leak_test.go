@@ -48,6 +48,7 @@ type call struct {
 	notFound     bool // the answer must be the plain "not found"
 	signedOut    bool // sent without the session cookie (phase 12)
 	jobs         bool // asked by the jobs service, with its key (phase 69)
+	laptop       bool // asked by the laptop's backup command, with its key (phase 73)
 	locked       bool // a route that must be locked, though it isn't in the contract (a planted one)
 }
 
@@ -105,6 +106,9 @@ func send(c call) answer {
 	if c.jobs && !c.signedOut {
 		r.Header.Set(JobsKeyHeader, stubJobsKey)
 	}
+	if c.laptop && !c.signedOut {
+		r.Header.Set(BackupKeyHeader, stubBackupKey)
+	}
 	rec := httptest.NewRecorder()
 	Handler(rec, r)
 	return answer{status: rec.Code, header: rec.Header().Clone(), body: rec.Body.String(), log: logged.String()}
@@ -151,6 +155,9 @@ func comparable(c call, a answer) string {
 	s := a.canonical()
 	if c.op == "LogSession" || c.op == "AddSideStory" || c.op == "AddName" {
 		s = newIDs.ReplaceAllString(s, `"id":"<new>"`)
+	}
+	if c.op == "ClaimBackup" { // the new row's ID, by its other name
+		s = strings.Replace(newIDs.ReplaceAllString(strings.Replace(s, `"claim":`, `"id":`, 1), `"id":"<new>"`), `"id":`, `"claim":`, 1)
 	}
 	return s
 }
@@ -288,6 +295,28 @@ func everyCall(x ids) []call {
 		jobs(api("FinishSheetPush", http.MethodPost, "/sheet/push/finish", `{"claim":"","code":"Not a code","tabs":[{"tab":"A story","rows":1,"cells":1}]}`)),
 		jobs(api("FinishSheetPush", http.MethodPost, "/sheet/push/finish", `{"claim":5}`)),
 	)
+
+	// Backups (phase 73): none is there and this server has no keys for one; the
+	// export is every name the app shows, in one answer.
+	laptop := func(c call) call { c.laptop = true; return c }
+	made := `","name":"backups/dev/20261128T230500Z-daily.zip","size":10,"sha256":"` + strings.Repeat("a", 64) + `","stored":["A story"]}`
+	add(
+		api("GetBackups", http.MethodGet, "/backups", ""),
+		api("MakeBackup", http.MethodPost, "/backups", ""),
+		jobs(api("ClaimBackup", http.MethodPost, "/backups/claim", "")),
+		jobs(api("FinishBackup", http.MethodPost, "/backups/finish", `{"claim":"`+nothing+made)),
+		jobs(api("FinishBackup", http.MethodPost, "/backups/finish", `{"claim":"not-a-claim`+made)),
+		jobs(api("FinishBackup", http.MethodPost, "/backups/finish", `{"claim":"`+nothing+`","code":"A story"}`)),
+		jobs(api("FinishBackup", http.MethodPost, "/backups/finish", `{"claim":7}`)),
+		laptop(api("GetStoredBackups", http.MethodGet, "/backups/stored", "")),
+		api("GetExport", http.MethodGet, "/export", ""),
+	)
+	for _, id := range notThere {
+		add(
+			missing(laptop(api("GetStoredBackup", http.MethodGet, "/backups/stored/"+id, ""))),
+			missing(laptop(api("BackupArrived", http.MethodPost, "/backups/stored/"+id+"/arrived", ""))),
+		)
+	}
 
 	add(api("GetHealth", http.MethodGet, "/health", ""))
 	add(

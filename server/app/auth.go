@@ -46,6 +46,8 @@ var jobsRoutes = map[string]bool{
 	"GET " + BaseURL + "/sheet/data":         true,
 	"POST " + BaseURL + "/sheet/push/claim":  true,
 	"POST " + BaseURL + "/sheet/push/finish": true,
+	"POST " + BaseURL + "/backups/claim":     true,
+	"POST " + BaseURL + "/backups/finish":    true,
 }
 
 // JobsKeyHeader carries the jobs service's key.
@@ -100,12 +102,16 @@ func requireSession(next http.Handler) http.Handler {
 			source: auth.Source(r.Header.Get("X-Real-Ip"), r.RemoteAddr),
 			device: auth.Device(r.UserAgent()),
 		}
-		if jobsRoutes[r.Pattern] {
-			key := r.Header.Get(JobsKeyHeader)
+		header, keyOK := JobsKeyHeader, jobsKeyOK
+		if laptopRoutes[r.Pattern] {
+			header, keyOK = BackupKeyHeader, backupKeyOK
+		}
+		if jobsRoutes[r.Pattern] || laptopRoutes[r.Pattern] {
+			key := r.Header.Get(header)
 			ok := false
 			if key != "" {
 				var err error
-				if ok, err = jobsKeyOK(r.Context(), key); err != nil {
+				if ok, err = keyOK(r.Context(), key); err != nil {
 					writeProblem(w, serverError(r.Context(), oplog.Cause(err)))
 					return
 				}

@@ -1,10 +1,16 @@
 """The WSGI app Vercel runs (api/jobs.py) and the laptop serves (``python -m rezero_jobs
-serve``), phase 71. Only the Go API and Vercel's daily clock ask here, never a page.
+serve``), phase 71. The Go API, Vercel's daily clock and the laptop's own command ask
+here; a page only for "Download everything".
 
     POST /api/v1/jobs/push   the push after a save, or one asked for (the claim comes along)
     POST /api/v1/jobs/look   opens a spreadsheet and says its name
     POST /api/v1/jobs/read   the Sidecontent tab as it stands, for Pull (phase 72)
-    GET  /api/jobs           Vercel Cron, once a day
+    POST /api/v1/jobs/backup one backup, its claim comes along (phase 73)
+    GET  /api/jobs           Vercel Cron, once a day: the backup, then the push
+
+    GET  /api/v1/jobs/export/excel, /json   the visitor's own session decides
+    GET  /api/v1/jobs/backups/<id>          a backup's bytes, with the laptop's key
+    GET  /api/v1/jobs/files/<sha256>        a stored file's bytes, the same
 
 A push answers "started" at once and works on. How it ended goes to the Go API, never
 into an answer or a log line.
@@ -18,10 +24,12 @@ import os
 import re
 import sys
 from collections.abc import Callable, Iterable, Iterator, Mapping
+from functools import partial
 from typing import Any
 
-from rezero_jobs import stand_in
-from rezero_jobs.api import Api, ApiError
+from rezero_jobs import backup, stand_in
+from rezero_jobs.api import Api, ApiError, Asker
+from rezero_jobs.blob import Blob, BlobError
 from rezero_jobs.google import GoogleError, Sheets, has_key, signed_in
 from rezero_jobs.push import (
     Opens,
@@ -39,6 +47,9 @@ CRON = "/api/jobs"
 _MAX_BODY = 4096
 _LOOK_SECONDS = 20.0
 _SPREADSHEET = re.compile(r"[A-Za-z0-9_-]{20,100}")
+_SESSION = re.compile(r"(?:^|;\s*)(__Host-rezero_session=[A-Za-z0-9_-]{1,200})(?:;|$)", re.ASCII)
+_BACKUP = re.compile(r"/backups/([0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12})", re.ASCII)
+_FILE = re.compile(r"/files/([0-9a-f]{64})", re.ASCII)
 
 SECURITY = {
     "content-type": "application/json",
@@ -76,9 +87,12 @@ def opens_from(env: Mapping[str, str], seconds: float = 170) -> Opens:
     return opens
 
 
+Bytes = tuple[int, Iterator[bytes]]
+"""A file on its way: its size and its pieces."""
+
+
 class Service:
-    """What the three addresses do. ``start`` stands between it and the push, for the
-    tests."""
+    """What the addresses do."""
 
     def __init__(self, env: Mapping[str, str]) -> None:
         self._env = env
@@ -114,6 +128,71 @@ class Service:
         if done.code or not done.behind or done.change is None:
             return done
         return push_after_saves(go, opens, done.change)
+
+    def nightly(self, host: str) -> None:
+        """The backup first, then the push. What goes wrong in one never stops the other."""
+        for work in (self.daily_backup, self.daily):
+            try:
+                work(host)
+            except Exception as exc:  # noqa: BLE001 - only its kind: a message can quote a value
+                sys.stderr.write(f"error jobs {type(exc).__name__}\n")
+
+    # --- Backups (phase 73) ---
+
+    def store(self) -> backup.Store:
+        if stand_in.store_wanted(self._env):
+            return stand_in.StandInStore()
+        return Blob(self._env.get("BLOB_READ_WRITE_TOKEN", ""))
+
+    def _back_up(self, go: Api, claim: Mapping[str, Any], kind: str) -> str | None:
+        env = self._env
+        make = partial(backup.make, env.get("BACKUP_DATABASE_URL", ""))
+        return backup.back_up(go, self.store(), make, claim, kind, backup.environment(env))
+
+    def daily_backup(self, host: str) -> str | None:
+        """Without its settings it asks nobody: nothing is written down then."""
+        env = self._env
+        if not env.get("BACKUP_DATABASE_URL"):
+            return "backup.not_set_up"
+        if not env.get("BLOB_READ_WRITE_TOKEN") and not stand_in.store_wanted(env):
+            return "backup.not_set_up"
+        go = self._go(host)
+        try:
+            claim = go.claim_backup()
+        except ApiError as exc:
+            return str(exc)  # another runs, or this night's is made
+        return self._back_up(go, claim, "daily")
+
+    def backup(self, asked: Mapping[str, Any], host: str) -> str | None:
+        """ "Back up now": the Go API has begun it."""
+        return self._back_up(self._go(host), asked, "manual")
+
+    def _asker(self, host: str, headers: Mapping[str, str]) -> Asker:
+        bypass = self._env.get("VERCEL_AUTOMATION_BYPASS_SECRET", "")
+        return Asker(api_address(self._env, host), headers, bypass)
+
+    def stored_backup(self, one: str, key: str, host: str) -> Bytes | None:
+        """A backup's bytes. The Go API says whether the key may have them."""
+        row = self._asker(host, {"x-backup-key": key}).stored_one(one)
+        return self.store().stream(str(row["name"]))
+
+    def stored_file(self, sha256: str, key: str, host: str) -> Bytes | None:
+        """A cover's or an attached file's bytes, for the laptop's copy."""
+        self._asker(host, {"x-backup-key": key}).stored()
+        found = backup.stored_key(self._env.get("BACKUP_DATABASE_URL", ""), sha256)
+        return None if found is None else self.store().stream(found)
+
+    def export(self, form: str, cookie: str, host: str) -> tuple[bytes, str]:
+        """The file and what it is. The Go API answers only a signed-in visitor."""
+        from rezero_jobs import export  # openpyxl takes a while to load, a push needs none
+
+        session = _SESSION.search(cookie)
+        if session is None:
+            raise ApiError("api.key_refused")
+        data = self._asker(host, {"cookie": session[1]}).export()
+        if form == "excel":
+            return export.as_excel(data), export.EXCEL
+        return export.as_json(data), "application/json"
 
     def daily(self, host: str) -> Outcome:
         """Once a day, so the journey's day is right without a save. Without a key it
@@ -158,7 +237,7 @@ def _asked(environ: Mapping[str, Any]) -> dict[str, Any] | None:
     return value if isinstance(value, dict) else None
 
 
-def _started(work: Callable[[], Outcome]) -> Iterator[bytes]:
+def _started(work: Callable[[], object]) -> Iterator[bytes]:
     """Says so at once, then works. Nobody may be listening by the end: the Go API has
     the result."""
     yield b'{"started":true}\n'
@@ -170,17 +249,53 @@ def _started(work: Callable[[], Outcome]) -> Iterator[bytes]:
 
 def application(service: Service) -> Callable[..., Iterable[bytes]]:
     def app(environ: Mapping[str, Any], start_response: Callable[..., Any]) -> Iterable[bytes]:
-        def answer(status: str, body: Iterable[bytes]) -> Iterable[bytes]:
-            start_response(status, list(SECURITY.items()))
+        def answer(
+            status: str, body: Iterable[bytes], more: Mapping[str, str] | None = None
+        ) -> Iterable[bytes]:
+            start_response(status, list({**SECURITY, **(more or {})}.items()))
             return body
+
+        def download() -> Iterable[bytes]:
+            """The addresses that send a file; whatever is wrong says no more than that."""
+            asked, key = path.removeprefix(PREFIX), str(environ.get("HTTP_X_BACKUP_KEY", ""))
+            try:
+                if asked in {"/export/excel", "/export/json"}:
+                    cookie = str(environ.get("HTTP_COOKIE", ""))
+                    data, kind = service.export(asked.rpartition("/")[2], cookie, host)
+                    return answer(
+                        "200 OK", [data], {"content-type": kind, "content-length": str(len(data))}
+                    )
+                found = None
+                if one := _BACKUP.fullmatch(asked):
+                    found = service.stored_backup(one[1], key, host)
+                elif one := _FILE.fullmatch(asked):
+                    found = service.stored_file(one[1], key, host)
+            except (ApiError, BlobError, backup.BackupError) as exc:
+                if str(exc) == "api.key_refused":
+                    return answer("401 Unauthorized", [b"{}"])
+                if str(exc) != "api.not_found":
+                    sys.stderr.write(f"error jobs {exc}\n")
+                    return answer("502 Bad Gateway", [b"{}"])
+                found = None
+            if found is None:
+                return answer("404 Not Found", [b"{}"])
+            size, pieces = found
+            return answer(
+                "200 OK",
+                pieces,
+                {"content-type": "application/octet-stream", "content-length": str(size)},
+            )
 
         method, path = environ.get("REQUEST_METHOD"), str(environ.get("PATH_INFO", ""))
         host = str(environ.get("HTTP_HOST", ""))
         if (method, path) == ("GET", CRON):
             if not service.cron(str(environ.get("HTTP_AUTHORIZATION", ""))):
                 return answer("401 Unauthorized", [b"{}"])
-            return answer("200 OK", _started(lambda: service.daily(host)))
-        if method != "POST" or path not in {PREFIX + one for one in ("/push", "/look", "/read")}:
+            return answer("200 OK", _started(lambda: service.nightly(host)))
+        if method == "GET" and path.startswith(PREFIX + "/"):
+            return download()
+        posts = ("/push", "/look", "/read", "/backup")
+        if method != "POST" or path not in {PREFIX + one for one in posts}:
             return answer("404 Not Found", [b"{}"])
         if not service.keyed(str(environ.get("HTTP_X_JOBS_KEY", ""))):
             return answer("401 Unauthorized", [b"{}"])
@@ -191,6 +306,8 @@ def application(service: Service) -> Callable[..., Iterable[bytes]]:
             return answer("200 OK", [json.dumps(service.look(asked)).encode()])
         if path.endswith("/read"):
             return answer("200 OK", [json.dumps(service.read(asked)).encode()])
+        if path.endswith("/backup"):
+            return answer("200 OK", _started(lambda: service.backup(asked, host)))
         return answer("200 OK", _started(lambda: service.push(asked, host)))
 
     return app

@@ -51,6 +51,7 @@ var logEvents = map[string]eventWords{
 	"save.story_blocked":          {result: "It couldn’t be deleted", why: "The story has sessions, files or a place in the queue.", after: "The story stayed as it was."},
 	"web.crash":                   {what: "A page", result: "The page stopped working", why: "A mistake in the app’s own code.", after: "The page showed a message with the error ID."},
 	"sheet.pull_failed":           {what: "Pull from the sheet", result: "It couldn’t be read", why: "Google or the way there didn’t answer as it should.", after: "Nothing was changed, neither in the app nor in your sheet. You can press Pull again."},
+	"backup.failed":               {what: "Backup", result: "The backup didn’t work", why: "The database, the store or the way there didn’t answer as it should.", after: "Your data and your older backups are safe. The app tries again the next night, or you press Back up now."},
 	"sheet.push_failed":           {what: "The Google Sheet", result: "It couldn’t be written", why: "Google or the way there didn’t answer as it should.", after: "The app’s own data are untouched. The next push writes everything again."},
 	"health.database_unreachable": {what: "The app’s check of itself", result: "The database didn’t answer"},
 }
@@ -73,6 +74,9 @@ var logPlaces = []struct{ prefix, name string }{
 	{"/sheet/pull", "Pull from the sheet"},
 	{"/previews/sheet-pull", "Pull from the sheet"},
 	{"/sheet", "The Google Sheet"},
+	{"/backups", "Backups"},
+	{"/export", "Download everything"},
+	{"/jobs/export", "Download everything"},
 	{"/views/guide", "How it’s calculated"},
 	{"/views/rubric", "Rubric"},
 	{"/rubric", "Rubric"},

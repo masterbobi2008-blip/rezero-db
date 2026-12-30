@@ -21,6 +21,7 @@ import "../log/log.css";
 import "../names/names.css";
 import { useOpening } from "../names/useOpening";
 import "../side-content/side-content.css";
+import { BackupsRoom } from "./Backups";
 import { CoversRoom } from "./Covers";
 import { Display } from "./Display";
 import { About, Doing } from "./Quiet";
@@ -121,7 +122,9 @@ export function SettingsPage({
   const view = query.data;
   const off: Off = offline ? "offline" : view === undefined ? "loading" : undefined;
   const failed = view === undefined && query.isError;
-  const fromServer = open !== "app" && open !== "about" && open !== "sheet";
+  // The other rooms need nothing from the server, or ask for their own.
+  const fromServer =
+    open === "display" || open === "reading" || open === "rubric" || open === "covers";
 
   const inside = open !== undefined && (
     <>
@@ -155,6 +158,7 @@ export function SettingsPage({
         />
       )}
       {open === "sheet" && <SheetRoom offline={offline} phone={phone} />}
+      {open === "backups" && <BackupsRoom offline={offline} />}
       {open === "app" && <Doing />}
       {open === "about" && <About />}
     </>

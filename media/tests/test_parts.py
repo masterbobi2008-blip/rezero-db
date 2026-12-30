@@ -59,7 +59,7 @@ def test_vercels_requirements_are_the_locked_ones() -> None:
     """Vercel installs one file for both Python functions (phase 71): this service's
     locked modules and the jobs service's, each once
     (.github/scripts/api-requirements.sh)."""
-    made = [*_locked("media"), *_locked("jobs")]
+    made = {*_locked("media"), *_locked("jobs")}  # both use psycopg since phase 73
     there = (ROOT / "api" / "requirements.txt").read_text(encoding="utf-8").splitlines()
     assert sorted(there) == sorted(made)
     names = [line.partition("==")[0] for line in there]

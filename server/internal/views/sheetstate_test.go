@@ -66,7 +66,7 @@ func TestTheSheetInWords(t *testing.T) {
 			"! Your sheet is behind / Sheet written at 21:38", "Today at 21:38 / A change waits", ""},
 	}
 	for _, c := range cases {
-		v := SheetView(c.in, now)
+		v := SheetView(c.in, BackupsNow{}, now)
 		line := ""
 		if v.Line != nil {
 			line = v.Line.Title + " / " + v.Line.Text
@@ -91,7 +91,7 @@ func TestTheSheetInWords(t *testing.T) {
 		}
 	}
 	pulled := up(func(s *SheetNow) { s.LastPull = time.Date(2026, 12, 12, 16, 5, 0, 0, time.UTC) })
-	if v := SheetView(pulled, now); v.LastPull == nil || *v.LastPull != "Last pull 12 Dec 2026, 18:05" {
+	if v := SheetView(pulled, BackupsNow{}, now); v.LastPull == nil || *v.LastPull != "Last pull 12 Dec 2026, 18:05" {
 		t.Errorf("the last pull: %v", v.LastPull)
 	}
 }

@@ -29,7 +29,7 @@
 openapi: 3.1.0
 info:
   title: Re:Zero DB API
-  version: "0.72.1"
+  version: "0.73"
   description: >-
     Bobi's reading journey and side-story ratings. Every answer is filtered
     to his reading position.
@@ -1920,6 +1920,176 @@ paths:
         "403": { $ref: "#/components/responses/CrossSite" }
         default: { $ref: "#/components/responses/Problem" }
 
+  # Backups (phase 73, D9 W3). The jobs service makes them with a login that only reads.
+  /backups:
+    get:
+      operationId: getBackups
+      summary: How the backups are doing
+      description: >-
+        Phase 73. The Backups room of Settings and its plate, in words. No name in
+        the store, no checksum and nothing out of a backup is sent.
+      responses:
+        "200":
+          description: The backups as they are now.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/BackupsView" }
+        "401": { $ref: "#/components/responses/SignedOut" }
+        default: { $ref: "#/components/responses/Problem" }
+    post:
+      operationId: makeBackup
+      summary: Back up now
+      description: >-
+        Phase 73. Asks the jobs service for a backup; the answer doesn't wait for
+        it, so the page asks again until it isn't "running" any more. While one
+        runs, or when the server has no keys for it, it only answers how things are.
+      responses:
+        "200":
+          description: The backups as they are now.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/BackupsView" }
+        "401": { $ref: "#/components/responses/SignedOut" }
+        "403": { $ref: "#/components/responses/CrossSite" }
+        default: { $ref: "#/components/responses/Problem" }
+
+  /backups/claim:
+    post:
+      operationId: claimBackup
+      summary: Begin the night's backup (asked by the jobs service)
+      description: >-
+        Phase 73. Two backups never run at once, and one night makes one: refused
+        (409) while another runs, and when the last daily one is less than 20
+        hours old. A backup that died is written off after 10 minutes.
+      security: [{ jobsKey: [] }]
+      responses:
+        "200":
+          description: The backup may begin.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/BackupClaim" }
+        "409": { $ref: "#/components/responses/BackupRefused" }
+        "401": { $ref: "#/components/responses/SignedOut" }
+        default: { $ref: "#/components/responses/Problem" }
+
+  /backups/finish:
+    post:
+      operationId: finishBackup
+      summary: Say how a backup ended (asked by the jobs service)
+      description: >-
+        Phase 73. Writes the backup down: counts, its own name, a checksum, a code.
+        The answer names the daily ones the keep rule lets go: all but the newest of
+        each of the 14 most recent days and 6 most recent months that have one.
+        409 when this backup isn't running any more.
+      security: [{ jobsKey: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/BackupResult" }
+      responses:
+        "200":
+          description: Written down.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/BackupEnded" }
+        "409": { $ref: "#/components/responses/BackupRefused" }
+        "422": { $ref: "#/components/responses/Problem" }
+        "401": { $ref: "#/components/responses/SignedOut" }
+        default: { $ref: "#/components/responses/Problem" }
+
+  # Only the laptop's command (jobs/, "backup fetch") asks these, with a key of its own.
+  /backups/stored:
+    get:
+      operationId: getStoredBackups
+      summary: The finished backups (asked by the laptop's command)
+      description: >-
+        Phase 73. Newest first, with what the command needs to check a copy. Only
+        its own key opens this: a session alone gets the plain 401.
+      security: [{ backupKey: [] }]
+      responses:
+        "200":
+          description: The backups the store holds.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/StoredBackups" }
+        "401": { $ref: "#/components/responses/SignedOut" }
+        default: { $ref: "#/components/responses/Problem" }
+
+  /backups/stored/{id}:
+    get:
+      operationId: getStoredBackup
+      summary: One finished backup (asked by the jobs service for the laptop's command)
+      description: Phase 73. The jobs service sends a backup's bytes only after this answer.
+      security: [{ backupKey: [] }]
+      parameters:
+        - { $ref: "#/components/parameters/BackupInPath" }
+      responses:
+        "200":
+          description: The backup.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/StoredBackup" }
+        "401": { $ref: "#/components/responses/SignedOut" }
+        default: { $ref: "#/components/responses/Problem" }
+
+  /backups/stored/{id}/arrived:
+    post:
+      operationId: backupArrived
+      summary: Say that a backup is on the laptop (asked by the laptop's command)
+      description: >-
+        Phase 73. Said once the backup and every file it names are there, their
+        checksums right. The first time counts.
+      security: [{ backupKey: [] }]
+      parameters:
+        - { $ref: "#/components/parameters/BackupInPath" }
+      responses:
+        "204":
+          description: Written down.
+        "401": { $ref: "#/components/responses/SignedOut" }
+        default: { $ref: "#/components/responses/Problem" }
+
+  /export:
+    get:
+      operationId: getExport
+      summary: Everything the app would show, as tables
+      description: >-
+        Phase 73 ("Download everything"). For reading, not for restoring: every
+        name comes through the reveal rules, and nothing is said about the rest.
+        The jobs service makes the Excel or JSON file from it, asking with the
+        session of whoever pressed the button.
+      responses:
+        "200":
+          description: The tables, in the file's order.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ExportData" }
+        "401": { $ref: "#/components/responses/SignedOut" }
+        default: { $ref: "#/components/responses/Problem" }
+
+  # Served by the jobs service (jobs/, Python), not by the Go API.
+  /jobs/export/{format}:
+    get:
+      operationId: downloadExport
+      tags: [jobs]
+      summary: Download everything, as Excel or JSON
+      description: Phase 73. The file made from /export, asked with the visitor's own session.
+      parameters:
+        - name: format
+          in: path
+          required: true
+          schema: { type: string, enum: [excel, json] }
+      responses:
+        "200":
+          description: The file.
+          content:
+            application/vnd.openxmlformats-officedocument.spreadsheetml.sheet:
+              schema: { type: string, format: binary }
+            application/json:
+              schema: { type: string, format: binary }
+        "401": { $ref: "#/components/responses/SignedOut" }
+        default: { $ref: "#/components/responses/Problem" }
+
   # Served by the media service (media/, Python), not by the Go API.
   /media/uploads:
     post:
@@ -2639,8 +2809,15 @@ components:
       in: header
       name: X-Jobs-Key
       description: >-
-        The jobs service's own key (phase 69). It opens the /sheet routes that
-        name it and nothing else.
+        The jobs service's own key (phase 69). It opens the routes that name it
+        and nothing else.
+    backupKey:
+      type: apiKey
+      in: header
+      name: X-Backup-Key
+      description: >-
+        The key of the laptop's command that fetches backups (phase 73). It opens
+        the /backups/stored routes and nothing else.
 
   parameters:
     StoryId:
@@ -2650,6 +2827,13 @@ components:
       description: >-
         The story's ID. Plain text on purpose: a malformed ID gets the same
         "not found" as a missing story.
+      schema:
+        type: string
+    BackupInPath:
+      name: id
+      in: path
+      required: true
+      description: A backup's ID. A malformed one gets the same "not found".
       schema:
         type: string
     VolumeInPath:
@@ -2740,6 +2924,11 @@ components:
       content:
         application/problem+json:
           schema: { $ref: "#/components/schemas/RubricRefused" }
+    BackupRefused:
+      description: Another backup runs, tonight's is made already, or this one is over.
+      content:
+        application/problem+json:
+          schema: { $ref: "#/components/schemas/Problem" }
     SheetRefused:
       description: >-
         Not now: no sheet is linked, another push is running, this push's claim is
@@ -3129,11 +3318,12 @@ components:
         pull: { $ref: "#/components/schemas/JobPlate" }
 
     SettingsLine:
-      description: The line at the top of Settings; missing until a sheet is linked.
+      description: The line at the top of Settings; missing until a sheet is linked or a backup can be made.
       type: object
-      required: [problem, title, text]
+      required: [problem, title, text, room]
       properties:
         problem: { type: boolean }
+        room: { type: string, enum: [sheet, backups, app], description: The room it opens. }
         title: { type: string }
         text: { type: string }
 
@@ -3146,6 +3336,113 @@ components:
         text: { type: string }
         failed: { type: string, description: 'A failure of today, such as "20:52 failed".' }
         errorId: { type: string }
+
+    BackupsView:
+      description: How the backups are doing, in words (phase 73).
+      type: object
+      required: [state, title, text, canBackUp, backups, plate]
+      properties:
+        state:
+          type: string
+          enum: [none, empty, good, old, running, failed]
+          description: >-
+            Not set up on the server; none made yet; fine; the last one is more than
+            2 days old; one runs; the last one failed.
+        title: { type: string }
+        text: { type: string }
+        errorId: { type: string }
+        laptop: { type: string, description: Whether the laptop has a copy; missing until there is a backup. }
+        canBackUp: { type: boolean, description: Whether this server can make one. }
+        backups: { type: array, items: { $ref: "#/components/schemas/BackupRow" } }
+        plate: { $ref: "#/components/schemas/JobPlate" }
+
+    BackupRow:
+      description: One backup the store holds.
+      type: object
+      required: [id, when, size]
+      properties:
+        id: { type: string }
+        when: { type: string }
+        size: { type: string }
+
+    BackupClaim:
+      description: A backup that may begin.
+      type: object
+      required: [claim, startedAt, app]
+      properties:
+        claim: { type: string, description: Send it back at the end. }
+        startedAt: { type: string, format: date-time }
+        app: { type: string, description: The app's version, for the backup's own list. }
+
+    BackupResult:
+      description: >-
+        How a backup ended. One without a code went well, and then name, size and
+        sha256 are there.
+      type: object
+      required: [claim]
+      properties:
+        claim: { type: string, maxLength: 64 }
+        code: { type: string, pattern: "^[a-z0-9_.]{1,60}$" }
+        name: { type: string, maxLength: 80, pattern: '^backups/(production|preview|dev)/[0-9]{8}T[0-9]{6}Z-(daily|manual)\.zip$' }
+        size: { type: integer, format: int64, minimum: 1, maximum: 1000000000 }
+        sha256: { type: string, pattern: "^[0-9a-f]{64}$" }
+        tables: { type: integer, minimum: 0, maximum: 1000 }
+        rows: { type: integer, minimum: 0, maximum: 1000000000 }
+        files: { type: integer, minimum: 0, maximum: 1000000 }
+        stored:
+          description: Every backup of this environment that the store holds now.
+          type: array
+          maxItems: 1000
+          items: { type: string, maxLength: 80 }
+
+    BackupEnded:
+      type: object
+      required: [remove]
+      properties:
+        errorId: { type: string }
+        remove: { type: array, items: { type: string }, description: What the keep rule lets go. }
+
+    StoredBackups:
+      type: object
+      required: [backups]
+      properties:
+        backups: { type: array, items: { $ref: "#/components/schemas/StoredBackup" } }
+
+    StoredBackup:
+      type: object
+      required: [id, name, size, sha256, onLaptop]
+      properties:
+        id: { type: string }
+        name: { type: string }
+        size: { type: integer, format: int64 }
+        sha256: { type: string }
+        onLaptop: { type: boolean }
+
+    ExportData:
+      type: object
+      required: [made, tables]
+      properties:
+        made: { type: string, description: "The moment, in words." }
+        tables: { type: array, items: { $ref: "#/components/schemas/ExportTable" } }
+
+    ExportTable:
+      description: One kind of thing.
+      type: object
+      required: [name, columns, rows]
+      properties:
+        name: { type: string }
+        columns: { type: array, items: { $ref: "#/components/schemas/ExportColumn" } }
+        rows:
+          description: Every value as text, null when there is none; the column says what it is.
+          type: array
+          items: { type: array, items: { type: ["string", "null"] } }
+
+    ExportColumn:
+      type: object
+      required: [name, kind]
+      properties:
+        name: { type: string }
+        kind: { type: string, enum: [text, number, date] }
 
     PullView:
       description: What Pull offers (phase 72), every number and sentence ready.

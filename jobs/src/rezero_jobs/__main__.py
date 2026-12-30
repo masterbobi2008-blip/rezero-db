@@ -5,11 +5,13 @@
     uv run --locked --project jobs python -m rezero_jobs link --check   App Ids by name: what fits
     uv run --locked --project jobs python -m rezero_jobs link           write them into Sidecontent
     uv run --locked --project jobs python -m rezero_jobs serve          pushes when the app asks
+    uv run --locked --project jobs python -m rezero_jobs backup fetch   copy the backups here
 
 Settings come from the environment only: JOBS_API_KEY, GOOGLE_KEY_FILE (the path of
 the service account's key file, outside the repository) and JOBS_API_URL (the Go
-API; the laptop's own by default). Prints tab names, row and volume numbers, counts,
-codes and IDs only.
+API; the laptop's own by default). ``backup fetch`` (docs/runbook.md, "Backups") has its
+own: BACKUP_FETCH_KEY, BACKUP_FOLDER and BACKUP_API_URL. Prints tab names, row and volume
+numbers, counts, codes and IDs only.
 """
 
 from __future__ import annotations
@@ -75,6 +77,26 @@ def _serve() -> int:
     return 0
 
 
+def _fetch(folder: str) -> int:
+    from rezero_jobs.fetch import FetchError, fetch, folder_from, source_from
+
+    try:
+        got = fetch(source_from(os.environ), folder_from(folder), _say)
+    except (FetchError, ApiError) as exc:
+        _say(f"Stopped: {exc}")
+        return 1
+    _say(f"Backups here: {got.backups}, new: {got.new}")
+    _say(f"Covers and files: {got.files}, new: {got.new_files}")
+    _say(f"Fetched: {got.size / 1_000_000:.1f} MB")
+    if got.newest:
+        day, clock = got.newest[:8], got.newest[9:13]
+        _say(f"The newest is from {day[:4]}-{day[4:6]}-{day[6:]}, {clock[:2]}:{clock[2:]} UTC")
+    if got.trouble:
+        _say("Not everything arrived. Run it again; what is here stays as it is.")
+        return 1
+    return 0
+
+
 def main(arguments: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(prog="rezero_jobs")
     commands = parser.add_subparsers(dest="command", required=True)
@@ -83,9 +105,16 @@ def main(arguments: list[str] | None = None) -> int:
     linking = commands.add_parser("link", help="write each story's App Id beside its name")
     linking.add_argument("--check", action="store_true", help="only say what fits")
     commands.add_parser("serve", help="the jobs service on the laptop, for Settings' room")
+    backups = commands.add_parser("backup", help="the laptop's copies of the backups")
+    fetching = backups.add_subparsers(dest="what", required=True).add_parser(
+        "fetch", help="take the backups the folder doesn't have"
+    )
+    fetching.add_argument("--folder", help="where to (else BACKUP_FOLDER)")
     chosen = parser.parse_args(arguments)
     if chosen.command == "serve":
         return _serve()
+    if chosen.command == "backup":
+        return _fetch(chosen.folder or os.environ.get("BACKUP_FOLDER", ""))
     env = dict(os.environ)
     try:
         go = Api(env.get("JOBS_API_URL", "http://127.0.0.1:8080"), env.get("JOBS_API_KEY", ""))

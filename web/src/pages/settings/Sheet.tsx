@@ -3,7 +3,7 @@ import { Link, useNavigate } from "@tanstack/react-router";
 import { useRef, useState } from "react";
 import { linkSheet, pushSheet, setPushAfterSave, type SheetView } from "../../api/calls";
 import { ApiProblem, type Schemas } from "../../api/client";
-import { sheetQuery } from "../../api/page-queries";
+import { backupsQuery, sheetQuery } from "../../api/page-queries";
 import { Button } from "../../components/Button";
 import { cx } from "../../components/cx";
 import { ErrorState } from "../../components/ErrorState";
@@ -268,8 +268,8 @@ function LinkWindow({
 }
 
 /**
- * The line at the top of Settings (3B): how everything is. It is there once a sheet is linked, and
- * leads to the sheet's room when something is wrong, else to How the app is doing.
+ * The line at the top of Settings (3B): how everything is. It is there once a sheet is linked or a
+ * backup can be made, and leads to the room of what is wrong, else to How the app is doing.
  */
 export function SheetLine({ phone }: { phone: boolean }) {
   const line = useQuery(sheetQuery).data?.line;
@@ -277,7 +277,7 @@ export function SheetLine({ phone }: { phone: boolean }) {
   return (
     <Link
       to="/settings/$room"
-      params={{ room: line.problem ? "sheet" : "app" }}
+      params={{ room: line.room }}
       state={{ fromSettings: true }}
       resetScroll={phone}
       className={cx("se-topline", line.problem && "se-trouble")}
@@ -292,14 +292,19 @@ export function SheetLine({ phone }: { phone: boolean }) {
   );
 }
 
-/** How the two jobs are doing (12B): when each last went well, and what it did. */
+/** How the three jobs are doing (12B): when each last went well, and what it did. */
 export function Plates() {
   const query = useQuery(sheetQuery);
-  if (query.isError) return null;
+  const backups = useQuery(backupsQuery);
   return (
     <div className="se-plates">
-      <Plate id="push" name="Push" plate={query.data?.plate} />
-      <Plate id="pull" name="Pull" plate={query.data?.pull} />
+      {!backups.isError && <Plate id="backup" name="Backup" plate={backups.data?.plate} />}
+      {!query.isError && (
+        <>
+          <Plate id="push" name="Push" plate={query.data?.plate} />
+          <Plate id="pull" name="Pull" plate={query.data?.pull} />
+        </>
+      )}
     </div>
   );
 }

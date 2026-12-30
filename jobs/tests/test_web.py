@@ -13,8 +13,9 @@ import pytest
 from conftest import Run
 from fake import KEY, SPREADSHEET, FakeGo
 
-from rezero_jobs import stand_in, web
-from rezero_jobs.api import Api, ApiError
+from rezero_jobs import backup, stand_in, web
+from rezero_jobs.api import Api, ApiError, Asker
+from rezero_jobs.backup import Made
 from rezero_jobs.push import QUIET, Outcome, check, link, push, push_after_saves
 from rezero_jobs.stand_in import TITLE, StandIn, wanted
 
@@ -255,6 +256,177 @@ def test_a_crash_tells_its_kind_only(
     said = capsys.readouterr()
     assert said.err == "error jobs RuntimeError\n"
     assert said.out == ""
+
+
+# --- Backups and the export (phase 73) ----------------------------------------------------------
+
+BACKING = {**PREVIEW, "BACKUP_DATABASE_URL": "made-up", "BACKUP_STORE": "stand-in"}
+CLAIM = {"claim": "a-claim", "startedAt": "2026-12-30T23:05:12Z", "app": "0.73"}
+ONE = "0f0f0f0f-1111-4222-8333-444455556666"
+
+
+class Backups:
+    """The Go API's side of the backups and the export, and a store in a folder."""
+
+    def __init__(self, monkeypatch: pytest.MonkeyPatch, folder: Path) -> None:
+        self.asked: list[tuple[str, dict[str, str]]] = []
+        self.ended: list[dict[str, Any]] = []
+        self.refuse = ""
+        self.store = stand_in.StandInStore(folder)
+        monkeypatch.setattr(stand_in, "StandInStore", lambda: self.store)
+        monkeypatch.setattr(Api, "claim_backup", self._claim)
+        monkeypatch.setattr(Api, "finish_backup", self._finish)
+        monkeypatch.setattr(Asker, "_ask", self._ask)
+        monkeypatch.setattr(backup, "make", lambda url, about: Made(b"zipped", 36, 10, 2))
+        monkeypatch.setattr(backup, "stored_key", lambda url, sha: "gen1/cover/a.jpg")
+
+    def _claim(self, *_: Any) -> dict[str, Any]:
+        if self.refuse:
+            raise ApiError(self.refuse)
+        return CLAIM
+
+    def _finish(self, result: Any) -> dict[str, Any]:
+        self.ended.append(dict(result))
+        return {"remove": []}
+
+    def _ask(self, method: str, path: str, body: Any = None) -> Any:
+        self.asked.append((path, {}))
+        if self.refuse:
+            raise ApiError(self.refuse)
+        if path == "/export":
+            return {"made": "now", "tables": []}
+        if path == "/backups/stored":
+            return {"backups": []}
+        return {"name": "backups/preview/20261230T230512Z-manual.zip"}
+
+
+@pytest.fixture
+def backups(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> Backups:
+    return Backups(monkeypatch, tmp_path)
+
+
+def _service(env: dict[str, str]) -> Callable[..., tuple[int, dict[str, str], Iterable[bytes]]]:
+    app = web.application(web.Service(env))
+
+    def ask(
+        method: str, path: str, body: Any = None, **headers: str
+    ) -> tuple[int, dict[str, str], Iterable[bytes]]:
+        sent = b"" if body is None else json.dumps(body).encode()
+        environ = {
+            "REQUEST_METHOD": method,
+            "PATH_INFO": path,
+            "HTTP_HOST": "made-up-abc.vercel.app",
+            "CONTENT_LENGTH": str(len(sent)),
+            "wsgi.input": io.BytesIO(sent),
+            **headers,
+        }
+        said: list[Any] = []
+        answer = app(environ, lambda line, more: said.extend((line, dict(more))))
+        return int(said[0].split()[0]), said[1], answer
+
+    return ask
+
+
+def test_the_night_backs_up_first_and_then_pushes(
+    backups: Backups, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    order: list[str] = []
+    monkeypatch.setattr(web.Service, "daily", lambda *_: order.append(f"push {len(backups.ended)}"))
+    ask = _service(BACKING)
+    clock = {"HTTP_AUTHORIZATION": f"Bearer {CRON}"}
+    list(ask("GET", "/api/jobs", **clock)[2])
+    assert order == ["push 1"]
+    assert backups.ended[0]["name"] == "backups/preview/20261230T230512Z-daily.zip"
+    assert "stored" not in backups.ended[0]
+    # This night's is made: nothing more, and the push still runs.
+    backups.refuse = "backup.made"
+    list(ask("GET", "/api/jobs", **clock)[2])
+    # The backup breaks in a way nobody thought of: the push still runs.
+    backups.refuse = ""
+
+    def broken(*_: Any) -> Any:
+        raise RuntimeError("a private value")
+
+    monkeypatch.setattr(Api, "finish_backup", broken)
+    list(ask("GET", "/api/jobs", **clock)[2])
+    assert order == ["push 1"] * 3
+    assert capsys.readouterr().err == "error jobs RuntimeError\n"
+
+
+def test_a_push_that_breaks_leaves_the_backup(
+    backups: Backups, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    def broken(*_: Any) -> Any:
+        raise RuntimeError
+
+    monkeypatch.setattr(web.Service, "daily", broken)
+    list(_service(BACKING)("GET", "/api/jobs", HTTP_AUTHORIZATION=f"Bearer {CRON}")[2])
+    assert len(backups.ended) == 1
+
+
+@pytest.mark.parametrize("missing", ["BACKUP_DATABASE_URL", "BACKUP_STORE"])
+def test_without_its_settings_there_is_no_backup(backups: Backups, missing: str) -> None:
+    env = {name: value for name, value in BACKING.items() if name != missing}
+    assert web.Service(env).daily_backup("made-up-abc.vercel.app") == "backup.not_set_up"
+    assert backups.ended == []
+
+
+def test_back_up_now(backups: Backups) -> None:
+    ask = _service(BACKING)
+    assert ask("POST", "/api/v1/jobs/backup", CLAIM, HTTP_X_JOBS_KEY="wrong")[0] == 401
+    status, _, answer = ask("POST", "/api/v1/jobs/backup", CLAIM, HTTP_X_JOBS_KEY=KEY)
+    parts = iter(answer)
+    assert next(parts) == b'{"started":true}\n'
+    assert backups.ended == []
+    assert list(parts) == []
+    assert status == 200
+    assert backups.ended[0]["name"] == "backups/preview/20261230T230512Z-manual.zip"
+
+
+def test_the_laptop_gets_bytes_only_with_its_key(backups: Backups) -> None:
+    ask = _service(BACKING)
+    backups.store.put("backups/preview/20261230T230512Z-manual.zip", b"zipped")
+    backups.store.put("gen1/cover/a.jpg", b"a picture")
+    paths = {f"/backups/{ONE}": b"zipped", f"/files/{'a' * 64}": b"a picture"}
+    for path, want in paths.items():
+        status, headers, answer = ask("GET", "/api/v1/jobs" + path, HTTP_X_BACKUP_KEY="k")
+        assert (status, b"".join(answer)) == (200, want)
+        assert headers["content-length"] == str(len(want))
+        assert headers["cache-control"] == "private, no-store"
+        for code, says in (("api.key_refused", 401), ("api.not_found", 404), ("api.http_500", 502)):
+            backups.refuse = code
+            assert ask("GET", "/api/v1/jobs" + path, HTTP_X_BACKUP_KEY="k")[0] == says
+        backups.refuse = ""
+    backups.asked.clear()
+    for path in ("/backups/", "/backups/x", f"/backups/{ONE}/x", "/files/" + "g" * 64, "/files/.."):
+        assert ask("GET", "/api/v1/jobs" + path, HTTP_X_BACKUP_KEY="k")[0] == 404
+    assert backups.asked == []
+    backups.store.delete("gen1/cover/a.jpg")
+    assert ask("GET", f"/api/v1/jobs/files/{'a' * 64}", HTTP_X_BACKUP_KEY="k")[0] == 404
+
+
+def test_the_export_is_for_who_is_signed_in(
+    backups: Backups, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    given: list[dict[str, str]] = []
+
+    class Seen(Asker):
+        def __init__(self, base: str, headers: Any, bypass: str = "") -> None:
+            given.append(dict(headers))
+            super().__init__(base, headers, bypass)
+
+    monkeypatch.setattr(web, "Asker", Seen)
+    ask = _service({"VERCEL": "1"})  # it needs none of the keys
+    path = "/api/v1/jobs/export/"
+    assert ask("GET", path + "json")[0] == 401
+    assert ask("GET", path + "json", HTTP_COOKIE="other=1; x__Host-rezero_session=abc")[0] == 401
+    assert given == []
+    cookie = "other=1; __Host-rezero_session=a-made-up_token; more=2"
+    status, headers, answer = ask("GET", path + "json", HTTP_COOKIE=cookie)
+    assert (status, json.loads(b"".join(answer))) == (200, {"made": "now"})
+    assert headers["content-type"] == "application/json"
+    assert given == [{"cookie": "__Host-rezero_session=a-made-up_token"}]
+    assert ask("GET", path + "zip", HTTP_COOKIE=cookie)[0] == 404
 
 
 # --- Where the key goes -----------------------------------------------------------------------

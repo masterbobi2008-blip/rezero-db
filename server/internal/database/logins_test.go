@@ -283,6 +283,42 @@ func TestTheLibraryLoginOnlyAdds(t *testing.T) {
 	})
 }
 
+// TestTheBackupLoginOnlyReads: rezero_backup (migration 00023, phase 73) reads every
+// table of core, media, ops and sheet, a later one too, and the counters. It changes
+// nothing anywhere, and nothing of auth is open to it: no key's hash and no session can
+// get into a backup.
+func TestTheBackupLoginOnlyReads(t *testing.T) {
+	pool := testPool(t)
+	inTx(t, pool, func(tx pgx.Tx) {
+		exec(t, tx, `CREATE TABLE core.made_up_later (id int)`)
+		asLogin(t, tx, "rezero_backup")
+		allowed(t, tx, `SELECT * FROM core.made_up_later`)
+		allowed(t, tx, `SELECT version_id FROM public.goose_db_version`)
+		for _, tb := range Tables {
+			if tb.Area == "auth" {
+				denied(t, tx, `SELECT * FROM `+tb.FullName())
+				continue
+			}
+			allowed(t, tx, `SELECT * FROM `+tb.FullName())
+			denied(t, tx, `DELETE FROM `+tb.FullName())
+			denied(t, tx, `TRUNCATE `+tb.FullName())
+			denied(t, tx, `INSERT INTO `+tb.FullName()+` DEFAULT VALUES`)
+		}
+		var counters int
+		if err := tx.QueryRow(context.Background(), `SELECT count(*) FROM pg_sequences
+			WHERE schemaname IN ('core', 'media', 'ops', 'sheet') AND has_sequence_privilege(format('%I.%I', schemaname, sequencename), 'SELECT')`).Scan(&counters); err != nil {
+			t.Fatal(err)
+		}
+		if counters == 0 {
+			t.Error("it can't read the counters")
+		}
+		denied(t, tx, `UPDATE core.settings SET show_all_covers = true`)
+		denied(t, tx, `UPDATE sheet.link SET title = 'Changed'`)
+		denied(t, tx, `UPDATE ops.backup SET laptop_at = now()`)
+		denied(t, tx, `CREATE TABLE core.made_up (id int)`)
+	})
+}
+
 // TestTheGoldenPageSeesTheWalls: the golden page's login rows are all green
 // when it signs in as rezero_api, and say so when it doesn't.
 func TestTheGoldenPageSeesTheWalls(t *testing.T) {
