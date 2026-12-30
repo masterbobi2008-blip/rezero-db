@@ -64,7 +64,11 @@ var sheetKeyed = func() bool {
 var askJobs = func(ctx context.Context, path string, body any, limit time.Duration, startOnly bool) ([]byte, error) {
 	host, _ := ctx.Value(hostKey{}).(string)
 	base, ok := jobsAddress(host)
-	if !ok || !sheetKeyed() {
+	keyed := sheetKeyed
+	if path == "/backup" {
+		keyed = backupKeyed // needs no key of Google's
+	}
+	if !ok || !keyed() {
 		return nil, errJobsNotSetUp
 	}
 	sent, err := json.Marshal(body)

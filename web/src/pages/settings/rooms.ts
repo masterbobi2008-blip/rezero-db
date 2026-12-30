@@ -1,6 +1,7 @@
 // The rooms of Settings (phase 68, Bobi's picks in docs/design/settings-picks.md): their order,
 // their names, and what comes later.
-export type RoomKey = "display" | "reading" | "rubric" | "covers" | "sheet" | "app" | "about";
+export type RoomKey =
+  "display" | "reading" | "rubric" | "covers" | "sheet" | "backups" | "app" | "about";
 
 export const roomNames: Record<RoomKey, string> = {
   display: "Display",
@@ -8,6 +9,7 @@ export const roomNames: Record<RoomKey, string> = {
   rubric: "Rubric",
   covers: "Covers and spines",
   sheet: "Google Sheet",
+  backups: "Backups",
   app: "How the app is doing",
   about: "About and credits",
 };
@@ -27,7 +29,7 @@ export const groups: readonly { name: string; entries: readonly Entry[] }[] = [
   { name: "The app", entries: [room("display"), room("reading"), room("rubric"), room("covers")] },
   {
     name: "Your data",
-    entries: [room("sheet"), { kind: "later", name: "Backups" }, room("app")],
+    entries: [room("sheet"), room("backups"), room("app")],
   },
   {
     name: "More",

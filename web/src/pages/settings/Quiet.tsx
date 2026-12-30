@@ -4,7 +4,7 @@ import { Plates } from "./Sheet";
 
 // The two rooms that only tell (phase 68). What they say comes from the build itself.
 
-/** How the app is doing: its log and its version. The backups' plate comes later. */
+/** How the app is doing: its three jobs, its log and its version. */
 export function Doing() {
   return (
     <>

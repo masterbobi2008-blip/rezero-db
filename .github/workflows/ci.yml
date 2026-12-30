@@ -283,7 +283,8 @@ jobs:
           go build -o "$RUNNER_TEMP/serve" ./server/cmd/serve
           DATABASE_URL="postgres://rezero_api@localhost:5432/postgres?sslmode=disable" \
             nohup "$RUNNER_TEMP/serve" -ci-session "$RUNNER_TEMP/session.txt" \
-            -ci-jobs-key "$RUNNER_TEMP/jobs.txt" >"$RUNNER_TEMP/serve.log" 2>&1 &
+            -ci-jobs-key "$RUNNER_TEMP/jobs.txt" -ci-backup-key "$RUNNER_TEMP/backup.txt" \
+            >"$RUNNER_TEMP/serve.log" 2>&1 &
           for try in $(seq 1 30); do
             if curl -sf http://127.0.0.1:8080/api/v1/health >/dev/null; then break; fi
             sleep 1
@@ -296,6 +297,10 @@ jobs:
           key="$(cat "$RUNNER_TEMP/jobs.txt")"
           echo "::add-mask::$key"
           echo "JOBS_KEY=$key" >> "$GITHUB_ENV"
+          # And the laptop's backup command's routes take its own (phase 73).
+          key="$(cat "$RUNNER_TEMP/backup.txt")"
+          echo "::add-mask::$key"
+          echo "BACKUP_KEY=$key" >> "$GITHUB_ENV"
       - name: Home's API answer is quick enough (PERF-5, phase 29)
         run: bash .github/scripts/contract.sh speed
       - name: Schemathesis, reads only (every answer checked against the contract, then searched strictly)
@@ -305,7 +310,7 @@ jobs:
         run: >-
           uvx schemathesis@4.35.3 --config-file contract/schemathesis.toml
           run contract/openapi.yaml --url http://127.0.0.1:8080/api/v1
-          --include-method GET --exclude-tag media
+          --include-method GET --exclude-tag media --exclude-tag jobs
           --report har --report-har-path "$RUNNER_TEMP/schemathesis-reads.har" --no-color
       - name: Schemathesis (generated requests, every answer checked against the contract)
         # Settings and their reasons: contract/schemathesis.toml. The seed is
@@ -313,7 +318,7 @@ jobs:
         run: >-
           uvx schemathesis@4.35.3 --config-file contract/schemathesis.toml
           run contract/openapi.yaml --url http://127.0.0.1:8080/api/v1
-          --exclude-tag media
+          --exclude-tag media --exclude-tag jobs
           --report har --report-har-path "$RUNNER_TEMP/schemathesis.har" --no-color
       - name: No hidden value in any answer Schemathesis recorded, or in the API's log
         if: ${{ !cancelled() }}
@@ -494,9 +499,17 @@ jobs:
           --ignore-vuln CVE-2026-137940
 
       - name: The jobs service (phase 69) — lock file, lint, format, types, tests
-        # Against a made-up Google only: no test leaves the runner.
+        # Against a made-up Google and a made-up store only: no test leaves the
+        # runner. The backup (phase 73) reads a database of its own, filled with
+        # the made-up data: the move's tests before this left theirs in the other.
         working-directory: jobs
+        env:
+          TEST_BACKUP_OWNER_URL: postgres://postgres@localhost:5432/backups?sslmode=disable
+          TEST_BACKUP_READER_URL: postgres://rezero_backup@localhost:5432/backups?sslmode=disable
         run: |
+          psql "$TEST_DATABASE_URL" -c 'CREATE DATABASE backups'
+          (cd .. && go run ./server/cmd/migrate -env TEST_BACKUP_OWNER_URL up)
+          (cd .. && go run ./server/cmd/fakedata -env TEST_BACKUP_OWNER_URL fill)
           uv sync --locked
           uv run ruff check .
           uv run ruff format --check .
@@ -580,9 +593,19 @@ jobs:
           jobs="$(openssl rand -hex 32)"
           echo "::add-mask::$jobs"
           DATABASE_URL="$owner" JOBS_API_KEY="$jobs" go run ./server/cmd/account jobs-key
+          # Backups (phase 73): their own login, which only reads, and a stand-in
+          # for the store that keeps nothing. The night's route gets a secret made
+          # new for this preview, so the proof below can ask it.
+          backup="$(bash .github/scripts/neon.sh backup-url "preview/$GITHUB_REF_NAME")"
+          echo "::add-mask::$backup"
+          cron="$(openssl rand -hex 32)"
+          echo "::add-mask::$cron"
+          echo "CRON_SECRET=$cron" >> "$GITHUB_ENV"
           address="$(npx --yes vercel@68 deploy --yes --env DATABASE_URL="$db" \
             --env MEDIA_DATABASE_URL="$media" --env MEDIA_API_KEY="$key" \
-            --env JOBS_API_KEY="$jobs" --env JOBS_SHEET=stand-in)"
+            --env JOBS_API_KEY="$jobs" --env JOBS_SHEET=stand-in \
+            --env BACKUP_DATABASE_URL="$backup" --env BACKUP_STORE=stand-in \
+            --env CRON_SECRET="$cron")"
           echo "Preview: $address"
           echo "address=$address" >> "$GITHUB_OUTPUT"
       - name: Health check of the preview
@@ -591,6 +614,16 @@ jobs:
         env:
           ADDRESS: ${{ steps.deploy.outputs.address }}
         run: bash .github/scripts/health.sh "$ADDRESS" --protected
+      - name: The night's route makes one backup with every row in it (phase 73)
+        # On the preview itself, with the stand-in store: the night's route, the
+        # same again (it makes no second one), "Back up now", and both files of
+        # "Download everything". It prints counts, sizes and times.
+        env:
+          ADDRESS: ${{ steps.deploy.outputs.address }}
+        run: |
+          url="$(bash .github/scripts/neon.sh url "preview/$GITHUB_REF_NAME")"
+          echo "::add-mask::$url"
+          DATABASE_URL="$url" go run ./server/cmd/backupproof "$ADDRESS"
       - name: A burst of saves is one push into the sheet (phase 71)
         # On the preview itself, with the stand-in sheet that only counts: ten
         # saves, one push, within a minute (D9 W2). It works in the preview's

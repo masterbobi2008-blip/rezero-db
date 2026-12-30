@@ -274,6 +274,7 @@ A session ends after 90 days unused, or 1 year after sign-in.
   | `neondb_owner` | the migrations only (CI, or you on the laptop) | everything: owns every table |
   | `rezero_api` | the Go API | read and write `core`, `ops`, `sheet`, `auth`; read a file's details (not its storage key); never change a table's shape |
   | `rezero_media` | the media service (from its phase) | read and write `media` only |
+  | `rezero_backup` | the backup (phase 73) | read `core`, `media`, `ops` and `sheet`, and change nothing |
   The logins start with a random password nobody knows. Neon gives each branch's `rezero_api` its own password: CI does it for every preview, so a preview's connection string never opens production.
 - **Secrets and settings:** GitHub secret `NEON_API_KEY` and variable `NEON_PROJECT_ID` (CI); Vercel `DATABASE_URL`, Production only, stored as a Secret (`rezero_api` on production, from phase 7); the laptop's `.env` holds `DATABASE_URL` (`rezero_api` on dev), `MIGRATE_DATABASE_URL` (the owner on dev) and `TEST_DATABASE_URL` (the owner on test: the tests sign in as each login inside their own transactions). Previews get their `DATABASE_URL` (`rezero_api`) from CI, per deployment.
 
@@ -823,6 +824,85 @@ It prints `Stopped:` and a code; a push that failed also has an error ID, which 
 - **`google.not_found`:** there is no such spreadsheet, or it isn't shared.
 - **`google.too_many`, `google.server`, `google.no_answer`, `google.out_of_time`:** Google was busy or out of reach. Try again in a minute.
 - **`api.key_refused`:** the key in `.env` isn't the one whose hash is stored: do step 3 again. **`api.unreachable`:** the API isn't running.
+
+## Backups (from phase 73)
+Every night the server makes a full copy of the app's data and keeps it in the private Blob store, apart from the database. The laptop fetches copies into a folder of yours. Google Drive isn't used by the app.
+
+**A backup holds names from volumes you haven't read.** Never open one, and never open the folder's files: the zip's first file says the same. Claude never opens the folder either.
+
+- **What is in it:** every table but the account, its sessions and the keys, and the list of covers and files with their checksums. The linked spreadsheet's ID and name are left out: after a restore you link the sheet again.
+- **What is kept:** the newest of each of the 14 most recent days and of each of the 6 most recent months. Those made with `Back up now` stay until you delete them by hand. Nothing else in the store is touched.
+- **The store is free up to 1 GB.** A backup that would take it past 900 MB isn't made, and the room says so.
+
+### Set up on the laptop (once, on `dev`)
+The jobs service must be set up already ("The Google Sheet", "Once on the laptop"; without a sheet leave the Google line out), and `BLOB_READ_WRITE_TOKEN` must be in `.env` (phase 22). Load `.env` first ("Load `.env` into PowerShell").
+
+1. **The new table and the login that only reads:**
+   ```powershell
+   cd C:\dev\rezero-db
+   go run ./server/cmd/migrate -env MIGRATE_DATABASE_URL up
+   ```
+2. **The login's password, the laptop's key and the folder, in `.env`.** Choose the folder in the first line: any folder outside the repository. If Google's own Drive program keeps that folder in sync, a second copy lies in your Drive without the app knowing. The rest shows nothing:
+   ```powershell
+   $folder = 'C:\Rezero backups'
+   npx --yes neonctl@9.15.3 roles reset-password rezero_backup --branch dev --project-id cold-truth-38825327 -o json > $null
+   $db = npx --yes neonctl@9.15.3 connection-string dev --role-name rezero_backup --pooled --project-id cold-truth-38825327
+   if (-not $db) { throw 'Neon gave no connection string: sign in to neonctl first.' }
+   $b = New-Object byte[] 32; [Security.Cryptography.RandomNumberGenerator]::Create().GetBytes($b); $key = -join ($b | ForEach-Object { $_.ToString('x2') })
+   $lines = @(Get-Content .env | Where-Object { $_ -notmatch '^(BACKUP_DATABASE_URL|BACKUP_FETCH_KEY|BACKUP_FOLDER|BACKUP_API_URL)=' })
+   [IO.File]::WriteAllLines("$PWD\.env", [string[]]($lines + "BACKUP_DATABASE_URL=$db" + "BACKUP_FETCH_KEY=$key" + "BACKUP_FOLDER=$folder" + "BACKUP_API_URL=http://127.0.0.1:8080"), (New-Object Text.UTF8Encoding $false)); Remove-Variable folder, db, b, key, lines
+   ```
+3. **The key's hash in the database** (load `.env` again first):
+   ```powershell
+   go run ./server/cmd/account -env MIGRATE_DATABASE_URL backup-key
+   ```
+
+### Make one
+Start the app on the laptop with its three windows ("Run it on the laptop" under "The Google Sheet"; each window loads `.env` first). Then Settings → Backups → `Back up now`. On the laptop nothing runs by itself in the night: that is the live app's.
+
+`Download everything` is something else: a file to read, as Excel or JSON, with only what the app shows you. Nothing can be restored from it.
+
+### Fetch them to the laptop
+With the app running as above, or against the live app:
+```powershell
+uv run --locked --project jobs python -m rezero_jobs backup fetch
+```
+It takes only what the folder doesn't have, checks every file's checksum, and never deletes or overwrites anything. Run it as often as you like. It prints counts and one time. Under the folder the backups lie in `dev\` or `production\`, the covers and files once each in `files\`.
+
+### Let Windows fetch them by itself
+This helps once the **live app** makes backups ("On the live app" below): before that, the app on the laptop must be running or the task finds nothing. It runs every day at 13:00 and when you sign in; a day the laptop was off is made up for.
+```powershell
+$do = New-ScheduledTaskAction -Execute 'powershell.exe' -Argument '-NoProfile -NonInteractive -WindowStyle Hidden -ExecutionPolicy Bypass -File C:\dev\rezero-db\jobs\fetch-backups.ps1'
+$when = @((New-ScheduledTaskTrigger -Daily -At '13:00'), (New-ScheduledTaskTrigger -AtLogOn -User "$env:USERDOMAIN\$env:USERNAME"))
+$how = New-ScheduledTaskSettingsSet -StartWhenAvailable -RunOnlyIfNetworkAvailable -AllowStartIfOnBatteries -DontStopIfGoingOnBatteries -ExecutionTimeLimit (New-TimeSpan -Minutes 30)
+Register-ScheduledTask -TaskName 'Rezero DB backups' -Action $do -Trigger $when -Settings $how
+```
+If Windows says `Access is denied`, open PowerShell as administrator and run the four lines there.
+
+- **Try it at once:** `Start-ScheduledTask 'Rezero DB backups'`, wait a minute, then `(Get-ScheduledTaskInfo 'Rezero DB backups').LastTaskResult`: `0` is good, `1` means something didn't arrive. Settings → Backups says it too: `On your laptop since …`.
+- **Take it away again:** `Unregister-ScheduledTask 'Rezero DB backups' -Confirm:$false`. The copies stay.
+
+### On the live app
+It starts once these are in Vercel (Settings → Environment Variables, only `Production`, all as Sensitive). Until then the room says `Backups aren't set up yet` and nothing else is touched:
+- **`BACKUP_DATABASE_URL`:** `rezero_backup`'s pooled connection string on `production`, after giving the login a password there: the two `neonctl` lines of step 2 with `production` instead of `dev`.
+- **`JOBS_API_KEY`** and **`CRON_SECRET`:** as under "The Google Sheet", "On the live app". If the sheet has them already, they are the same ones.
+- **`BLOB_READ_WRITE_TOKEN`** is there already (phase 38).
+
+Then the laptop's key's hash into the production database (`account … backup-key`, as in step 3 but with production's address), `BACKUP_API_URL=https://rezero-db.vercel.app` in `.env`, and publish again: settings count only for a new deployment.
+
+The night's backup is made before the night's push, between 1 and 2 in winter and an hour later in summer. If one of the two fails, the other still runs.
+
+### If it stops
+The room shows an error ID, which the log in Settings knows; the laptop's command prints `Stopped:` or a backup's time and a code.
+- **`backup.unknown_table`, `backup.table_missing`:** the database has a table the backup doesn't know, or the other way round. It stops on purpose, so that nothing is left out in silence: tell Claude.
+- **`backup.database`:** the login may not read, or the database didn't answer. Do step 2 again if it stays.
+- **`backup.store_full`:** the store is near its free limit. Delete old `manual` ones in Vercel → Storage, under `backups/`.
+- **`backup.died`:** the server was stopped on the way. After 10 minutes the next one may begin.
+- **`blob.…`:** the store didn't take it or didn't answer. Try again later.
+- **`fetch.no_key`, `fetch.no_folder`:** the line in `.env` is missing. **`fetch.folder_in_repository`:** choose a folder outside the repository.
+- **`api.key_refused`:** the laptop's key isn't the one whose hash is stored: do step 3 again. **`api.unreachable`, `fetch.unreachable`:** the app isn't running, or there is no internet.
+- **`fetch.bad_checksum`:** a file arrived damaged and wasn't kept. Run it again.
+- **`fetch.changed_on_the_laptop`:** a backup in the folder isn't what it was. Move that file away and run it again.
 
 ## The browser tests (phase 30)
 

@@ -3,12 +3,17 @@
 It opens for any address, says yes to every write and keeps nothing, so a preview can
 show linking and pushing, and CI can count the pushes. Its Sidecontent tab holds a few
 made-up rows, so a preview can show Pull too (phase 72). Never on production.
+
+``StandInStore`` is the same for the backups (phase 73): a folder of this machine's own
+in place of the Blob store. On Vercel it is gone when the machine is.
 """
 
 from __future__ import annotations
 
+import tempfile
 import time
-from collections.abc import Callable, Mapping
+from collections.abc import Callable, Iterator, Mapping
+from pathlib import Path
 from typing import Any
 
 from rezero_jobs.anchors import HEADERS, OWN_TABS, SIDE
@@ -68,3 +73,39 @@ class StandIn:
 
     def write(self, changes: list[dict[str, Any]]) -> None:
         self._sleep(1.0 if changes else 0.0)  # about what Google takes
+
+
+def store_wanted(env: Mapping[str, str]) -> bool:
+    return env.get("BACKUP_STORE") == "stand-in" and env.get("VERCEL_ENV") != "production"
+
+
+class StandInStore:
+    """Keeps backups in the temp folder. Of the app's other files it says that they are
+    there: a preview's rows name files in the real store, which it may not ask."""
+
+    lasting = False
+
+    def __init__(self, folder: Path | None = None) -> None:
+        self._folder = folder or Path(tempfile.gettempdir()) / "rezero-stand-in-store"
+
+    def _path(self, pathname: str) -> Path:
+        return self._folder / pathname.replace("/", "+")
+
+    def sizes(self) -> dict[str, int]:
+        if not self._folder.is_dir():
+            return {}
+        return {one.name.replace("+", "/"): one.stat().st_size for one in self._folder.iterdir()}
+
+    def put(self, pathname: str, data: bytes) -> None:
+        self._folder.mkdir(parents=True, exist_ok=True)
+        self._path(pathname).write_bytes(data)
+
+    def delete(self, pathname: str) -> None:
+        self._path(pathname).unlink(missing_ok=True)
+
+    def stream(self, pathname: str) -> tuple[int, Iterator[bytes]] | None:
+        path = self._path(pathname)
+        if not path.is_file():
+            return None
+        data = path.read_bytes()
+        return len(data), iter([data])

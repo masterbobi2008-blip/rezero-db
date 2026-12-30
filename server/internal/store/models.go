@@ -436,6 +436,25 @@ type MediaFile struct {
 	DeletedAt    pgtype.Timestamptz
 }
 
+type OpsBackup struct {
+	ID            string
+	Kind          string
+	Status        string
+	StartedAt     pgtype.Timestamptz
+	FinishedAt    pgtype.Timestamptz
+	Name          *string
+	SizeBytes     *int64
+	Sha256        *string
+	Code          *string
+	ErrorID       *string
+	LaptopAt      pgtype.Timestamptz
+	GoneAt        pgtype.Timestamptz
+	CheckingSince pgtype.Timestamptz
+	CheckedAt     pgtype.Timestamptz
+	CheckCode     *string
+	CheckCount    *int32
+}
+
 type OpsJobRun struct {
 	ID          string
 	Job         string

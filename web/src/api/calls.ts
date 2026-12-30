@@ -145,6 +145,35 @@ export async function linkSheet(link: string) {
   return result;
 }
 
+/** How the backups are doing (phase 73). */
+export type BackupsView = Schemas["BackupsView"];
+
+const backupsOr = ({ data, error, response }: Answer<BackupsView>): BackupsView => {
+  if (data !== undefined) return data;
+  throw problemFrom(response.status, error);
+};
+
+export async function fetchBackups(): Promise<BackupsView> {
+  return backupsOr(await api.GET("/backups"));
+}
+
+/** Back up now; it answers at once, and the backup goes on without the page. */
+export async function makeBackup(): Promise<BackupsView> {
+  return backupsOr(await api.POST("/backups"));
+}
+
+export type ExportFormat = "excel" | "json";
+
+/** Everything the app shows him, as one file (the jobs service makes it). */
+export async function downloadExport(format: ExportFormat): Promise<Blob> {
+  const { data, error, response } = await api.GET("/jobs/export/{format}", {
+    params: { path: { format } },
+    parseAs: "blob",
+  });
+  if (data !== undefined) return data;
+  throw problemFrom(response.status, error);
+}
+
 /** What Pull could take (phase 72): the server reads the sheet and changes nothing. */
 export async function previewSheetPull(): Promise<Schemas["PullView"]> {
   const { data, error, response } = await api.POST("/previews/sheet-pull");

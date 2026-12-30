@@ -8,9 +8,3 @@
 # breaks, each with why it's safe. A real break (a field removed or renamed,
 # a new required field) goes across two phases, like the migrations: add the
 # new and move the clients, then remove the old (server/CLAUDE.md).
-
-# Phase 71: the guide's new topic, The Google Sheet, has a drawing of a new
-# kind. The only client is the web app, which changes in the same phase; a tab
-# still open from before draws nothing in that small box. The drawing is hidden
-# from screen readers, and the topic's sentences say all of it.
-GET /views/guide added the new `sheet` enum value to the `topics/items/drawing/kind` response property for the response status `200`

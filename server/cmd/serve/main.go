@@ -19,6 +19,9 @@
 // -ci-jobs-key FILE (phase 69, with -ci-session only): a made-up key for the jobs
 // service's routes, stored as its hash and written to FILE the same way.
 //
+// -ci-backup-key FILE (phase 73, with -ci-session only): the same for the routes of the
+// laptop's backup command.
+//
 // The database comes from DATABASE_URL, as on Vercel (on the laptop: load
 // .env first, see docs/runbook.md); without it every route that reads data
 // answers 500. It listens on this computer only, never on the network.
@@ -53,9 +56,10 @@ func main() {
 	ciSession := flag.String("ci-session", "", "CI only: make a made-up account and one session in a database with no account, and write the session's cookie value to this file")
 	ciPassphrase := flag.String("ci-passphrase", "", "CI only, with -ci-session: also write the made-up account's passphrase to this file (for the browser tests' sign-in)")
 	ciJobsKey := flag.String("ci-jobs-key", "", "CI only, with -ci-session: also make a key for the jobs service's routes and write it to this file")
+	ciBackupKey := flag.String("ci-backup-key", "", "CI only, with -ci-session: also make a key for the backup command's routes and write it to this file")
 	flag.Parse()
-	if *ciJobsKey != "" && *ciSession == "" {
-		log.Fatal("-ci-jobs-key only works together with -ci-session")
+	if (*ciJobsKey != "" || *ciBackupKey != "") && *ciSession == "" {
+		log.Fatal("-ci-jobs-key and -ci-backup-key only work together with -ci-session")
 	}
 	if *ciPassphrase != "" && *ciSession == "" {
 		log.Fatal("-ci-passphrase only works together with -ci-session")
@@ -65,8 +69,11 @@ func main() {
 			log.Fatal(err)
 		}
 	}
-	if *ciJobsKey != "" {
-		if err := madeUpJobsKey(*ciJobsKey); err != nil {
+	for part, path := range map[string]string{"jobs": *ciJobsKey, "backup": *ciBackupKey} {
+		if path == "" {
+			continue
+		}
+		if err := madeUpKey(part, path); err != nil {
 			log.Fatal(err)
 		}
 	}
@@ -81,9 +88,9 @@ func main() {
 	}
 }
 
-// madeUpJobsKey stores the hash of a made-up key for the jobs service and writes
-// the key to path (mode 0600, never printed).
-func madeUpJobsKey(path string) error {
+// madeUpKey stores the hash of a made-up key for one service and writes the key to
+// path (mode 0600, never printed).
+func madeUpKey(part, path string) error {
 	ctx, cancel := context.WithTimeout(context.Background(), time.Minute)
 	defer cancel()
 	db, err := database.Pool()
@@ -94,13 +101,13 @@ func madeUpJobsKey(path string) error {
 	_, _ = rand.Read(secret)
 	key := hex.EncodeToString(secret)
 	sum := sha256.Sum256([]byte(key))
-	if err := store.New(db).PutServiceKey(ctx, store.PutServiceKeyParams{Part: "jobs", KeySha256: hex.EncodeToString(sum[:])}); err != nil {
+	if err := store.New(db).PutServiceKey(ctx, store.PutServiceKeyParams{Part: part, KeySha256: hex.EncodeToString(sum[:])}); err != nil {
 		return err
 	}
 	if err := os.WriteFile(path, []byte(key), 0o600); err != nil {
-		return fmt.Errorf("write the made-up jobs key: %w", err)
+		return fmt.Errorf("write the made-up %s key: %w", part, err)
 	}
-	log.Printf("A made-up jobs key is in %s", path)
+	log.Printf("A made-up %s key is in %s", part, path)
 	return nil
 }
 

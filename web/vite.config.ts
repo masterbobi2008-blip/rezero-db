@@ -73,6 +73,8 @@ function serviceWorker(): Plugin {
 // service (python -m rezero_media, phase 38) the covers and files. The media line comes first.
 const goServer = "http://127.0.0.1:8080";
 const mediaServer = "http://127.0.0.1:8081";
+// The jobs service (python -m rezero_jobs serve, phase 73): the page asks it only for the export.
+const jobsServer = "http://127.0.0.1:8082";
 
 // The security headers vercel.json gives the site's static files (the policy above all). The
 // browser tests (phase 30) open the built app with `vite preview`, which sends none of
@@ -110,6 +112,7 @@ export default defineConfig({
     strictPort: true,
     proxy: {
       "/api/v1/media": mediaServer,
+      "/api/v1/jobs": jobsServer,
       "/api": goServer,
       "/golden": goServer,
       "/dev/views": goServer,

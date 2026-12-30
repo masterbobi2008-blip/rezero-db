@@ -77,7 +77,12 @@ export const sheets = {
     pushAfterSave: true,
     behind: false,
     again: false,
-    line: { problem: false, title: "Everything is all right", text: "Sheet written at 21:38" },
+    line: {
+      problem: false,
+      room: "app",
+      title: "Everything is all right",
+      text: "Sheet written at 21:38",
+    },
     lastPull: "Last pull 12 Dec 2026, 18:05",
     plate: { when: "Today at 21:38", text: "Everything is in your sheet" },
     pull: { when: "12 Dec 2026, 18:05", text: "7 changes taken" },
@@ -90,7 +95,12 @@ export const sheets = {
     pushAfterSave: true,
     behind: true,
     again: false,
-    line: { problem: false, title: "Everything is all right", text: "Sheet written at 21:38" },
+    line: {
+      problem: false,
+      room: "app",
+      title: "Everything is all right",
+      text: "Sheet written at 21:38",
+    },
     plate: { when: "Today at 21:38", text: "A change waits" },
     pull: { text: "Not pulled yet" },
   },
@@ -105,6 +115,7 @@ export const sheets = {
     again: true,
     line: {
       problem: true,
+      room: "sheet",
       title: "Your sheet is behind",
       text: "Sheet written yesterday at 21:38",
     },
@@ -127,6 +138,7 @@ export const sheets = {
     again: false,
     line: {
       problem: true,
+      room: "sheet",
       title: "The app can’t open your sheet any more",
       text: "Sheet written yesterday at 21:38",
     },
@@ -134,6 +146,86 @@ export const sheets = {
     pull: { text: "Not pulled yet" },
   },
 } satisfies Record<string, Schemas["SheetView"]>;
+
+const backup = (n: number, when: string, size = "1.2 MB") => ({ id: `b${String(n)}`, when, size });
+const kept = [
+  backup(1, "30 Dec 2026, 01:06"),
+  backup(2, "29 Dec 2026, 01:06"),
+  backup(3, "28 Dec 2026, 21:40"),
+  backup(4, "28 Dec 2026, 01:07"),
+  backup(5, "27 Dec 2026, 01:06"),
+  backup(6, "26 Dec 2026, 01:06", "1.1 MB"),
+];
+
+/** The backups in every state their room has (phase 73). */
+export const backups = {
+  none: {
+    state: "none",
+    title: "Backups aren’t set up yet",
+    text: "The app needs its keys for them on the server first.",
+    canBackUp: false,
+    backups: [],
+    plate: { text: "No backup yet" },
+  },
+  empty: {
+    state: "empty",
+    title: "No backup yet",
+    text: "Press Back up now to make the first one. After that the app makes one every night.",
+    canBackUp: true,
+    backups: [],
+    plate: { text: "No backup yet" },
+  },
+  good: {
+    state: "good",
+    title: "Your data is backed up",
+    text: "Today at 01:06, 1.2 MB",
+    laptop: "On your laptop since 30 Dec 2026, 20:14",
+    canBackUp: true,
+    backups: kept,
+    plate: { when: "Today at 01:06", text: "1.2 MB, 6 backups kept" },
+  },
+  old: {
+    state: "old",
+    title: "Last backup 4 days ago",
+    text: "26 Dec 2026, 01:06, 1.1 MB",
+    laptop: "Not on your laptop yet",
+    canBackUp: true,
+    backups: kept.slice(5),
+    plate: { when: "26 Dec 2026, 01:06", text: "1.1 MB, 1 backup kept" },
+  },
+  running: {
+    state: "running",
+    title: "Backing up…",
+    text: "This takes about a minute. You can leave this page.",
+    laptop: "Not on your laptop yet",
+    canBackUp: true,
+    backups: kept.slice(1),
+    plate: { when: "Yesterday at 01:06", text: "1.2 MB, 5 backups kept" },
+  },
+  failed: {
+    state: "failed",
+    title: "The backup didn’t work",
+    text: "Your older backups are safe.",
+    errorId: "E-4M8RTD",
+    laptop: "The newest one on your laptop is from 28 Dec 2026, 01:07",
+    canBackUp: true,
+    backups: kept.slice(1),
+    plate: {
+      when: "Yesterday at 01:06",
+      text: "1.2 MB, 5 backups kept",
+      failed: "01:06 failed",
+      errorId: "E-4M8RTD",
+    },
+  },
+} satisfies Record<string, Schemas["BackupsView"]>;
+
+/** The line at the top when the backup is what is wrong. */
+export const oldBackupLine: Schemas["SettingsLine"] = {
+  problem: true,
+  room: "backups",
+  title: "Last backup 4 days ago",
+  text: "26 Dec 2026, 01:06. Everything else is all right.",
+};
 
 type Side = Schemas["PullSide"];
 const partNames = ["Character", "World", "Reach", "Craft"];

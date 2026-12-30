@@ -94,7 +94,7 @@ func TestPull(t *testing.T) {
 			return string(b)
 		}
 
-		if v := look(); v.State != api.Unlinked || reads != 0 {
+		if v := look(); v.State != api.PullViewStateUnlinked || reads != 0 {
 			t.Fatalf("without a sheet: %+v", v)
 		}
 		ask(http.MethodPost, "/sheet/pull", body([]string{"x"}, nil), http.StatusConflict, nil)
@@ -107,7 +107,7 @@ func TestPull(t *testing.T) {
 		}
 		before := count(`SELECT count(*) FROM core.change_log`)
 		v := look()
-		if v.State != api.Offers || len(v.Offers) != 4 || len(v.NotPulled) != 1 || *v.Summary != "2 changed ratings, 2 new rows" {
+		if v.State != api.PullViewStateOffers || len(v.Offers) != 4 || len(v.NotPulled) != 1 || *v.Summary != "2 changed ratings, 2 new rows" {
 			t.Fatalf("the offers: %+v", v)
 		}
 		if count(`SELECT count(*) FROM core.change_log`) != before || count(`SELECT count(*) FROM sheet.seen_rating`) != 0 ||
@@ -187,7 +187,7 @@ func TestPull(t *testing.T) {
 		}
 
 		// A new number brings a left rating back; the app's own later change doesn't.
-		if v = look(); v.State != api.Unchanged || !strings.HasPrefix(*v.Text, "Your last pull was ") {
+		if v = look(); v.State != api.PullViewStateUnchanged || !strings.HasPrefix(*v.Text, "Your last pull was ") {
 			t.Errorf("nothing new: %+v", v)
 		}
 		tab[1] = row("Two", second, "2", "2", "2", "0.5")
@@ -204,7 +204,7 @@ func TestPull(t *testing.T) {
 		// It can't be read: words, a code and an error ID in the log, no name.
 		trouble = "google.no_answer"
 		v = look()
-		if v.State != api.Failed || v.ErrorId == nil || !strings.HasPrefix(*v.Text, "Google didn’t answer") {
+		if v.State != api.PullViewStateFailed || v.ErrorId == nil || !strings.HasPrefix(*v.Text, "Google didn’t answer") {
 			t.Fatalf("no answer: %+v", v)
 		}
 		var p api.Problem

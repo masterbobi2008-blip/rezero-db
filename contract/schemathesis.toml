@@ -108,6 +108,17 @@ api_key = "${SESSION_TOKEN}"
 [auth.openapi.jobsKey]
 api_key = "${JOBS_KEY}"
 
+# The laptop's backup command's routes (phase 73) take a key of their own:
+# `serve -ci-backup-key FILE` makes one for this run. No backup is stored here.
+[auth.openapi.backupKey]
+api_key = "${BACKUP_KEY}"
+
+# A backup's end needs a code, or a name with a size and a checksum, which the
+# contract only says in words: anything else is a 422 that writes nothing.
+[[operations]]
+include-operation-id = ["finishBackup"]
+checks.positive_data_acceptance.expected-statuses = ["2xx", "404", "409", "413", "422", "5xx"]
+
 # A push's end names the tabs the push writes, which JSON Schema doesn't list.
 [[operations]]
 include-operation-id = ["finishSheetPush"]
