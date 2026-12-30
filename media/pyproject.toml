@@ -4,7 +4,7 @@ version = "0.38.0"
 description = "Covers and attached files: upload tokens, byte checks, thumbnails, delivery (phase 38)."
 requires-python = ">=3.15"
 # Exact versions only (media/CLAUDE.md); uv.lock holds the rest.
-dependencies = ["pillow==13.0.0", "psycopg[binary]==3.3.10"]
+dependencies = ["pillow==13.0.0", "psycopg[binary]==3.3.11"]
 
 [dependency-groups]
 dev = ["mypy==2.4.1", "pytest==9.2.0", "ruff==0.17.6"]
