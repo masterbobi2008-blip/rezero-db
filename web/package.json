@@ -36,6 +36,12 @@
   "overrides": {
     "openapi-typescript": {
       "typescript": "$typescript"
+    },
+    "eslint": {
+      "minimatch": "6.2.3"
+    },
+    "typescript-eslint": {
+      "minimatch": "6.2.3"
     }
   },
   "devDependencies": {

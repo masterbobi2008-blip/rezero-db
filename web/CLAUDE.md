@@ -61,6 +61,7 @@ The web app (D5, D11): everything Bobi sees. It talks only to the API. The root 
 ## Modules (phase 11, pick 3a)
 - Exact versions only (`save-exact`), and a new release is installed only once it's **7 days old** (`.npmrc`'s `min-release-age`); no install scripts run (`ignore-scripts`); nothing comes from git. Dependabot waits 7 days too.
 - **Ask Bobi before adding a module.** Only well-known, free, open-source ones. `npm audit` runs in CI.
+- **ESLint's `minimatch` is held at 6.2.3 by `overrides`, for a few days only** (30 Dec 2026): 11.0.0 to 11.0.24 and 7 to 10 have open advisories, and the first clean 11 (11.0.25) is 7 days old from 1 Jan 2027, 21:29 UTC. After that remove both entries and run `npm audit fix`. It reaches only the linter, never the app; with it ESLint checks the same files with the same rules (compared for all 750 files).
 - **TypeScript stays below 6.1** until typescript-eslint supports more (pick 1a); Dependabot holds it back. openapi-typescript asks for TypeScript 5; `package.json`'s `overrides` lets it run on ours (CI's stale-code check would catch a difference).
 
 ## Commands (PowerShell, from `web/`)
