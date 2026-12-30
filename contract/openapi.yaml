@@ -29,7 +29,7 @@
 openapi: 3.1.0
 info:
   title: Re:Zero DB API
-  version: "0.72"
+  version: "0.72.1"
   description: >-
     Bobi's reading journey and side-story ratings. Every answer is filtered
     to his reading position.
@@ -2945,7 +2945,11 @@ components:
         daysTaken: { type: integer }
         pagesPerDay: { $ref: "#/components/schemas/Decimal" }
         source: { type: string }
-        focus: { type: string }
+        focus:
+          description: >-
+            Built from the story's links, met names only (06b, column S); the
+            typed note only without any.
+          type: string
         toConfirm: { type: boolean }
         camp: { type: string }
         mainCharacters: { type: array, items: { type: string } }
