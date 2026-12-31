@@ -136,6 +136,11 @@ def zipped(urls: tuple[str, str], target: str) -> bytes:
             return make(reader, ABOUT).data
         finally:
             conn.execute("DELETE FROM ops.backup WHERE status = 'running'")
+            # What a backup leaves out is empty here too, so that the app has to answer
+            # the same on both databases (TestARestoredDatabaseAnswersTheSame).
+            conn.execute(
+                "UPDATE sheet.link SET spreadsheet_id = NULL, title = NULL, linked_at = NULL"
+            )
 
 
 def _rows(url: str, table: str, but: tuple[str, ...]) -> list[Any]:
@@ -201,7 +206,10 @@ def test_what_is_refused_leaves_the_database_empty(target: str, zipped: bytes) -
         _untouched(target)
 
     with psycopg.connect(target, autocommit=True) as conn:
-        conn.execute("INSERT INTO ops.log (level, event, version) VALUES ('error', 'made.up', '0')")
+        conn.execute(
+            "INSERT INTO ops.log (level, event, version, git_commit, region)"
+            " VALUES ('info', 'made.up', '0', '0', '0')"
+        )
         try:
             with pytest.raises(BackupError, match=r"^restore\.not_empty$") as told:
                 restore(target, Backup(zipped))
