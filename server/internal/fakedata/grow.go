@@ -2,6 +2,7 @@ package fakedata
 
 import (
 	"context"
+	"errors"
 	"fmt"
 
 	"github.com/jackc/pgx/v5/pgconn"
@@ -31,17 +32,22 @@ type Pictures struct{ CoverSHA256, SpineSHA256 string }
 // letter says what it is, the number which one.
 func grownID(kind string) string { return "5eed0f00-0078-4000-8" + kind + "-" }
 
-// Grow lays the bigger journey over the made-up one. Like Fill it refuses a
-// database that holds anything it didn't make.
+// ErrBigEnough means the database holds a library of that size already: Bobi's.
+var ErrBigEnough = errors.New("this database holds a big journey already: nothing is laid over it")
+
+// Grow lays the bigger journey over a small one: the made-up one in the tests, and
+// on a preview whatever little production held when it was copied. It adds rows of its
+// own and covers where there are none, and changes nothing else, so Shrink leaves
+// what was there.
 func Grow(ctx context.Context, db store.DBTX, p Pictures) error {
-	if err := guard(ctx, store.New(db)); err != nil {
-		return err
-	}
 	return asSessionUser(ctx, db, func() error {
 		var stories, sessions int
 		if err := db.QueryRow(ctx, `SELECT (SELECT count(*) FROM core.side_story WHERE deleted_at IS NULL),
 			(SELECT count(*) FROM core.reading_session WHERE deleted_at IS NULL)`).Scan(&stories, &sessions); err != nil {
 			return err
+		}
+		if stories > GrownStories/2 {
+			return ErrBigEnough
 		}
 		moreStories, moreSessions := max(GrownStories-stories, 0), max(GrownSessions-sessions, 0)
 		picture, work := grownID("001"), grownID("002")
@@ -57,10 +63,10 @@ func Grow(ctx context.Context, db store.DBTX, p Pictures) error {
 				[]any{picture, GrownPictures - grownVolumes, p.CoverSHA256, p.SpineSHA256, GrownPictures}},
 			{`UPDATE core.publication b SET cover_file_id = ($1::text || lpad(v.number::text, 12, '0'))::uuid
 				  FROM core.main_volume v JOIN core.work w ON w.id = v.work_id
-				 WHERE b.id = w.publication_id AND v.number <= $2`, []any{picture, grownVolumes}},
+				 WHERE b.id = w.publication_id AND v.number <= $2 AND b.cover_file_id IS NULL`, []any{picture, grownVolumes}},
 			{`INSERT INTO core.volume_spine (volume_number, file_id)
-				SELECT n, ($1::text || lpad((n + $2)::text, 12, '0'))::uuid FROM generate_series(1, $3::integer) n`,
-				[]any{picture, GrownPictures - grownVolumes, grownVolumes}},
+				SELECT n, ($1::text || lpad((n + $2)::text, 12, '0'))::uuid FROM generate_series(1, $3::integer) n
+				ON CONFLICT DO NOTHING`, []any{picture, GrownPictures - grownVolumes, grownVolumes}},
 			{`INSERT INTO core.work (id, kind, title, pages, notes)
 				SELECT ($1::text || lpad(n::text, 12, '0'))::uuid, 'side_story', 'Measured story ' || n, 20 + n % 60, $2::text
 				  FROM generate_series(1, $3::integer) n`, []any{work, Marker, moreStories}},

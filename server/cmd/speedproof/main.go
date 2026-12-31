@@ -5,8 +5,8 @@
 //	DATABASE_URL=<the preview's own branch> go run ./server/cmd/speedproof https://….vercel.app
 //
 // It lays a made-up journey as big as his own over the preview's copy of the database
-// (fakedata.Grow) and takes it away again. If that copy holds real data, it adds
-// nothing and measures what is there. The pictures are two made-up ones, a cover and a
+// (fakedata.Grow), shows every cover, and takes it all away again. If that copy holds
+// a library of that size already, it adds nothing and measures what is there. The pictures are two made-up ones, a cover and a
 // spine, put into the store by the first run ever and found there by the next ones. It
 // prints counts and times only.
 package main
@@ -25,6 +25,7 @@ import (
 	"net/http"
 	"slices"
 	"strings"
+	"sync"
 	"time"
 
 	"github.com/masterbobi2008-blip/rezero-db/server/internal/fakedata"
@@ -118,70 +119,58 @@ func pictures(answer string) ([]string, error) {
 
 func ms(d time.Duration) string { return fmt.Sprintf("%d ms", d.Milliseconds()) }
 
-// middle and slowest of the answers' own times.
-func middle(all []previewproof.Timed) (time.Duration, time.Duration) {
-	times := make([]time.Duration, len(all))
-	for i, t := range all {
-		times[i] = t.Answer
-	}
-	slices.Sort(times)
-	return times[len(times)/2], times[len(times)-1]
-}
-
-// logReading asks Log reading's question eleven times over one connection.
+// logReading asks Log reading's question again and again, as the page does.
 func (p *proof) logReading(ctx context.Context) error {
-	answer, _, err := p.Curl(ctx, "GET", "/api/v1/views/log", "", 1)
+	answer, _, err := p.Ask(ctx, "GET", "/api/v1/views/log", "")
 	if err != nil {
 		return err
 	}
 	var view struct {
 		Opening struct{ Work, From string }
 	}
-	if err := json.Unmarshal([]byte(answer), &view); err != nil {
-		return errors.New("Log reading's view can't be read") //nolint:staticcheck // the page's name
+	if err := json.Unmarshal(answer, &view); err != nil {
+		return errors.New("the view of Log reading can't be read")
 	}
 	body, err := json.Marshal(map[string]string{"work": view.Opening.Work, "from": view.Opening.From, "to": view.Opening.From})
 	if err != nil {
 		return err
 	}
-	all, err := p.Times(ctx, "POST", slices.Repeat([]string{"/api/v1/previews/log"}, 11), string(body), false)
-	if err != nil {
-		return err
+	times := make([]time.Duration, 20)
+	for i := range times {
+		if _, times[i], err = p.Ask(ctx, "POST", "/api/v1/previews/log", string(body)); err != nil {
+			return err
+		}
 	}
-	mid, slowest := middle(all[1:])
-	fmt.Printf("- Log reading's answer: %s in the middle of 10, the slowest %s (the first of all %s)\n", ms(mid), ms(slowest), ms(all[0].Answer))
+	slices.Sort(times)
+	fmt.Printf("- Log reading's answer: %s in the middle of %d, the slowest %s\n", ms(times[len(times)/2]), len(times), ms(times[len(times)-1]))
 	return nil
 }
 
-// page asks for a view and then for all its pictures at once, three times.
+// page opens a page three times: its view, then all its pictures at once.
 func (p *proof) page(ctx context.Context, name, path string) error {
 	line := ""
 	count := 0
 	for i := range 3 {
-		asked, err := p.Times(ctx, "GET", []string{path, path}, "", false)
+		answer, view, err := p.Ask(ctx, "GET", path, "")
 		if err != nil {
 			return fmt.Errorf("%s: %w", name, err)
 		}
-		answer, _, err := p.Curl(ctx, "GET", path, "", 1)
-		if err != nil {
-			return err
-		}
-		paths, err := pictures(answer)
+		paths, err := pictures(string(answer))
 		if err != nil {
 			return err
 		}
 		count = len(paths)
-		last := time.Duration(0)
-		if count > 0 {
-			got, err := p.Times(ctx, "GET", paths, "", true)
-			if err != nil {
-				return fmt.Errorf("%s, its pictures: %w", name, err)
-			}
-			for _, t := range got {
-				last = max(last, t.All)
-			}
+		began := time.Now()
+		failed := make([]error, count)
+		var all sync.WaitGroup
+		for n, picture := range paths {
+			all.Go(func() { _, _, failed[n] = p.Ask(ctx, "GET", picture, "") })
 		}
-		view := asked[1].Answer
+		all.Wait()
+		if err := errors.Join(failed...); err != nil {
+			return fmt.Errorf("%s, its pictures: %w", name, err)
+		}
+		last := time.Since(began)
 		if i > 0 {
 			line += "; "
 		}
@@ -206,18 +195,32 @@ func (p *proof) all(ctx context.Context) (err error) {
 	}
 	grown := true
 	switch err := fakedata.Grow(ctx, p.DB, fakedata.Pictures{CoverSHA256: coverSum, SpineSHA256: spineSum}); {
-	case errors.Is(err, fakedata.ErrRealData):
+	case errors.Is(err, fakedata.ErrBigEnough):
 		grown = false
 	case err != nil:
 		return errors.Join(err, fakedata.Shrink(context.WithoutCancel(ctx), p.DB))
 	default:
 		defer func() { err = errors.Join(err, fakedata.Shrink(context.WithoutCancel(ctx), p.DB)) }()
 	}
+	if grown { // the copy's reading position may be the very beginning: few covers would show
+		var before bool
+		if err := p.DB.QueryRow(ctx, `UPDATE core.settings s SET show_all_covers = true FROM core.settings old
+			WHERE old.id = s.id RETURNING old.show_all_covers`).Scan(&before); err != nil {
+			return err
+		}
+		defer func() {
+			_, e := p.DB.Exec(context.WithoutCancel(ctx), `UPDATE core.settings SET show_all_covers = $1`, before)
+			err = errors.Join(err, e)
+		}()
+	}
 	signOut, err := p.SignIn(ctx, "CI · speed proof")
 	if err != nil {
 		return err
 	}
 	defer func() { err = errors.Join(err, signOut()) }()
+	if err := p.Open(ctx); err != nil {
+		return err
+	}
 
 	if grown {
 		for _, one := range []struct {
@@ -226,7 +229,7 @@ func (p *proof) all(ctx context.Context) (err error) {
 			data    []byte
 		}{{"cover", 1, cover}, {"spine", fakedata.GrownPictures, spine}} {
 			thumb := "/api/v1/media/files/" + fakedata.GrownPicture(one.n) + "/thumb"
-			if _, err := p.Times(ctx, "GET", []string{thumb}, "", false); err == nil {
+			if _, _, err := p.Ask(ctx, "GET", thumb, ""); err == nil {
 				continue // the store has it from an earlier run
 			}
 			if err := p.upload(ctx, one.purpose, one.data); err != nil {
@@ -267,7 +270,7 @@ func (p *proof) small(ctx context.Context, purpose string) error {
 	if _, err := p.DB.Exec(ctx, use, fakedata.GrownPicture(n), up); err != nil {
 		return err
 	}
-	_, err := p.Times(ctx, "GET", []string{"/api/v1/media/files/" + up + "/thumb"}, "", false)
+	_, _, err := p.Ask(ctx, "GET", "/api/v1/media/files/"+up+"/thumb", "")
 	_, back := p.DB.Exec(ctx, use, up, fakedata.GrownPicture(n))
 	return errors.Join(err, back)
 }
