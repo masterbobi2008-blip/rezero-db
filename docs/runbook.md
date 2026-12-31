@@ -995,6 +995,67 @@ Nothing was written, whatever it says.
 - **`restore.other_shape`, `restore.not_the_same`, `restore.counters`, `restore.rules_changed`:** the database and the backup don't fit although the migration is the same. Tell Claude the code and the number.
 - **`restore.database_…`:** the database said no; the end is Postgres's own number. Without a number it didn't answer: try again.
 
+## The comparison (from phase 74.1)
+One command says whether gen 2 holds, and works out, the same as gen 1. It compares every record of gen 1's Excel download with gen 2's database, and every cell of gen 1's sheet with the cell gen 2 would write there. **It changes nothing and doesn't talk to Google.** Run it after every fresh move, and once more at the switch.
+
+**First, know this: step 4 empties and reloads `dev`.** Everything you tried out in gen 2 on `dev` is gone afterwards: sessions, ratings, Drafts, stories, covers you linked. Gen 1, its sheet and the live app aren't touched.
+
+Do steps 1 to 7 **on one day** and log nothing in gen 1 in between, or the files don't belong together.
+
+### Before the first time
+The move ("The move", "Set up"), the jobs service ("The Google Sheet", "Once on the laptop") and the login that only reads ("Backups", "Set up on the laptop") must be set up. Then make the folder for the sheet:
+```powershell
+cd C:\dev\rezero-db
+New-Item -ItemType Directory -Force data\sealed\compare
+```
+
+### Every time
+1. **Gen 1:** open it, let it push to the sheet now, then make a backup and the Excel download right after each other. Put both files into `data\sealed\gen1\`. If older ones are there, move them out, or name the new ones with `--zip` and `--xlsx` in every command below.
+2. **The sheet:** in the browser, open **gen 1's real sheet** (not the test copy), **File → Download → Microsoft Excel (.xlsx)**, and put the file into `data\sealed\compare\`. Only one file may be there.
+3. **Rehearse the move.** Load `.env` first ("Load `.env` into PowerShell"). It must say `PASS`:
+   ```powershell
+   uv run --project tools/move move run --check
+   ```
+   `guard.foreign_rows` means that `dev` holds things from gen 2: your own tries, or the reference loader's names. If they may go, add `--discard-gen2-changes`, here and in step 4.
+4. **Move. It empties and reloads `dev`:**
+   ```powershell
+   uv run --project tools/move move run --discard-gen2-changes
+   ```
+5. **The names of the master lists,** which the move took out with the rest ("The reference loader"):
+   ```powershell
+   go run ./server/cmd/reference load
+   ```
+6. **The app, in a second window** with `.env` loaded. Leave it running:
+   ```powershell
+   go run ./server/cmd/serve
+   ```
+7. **Compare,** in the first window:
+   ```powershell
+   uv run --locked --project jobs python -m rezero_jobs compare
+   ```
+
+### What it says
+- **A line per tab and per table:** rows, cells compared, how many are the same, different on purpose, and wrong.
+- **"Different on purpose":** each reason with its places. They stand in `jobs/src/rezero_jobs/compare/on-purpose.md`, one line each, and nothing else is ever excused.
+- **"To look at":** each kind of difference as tab, column, how many, and row numbers. The rows are those of gen 1's file; for a row only gen 2 has, gen 2's.
+- **The last line:** `Everything matches`, or `3 kinds of differences to look at`.
+
+It names no story and no person, so **paste all of it to Claude**. The values themselves are in `data\compare\differences-….xlsx`, both side by side, **for you alone: don't paste that file.** What may be hidden from you isn't in it; the output only counts it.
+
+### If the files don't belong together
+It still compares, and says `The files don't belong together:` with the two counts or days. That counts as a difference, because the rest can't be trusted. Take all three files again, on one day.
+
+### If it stops
+`Stopped:` with a code means that it compared nothing.
+- **`compare.not_one_file`** (with the folder and how many): there must be exactly one `.xlsx` in `compare\`, and one `.zip` and one `.xlsx` in `gen1\`. Close the file in Excel too.
+- **`compare.unreadable_file`, `compare.unreadable_backup`:** download it or make it again.
+- **`compare.tab_missing`, `sheet.header_…`:** that isn't gen 1's sheet, or a heading was changed. **`compare.table_missing`, `compare.column_missing`:** that isn't gen 1's Excel download.
+- **`compare.nothing_read`** (with its name): a tab or table that can't be empty is empty.
+- **`compare.bad_cell`, `compare.points_nowhere`, `compare.file_missing`** (with table, row, column): gen 1's file has something there that can't be right. Look at that cell yourself, or tell Claude the place.
+- **`compare.no_database`:** `BACKUP_DATABASE_URL` isn't in this window; load `.env`. **`compare.database`** with a number: `28P01` is a wrong password (do the login's set-up again), no number means that it didn't answer: try again.
+- **`api.…`:** the app isn't running (step 6), or the jobs' key doesn't fit.
+- **`compare.unexpected`:** tell Claude the line.
+
 ## Replace a key (all of them in one place)
 A connection string or a key is replaced when it leaked, or when it is lost. Nothing here prints one. After a change in Vercel publish again: settings count only for a new deployment.
 

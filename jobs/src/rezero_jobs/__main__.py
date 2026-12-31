@@ -8,13 +8,17 @@
     uv run --locked --project jobs python -m rezero_jobs backup fetch   copy the backups here
     uv run --locked --project jobs python -m rezero_jobs backup restore FILE [--check]
                                                                         put one back
+    uv run --locked --project jobs python -m rezero_jobs compare        gen 1 and gen 2, held
+                                                                        against each other
 
 Settings come from the environment only: JOBS_API_KEY, GOOGLE_KEY_FILE (the path of
 the service account's key file, outside the repository) and JOBS_API_URL (the Go
 API; the laptop's own by default). ``backup fetch`` (docs/runbook.md, "Backups") has its
 own: BACKUP_FETCH_KEY, BACKUP_FOLDER and BACKUP_API_URL. ``backup restore`` ("Put a backup
-back") writes only to RESTORE_DATABASE_URL, an empty database (restore.py). Prints tab
-names, row and volume numbers, counts, codes and IDs only.
+back") writes only to RESTORE_DATABASE_URL, an empty database (restore.py). ``compare``
+("The comparison") asks the Go API like a push, reads BACKUP_DATABASE_URL and writes only
+its own file; it never talks to Google. Prints tab and column names, row and volume
+numbers, counts, codes and IDs only.
 """
 
 from __future__ import annotations
@@ -125,6 +129,21 @@ def _restore(file: str, dry: bool, production: bool) -> int:
     return 0
 
 
+def _compare(chosen: argparse.Namespace) -> int:
+    from rezero_jobs.compare.run import Asked, run, say
+
+    env = os.environ
+    asked = Asked(
+        Path(chosen.sheet), Path(chosen.gen1), Path(chosen.out), chosen.zip or "", chosen.xlsx or ""
+    )
+
+    def ask_go() -> dict[str, object]:
+        go = Api(env.get("JOBS_API_URL", "http://127.0.0.1:8080"), env.get("JOBS_API_KEY", ""))
+        return go.data()
+
+    return run(asked, ask_go, env.get("BACKUP_DATABASE_URL", ""), say)
+
+
 def main(arguments: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(prog="rezero_jobs")
     commands = parser.add_subparsers(dest="command", required=True)
@@ -141,7 +160,15 @@ def main(arguments: list[str] | None = None) -> int:
     restoring.add_argument("file", help="the zip")
     restoring.add_argument("--check", action="store_true", help="do it all and take it back")
     restoring.add_argument("--production", action="store_true", help="the live database")
+    comparing = commands.add_parser("compare", help="gen 1 and gen 2, held against each other")
+    comparing.add_argument("--sheet", default="data/sealed/compare", help="folder of the sheet")
+    comparing.add_argument("--gen1", default="data/sealed/gen1", help="folder of gen 1's files")
+    comparing.add_argument("--zip", help="which backup, when the folder has several")
+    comparing.add_argument("--xlsx", help="which Excel download, when it has several")
+    comparing.add_argument("--out", default="data/compare", help="where the values go")
     chosen = parser.parse_args(arguments)
+    if chosen.command == "compare":
+        return _compare(chosen)
     if chosen.command == "serve":
         return _serve()
     if chosen.command == "backup" and chosen.what == "restore":

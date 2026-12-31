@@ -498,6 +498,26 @@ jobs:
           uvx pip-audit@2.10.1 -r ../api/requirements.txt --no-deps --disable-pip
           --ignore-vuln CVE-2026-137940
 
+      - name: A made-up gen 1, moved, and the app running on it (phase 74.1)
+        # For the comparison's proof in the next step: the made-up backup goes
+        # through the real move, as its own login, into a database of its own.
+        env:
+          MOVED_OWNER_URL: postgres://postgres@localhost:5432/moved?sslmode=disable
+          MOVE_DATABASE_URL: postgres://rezero_move@localhost:5432/moved?sslmode=disable
+          MOVE_PRODUCTION_HOST: production.example.invalid
+        run: |
+          psql "$TEST_DATABASE_URL" -c 'CREATE DATABASE moved'
+          (cd ../.. && go run ./server/cmd/migrate -env MOVED_OWNER_URL up)
+          uv run python -m tests.leave_moved "$RUNNER_TEMP/gen1"
+          (cd ../.. && go build -o "$RUNNER_TEMP/serve" ./server/cmd/serve)
+          DATABASE_URL="postgres://rezero_api@localhost:5432/moved?sslmode=disable" \
+            nohup "$RUNNER_TEMP/serve" -ci-session "$RUNNER_TEMP/session.txt" \
+            -ci-jobs-key "$RUNNER_TEMP/jobs-key.txt" >"$RUNNER_TEMP/serve.log" 2>&1 &
+          for try in $(seq 1 30); do
+            if curl -sf http://127.0.0.1:8080/api/v1/health >/dev/null; then break; fi
+            sleep 1
+          done
+          curl -sf http://127.0.0.1:8080/api/v1/health
       - name: The jobs service (phase 69) — lock file, lint, format, types, tests
         # Against a made-up Google and a made-up store only: no test leaves the
         # runner. The backup (phase 73) reads a database of its own, filled with
@@ -507,6 +527,11 @@ jobs:
           TEST_BACKUP_OWNER_URL: postgres://postgres@localhost:5432/backups?sslmode=disable
           TEST_BACKUP_READER_URL: postgres://rezero_backup@localhost:5432/backups?sslmode=disable
           TEST_RESTORE_URL: postgres://postgres@localhost:5432/restored?sslmode=disable
+          TEST_MOVED_OWNER_URL: postgres://postgres@localhost:5432/moved?sslmode=disable
+          TEST_MOVED_READER_URL: postgres://rezero_backup@localhost:5432/moved?sslmode=disable
+          TEST_MOVED_FOLDER: ${{ runner.temp }}/gen1
+          TEST_MOVED_API: http://127.0.0.1:8080
+          TEST_MOVED_KEY_FILE: ${{ runner.temp }}/jobs-key.txt
         run: |
           psql "$TEST_DATABASE_URL" -c 'CREATE DATABASE backups' -c 'CREATE DATABASE restored'
           (cd .. && go run ./server/cmd/migrate -env TEST_BACKUP_OWNER_URL up)
