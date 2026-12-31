@@ -78,7 +78,7 @@ func pullFrom(ctx context.Context, q *store.Queries, rows [][]views.SheetCell) (
 	if err != nil {
 		return nil, views.Pull{}, err
 	}
-	w := views.Build(d, now())
+	w := built(ctx, d)
 	m, err := saves.PullMemory(ctx, q, w.CurrentRubric())
 	if err != nil {
 		return nil, views.Pull{}, err

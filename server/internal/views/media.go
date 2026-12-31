@@ -1,7 +1,12 @@
 package views
 
 import (
+	"crypto/hmac"
+	"crypto/sha256"
+	"encoding/hex"
+	"strconv"
 	"strings"
+	"time"
 
 	"github.com/masterbobi2008-blip/rezero-db/server/internal/api"
 	"github.com/masterbobi2008-blip/rezero-db/server/internal/rules/reveal"
@@ -9,10 +14,53 @@ import (
 
 // Covers and files (phase 38, D6 DB3). The cover rule is decided here and
 // nowhere else: a picture's address is written only for a cover that may be
-// shown, and the media service asks FileVisible before it sends a byte.
+// shown. The address carries a pass that says so (SignPictures), good for this
+// session and a few minutes; without a good one the media service asks
+// FileVisible before it sends a byte.
 
 // mediaPath is where the media service serves a file.
 const mediaPath = "/api/v1/media/files/"
+
+// passStep is how often the passes change: one is good for one to two steps, and
+// the answers of one step hold the same addresses, so the browser knows them again.
+const passStep = 10 * time.Minute
+
+// pictureSigner is what a session's passes are made from.
+type pictureSigner struct {
+	key     []byte
+	session string
+	until   int64
+}
+
+// SignPictures gives the pictures' addresses their pass (phase 78, Part 3): the
+// view has already decided that they may be shown, so the media service needn't
+// have everything loaded and decided again for each one. key is the media
+// service's key as the database holds it (its hash, which the service can work out
+// from its own); token is the session's, so an address is no good without its
+// cookie. With either missing the addresses stay plain.
+func (w *World) SignPictures(key, token string, now time.Time) *World {
+	if key == "" || token == "" {
+		return w
+	}
+	step := int64(passStep / time.Second)
+	sum := sha256.Sum256([]byte(token))
+	w.pictures = &pictureSigner{
+		key: []byte("picture:" + key), session: hex.EncodeToString(sum[:]), until: (now.Unix()/step + 2) * step,
+	}
+	return w
+}
+
+// thumb is the address of a picture's small copy. Only for one that may be shown.
+func (w *World) thumb(file string) *string {
+	address := mediaPath + file + "/thumb"
+	if s := w.pictures; s != nil {
+		until := strconv.FormatInt(s.until, 10)
+		mac := hmac.New(sha256.New, s.key)
+		mac.Write([]byte(file + "\n" + until + "\n" + s.session))
+		address += "?until=" + until + "&pass=" + hex.EncodeToString(mac.Sum(nil))
+	}
+	return &address
+}
 
 // cover is a cover as a list sends it. own is the story's own cover file,
 // empty for anything else.
@@ -35,7 +83,7 @@ func (w *World) coverImage(c reveal.Cover, own string) *string {
 	if file == "" {
 		return nil
 	}
-	return some(mediaPath + file + "/thumb")
+	return w.thumb(file)
 }
 
 func (w *World) coverFile(c reveal.Cover, own string) string {
@@ -103,7 +151,7 @@ func (w *World) spineImage(n int) *string {
 	if !ok || v.SpineFile == "" || !w.gate.SpineShows(n) {
 		return nil
 	}
-	return some(mediaPath + v.SpineFile + "/thumb")
+	return w.thumb(v.SpineFile)
 }
 
 // Spines is Settings' list: every volume by number, whether a spine is

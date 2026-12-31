@@ -6,8 +6,11 @@ import (
 	"encoding/hex"
 	"net/http"
 	"net/http/httptest"
+	"regexp"
+	"strconv"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/jackc/pgx/v5"
 
@@ -108,6 +111,65 @@ func TestCoversAndFilesOnTheDatabase(t *testing.T) {
 			t.Fatalf("a removed cover answered %d", got)
 		}
 		change(t, http.MethodDelete, "/side-stories/"+story+"/cover", "", 204)
+	})
+}
+
+// TestAPictureHiddenAgainOnTheDatabase: the page's address says the picture may be
+// seen (a pass, phase 78, Part 3). Once the rule hides it again no answer holds an
+// address, the media service gets a no when it asks, and the pass handed out before
+// is one that ends within twenty minutes.
+func TestAPictureHiddenAgainOnTheDatabase(t *testing.T) {
+	inMadeUpJourney(t, func(ctx context.Context, tx pgx.Tx, _ ids) {
+		restore := database.Override(database.InTx{Tx: tx})
+		defer restore()
+		if _, err := tx.Exec(ctx, `RESET ROLE`); err != nil {
+			t.Fatal(err)
+		}
+		// Volume 9 isn't reached: only "Show all covers" shows its cover.
+		file := column(ctx, t, tx, `INSERT INTO media.file (storage_key, purpose, original_name, content_type, size_bytes, sha256)
+			VALUES ('test/later', 'cover', 'made-up', 'image/png', 1, repeat('c', 64)) RETURNING id::text`)[0]
+		if _, err := tx.Exec(ctx, `UPDATE core.publication b SET cover_file_id = $1::uuid FROM core.main_volume v JOIN core.work w ON w.id = v.work_id
+			WHERE b.id = w.publication_id AND v.number = 9`, file); err != nil {
+			t.Fatal(err)
+		}
+		sum := sha256.Sum256([]byte(testMediaKey))
+		if err := store.New(tx).PutServiceKey(ctx, store.PutServiceKeyParams{Part: "media", KeySha256: hex.EncodeToString(sum[:])}); err != nil {
+			t.Fatal(err)
+		}
+		if _, err := tx.Exec(ctx, `SET LOCAL ROLE `+database.APILogin); err != nil {
+			t.Fatal(err)
+		}
+		showAll := func(on string) {
+			t.Helper()
+			if _, err := tx.Exec(ctx, `UPDATE core.settings SET show_all_covers = `+on); err != nil {
+				t.Fatal(err)
+			}
+		}
+		address := regexp.MustCompile(`/media/files/` + file + `/thumb\?until=(\d+)&pass=[0-9a-f]{64}`)
+		pages := func() string {
+			all := ""
+			for _, path := range []string{"/views/home", "/views/volumes", "/views/volumes/9", "/views/queue", "/views/rankings", "/views/side-content", "/views/log"} {
+				all += send(call{method: http.MethodGet, path: BaseURL + path}).body
+			}
+			return strings.ReplaceAll(all, `\u0026`, "&")
+		}
+		showAll("false")
+		if strings.Contains(pages(), file) || askAccess(file, testMediaKey) != 404 {
+			t.Error("a cover not reached is on a page, or served")
+		}
+		showAll("true")
+		found := address.FindStringSubmatch(pages())
+		if found == nil || askAccess(file, testMediaKey) != 204 {
+			t.Fatal("with every cover shown its address has no pass, or it isn't served")
+		}
+		until, err := strconv.ParseInt(found[1], 10, 64)
+		if left := time.Unix(until, 0).Sub(leakNow); err != nil || left <= 0 || left > 20*time.Minute {
+			t.Errorf("the pass is good for %v", left)
+		}
+		showAll("false")
+		if strings.Contains(pages(), file) || askAccess(file, testMediaKey) != 404 {
+			t.Error("hidden again, the cover is still on a page, or served")
+		}
 	})
 }
 

@@ -68,7 +68,7 @@ func (server) GetSheetData(ctx context.Context, _ api.GetSheetDataRequestObject)
 	if err != nil {
 		return nil, oplog.Coded("sheet.to_link", err)
 	}
-	w := views.Build(data, now())
+	w := built(ctx, data)
 	out := w.Sheet(now())
 	out.Spreadsheet, out.ToLink, out.Live = link.SpreadsheetID, w.StillStories(toLink), onProduction()
 	return api.GetSheetData200JSONResponse(out), nil

@@ -11,6 +11,47 @@ import (
 	"github.com/jackc/pgx/v5/pgtype"
 )
 
+const listAttachedFiles = `-- name: ListAttachedFiles :many
+SELECT f.id, f.original_name, f.content_type, f.size_bytes
+  FROM media.file f
+ WHERE f.deleted_at IS NULL
+   AND EXISTS (SELECT 1 FROM core.work_attachment a WHERE a.file_id = f.id AND a.deleted_at IS NULL)
+`
+
+type ListAttachedFilesRow struct {
+	ID           string
+	OriginalName string
+	ContentType  string
+	SizeBytes    int64
+}
+
+// The attached files' details for a page (the API may read these columns of
+// media.file, never the storage key: migration 00008).
+func (q *Queries) ListAttachedFiles(ctx context.Context) ([]ListAttachedFilesRow, error) {
+	rows, err := q.db.Query(ctx, listAttachedFiles)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []ListAttachedFilesRow{}
+	for rows.Next() {
+		var i ListAttachedFilesRow
+		if err := rows.Scan(
+			&i.ID,
+			&i.OriginalName,
+			&i.ContentType,
+			&i.SizeBytes,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const listEntities = `-- name: ListEntities :many
 SELECT id, kind, name, first_volume, visibility, from_master_list,
        (kind = 'camp' AND name IN ('Emilia', 'Crusch', 'Felt', 'Priscilla', 'Anastasia'))::boolean AS seeded
@@ -82,52 +123,6 @@ func (q *Queries) ListEntityAliases(ctx context.Context) ([]ListEntityAliasesRow
 	for rows.Next() {
 		var i ListEntityAliasesRow
 		if err := rows.Scan(&i.EntityID, &i.Alias, &i.Position); err != nil {
-			return nil, err
-		}
-		items = append(items, i)
-	}
-	if err := rows.Err(); err != nil {
-		return nil, err
-	}
-	return items, nil
-}
-
-const listFileDetails = `-- name: ListFileDetails :many
-SELECT id, purpose, original_name, content_type, size_bytes, width, height
-  FROM media.file
- WHERE deleted_at IS NULL AND id = ANY($1::uuid[])
-`
-
-type ListFileDetailsRow struct {
-	ID           string
-	Purpose      string
-	OriginalName string
-	ContentType  string
-	SizeBytes    int64
-	Width        *int32
-	Height       *int32
-}
-
-// A file's details for a page (the API may read these columns of
-// media.file, never the storage key: migration 00008).
-func (q *Queries) ListFileDetails(ctx context.Context, ids []string) ([]ListFileDetailsRow, error) {
-	rows, err := q.db.Query(ctx, listFileDetails, ids)
-	if err != nil {
-		return nil, err
-	}
-	defer rows.Close()
-	items := []ListFileDetailsRow{}
-	for rows.Next() {
-		var i ListFileDetailsRow
-		if err := rows.Scan(
-			&i.ID,
-			&i.Purpose,
-			&i.OriginalName,
-			&i.ContentType,
-			&i.SizeBytes,
-			&i.Width,
-			&i.Height,
-		); err != nil {
 			return nil, err
 		}
 		items = append(items, i)

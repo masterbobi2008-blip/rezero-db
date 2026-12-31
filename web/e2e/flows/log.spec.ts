@@ -58,3 +58,28 @@ test("on a phone the Save bar and the −1 and +1 buttons work", async ({ page }
     info.project.name,
   );
 });
+
+test("the light on the thread goes to the page at once, before the server has answered", async ({
+  page,
+}) => {
+  await page.goto("/log?volume=7&from=%2F");
+  const { from, to } = logPage(page);
+  await expect(from).not.toHaveValue("");
+  const thread = page.getByRole("slider", { name: "Pages to, on the thread" });
+  await expect(thread).toBeAttached();
+  // From here on the server's answers wait until the test lets them go.
+  let letGo = () => {};
+  const held = new Promise<void>((resolve) => {
+    letGo = resolve;
+  });
+  await page.route("**/api/v1/previews/log", async (route) => {
+    await held;
+    await route.continue();
+  });
+  const page5 = String(Number(await from.inputValue()) + 4);
+  await to.fill(page5);
+  await expect(thread).toHaveValue(page5);
+  await expect(page.locator(".lg-tip")).toHaveText(page5);
+  letGo();
+  await expect(thread).toHaveValue(page5);
+});

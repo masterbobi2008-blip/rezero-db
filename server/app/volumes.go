@@ -107,7 +107,7 @@ func volumeSave(ctx context.Context, number, opID string, request any, lock, do 
 		if err != nil {
 			return volumeDone{}, err
 		}
-		out, err := plan(views.Build(data, now()), int(n))
+		out, err := plan(built(ctx, data), int(n))
 		if err != nil {
 			return volumeDone{}, err
 		}

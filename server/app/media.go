@@ -37,7 +37,7 @@ func worldNow(ctx context.Context) (*views.World, error) {
 	if err != nil {
 		return nil, err
 	}
-	return views.Build(data, now()), nil
+	return built(ctx, data), nil
 }
 
 // serviceKeyOK compares the hash of the key a service sent with the stored one.

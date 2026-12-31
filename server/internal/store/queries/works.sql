@@ -44,9 +44,10 @@ SELECT work_id, file_id, position, created_at
  WHERE deleted_at IS NULL
  ORDER BY work_id, position;
 
--- name: ListFileDetails :many
--- A file's details for a page (the API may read these columns of
+-- name: ListAttachedFiles :many
+-- The attached files' details for a page (the API may read these columns of
 -- media.file, never the storage key: migration 00008).
-SELECT id, purpose, original_name, content_type, size_bytes, width, height
-  FROM media.file
- WHERE deleted_at IS NULL AND id = ANY(sqlc.arg(ids)::uuid[]);
+SELECT f.id, f.original_name, f.content_type, f.size_bytes
+  FROM media.file f
+ WHERE f.deleted_at IS NULL
+   AND EXISTS (SELECT 1 FROM core.work_attachment a WHERE a.file_id = f.id AND a.deleted_at IS NULL);

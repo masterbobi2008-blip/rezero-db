@@ -248,7 +248,7 @@ func formWorld(ctx context.Context, s *saves.Save) (*views.World, error) {
 	if err != nil {
 		return nil, err
 	}
-	return views.Build(d, now()), nil
+	return built(ctx, d), nil
 }
 
 type formAddRequest struct {

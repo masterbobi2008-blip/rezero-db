@@ -1,6 +1,7 @@
 """The media service's routes (phase 38; contract/openapi.yaml, the "media" ones).
 
-Every answer about a file comes after the Go API said it may be shown. The only
+Every answer about a file comes after the Go API said it may be shown: with the pass in the
+address it wrote (a picture's small copy), or asked here. The only
 thing ever deleted from the store is an upload that failed its check: a fresh
 random name from a ticket this service signed, with no row in the database.
 """
@@ -27,6 +28,9 @@ from rezero_media.db import New, Row
 ALLOWANCE_BYTES = 900 * checks.MB
 """Uploads stop before the store passes 900 MB of the free 1 GB (D6 DB3)."""
 _TICKET_SECONDS = 600
+_SESSION_COOKIE = "__Host-rezero_session"
+_KEEP_SECONDS = 365 * 24 * 60 * 60
+"""How long a browser may keep a small picture: a file's row and its bytes never change."""
 _UPLOAD_KEY = re.compile(r"up/[0-9a-f]{32}\.[a-z]{3,4}")
 _NOT_ARRIVED = "The upload didn't arrive. Try again."
 
@@ -61,6 +65,7 @@ class Request:
     path: str  # after /api/v1/media
     headers: dict[str, str]  # names in lower case
     body: bytes = b""
+    query: str = ""
 
 
 @dataclass
@@ -107,6 +112,15 @@ def _same_site(headers: dict[str, str]) -> bool:
     return origin is None or urllib.parse.urlsplit(origin).netloc == headers.get("host")
 
 
+def _session(cookie: str) -> str:
+    """The session's token in a cookie header, "" without one (the first of the name, as in Go)."""
+    for part in cookie.split(";"):
+        name, _, value = part.strip().partition("=")
+        if name == _SESSION_COOKIE:
+            return value
+    return ""
+
+
 def _file_id(text: str) -> str | None:
     try:
         return str(uuid.UUID(text)) if len(text) == 36 else None
@@ -128,6 +142,8 @@ class Service:
         self._records = records
         self._gate = gate
         self._secret = ("ticket:" + secret).encode()
+        # Go knows this service's key only by its hash, so that signs the passes.
+        self._passes = ("picture:" + hashlib.sha256(secret.encode()).hexdigest()).encode()
         self._now = now
         self._get = get
 
@@ -161,11 +177,29 @@ class Service:
         file_id = _file_id(text)
         if file_id is None:
             return not_found()
-        allowed = self._gate.may_show(request.headers.get("cookie", ""), file_id)
-        if allowed == 401:
-            return signed_out()
-        row = self._records.get(file_id) if allowed == 204 else None
+        if do != self._thumb or not self._passed(request, file_id):
+            allowed = self._gate.may_show(request.headers.get("cookie", ""), file_id)
+            if allowed == 401:
+                return signed_out()
+            if allowed != 204:
+                return not_found()
+        row = self._records.get(file_id)
         return not_found() if row is None else do(request, row)
+
+    def _passed(self, request: Request, file_id: str) -> bool:
+        """Whether the address carries Go's own word that this session may see the picture now.
+
+        Written by views.SignPictures, for the picture's small copy only. One that is too old, or
+        isn't right, decides nothing: Go is asked, as for an address without a pass.
+        """
+        query = urllib.parse.parse_qs(request.query)
+        until, given = query.get("until", [""])[0], query.get("pass", [""])[0]
+        session = _session(request.headers.get("cookie", ""))
+        if not session or not re.fullmatch(r"[0-9]{1,12}", until) or int(until) <= self._now():
+            return False
+        said = f"{file_id}\n{until}\n{hashlib.sha256(session.encode()).hexdigest()}"
+        want = hmac.new(self._passes, said.encode(), hashlib.sha256).hexdigest()
+        return hmac.compare_digest(want.encode(), given.encode())
 
     # --- uploading ------------------------------------------------------------------
 
@@ -291,11 +325,13 @@ class Service:
 
     # --- serving --------------------------------------------------------------------
 
-    def _cached(self, request: Request, etag: str) -> Response | None:
+    def _cached(
+        self, request: Request, etag: str, keep: str = "private, no-cache"
+    ) -> Response | None:
         """The browser's copy is still good: it asked, it was allowed, nothing is sent again."""
         if request.headers.get("if-none-match") != etag:
             return None
-        return Response(304, {"etag": etag, "cache-control": "private, no-cache"})
+        return Response(304, {"etag": etag, "cache-control": keep})
 
     def _whole(self, request: Request, row: Row) -> Response:
         etag = f'"{row.sha256[:32]}"'
@@ -324,7 +360,12 @@ class Service:
         if not row.content_type.startswith("image/"):
             return not_found()
         etag = f'"{row.sha256[:32]}-t"'
-        if (kept := self._cached(request, etag)) is not None:
+        # An address with a pass is only ever on a page that may show the picture, so the device
+        # may keep it. The plain address stands for the file itself and is asked for every time.
+        keep = "private, no-cache"
+        if "pass" in urllib.parse.parse_qs(request.query):
+            keep = f"private, max-age={_KEEP_SECONDS}, immutable"
+        if (kept := self._cached(request, etag, keep)) is not None:
             return kept
         # Named by the picture's checksum, so dev and production share one copy.
         width = images.SPINE_WIDTH if row.purpose == "spine" else images.THUMB_WIDTH
@@ -342,7 +383,7 @@ class Service:
             {
                 "content-type": "image/webp",
                 "content-length": str(len(small)),
-                "cache-control": "private, no-cache",
+                "cache-control": keep,
                 "etag": etag,
             },
             [small],

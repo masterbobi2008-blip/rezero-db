@@ -5,7 +5,7 @@ import type { Page } from "@playwright/test";
 import { expect, test } from "../support/test.ts";
 import { made, volumesView } from "../support/volumes.ts";
 
-const pictures = "**/api/v1/media/files/*/thumb";
+const pictures = /\/api\/v1\/media\/files\/[^/]+\/thumb(\?|$)/;
 const address = (name: string) => `/api/v1/media/files/${name}/thumb`;
 
 /** A plain made-up picture, `tall` times as tall as it is wide. */
@@ -110,4 +110,41 @@ test("thirty spines of different shapes stand whole on the shelf, with their gap
   } else {
     expect(wide).toBeLessThanOrEqual(room); // all of them fit
   }
+});
+
+test("a picture this device has is not asked for again, though its address has a new pass", async ({
+  page,
+}) => {
+  let pass = "until=1&pass=first";
+  const asked: string[] = [];
+  await page.route(pictures, async (route) => {
+    asked.push(new URL(route.request().url()).search);
+    await route.fulfill({
+      ...drawing(1.5),
+      headers: { "cache-control": "private, max-age=31536000, immutable" },
+    });
+  });
+  await page.route(volumesView, async (route) => {
+    const arcs = made.sampleVolumes.arcs.map((arc) => ({
+      ...arc,
+      volumes: arc.volumes.map((row) =>
+        row.number === 6
+          ? { ...row, cover: { shown: true, image: `${address("cover")}?${pass}` } }
+          : row,
+      ),
+    }));
+    await route.fulfill({ json: { ...made.sampleVolumes, arcs } });
+  });
+  const cover = page.locator(".vl-row img");
+  const loaded = () =>
+    expect
+      .poll(() => cover.evaluate((i) => (i as HTMLImageElement).naturalWidth), { timeout: 10_000 })
+      .toBeGreaterThan(0);
+  await page.goto("/volumes");
+  await loaded();
+  pass = "until=2&pass=second";
+  await page.reload();
+  await loaded();
+  await expect(cover).toHaveAttribute("src", /pass=first$/);
+  expect(asked.every((search) => search === "?until=1&pass=first")).toBe(true);
 });
