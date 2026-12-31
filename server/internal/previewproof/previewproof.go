@@ -23,6 +23,59 @@ import (
 	"github.com/masterbobi2008-blip/rezero-db/server/internal/store"
 )
 
+// Timed is one answer: how long it took from the first byte sent, with the
+// connection already open as a browser's is, and in all.
+type Timed struct{ Answer, All time.Duration }
+
+var timed = regexp.MustCompile(`(?m)^(\d{3}) (\d+\.\d+) (\d+\.\d+)\r?$`)
+
+// Times asks for every address with the session and says how long each took; the
+// answers themselves are thrown away. together: all at once over one connection, as a
+// browser asks for a page's pictures; else one after the other.
+func (p *Preview) Times(ctx context.Context, method string, paths []string, body string, together bool) ([]Timed, error) {
+	args := []string{"--yes", "vercel@68", "curl", p.Address + paths[0], "--yes", "--",
+		"--silent", "--show-error", "--max-time", "120", "--request", method,
+		"--write-out", "%{http_code} %{time_total} %{time_pretransfer}\n",
+		"--header", "Cookie: " + auth.CookieName + "=" + p.Token}
+	if together {
+		args = append(args, "--parallel", "--parallel-max", "100")
+	}
+	if body != "" {
+		args = append(args, "--header", "Content-Type: application/json", "--data", body)
+	}
+	for _, path := range paths[1:] {
+		args = append(args, p.Address+path)
+	}
+	for range paths {
+		args = append(args, "--output", os.DevNull)
+	}
+	cmd := exec.CommandContext(ctx, "npx", args...) //nolint:gosec // as in Curl
+	var out bytes.Buffer
+	cmd.Stdout = &out
+	if err := cmd.Run(); err != nil {
+		return nil, fmt.Errorf("%s: no answer", method)
+	}
+	var all []Timed
+	for _, m := range timed.FindAllStringSubmatch(out.String(), -1) {
+		if m[1] != "200" {
+			return nil, fmt.Errorf("%s answered %s, want 200", method, m[1])
+		}
+		total, err := strconv.ParseFloat(m[2], 64)
+		if err != nil {
+			return nil, err
+		}
+		before, err := strconv.ParseFloat(m[3], 64)
+		if err != nil {
+			return nil, err
+		}
+		all = append(all, Timed{time.Duration((total - before) * float64(time.Second)), time.Duration(total * float64(time.Second))})
+	}
+	if len(all) != len(paths) {
+		return nil, fmt.Errorf("%s: %d answers, want %d", method, len(all), len(paths))
+	}
+	return all, nil
+}
+
 // Preview is the deployment and its own branch of the database.
 type Preview struct {
 	Address, Token string

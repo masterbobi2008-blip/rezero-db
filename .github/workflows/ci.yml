@@ -676,6 +676,16 @@ jobs:
           url="$(bash .github/scripts/neon.sh url "preview/$GITHUB_REF_NAME")"
           echo "::add-mask::$url"
           DATABASE_URL="$url" go run ./server/cmd/sheetproof "$ADDRESS"
+      - name: How fast it is (phase 78, Part 3)
+        # On the preview itself, with a made-up journey as big as Bobi's own (110
+        # stories, 130 sessions, 50 pictures) in its own copy of the database, taken
+        # away again: Log reading's answer, and three pages with all their pictures.
+        env:
+          ADDRESS: ${{ steps.deploy.outputs.address }}
+        run: |
+          url="$(bash .github/scripts/neon.sh url "preview/$GITHUB_REF_NAME")"
+          echo "::add-mask::$url"
+          DATABASE_URL="$url" go run ./server/cmd/speedproof "$ADDRESS" | tee -a "$GITHUB_STEP_SUMMARY"
 
   deploy:
     name: Publish to production
