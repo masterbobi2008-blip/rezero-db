@@ -453,8 +453,8 @@ Covers and the attached file go to a private Vercel Blob store. Free on Hobby (1
 ### The app-data checks (phase 22)
 After `move run` on `dev`, open the preview or local app on that branch, **sign in**, then open `/golden`. The "App data" section (only for a signed-in visitor; signed out it says "Sign in to see the app-data checks.") has green rows with doc 10's numbers (106 entries, 9/60/37, 102 rated, six at 10.00, 46 queue items, covers for Volumes 1–7, 19 stories showing a book's cover, 82 characters, 19 places) and "look" rows (today's position, queue dates, chapter rows) to compare with gen 1's pages **on the same day**. If you've read since 5–7 Dec, add your progress by hand first; the green rows assume none.
 
-### Production (not in this phase)
-Phase 22 adds the files; after its checks pass on `dev`, you decide when the real data goes to production. The Blob store is shared (keys start `gen1/`), so a production run uploads nothing new. Then: set `MOVE_DATABASE_URL` to production's `rezero_move` (reset its password on the `production` branch, the same command), run `move run --production`, type the words, and set it back (reset the password again, so the wall closes). Previews then copy real data and the made-up data stops by itself.
+### Production
+`docs/switch.md` has the whole evening, step by step; this is only what the move needs. The Blob store is shared (keys start `gen1/`), so a production run uploads nothing new. Then: set `MOVE_DATABASE_URL` to production's `rezero_move` (reset its password on the `production` branch, the same command), run `move run --production`, type the words, and set it back (reset the password again, so the wall closes). Previews then copy real data and the made-up data stops by itself.
 
 ## Covers and files (phase 38)
 Stories' covers and attached files live in the private Blob store (phase 22). The media service (`media/`) checks and sends them; it needs its own database login and a key it shares with the API.
@@ -585,8 +585,8 @@ The loader adds the master lists' and research files' missing names and chapter 
 - `verify.not_stable` or `verify.listed_changed`: nothing was written; tell Claude the code.
 - After a new move on `dev`, the move refuses because of "foreign rows" (the loader's rows): run it with `--discard-gen2-changes`, then the loader again.
 
-### Production (not in this phase)
-After the real data is on production (the move's "Production"), set `REF_DATABASE_URL` to production's `rezero_ref` (reset its password on the `production` branch, the same command with `--branch production` and `connection-string production`), run `load --check --production`, then `load --production`, type the words, and reset the password again so the wall closes.
+### Production
+`docs/switch.md`, step 6. In short: after the real data is on production (the move's "Production"), set `REF_DATABASE_URL` to production's `rezero_ref` (reset its password on the `production` branch, the same command with `--branch production` and `connection-string production`), run `load --check --production`, then `load --production`, type the words, and reset the password again so the wall closes.
 
 ## The library tool (phase 38.1)
 
@@ -740,7 +740,7 @@ Then load `.env` again in the same window.
 - **`db.28P01`:** the password is wrong; do the set-up again.
 
 ## The Google Sheet (phases 69 to 72)
-The app writes into the sheet's **test copy** only: until phase 78 it refuses any spreadsheet whose title doesn't end with `(gen 2 test)`. The jobs service (`jobs/`) does it, with gen 1's service account.
+**Only the live app writes into your real sheet** (phase 78). The laptop, `dev` and every preview refuse any spreadsheet whose title doesn't end with `(gen 2 test)`, so what you try there goes into the test copy. The jobs service (`jobs/`) does it, with gen 1's service account.
 
 ### Once on the laptop
 Load `.env` first ("Load `.env` into PowerShell").
@@ -794,6 +794,13 @@ uv run --locked --project jobs python -m rezero_jobs link --check
 ```
 says how many rows of Sidecontent fit a story and which rows don't, by their number. Without `--check` it writes each story's App Id into column X, over gen 1's number. Only the same name counts (big or small letters and double spaces don't matter), and only if it stands once. Every other row is left alone: correct its name in the sheet and run it again. Then push.
 
+### The same for the live app, from the laptop
+`push`, `link` and `compare` take `--production`. Then they work with the live app and nothing else: with settings of their own in `.env` (`LIVE_API_URL`, `LIVE_JOBS_API_KEY`, `LIVE_BACKUP_DATABASE_URL`; `docs/switch.md`, step 1, makes them), after you type `push to production`, `link to production` or `compare with production`, also with `--check`. The app that answers must say itself that it is the live one. Without the flag they refuse every address but the laptop's own.
+```powershell
+uv run --locked --project jobs python -m rezero_jobs push --check --production
+```
+The live app pushes by itself after every save and once a night; you need this only to look first, or to link rows you added.
+
 ### Pull from the sheet
 Settings → Google Sheet → `Pull from the sheet`. The app reads your Sidecontent tab and shows what differs, the app beside the sheet. Looking changes nothing; only what you tick and accept is taken.
 
@@ -807,14 +814,15 @@ Settings → Google Sheet → `Pull from the sheet`. The app reads your Sidecont
 ### On the live app
 It starts once these three are in Vercel (Settings → Environment Variables, only `Production`, all as Sensitive); until then the live app says it has no Google key:
 - **`GOOGLE_SERVICE_ACCOUNT`:** the whole text of the key file.
-- **`JOBS_API_KEY`:** a key of its own, not the laptop's. Its hash goes into the production database with `go run ./server/cmd/account … jobs-key`, as on the laptop.
+- **`JOBS_API_KEY`:** a key of its own, not the laptop's. `docs/switch.md`, step 1, makes it, with its hash in the live database and a copy in `.env` for the commands above.
 - **`CRON_SECRET`:** any long random text. With it Vercel's clock may start the night's push (between 1 and 2 in the night in winter, an hour later in summer).
 
 After adding them, publish again (they count only for a new deployment), then link the sheet in the live app. A preview never has them: its sheet is a made-up one that takes everything and keeps nothing.
 
 ### If it stops
 It prints `Stopped:` and a code; a push that failed also has an error ID, which the log in Settings knows.
-- **`sheet.not_the_test_copy`:** the linked spreadsheet's title doesn't end with `(gen 2 test)`. That is the lock doing its work.
+- **`sheet.not_the_test_copy`:** the linked spreadsheet's title doesn't end with `(gen 2 test)`, and this isn't the live app. That is the lock doing its work.
+- **`live.…`:** a command with `--production`, or one that needs it: `docs/switch.md`, "If a command stops".
 - **`sheet.not_linked`:** no sheet is linked yet.
 - **`sheet.busy`:** another push is running. After 4 minutes at most the sheet is free again.
 - **`sheet.tab_missing`, `sheet.tab_too_small`:** one of the eight `app_` tabs or of your four isn't there, or is smaller than what goes in.
@@ -998,6 +1006,8 @@ Nothing was written, whatever it says.
 ## The comparison (from phase 74.1)
 One command says whether gen 2 holds, and works out, the same as gen 1. It compares every record of gen 1's Excel download with gen 2's database, and every cell of gen 1's sheet with the cell gen 2 would write there. **It changes nothing and doesn't talk to Google.** Run it after every fresh move, and once more at the switch.
 
+**For the live app** it is `compare --production`, after the move to production: `docs/switch.md`, steps 3 to 7. What follows here is for `dev`.
+
 **First, know this: step 4 empties and reloads `dev`.** Everything you tried out in gen 2 on `dev` is gone afterwards: sessions, ratings, Drafts, stories, covers you linked. Gen 1, its sheet and the live app aren't touched.
 
 Do steps 1 to 7 **on one day** and log nothing in gen 1 in between, or the files don't belong together.
@@ -1053,7 +1063,7 @@ It still compares, and says `The files don't belong together:` with the two coun
 - **`compare.nothing_read`** (with its name): a tab or table that can't be empty is empty.
 - **`compare.bad_cell`, `compare.points_nowhere`, `compare.file_missing`** (with table, row, column): gen 1's file has something there that can't be right. Look at that cell yourself, or tell Claude the place.
 - **`compare.no_database`:** `BACKUP_DATABASE_URL` isn't in this window; load `.env`. **`compare.database`** with a number: `28P01` is a wrong password (do the login's set-up again), no number means that it didn't answer: try again.
-- **`api.…`:** the app isn't running (step 6), or the jobs' key doesn't fit.
+- **`api.…`:** the app isn't running (step 6), or the jobs' key doesn't fit. **`live.…`:** `docs/switch.md`, "If a command stops".
 - **`compare.unexpected`:** tell Claude the line.
 
 ## Replace a key (all of them in one place)

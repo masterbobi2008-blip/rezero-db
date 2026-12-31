@@ -532,6 +532,7 @@ jobs:
           TEST_MOVED_FOLDER: ${{ runner.temp }}/gen1
           TEST_MOVED_API: http://127.0.0.1:8080
           TEST_MOVED_KEY_FILE: ${{ runner.temp }}/jobs-key.txt
+          TEST_SWITCH_SERVE: ${{ runner.temp }}/serve # the evening's rehearsal (phase 78)
         run: |
           psql "$TEST_DATABASE_URL" -c 'CREATE DATABASE backups' -c 'CREATE DATABASE restored'
           (cd .. && go run ./server/cmd/migrate -env TEST_BACKUP_OWNER_URL up)
