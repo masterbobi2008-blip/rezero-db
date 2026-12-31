@@ -91,9 +91,8 @@ async function putBack(client: QueryClient, undo: Schemas["RubricUndo"]): Promis
       return;
     }
     await refresh(client);
-    snackbar.error(
-      result.kind === "refused" ? result.words : (Object.values(result.problems)[0] ?? lost),
-    );
+    if (result.kind === "refused") snackbar.note(result.words);
+    else snackbar.error(Object.values(result.problems)[0] ?? lost);
   } catch {
     snackbar.error(lost);
   }

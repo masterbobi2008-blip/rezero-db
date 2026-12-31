@@ -111,7 +111,7 @@ export function RubricPage(props: RubricPageProps) {
         {ready && (
           <>
             <header className="rb-top">
-              <div className="sl-head-text rb-title">
+              <div className="soft-shade soft-shade-tabs rb-title">
                 <h1>
                   <span className="sr-only">Rubric: </span>
                   {view.title}

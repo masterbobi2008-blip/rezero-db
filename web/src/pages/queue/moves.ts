@@ -132,13 +132,14 @@ async function send(client: QueryClient, move: Move): Promise<boolean> {
   // What was made on top of it can't be made either, unless it waited: then each is tried.
   set(now.waited ? moves.filter((m) => m.opId !== opId) : moves.filter((m) => m.waited));
   await client.invalidateQueries({ queryKey });
-  snackbar.error(
-    now.waited
-      ? `Couldn’t move ${now.name}, the queue changed meanwhile.`
-      : result?.kind === "meanwhile"
-        ? result.words
+  if (!now.waited && result?.kind === "meanwhile") snackbar.note(result.words);
+  else {
+    snackbar.error(
+      now.waited
+        ? `Couldn’t move ${now.name}, the queue changed meanwhile.`
         : `Couldn’t move ${now.name}. Try again.`,
-  );
+    );
+  }
   return true;
 }
 

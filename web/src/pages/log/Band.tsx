@@ -1,5 +1,6 @@
 import { Suspense, type CSSProperties } from "react";
 import { scenes, type SceneKey } from "../../scenes/scenes";
+import "../../shell/soft-shade.css";
 
 /**
  * The scene band at the top of the page: the current painted scene (the twelve of

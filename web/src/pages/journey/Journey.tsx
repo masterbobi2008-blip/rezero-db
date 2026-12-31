@@ -121,7 +121,7 @@ export function JourneyPage(props: JourneyProps) {
 function Top({ view, asOf }: { view: JourneyView; asOf: string | undefined }) {
   return (
     <header className="jn-top">
-      <div className="sl-head-text jn-big">
+      <div className="soft-shade soft-shade-tabs jn-big">
         <span aria-hidden="true" className="jn-number">
           {view.day}
         </span>

@@ -5,8 +5,8 @@ import type { IconName } from "../components/icons";
  * the middle, Side content, Explore. Log is also the round button; the menu and the
  * top bar list the other four.
  *
- * Reading and Explore are doors, not places (phase 52.1, F7): each opens a menu of its
- * `pages`, and every one of those pages has tabs to its sisters. **This is the one list**: the
+ * Reading, Side content (since phase 78) and Explore are doors, not places (phase 52.1, F7): each
+ * opens a menu of its `pages`, and every one of those pages has tabs to its sisters. **This is the one list**: the
  * menu, the tabs, the current section and the order of page changes all read it. A page that
  * isn't built yet has no address: the menu says "Comes later" and the tabs leave it out. Its
  * build phase gives it `to`.
@@ -31,9 +31,13 @@ export const sections = [
   {
     key: "side-content",
     label: "Side content",
+    // Its first page too (phase 78, Part 3).
     to: "/side-content",
     icon: "side-content",
-    also: ["/rankings"],
+    pages: [
+      { key: "stories", label: "Stories", to: "/side-content", icon: "side-content" },
+      { key: "rankings", label: "Rankings", to: "/rankings", icon: "rankings" },
+    ],
   },
   {
     key: "explore",
@@ -59,8 +63,6 @@ export const sections = [
   label: string;
   to: string;
   icon: IconName;
-  /** Other pages that belong to this section, where it has no menu. */
-  also?: readonly string[];
   /** The section's own pages, in the menu's and the tabs' order. */
   pages?: readonly {
     key: string;
@@ -75,7 +77,7 @@ export const sections = [
 
 export type Section = (typeof sections)[number];
 
-/** A section with a menu: Reading or Explore. */
+/** A section with a menu: Reading, Side content or Explore. */
 export type Door = Extract<Section, { pages: unknown }>;
 
 /** A page that is built: it has an address. */
@@ -106,11 +108,7 @@ export function sectionIndex(pathname: string): number {
     if (s.to === "/") return pathname === "/";
     if (under(pathname, s.to)) return true;
     const others: readonly string[] =
-      "pages" in s
-        ? (s.pages as readonly SectionPage[]).filter(isBuilt).map((p) => p.to)
-        : "also" in s
-          ? s.also
-          : [];
+      "pages" in s ? (s.pages as readonly SectionPage[]).filter(isBuilt).map((p) => p.to) : [];
     return others.some((to) => under(pathname, to));
   });
   return found === -1 ? sections.length : found;

@@ -21,7 +21,7 @@ Settled in the Claude app from the brief "Characters, Locations, Camps and the t
 4. The tab says `Queue` on the phone and `Reading Queue` everywhere else.
 5. The quiet links `19 places` (Characters) and `82 characters` (Locations) go away; the tabs replace them.
 6. The page of a single volume has no tabs. It has its own way back.
-7. Side content stays without a menu. Its button opens the list.
+7. Side content stays without a menu. Its button opens the list. **Changed by Bobi on 31 Dec 2026 (phase 78):** it has a menu and tabs like the other two, with `Stories` and `Rankings`.
 8. and 9. (live lines that fade in, and their words on the first day): **not needed**, because there are no live lines.
 10. The old addresses `/reading` and `/explore` lead to the first page of the section: Daily Log and Characters.
 

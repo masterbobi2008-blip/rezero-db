@@ -146,7 +146,7 @@ function Top({ view, asOf }: { view: StatsView; asOf: string | undefined }) {
   const navigate = useNavigate();
   return (
     <header className="sa-top">
-      <div className="sl-head-text sa-big">
+      <div className="soft-shade soft-shade-tabs sa-big">
         <h1>
           <span className="sr-only">{view.title}</span>
           <span aria-hidden="true" className="sa-number">

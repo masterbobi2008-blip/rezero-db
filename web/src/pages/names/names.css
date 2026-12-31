@@ -24,7 +24,6 @@
 /* --- The top ----------------------------------------------------------------------------- */
 
 .nm-top {
-  position: relative;
   display: flex;
   align-items: flex-end;
   justify-content: space-between;
@@ -63,6 +62,7 @@
 }
 
 .nm-tools {
+  position: relative;
   display: flex;
   flex: none;
   align-items: flex-end;

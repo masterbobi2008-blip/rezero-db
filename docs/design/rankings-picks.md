@@ -4,7 +4,7 @@ Settled in the Claude desktop app from the brief "Rankings, Volumes and Reading 
 
 ## How it was settled
 - **Eight questions in three rounds.** The brief's question about covers was dropped, because pick 2 answers it. Filters were not asked: the Side content picks already settle them.
-- Bobi said ok to the prototype and to the Claude's choices below, and yes to the `See rankings` link on Side content.
+- Bobi said ok to the prototype and to the Claude's choices below, and yes to the `See rankings` link on Side content. **Changed by Bobi on 31 Dec 2026 (phase 78):** the link is gone; Side content has a menu and tabs with `Stories` and `Rankings`.
 - **Claude Code builds this one pick** (phase 41): laptop, tablet and phone, every state below.
 - Where this file and the prototype differ, **this file wins**. The differences are listed near the end.
 

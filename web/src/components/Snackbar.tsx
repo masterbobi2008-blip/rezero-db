@@ -15,6 +15,9 @@ import { Icon } from "./icons";
 // an upgrade touches one place. The rules:
 //  - one style, one message at a time (see `show`);
 //  - a success is short and goes away by itself after 6 seconds;
+//  - a note says why nothing changed ("Volume 7 is in your queue already.", or another device
+//    was first and the page shows it): nothing is wrong and nothing is lost, so it looks like a
+//    success and goes away like one (phase 78);
 //  - an error stays until it is closed, and says what to do;
 //  - announced politely to screen readers (the region is a labelled landmark;
 //    F6 reaches it from the keyboard, and the timer waits while it is hovered
@@ -23,24 +26,26 @@ import { Icon } from "./icons";
 //  - on a phone it floats higher, leaving room for the round Log button (phase 19).
 
 export interface SnackbarContent {
-  kind: "success" | "error";
+  kind: "success" | "note" | "error";
   message: string;
   action?: { label: string; onPress: () => void };
 }
 
-/** How long a success stays, in milliseconds. */
+const icons = { success: "check", note: "info", error: "alert" } as const;
+
+/** How long a success or a note stays, in milliseconds. */
 export const successTime = 6000;
 
 const queue = new ToastQueue<SnackbarContent>({ maxVisibleToasts: 1 });
 
 /**
- * One at a time: the newest message shows. A success it finds on screen is
- * replaced (it is only a confirmation, and would be stale later); an error is
+ * One at a time: the newest message shows. A success or a note it finds on screen is
+ * replaced (it would be stale later); an error is
  * kept, waits behind it and comes back when the newer one is closed.
  */
 function show(content: SnackbarContent, timeout?: number): string {
   for (const toast of [...queue.visibleToasts]) {
-    if (toast.content.kind === "success") queue.close(toast.key);
+    if (toast.content.kind !== "error") queue.close(toast.key);
   }
   return queue.add(content, timeout === undefined ? undefined : { timeout });
 }
@@ -52,6 +57,10 @@ export const snackbar = {
    */
   success(message: string, action?: SnackbarContent["action"], timeout = successTime) {
     return show({ kind: "success", message, action }, timeout);
+  },
+  /** Why nothing changed, where nothing is wrong. It goes away by itself. */
+  note(message: string) {
+    return show({ kind: "note", message }, successTime);
   },
   /** Something went wrong: say what to do. It stays until it is closed. */
   error(message: string, action?: SnackbarContent["action"]) {
@@ -84,7 +93,7 @@ export function SnackbarRegion() {
           )}
         >
           <Icon
-            name={toast.content.kind === "error" ? "alert" : "check"}
+            name={icons[toast.content.kind]}
             size={22}
             className={toast.content.kind === "error" ? "shrink-0 text-danger-ink" : "shrink-0"}
           />

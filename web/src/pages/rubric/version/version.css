@@ -233,15 +233,10 @@
 /* --- A Draft with few ratings -------------------------------------------------------------------------- */
 
 /* These two may still lie on the painting's foot: the title's soft shade, smaller. */
-:is(.vs-rated, .vs-key)::before {
-  content: "";
-  position: absolute;
-  z-index: -1;
-  inset: 0 -0.375rem;
-  border-radius: 0.75rem;
-  background: var(--band-shade);
-  box-shadow: 0 0 1rem 0.5rem var(--band-shade);
-  pointer-events: none;
+:is(.vs-rated, .vs-key) {
+  --shade-x: 1.25rem;
+  --shade-end: 1.25rem;
+  --shade-y: 0.75rem;
 }
 
 .vs-rated {

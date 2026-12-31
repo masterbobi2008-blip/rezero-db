@@ -77,7 +77,7 @@ export function CampsPage(props: CampsPageProps) {
           </OfflineBanner>
         )}
         <header className="cm-head">
-          <div className="sl-head-text cm-title">
+          <div className="soft-shade soft-shade-tabs cm-title">
             <h1>Camps</h1>
             {ready && view.line !== "" && <p>{view.line}</p>}
             {ready && asOf !== undefined && (

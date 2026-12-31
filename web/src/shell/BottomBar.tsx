@@ -14,7 +14,8 @@ const look =
  * The installed app's bottom bar (D10 G4): Home, Reading, Log in the middle (round
  * and raised), Side content, Explore. It leaves the phone's gesture bar clear
  * (`env(safe-area-inset-bottom)`) and the cut-out at either side in landscape (phase 20).
- * Reading and Explore open a sheet of their pages that stands on the bar (phase 52.1); the bar
+ * Reading, Side content and Explore open a sheet of their pages that stands on the bar (phase
+ * 52.1; Side content since 78); the bar
  * stays bright and goes on working, so the other section swaps the sheet. While one is open its
  * button is lit and the current section is plain.
  */

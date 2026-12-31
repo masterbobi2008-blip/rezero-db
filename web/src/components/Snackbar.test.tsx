@@ -41,6 +41,21 @@ describe("Snackbar (FBK-2, A11Y-4)", () => {
     expect(screen.queryByText("Saved")).toBeNull();
   });
 
+  it("a note goes away by itself like a success, and never looks like an error", () => {
+    render(<SnackbarRegion />);
+    act(() => {
+      snackbar.note("Volume 7 is in your queue already.");
+    });
+    const toast = screen.getByText(/in your queue already/).closest('[role="alertdialog"]');
+    expect(toast?.className).toBeTruthy();
+    expect(toast?.className).not.toContain("danger");
+    expect(toast?.querySelector(".text-danger-ink")).toBeNull();
+    act(() => {
+      vi.advanceTimersByTime(successTime + 1000);
+    });
+    expect(screen.queryByText(/in your queue already/)).toBeNull();
+  });
+
   it("an error stays until it is closed", async () => {
     const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
     render(<SnackbarRegion />);

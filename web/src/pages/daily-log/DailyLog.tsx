@@ -156,7 +156,7 @@ export function DailyLogPage({
         <SectionTabs section="reading" />
         {!phone && <OfflineBanner force={offline} className="relative mb-6" />}
         <header className="dl-head">
-          <div className="dl-head-text">
+          <div className="soft-shade soft-shade-tabs dl-head-text">
             <h1 className="font-serif text-title font-medium">Daily Log</h1>
             {status === "loading" ? (
               <Skeleton className="mt-2 h-[1.125rem] w-60" />

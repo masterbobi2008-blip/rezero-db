@@ -121,7 +121,7 @@ export function VolumesOverview({
         <SectionTabs section="reading" />
         {!phone && banner}
         <header className="vl-head">
-          <div className="sl-head-text vl-head-text">
+          <div className="soft-shade soft-shade-tabs vl-head-text">
             <h1 className="font-serif text-title font-medium">{ready ? view.title : "Volumes"}</h1>
             {status === "loading" && <Skeleton className="sl-sub-skeleton" />}
             {ready && view.line !== "" && <p className="sl-subtitle vl-subtitle">{view.line}</p>}

@@ -4232,12 +4232,15 @@ components:
         completedStories: { type: integer }
         recent:
           description: >-
-            The spines Home draws: the last five finished volumes, oldest
-            first (phase 29).
+            The spines Home draws: the newest finished volumes, ten at most,
+            oldest first (phases 29 and 78). The page shows as many of the
+            newest as it has room for.
           type: array
           items: { $ref: "#/components/schemas/ShelfSpine" }
         reading:
-          description: The volume being read, which stands on the shelf outlined (phase 29).
+          description: >-
+            The volume (phase 29) or side story (phase 78) being read, which
+            stands on the shelf outlined.
           $ref: "#/components/schemas/ShelfSpine"
         line:
           description: '"6 volumes finished · 9 side stories completed" (phase 29).'
@@ -7951,7 +7954,14 @@ components:
       type: object
       required: [number, label]
       properties:
-        number: { type: integer }
+        number:
+          description: The volume's number; 0 for a side story.
+          type: integer
+        text:
+          description: >-
+            What stands on a side story's spine: "EX 1" for an EX volume
+            (phase 78); not sent for any other.
+          type: string
         label:
           description: >-
             For a screen reader: "Volume 3, finished in 12 days", or "Volume 7,

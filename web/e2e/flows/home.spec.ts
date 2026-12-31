@@ -13,6 +13,17 @@ test("Home draws every part from the API's words, and its links lead somewhere",
   // The day number is a heading with a link (the words are for a screen reader too).
   const day = page.getByRole("heading", { level: 1 }).getByRole("link");
   await expect(day).toHaveAccessibleName(/days? into your journey/);
+  // The shelf is one row on its plank, whatever fits, and the newest volume is always on it.
+  const spines = page.locator(".hm-shelf > li:visible");
+  const feet = await spines.evaluateAll((all) =>
+    all.map((li) => li.getBoundingClientRect().bottom),
+  );
+  expect(feet.length).toBeGreaterThan(3);
+  for (const foot of feet) expect(foot).toBeCloseTo(feet[0] ?? 0, 0);
+  const over = await page
+    .locator(".hm-shelf")
+    .evaluate((shelf) => shelf.scrollWidth - shelf.clientWidth);
+  expect(over).toBeLessThanOrEqual(0);
   // This week: seven days, today marked.
   await expect(page.locator("li.hm-weekday")).toHaveCount(7);
   await expect(page.locator('li.hm-weekday[aria-current="date"]')).toHaveCount(1);

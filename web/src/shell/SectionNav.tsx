@@ -9,8 +9,8 @@ const look =
   "flex min-h-11 items-center rounded-xl px-3 text-body text-text-2 underline-offset-8 outline-none hover:text-text focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus data-current:font-medium data-current:text-text data-current:underline data-current:decoration-2 data-current:decoration-action-edge";
 
 /**
- * The four sections in a row, in the top bar on a laptop or a wide window. Reading and Explore are
- * buttons that open a menu of their pages (phase 52.1); Home and Side content are links.
+ * The four sections in a row, in the top bar on a laptop or a wide window. Reading, Side content
+ * and Explore are buttons that open a menu of their pages (phase 52.1); Home is a link.
  */
 export function SectionNav() {
   // A page can belong to a section without living under its address (the Daily Log is Reading's).

@@ -440,7 +440,7 @@ export function StoryPage(props: StoryPageProps) {
 
         {status === "loading" && (
           <Loading>
-            <div className="st-title st-loading">
+            <div className="soft-shade st-title st-loading">
               <Skeleton className="st-sk-title" />
               <Skeleton className="st-sk-detail" />
               <Skeleton className="st-sk-chips" />
@@ -490,7 +490,7 @@ export function StoryPage(props: StoryPageProps) {
         )}
 
         {ready && (
-          <header className="st-title">
+          <header className="soft-shade st-title">
             <h1 ref={title} tabIndex={-1} className="font-serif text-title font-medium">
               {story.title}
             </h1>

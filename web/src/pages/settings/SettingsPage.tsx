@@ -178,7 +178,7 @@ export function SettingsPage({
         <>
           <WayBack name="Settings" onPress={back} />
           <div className="se-body" key={open}>
-            <div className="sl-head-text se-title">
+            <div className="soft-shade se-title">
               <h1 ref={heading} tabIndex={-1}>
                 {roomNames[open]}
               </h1>
@@ -188,7 +188,7 @@ export function SettingsPage({
         </>
       ) : (
         <>
-          <div className="sl-head-text se-title">
+          <div className="soft-shade se-title">
             <h1>Settings</h1>
           </div>
           <SheetLine phone={phone} />

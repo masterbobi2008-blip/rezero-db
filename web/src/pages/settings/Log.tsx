@@ -75,7 +75,7 @@ export function LogPage({ search, scene }: { search: LogSearch; scene: SceneKey 
   return (
     <SettingsFrame scene={scene} className="se-log-page">
       <WayBack name="How the app is doing" onPress={back} />
-      <div className="sl-head-text se-title">
+      <div className="soft-shade se-title">
         <h1 ref={heading} tabIndex={-1}>
           Log
         </h1>

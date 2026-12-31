@@ -320,12 +320,12 @@ function Week({ week }: { week: HomeView["week"] }) {
   );
 }
 
-// --- The shelf: the last few spines ------------------------------------------------------
+// --- The shelf: the newest spines --------------------------------------------------------
 
 function Shelf({ shelf }: { shelf: HomeView["shelf"] }) {
   const { recent, reading } = shelf;
-  // A volume not reached shows nothing at all: no gap, no count. A side story has no spine yet
-  // (its cover isn't settled), so it leaves no trace here.
+  // A volume not reached shows nothing at all: no gap, no count. A side story stands here only
+  // while it is read. How many of the newest volumes fit is the stylesheet's (`home.css`).
   const empty = recent.length === 0 && reading === undefined;
   return (
     <section aria-labelledby="hm-shelf" className="hm-shelf-section hm-reveal" style={step(2)}>
@@ -351,7 +351,7 @@ function Shelf({ shelf }: { shelf: HomeView["shelf"] }) {
           {reading !== undefined && (
             <li className="hm-spine-in" style={step(recent.length)}>
               <span role="img" aria-label={reading.label}>
-                <Spine volume={reading.number} now image={reading.image} />
+                <Spine volume={reading.number} now image={reading.image} text={reading.text} />
               </span>
               <span className="hm-reading-tag" aria-hidden="true">
                 Reading now

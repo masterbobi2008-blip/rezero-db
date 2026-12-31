@@ -276,6 +276,19 @@ describe("The shelf and Up next", () => {
     expect(shelf.queryByText(/Volume 8/)).toBeNull();
   });
 
+  it("stands a side story being read there too, with the server's words on its drawn spine", async () => {
+    const base = homeView();
+    const reading = { number: 0, text: "EX 1", label: "The Made-up Harbour, reading now" };
+    await home(homeView({ shelf: { ...base.shelf, reading } }));
+    const spine = screen.getByRole("img", { name: "The Made-up Harbour, reading now" });
+    expect(spine.querySelector(".hm-spine--now")?.textContent).toBe("EX 1");
+    expect(spine.querySelector("img")).toBeNull();
+    cleanup();
+    // Any other story has only its mark: no number that isn't there.
+    await home(homeView({ shelf: { ...base.shelf, reading: { number: 0, label: "Made up" } } }));
+    expect(document.querySelector(".hm-spine--now")?.textContent).toBe("");
+  });
+
   it("has a word for an empty shelf", async () => {
     const base = homeView();
     await home(

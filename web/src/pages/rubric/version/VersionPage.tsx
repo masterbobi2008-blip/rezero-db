@@ -124,7 +124,7 @@ export function VersionPage(props: VersionPageProps) {
         {ready && card !== undefined && (
           <>
             <header className="vs-head">
-              <div className="sl-head-text rb-title">
+              <div className="soft-shade rb-title">
                 <h1>{view.title}</h1>
                 <p>{view.line}</p>
               </div>

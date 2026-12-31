@@ -2986,9 +2986,9 @@ export interface components {
             /** @description One per finished volume. */
             volumes: components["schemas"]["ShelfVolume"][];
             completedStories: number;
-            /** @description The spines Home draws: the last five finished volumes, oldest first (phase 29). */
+            /** @description The spines Home draws: the newest finished volumes, ten at most, oldest first (phases 29 and 78). The page shows as many of the newest as it has room for. */
             recent: components["schemas"]["ShelfSpine"][];
-            /** @description The volume being read, which stands on the shelf outlined (phase 29). */
+            /** @description The volume (phase 29) or side story (phase 78) being read, which stands on the shelf outlined. */
             reading?: components["schemas"]["ShelfSpine"];
             /** @description "6 volumes finished · 9 side stories completed" (phase 29). */
             line: string;
@@ -5172,7 +5172,10 @@ export interface components {
         };
         /** @description A spine Home draws (phase 29). */
         ShelfSpine: {
+            /** @description The volume's number; 0 for a side story. */
             number: number;
+            /** @description What stands on a side story's spine: "EX 1" for an EX volume (phase 78); not sent for any other. */
+            text?: string;
             /** @description For a screen reader: "Volume 3, finished in 12 days", or "Volume 7, reading now". */
             label: string;
             /** @description The real spine's picture (phase 39.1); not sent when there is none or it may not be shown, and the invented spine stands there. */
