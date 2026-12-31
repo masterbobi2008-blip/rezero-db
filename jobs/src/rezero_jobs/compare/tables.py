@@ -72,7 +72,7 @@ SHAPES: dict[str, Shape] = {
     ),
     "RubricComponent": Shape(
         _words("RubricVersionId Code Name MinValue MaxValue Role Definition SortOrder"),
-        (("RubricVersionId", "Code"),),
+        (("RubricVersionId", "~Code"),),
         shown=True,
     ),
     "Rating": Shape(
@@ -82,7 +82,7 @@ SHAPES: dict[str, Shape] = {
     ),
     "RatingValue": Shape(
         _words("SideStoryId RubricVersionId RubricComponentId Value"),
-        (("SideStoryId", "RubricVersionId", "RubricComponentId"),),
+        (("SideStoryId", "RubricVersionId", "~RubricComponentId"),),
         shown=True,
     ),
     "ReadingSession": Shape(

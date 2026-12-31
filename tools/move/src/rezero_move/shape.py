@@ -72,7 +72,7 @@ TABLES: dict[str, str] = {
     "SideStoryLocation": "SideStoryId:ref(SideStory) LocationId:ref(Location) Position:int",
     "RubricVersion": (
         "Id:id Code:text Name:text Status:enum(rubric_status) ScoreDecimals:int "
-        "CalculatorKey:enum(calculator) Definition:text? IntroducedOn:date?"
+        "CalculatorKey:enum(calculator) Definition|DefinitionMarkdown:text? IntroducedOn:date?"
     ),
     "RubricComponent": (
         "Id:id RubricVersionId:ref(RubricVersion) Code:text Name:text MinValue|Min:dec "
@@ -101,8 +101,8 @@ TABLES: dict[str, str] = {
         "Label:text? Title:text? StartPage:int?"
     ),
     "AppSettings": (
-        "StartDate:date PlanningPace:dec? StatsFromDay:int ListDensity:enum(density) "
-        "DateFormat:text ShowAllCovers:bool EnglishVolumesReleased:int "
+        "StartDate:date PlanningPace|PlanningPaceOverride:dec? StatsFromDay:int "
+        "ListDensity:enum(density) DateFormat:text ShowAllCovers:bool EnglishVolumesReleased:int "
         "CurrentRubricVersionId:ref(RubricVersion)?"
     ),
     # SyncRun's long report (every fix and change, with names) is never read.

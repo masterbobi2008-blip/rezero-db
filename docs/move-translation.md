@@ -92,7 +92,7 @@ Character: Id:id Name:text Aliases:text? FirstVolumeId|FirstVolume:ref(Volume)? 
 Location: Id:id Name:text Aliases:text? FirstVolumeId|FirstVolume:ref(Volume)? Shown:enum(shown) FromMasterList:bool
 SideStoryCharacter: SideStoryId:ref(SideStory) CharacterId:ref(Character) Role:enum(role) Position:int
 SideStoryLocation: SideStoryId:ref(SideStory) LocationId:ref(Location) Position:int
-RubricVersion: Id:id Code:text Name:text Status:enum(rubric_status) ScoreDecimals:int CalculatorKey:enum(calculator) Definition:text? IntroducedOn:date?
+RubricVersion: Id:id Code:text Name:text Status:enum(rubric_status) ScoreDecimals:int CalculatorKey:enum(calculator) Definition|DefinitionMarkdown:text? IntroducedOn:date?
 RubricComponent: Id:id RubricVersionId:ref(RubricVersion) Code:text Name:text MinValue|Min:dec MaxValue|Max:dec Role:enum(component_role) Definition:text? SortOrder:int
 Rating: Id:id SideStoryId:ref(SideStory) RubricVersionId:ref(RubricVersion) RatedOn:date? Notes:text?
 RatingValue: RatingId:ref(Rating) RubricComponentId:ref(RubricComponent) Value:dec
@@ -100,7 +100,7 @@ ReadingSession: Id:id Date:date Kind:enum(session_kind) VolumeId:ref(Volume)? Si
 QueueItem: Id:id Position:int BridgeLabel:text? VolumeId:ref(Volume)? SideStoryId:ref(SideStory)? CustomTitle:text? PagesOverride:int? Notes:text?
 ChapterMap: Id:id VolumeId:ref(Volume)? SideStoryId:ref(SideStory)? IsOn:bool ResearchKey:text ResearchName:text? CreatedAt:ts?
 ChapterEntry: ChapterMapId:ref(ChapterMap) Position:int Kind:enum(part_kind) Number:int? Label:text? Title:text? StartPage:int?
-AppSettings: StartDate:date PlanningPace:dec? StatsFromDay:int ListDensity:enum(density) DateFormat:text ShowAllCovers:bool EnglishVolumesReleased:int CurrentRubricVersionId:ref(RubricVersion)?
+AppSettings: StartDate:date PlanningPace|PlanningPaceOverride:dec? StatsFromDay:int ListDensity:enum(density) DateFormat:text ShowAllCovers:bool EnglishVolumesReleased:int CurrentRubricVersionId:ref(RubricVersion)?
 SyncRun: Id:id Direction:enum(direction) StartedAt:ts FinishedAt:ts? Status:enum(run_status) RowsRead:int? RowsWritten:int?
 StoryFile: Id:id SideStoryId:ref(SideStory) FileName|OriginalName:text? StoredName:text
 Counted only: SheetLink SheetPullMemory __EFMigrationsHistory

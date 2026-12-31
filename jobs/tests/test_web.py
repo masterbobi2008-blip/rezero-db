@@ -18,7 +18,7 @@ from fake import KEY, SPREADSHEET, FakeGo
 from rezero_jobs import backup, stand_in, web
 from rezero_jobs.api import Api, ApiError, Asker
 from rezero_jobs.backup import Made
-from rezero_jobs.blob import BlobError
+from rezero_jobs.blob import Blob, BlobError
 from rezero_jobs.push import QUIET, Outcome, check, link, push, push_after_saves
 from rezero_jobs.stand_in import TITLE, StandIn, wanted
 
@@ -384,6 +384,26 @@ def test_back_up_now(backups: Backups) -> None:
     assert list(parts) == []
     assert status == 200
     assert backups.ended[0]["name"] == "backups/preview/20261230T230512Z-manual.zip"
+
+
+def test_the_stores_token_may_keep_its_quotes() -> None:
+    """Vercel's own snippet writes it in quotes, and .env may hold them."""
+    token = "vercel_blob_rw_MadeUpStore_madeupsecret"
+    for written in (token, f'"{token}"', f"'{token}'", f' "{token}" '):
+        store = web.Service({"BLOB_READ_WRITE_TOKEN": written}).store()
+        assert isinstance(store, Blob)
+        assert store._token == token
+
+
+def test_a_store_that_cant_be_opened_is_told(
+    backups: Backups, capsys: pytest.CaptureFixture[str]
+) -> None:
+    env = {name: value for name, value in BACKING.items() if name != "BACKUP_STORE"}
+    ask = _service({**env, "BLOB_READ_WRITE_TOKEN": "not a token"})
+    list(ask("POST", "/api/v1/jobs/backup", CLAIM, HTTP_X_JOBS_KEY=KEY)[2])
+    list(ask("GET", "/api/jobs", HTTP_AUTHORIZATION=f"Bearer {CRON}")[2])
+    assert backups.ended == [{"claim": CLAIM["claim"], "code": "blob.bad_token"}] * 2
+    assert "not a token" not in capsys.readouterr().err
 
 
 def test_a_check_is_told_to_the_go_api(backups: Backups, monkeypatch: pytest.MonkeyPatch) -> None:

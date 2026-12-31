@@ -143,12 +143,18 @@ class Service:
     def store(self) -> backup.Store:
         if stand_in.store_wanted(self._env):
             return stand_in.StandInStore()
-        return Blob(self._env.get("BLOB_READ_WRITE_TOKEN", ""))
+        # Vercel's snippet wraps the token in quotes, and a copy into .env may keep them.
+        return Blob(self._env.get("BLOB_READ_WRITE_TOKEN", "").strip().strip("\"'"))
 
     def _back_up(self, go: Api, claim: Mapping[str, Any], kind: str) -> str | None:
         env = self._env
         make = partial(backup.make, env.get("BACKUP_DATABASE_URL", ""))
-        return backup.back_up(go, self.store(), make, claim, kind, backup.environment(env))
+        try:
+            store = self.store()
+        except BlobError as exc:  # said at once, or the room waits until the claim runs out
+            go.finish_backup({"claim": claim["claim"], "code": str(exc)})
+            return str(exc)
+        return backup.back_up(go, store, make, claim, kind, backup.environment(env))
 
     def daily_backup(self, host: str) -> str | None:
         """Without its settings it asks nobody: nothing is written down then."""
