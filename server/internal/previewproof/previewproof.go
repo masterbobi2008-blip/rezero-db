@@ -8,6 +8,8 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"io"
+	"net/http"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -23,57 +25,59 @@ import (
 	"github.com/masterbobi2008-blip/rezero-db/server/internal/store"
 )
 
-// Timed is one answer: how long it took from the first byte sent, with the
-// connection already open as a browser's is, and in all.
-type Timed struct{ Answer, All time.Duration }
+// Timed is one answer: how long after it was asked for its last byte was there.
+type Timed = time.Duration
 
-var timed = regexp.MustCompile(`(?m)^(\d{3}) (\d+\.\d+) (\d+\.\d+)\r?$`)
-
-// Times asks for every address with the session and says how long each took; the
-// answers themselves are thrown away. together: all at once over one connection, as a
-// browser asks for a page's pictures; else one after the other.
-func (p *Preview) Times(ctx context.Context, method string, paths []string, body string, together bool) ([]Timed, error) {
-	args := []string{"--yes", "vercel@68", "curl", p.Address + paths[0], "--yes", "--",
-		"--silent", "--show-error", "--max-time", "120", "--request", method,
-		"--write-out", "%{http_code} %{time_total} %{time_pretransfer}\n",
-		"--header", "Cookie: " + auth.CookieName + "=" + p.Token}
-	if together {
-		args = append(args, "--parallel", "--parallel-max", "100")
-	}
-	if body != "" {
-		args = append(args, "--header", "Content-Type: application/json", "--data", body)
-	}
-	for _, path := range paths[1:] {
-		args = append(args, p.Address+path)
-	}
-	for range paths {
-		args = append(args, "--output", os.DevNull)
-	}
-	cmd := exec.CommandContext(ctx, "npx", args...) //nolint:gosec // as in Curl
-	var out bytes.Buffer
-	cmd.Stdout = &out
+// Open gets the preview's own cookie past its sign-in wall (Vercel gives it on
+// request, for this one deployment), so that Get can ask as a browser does: over one
+// connection that stays open.
+func (p *Preview) Open(ctx context.Context) error {
+	file := filepath.Join(p.dir, "headers")
+	cmd := exec.CommandContext(ctx, "npx", "--yes", "vercel@68", "curl", p.Address+"/api/v1/health", "--yes", "--",
+		"--silent", "--output", os.DevNull, "--dump-header", file, "--header", "x-vercel-set-bypass-cookie: true") //nolint:gosec // as in Curl
 	if err := cmd.Run(); err != nil {
-		return nil, fmt.Errorf("%s: no answer", method)
+		return errors.New("the preview gave no pass")
 	}
-	var all []Timed
-	for _, m := range timed.FindAllStringSubmatch(out.String(), -1) {
-		if m[1] != "200" {
-			return nil, fmt.Errorf("%s answered %s, want 200", method, m[1])
-		}
-		total, err := strconv.ParseFloat(m[2], 64)
-		if err != nil {
-			return nil, err
-		}
-		before, err := strconv.ParseFloat(m[3], 64)
-		if err != nil {
-			return nil, err
-		}
-		all = append(all, Timed{time.Duration((total - before) * float64(time.Second)), time.Duration(total * float64(time.Second))})
+	headers, err := os.ReadFile(file) //nolint:gosec // written by curl a moment ago
+	if err != nil {
+		return err
 	}
-	if len(all) != len(paths) {
-		return nil, fmt.Errorf("%s: %d answers, want %d", method, len(all), len(paths))
+	found := wallCookie.FindString(string(headers))
+	if found == "" {
+		return errors.New("the preview gave no pass")
 	}
-	return all, nil
+	fmt.Printf("::add-mask::%s\n", strings.TrimPrefix(found, "_vercel_jwt="))
+	p.wall = found
+	return nil
+}
+
+var wallCookie = regexp.MustCompile(`_vercel_jwt=[^;\s]+`)
+
+// Ask sends one request with the session, over the connection the last one used, and
+// says how long the whole answer took.
+func (p *Preview) Ask(ctx context.Context, method, path, body string) ([]byte, Timed, error) {
+	req, err := http.NewRequestWithContext(ctx, method, p.Address+path, strings.NewReader(body))
+	if err != nil {
+		return nil, 0, err
+	}
+	req.Header.Set("Cookie", p.wall+"; "+auth.CookieName+"="+p.Token)
+	if body != "" {
+		req.Header.Set("Content-Type", "application/json")
+	}
+	began := time.Now()
+	res, err := http.DefaultClient.Do(req) //nolint:gosec // the preview's own address, checked above
+	if err != nil {
+		return nil, 0, fmt.Errorf("%s: no answer", method)
+	}
+	defer func() { _ = res.Body.Close() }()
+	answer, err := io.ReadAll(res.Body)
+	if err != nil {
+		return nil, 0, fmt.Errorf("%s: the answer broke off", method)
+	}
+	if res.StatusCode != http.StatusOK {
+		return nil, 0, fmt.Errorf("%s answered %d, want 200", method, res.StatusCode)
+	}
+	return answer, time.Since(began), nil
 }
 
 // Preview is the deployment and its own branch of the database.
@@ -81,6 +85,7 @@ type Preview struct {
 	Address, Token string
 	DB             *pgxpool.Pool
 	dir            string
+	wall           string // the cookie past the sign-in wall (Open)
 }
 
 var isPreview = regexp.MustCompile(`^https://[a-z0-9-]+\.vercel\.app$`)
