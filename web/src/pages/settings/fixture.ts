@@ -63,6 +63,7 @@ export const sheets = {
     state: "none",
     title: "No sheet linked yet",
     text: "The app can keep a copy of your reading and scores in a Google Sheet.",
+    shareWith: "made-up@example.com",
     pushAfterSave: true,
     behind: false,
     again: false,

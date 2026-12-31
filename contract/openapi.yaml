@@ -29,7 +29,7 @@
 openapi: 3.1.0
 info:
   title: Re:Zero DB API
-  version: "0.74.1"
+  version: "0.76"
   description: >-
     Bobi's reading journey and side-story ratings. Every answer is filtered
     to his reading position.
@@ -1320,6 +1320,35 @@ paths:
       responses:
         "204":
           description: Done (or nothing to change).
+        "401": { $ref: "#/components/responses/SignedOut" }
+        "403": { $ref: "#/components/responses/CrossSite" }
+        default: { $ref: "#/components/responses/Problem" }
+
+  /volumes/{number}/cover:
+    put:
+      operationId: setVolumeCover
+      summary: Set, change or remove a volume's cover
+      description: >-
+        Phase 76. `file` is a picture the media service has checked, or null for
+        no cover. It is the cover of the volume's book, so every story of that
+        book shows it too. Only for a volume whose cover may be shown (the cover
+        rule, 03); a later one is refused in words. The answer says what Undo
+        sends. Safe to repeat with the same opId.
+      parameters:
+        - { $ref: "#/components/parameters/VolumeInPath" }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/VolumeCoverChange" }
+      responses:
+        "200":
+          description: Done (or nothing to change); the volume's page as it is now.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/VolumeSaved" }
+        "409": { $ref: "#/components/responses/VolumeConflict" }
+        "422": { $ref: "#/components/responses/Problem" }
         "401": { $ref: "#/components/responses/SignedOut" }
         "403": { $ref: "#/components/responses/CrossSite" }
         default: { $ref: "#/components/responses/Problem" }
@@ -3349,6 +3378,9 @@ components:
         text: { type: string }
         errorId: { type: string }
         name: { type: string, description: The linked spreadsheet's name; missing while none is. }
+        shareWith:
+          description: The address a sheet must be shared with, as Editor (phase 76); missing without Google's key.
+          type: string
         lastPull: { type: string }
         pushAfterSave: { type: boolean }
         behind: { type: boolean, description: "A save isn't in the sheet yet." }
@@ -6687,7 +6719,28 @@ components:
         undo:
           description: What to send back to undo a story's move; not sent when there is nothing to undo.
           $ref: "#/components/schemas/StoryUndo"
+        coverBefore:
+          description: The cover there was before; what Undo sends. Only after a change of the cover.
+          $ref: "#/components/schemas/VolumeCoverFile"
         volume: { $ref: "#/components/schemas/VolumeView" }
+
+    VolumeCoverFile:
+      type: object
+      required: [file]
+      properties:
+        file:
+          description: The picture's ID; null for no cover.
+          type: ["string", "null"]
+
+    VolumeCoverChange:
+      type: object
+      required: [opId, file]
+      properties:
+        opId: { $ref: "#/components/schemas/OpId" }
+        file:
+          description: The checked picture's ID; null for no cover.
+          type: ["string", "null"]
+          pattern: '^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$'
 
     VolumeFields:
       description: Some of a volume's own values. One left out is not changed.

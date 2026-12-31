@@ -32,6 +32,39 @@ type Meanwhile struct{ Words string }
 
 func (e *Meanwhile) Error() string { return "views: changed meanwhile" }
 
+// CoverPlan is a change of a volume's cover (phase 76): the book it is on, the
+// picture there is, the one that comes (empty is none), and what to say.
+type CoverPlan struct{ Book, Old, New, Message string }
+
+// Before is what Undo sends; nil when nothing changes.
+func (p CoverPlan) Before() *api.VolumeCoverFile {
+	if p.Old == p.New {
+		return nil
+	}
+	return &api.VolumeCoverFile{File: some(p.Old)}
+}
+
+// PlanVolumeCover works out a change of a volume's cover. Only a cover that
+// may be shown can be changed: any other answer would say whether there is one.
+func (w *World) PlanVolumeCover(n int, file string) (CoverPlan, error) {
+	list := w.listed()
+	at := slices.IndexFunc(list, func(c volumeCard) bool { return c.Number == n })
+	if at < 0 {
+		return CoverPlan{}, ErrNotFound
+	}
+	if !w.gate.SpineShows(n) {
+		return CoverPlan{}, refuse("file", "out_of_range", "You can set its cover once you get there.")
+	}
+	p := CoverPlan{Book: list[at].Book, Old: w.d.Books[list[at].Book].CoverFile, New: file, Message: "Cover set"}
+	switch {
+	case file == "":
+		p.Message = "Cover removed"
+	case p.Old != "" && p.Old != file:
+		p.Message = "Cover changed"
+	}
+	return p, nil
+}
+
 // Place is exactly where a story is kept: a volume chosen by hand, "no volume"
 // chosen by hand or neither, and its item in the queue.
 type Place struct {

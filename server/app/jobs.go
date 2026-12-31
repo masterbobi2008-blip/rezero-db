@@ -8,6 +8,7 @@ import (
 	"io"
 	"net/http"
 	"os"
+	"regexp"
 	"strings"
 	"time"
 
@@ -57,6 +58,28 @@ var sheetKeyed = func() bool {
 		(os.Getenv("GOOGLE_SERVICE_ACCOUNT") != "" || os.Getenv("GOOGLE_KEY_FILE") != "" ||
 			(os.Getenv("JOBS_SHEET") == "stand-in" && !onProduction()))
 }
+
+// sheetAccount is the address a sheet is shared with: the service account's own
+// name, the one part of Google's key that is no secret. Nothing else of the key is
+// read here, and it goes nowhere but into the window for linking (phase 76).
+var sheetAccount = func() string {
+	if os.Getenv("JOBS_SHEET") == "stand-in" && !onProduction() {
+		return "made-up@example.com"
+	}
+	key := []byte(os.Getenv("GOOGLE_SERVICE_ACCOUNT"))
+	if file := os.Getenv("GOOGLE_KEY_FILE"); len(key) == 0 && file != "" {
+		key, _ = os.ReadFile(file) // the laptop; a key that can't be read has no address
+	}
+	var who struct {
+		Email string `json:"client_email"`
+	}
+	if json.Unmarshal(key, &who) != nil || !accountAddress.MatchString(who.Email) {
+		return ""
+	}
+	return who.Email
+}
+
+var accountAddress = regexp.MustCompile(`^[A-Za-z0-9._-]{1,100}@[A-Za-z0-9.-]{1,150}$`)
 
 // askJobs sends one request to the jobs service. When only its start counts, no
 // answer in time is a start: the request has arrived, and the work goes on there.

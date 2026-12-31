@@ -6329,6 +6329,9 @@ type SheetView struct {
 	Pull          JobPlate `json:"pull"`
 	PushAfterSave bool     `json:"pushAfterSave"`
 
+	// ShareWith The address a sheet must be shared with, as Editor (phase 76); missing without Google's key.
+	ShareWith *string `json:"shareWith,omitempty"`
+
 	// State No sheet; linked and never written; up to date; a save waits; a push runs; the last push failed; the app may no longer open the sheet.
 	State SheetViewState `json:"state"`
 	Text  string         `json:"text"`
@@ -7643,6 +7646,23 @@ type VolumeChaptersSave struct {
 	Version string            `json:"version"`
 }
 
+// VolumeCoverChange defines model for VolumeCoverChange.
+type VolumeCoverChange struct {
+	// File The checked picture's ID; null for no cover.
+	File *string `json:"file"`
+
+	// OpId An operation's ID, made on the device (UUIDv7, D6 and D15): a save sent twice counts once.
+	//
+	// Examples: 0192f3a8-5b1c-7c3e-9a4d-2f6e8b1d0c57
+	OpId OpId `json:"opId"`
+}
+
+// VolumeCoverFile defines model for VolumeCoverFile.
+type VolumeCoverFile struct {
+	// File The picture's ID; null for no cover.
+	File *string `json:"file"`
+}
+
 // VolumeDay defines model for VolumeDay.
 type VolumeDay struct {
 	Day      string `json:"day"`
@@ -7751,6 +7771,9 @@ type VolumeRow struct {
 
 // VolumeSaved defines model for VolumeSaved.
 type VolumeSaved struct {
+	// CoverBefore The cover there was before; what Undo sends. Only after a change of the cover.
+	CoverBefore *VolumeCoverFile `json:"coverBefore,omitempty"`
+
 	// Message What the snackbar says: "Moved after Volume 5".
 	Message string `json:"message"`
 
@@ -8216,6 +8239,9 @@ type ChangeVolumeJSONRequestBody = VolumeChange
 // SaveVolumeChaptersJSONRequestBody defines body for SaveVolumeChapters for application/json ContentType.
 type SaveVolumeChaptersJSONRequestBody = VolumeChaptersSave
 
+// SetVolumeCoverJSONRequestBody defines body for SetVolumeCover for application/json ContentType.
+type SetVolumeCoverJSONRequestBody = VolumeCoverChange
+
 // SetVolumeQueuedJSONRequestBody defines body for SetVolumeQueued for application/json ContentType.
 type SetVolumeQueuedJSONRequestBody = VolumeQueued
 
@@ -8539,6 +8565,9 @@ type ServerInterface interface {
 	// SaveVolumeChapters Save a volume's parts and start pages
 	// (PUT /volumes/{number}/chapters)
 	SaveVolumeChapters(w http.ResponseWriter, r *http.Request, number VolumeInPath)
+	// SetVolumeCover Set, change or remove a volume's cover
+	// (PUT /volumes/{number}/cover)
+	SetVolumeCover(w http.ResponseWriter, r *http.Request, number VolumeInPath)
 	// SetVolumeQueued Add a volume to the queue, or take it out again
 	// (PUT /volumes/{number}/queue)
 	SetVolumeQueued(w http.ResponseWriter, r *http.Request, number VolumeInPath)
@@ -10802,6 +10831,32 @@ func (siw *ServerInterfaceWrapper) SaveVolumeChapters(w http.ResponseWriter, r *
 	handler.ServeHTTP(w, r)
 }
 
+// SetVolumeCover operation middleware
+func (siw *ServerInterfaceWrapper) SetVolumeCover(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "number" -------------
+	var number VolumeInPath
+
+	err = runtime.BindStyledParameterWithOptions("simple", "number", r.PathValue("number"), &number, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "number", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.SetVolumeCover(w, r, number)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
 // SetVolumeQueued operation middleware
 func (siw *ServerInterfaceWrapper) SetVolumeQueued(w http.ResponseWriter, r *http.Request) {
 
@@ -11146,6 +11201,7 @@ func HandlerWithOptions(si ServerInterface, options StdHTTPServerOptions) http.H
 	m.HandleFunc(http.MethodDelete+" "+options.BaseURL+"/volumes/{number}/spine", wrapper.RemoveVolumeSpine)
 	m.HandleFunc(http.MethodPut+" "+options.BaseURL+"/volumes/{number}/spine", wrapper.SetVolumeSpine)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/volumes/{number}/spine/restore", wrapper.RestoreVolumeSpine)
+	m.HandleFunc(http.MethodPut+" "+options.BaseURL+"/volumes/{number}/cover", wrapper.SetVolumeCover)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/previews/queue-pace", wrapper.PreviewQueuePace)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/previews/volumes/{number}/chapters", wrapper.PreviewVolumeChapters)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/previews/stories/{id}/chapters", wrapper.PreviewStoryChapters)
@@ -19302,6 +19358,110 @@ func (response SaveVolumeChaptersdefaultApplicationProblemPlusJSONResponse) Visi
 	return err
 }
 
+type SetVolumeCoverRequestObject struct {
+	Number VolumeInPath `json:"number"`
+	Body   *SetVolumeCoverJSONRequestBody
+}
+
+type SetVolumeCoverResponseObject interface {
+	VisitSetVolumeCoverResponse(w http.ResponseWriter) error
+}
+
+type SetVolumeCover200JSONResponse VolumeSaved
+
+func (response SetVolumeCover200JSONResponse) VisitSetVolumeCoverResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type SetVolumeCover401ApplicationProblemPlusJSONResponse struct {
+	SignedOutApplicationProblemPlusJSONResponse
+}
+
+func (response SetVolumeCover401ApplicationProblemPlusJSONResponse) VisitSetVolumeCoverResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.SignedOutApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type SetVolumeCover403ApplicationProblemPlusJSONResponse struct {
+	CrossSiteApplicationProblemPlusJSONResponse
+}
+
+func (response SetVolumeCover403ApplicationProblemPlusJSONResponse) VisitSetVolumeCoverResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.CrossSiteApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type SetVolumeCover409ApplicationProblemPlusJSONResponse struct {
+	VolumeConflictApplicationProblemPlusJSONResponse
+}
+
+func (response SetVolumeCover409ApplicationProblemPlusJSONResponse) VisitSetVolumeCoverResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.VolumeConflictApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(409)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type SetVolumeCover422ApplicationProblemPlusJSONResponse struct {
+	ProblemApplicationProblemPlusJSONResponse
+}
+
+func (response SetVolumeCover422ApplicationProblemPlusJSONResponse) VisitSetVolumeCoverResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.ProblemApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(422)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type SetVolumeCoverdefaultApplicationProblemPlusJSONResponse struct {
+	Body       Problem
+	StatusCode int
+}
+
+func (response SetVolumeCoverdefaultApplicationProblemPlusJSONResponse) VisitSetVolumeCoverResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(response.StatusCode)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type SetVolumeQueuedRequestObject struct {
 	Number VolumeInPath `json:"number"`
 	Body   *SetVolumeQueuedJSONRequestBody
@@ -20191,6 +20351,9 @@ type StrictServerInterface interface {
 	// SaveVolumeChapters Save a volume's parts and start pages
 	// (PUT /volumes/{number}/chapters)
 	SaveVolumeChapters(ctx context.Context, request SaveVolumeChaptersRequestObject) (SaveVolumeChaptersResponseObject, error)
+	// SetVolumeCover Set, change or remove a volume's cover
+	// (PUT /volumes/{number}/cover)
+	SetVolumeCover(ctx context.Context, request SetVolumeCoverRequestObject) (SetVolumeCoverResponseObject, error)
 	// SetVolumeQueued Add a volume to the queue, or take it out again
 	// (PUT /volumes/{number}/queue)
 	SetVolumeQueued(ctx context.Context, request SetVolumeQueuedRequestObject) (SetVolumeQueuedResponseObject, error)
@@ -23186,6 +23349,39 @@ func (sh *strictHandler) SaveVolumeChapters(w http.ResponseWriter, r *http.Reque
 		sh.options.ResponseErrorHandlerFunc(w, r, err)
 	} else if validResponse, ok := response.(SaveVolumeChaptersResponseObject); ok {
 		if err := validResponse.VisitSaveVolumeChaptersResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// SetVolumeCover operation middleware
+func (sh *strictHandler) SetVolumeCover(w http.ResponseWriter, r *http.Request, number VolumeInPath) {
+	var request SetVolumeCoverRequestObject
+
+	request.Number = number
+
+	var body SetVolumeCoverJSONRequestBody
+	if err := runtime.BindJSONBody(r, &body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.SetVolumeCover(ctx, request.(SetVolumeCoverRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "SetVolumeCover")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(SetVolumeCoverResponseObject); ok {
+		if err := validResponse.VisitSetVolumeCoverResponse(w); err != nil {
 			sh.options.ResponseErrorHandlerFunc(w, r, err)
 		}
 	} else if response != nil {

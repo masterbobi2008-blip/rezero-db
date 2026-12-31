@@ -13,7 +13,7 @@ import { Popover } from "react-aria-components/Popover";
 import { createPortal } from "react-dom";
 import { cx } from "../components/cx";
 import { Icon } from "../components/icons";
-import { useNews } from "./prefs";
+import { useMark } from "./mark";
 import { isBuilt, type Door, type SectionPage } from "./sections";
 import "./section-menu.css";
 
@@ -56,7 +56,7 @@ export default function SectionMenu({
   // The installed app has no gear on most pages (its top bar is gone there), so Explore's sheet
   // ends with the way to Settings (phase 68).
   const settings = sheet && above > 0 && section.key === "explore";
-  const news = useNews();
+  const mark = useMark();
 
   // Pressing anywhere else closes it. The scrim closes on the click instead, so the press that
   // closed the sheet can't land on what was behind it.
@@ -177,18 +177,18 @@ export default function SectionMenu({
                 <Link
                   to="/settings"
                   draggable={false}
-                  aria-describedby={news ? "sm-news" : undefined}
+                  aria-describedby={mark && "sm-news"}
                   aria-current={pathname.startsWith("/settings") ? "page" : undefined}
                   className="sm-line"
                   onClick={onClose}
                 >
                   <Icon name="settings" size={22} />
                   <span className="sm-name">Settings</span>
-                  {news && (
-                    <span className="sm-news">
+                  {mark && (
+                    <span className={cx("sm-news", mark.red && "sm-red")}>
                       <i aria-hidden="true" />
                       <span id="sm-news" className="sr-only">
-                        Something new
+                        {mark.words}
                       </span>
                     </span>
                   )}

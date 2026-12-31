@@ -721,7 +721,7 @@ describe("on a phone", () => {
     localStorage.setItem("rezero.installed-preview", "1");
     open("/daily-log");
     await screen.findByRole("list", { name: "Your reading in numbers" });
-    const bar = screen.getByRole("navigation", { name: "Sections" });
+    const bar = await screen.findByRole("navigation", { name: "Sections" });
     expect(within(bar).getByRole("button", { name: /^Reading\s*current section$/ })).toBeTruthy();
     expect(screen.queryByRole("navigation", { name: "Main" })).toBeNull();
     expect(document.querySelector(".dl-page.lg-installed")).not.toBeNull();

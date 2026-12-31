@@ -7,12 +7,14 @@ import {
   placeStory,
   putStoryBack,
   queueVolume,
+  setVolumeCover,
   type VolumeResult,
 } from "../../api/calls";
 import { type Schemas } from "../../api/client";
 import { newOpId } from "../../api/opId";
 import { volumeQuery } from "../../api/page-queries";
 import { snackbar } from "../../components/Snackbar";
+import { fetchCover, MediaRefused, upload } from "../story/media";
 
 const undoTime = 10_000;
 const again = "Check your connection and try again.";
@@ -131,4 +133,70 @@ export function saveVolume(
     "Couldn’t save it.",
     { quiet: true },
   );
+}
+
+const coverFailed = "Couldn’t set the cover.";
+
+/**
+ * Gives the volume a checked picture as its cover, or takes it off (null). Undo puts back the one
+ * there was before.
+ */
+function putCover(client: QueryClient, number: number, file: string | null): Promise<Outcome> {
+  const opId = newOpId();
+  return send(
+    client,
+    number,
+    () => setVolumeCover(number, { opId, file }),
+    file === null ? "Couldn’t remove the cover." : coverFailed,
+    {
+      undo: ({ coverBefore }) =>
+        coverBefore === undefined
+          ? undefined
+          : () => {
+              const back = newOpId();
+              void send(
+                client,
+                number,
+                () => setVolumeCover(number, { opId: back, file: coverBefore.file }),
+                "Couldn’t put it back.",
+                {},
+              );
+            },
+    },
+  );
+}
+
+const whyNot = (error: unknown) =>
+  error instanceof MediaRefused ? error.message : `${coverFailed} ${again}`;
+
+/** Uploads a picture from this device and makes it the volume's cover. */
+export async function setCover(client: QueryClient, number: number, file: File): Promise<void> {
+  let id: string;
+  try {
+    id = await upload("cover", file);
+  } catch (error) {
+    snackbar.error(whyNot(error));
+    return;
+  }
+  await putCover(client, number, id);
+}
+
+/** The same from a link. Resolves to what is wrong with it, for the form; to nothing when set. */
+export async function setCoverLink(
+  client: QueryClient,
+  number: number,
+  url: string,
+): Promise<string | undefined> {
+  let id: string;
+  try {
+    id = await fetchCover(url);
+  } catch (error) {
+    return whyNot(error);
+  }
+  await putCover(client, number, id);
+  return undefined;
+}
+
+export async function removeCover(client: QueryClient, number: number): Promise<void> {
+  await putCover(client, number, null);
 }

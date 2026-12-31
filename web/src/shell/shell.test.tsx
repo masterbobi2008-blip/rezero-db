@@ -1,11 +1,12 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { createMemoryHistory, createRouter, RouterProvider } from "@tanstack/react-router";
-import { cleanup, configure, render, screen, waitFor, within } from "@testing-library/react";
+import { act, cleanup, configure, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { RouteCrash } from "../crash/RouteCrash";
 import { day, groups, previewFor } from "../pages/log/fixture";
 import { NotFound } from "../pages/NotFound";
+import { sheets } from "../pages/settings/fixture";
 import { routeTree } from "../routeTree.gen";
 import { fakeServer } from "../test-server";
 
@@ -51,7 +52,9 @@ function media(matching: string[]) {
 }
 const phone = "(max-width: 700px)";
 
-function open(path: string) {
+const open = (path: string) => openWith(path).router;
+
+function openWith(path: string) {
   const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   const router = createRouter({
     routeTree,
@@ -65,7 +68,7 @@ function open(path: string) {
       <RouterProvider router={router} />
     </QueryClientProvider>,
   );
-  return router;
+  return { router, client: queryClient };
 }
 
 describe("the app shell on a laptop", () => {
@@ -391,8 +394,8 @@ describe("the gear", () => {
     const router = open("/settings/about");
     const gear = await screen.findByRole("link", { name: "Settings" });
     expect(gear.getAttribute("data-status")).toBe("active");
-    expect(gear.getAttribute("aria-describedby")).toBe("shell-news");
-    expect(document.getElementById("shell-news")?.textContent).toBe("Something new");
+    expect(gear.getAttribute("aria-describedby")).toBe("shell-mark");
+    expect(document.getElementById("shell-mark")?.textContent).toBe("Something new");
     // The room's list has the same dot, in words.
     const user = userEvent.setup();
     await user.click(screen.getByRole("link", { name: /^What’s new\s*New$/ }));
@@ -402,6 +405,47 @@ describe("the gear", () => {
     });
     expect(gear.getAttribute("data-status")).not.toBe("active");
     expect(localStorage.getItem("rezero.news")).toBe(__APP_VERSION__);
+  });
+});
+
+describe("the red dot", () => {
+  const known = (client: QueryClient, view: object) =>
+    act(async () => {
+      client.setQueryData(["sheet"], view);
+      await new Promise((done) => setTimeout(done, 0)); // the cache tells its listeners a moment later
+    });
+
+  it("is red with the line's own words while the line at the top of Settings is red", async () => {
+    fakeServer(signedIn);
+    const { client } = openWith("/daily-log");
+    const gear = await screen.findByRole("link", { name: "Settings" });
+    const mark = () => document.getElementById("shell-mark");
+    expect(mark()?.textContent).toBe("Something new");
+    expect(mark()?.className).toContain("bg-action-edge");
+    await known(client, sheets.behind); // it wins over What's new
+    expect(gear.getAttribute("aria-describedby")).toBe("shell-mark");
+    expect(mark()?.textContent).toBe("Your sheet is behind");
+    expect(mark()?.className).toContain("bg-danger");
+    await known(client, sheets.good);
+    expect(mark()?.textContent).toBe("Something new");
+    localStorage.setItem("rezero.news", __APP_VERSION__);
+  });
+
+  it("stands on Explore in the installed app, whose pages have no gear", async () => {
+    fakeServer(signedIn);
+    media([phone, "(display-mode: standalone)"]);
+    // jsdom draws nothing; the sheet knows the bar by its height.
+    const height = vi.spyOn(HTMLElement.prototype, "offsetHeight", "get").mockReturnValue(56);
+    const { client } = openWith("/daily-log");
+    const explore = await screen.findByRole("button", { name: /^Explore/ });
+    expect(explore.textContent).toBe("Explore");
+    await known(client, sheets.behind);
+    expect(explore.textContent).toBe("ExploreSettings: Your sheet is behind");
+    await userEvent.setup().click(explore);
+    const settings = await screen.findByRole("link", { name: /^Settings/ });
+    expect(document.getElementById("sm-news")?.textContent).toBe("Your sheet is behind");
+    expect(settings.querySelector(".sm-red")).not.toBeNull();
+    height.mockRestore();
   });
 });
 

@@ -2,6 +2,8 @@ package views
 
 import (
 	"encoding/json"
+	"errors"
+	"slices"
 	"strconv"
 	"strings"
 	"testing"
@@ -95,6 +97,51 @@ func TestAnUnreachedVolumesCover(t *testing.T) {
 	}
 	if w.FileVisible("") || w.FileVisible("nothing-uses-this") {
 		t.Error("a file nothing uses must not be there")
+	}
+}
+
+// TestChangingAVolumesCover: every volume whose cover shows can get another one,
+// and a later one answers the same whether it has a cover or not (phase 76).
+func TestChangingAVolumesCover(t *testing.T) {
+	with, _ := withCovers()
+	without := Build(MadeUp(), testNow)
+	six := with.d.Volumes[slices.IndexFunc(with.d.Volumes, func(v Volume) bool { return v.Number == 6 })].Book
+	old := with.d.Books[six].CoverFile
+	for _, c := range []struct {
+		w               *World
+		file, old, says string
+		before          bool
+	}{
+		{with, "another", old, "Cover changed", true},
+		{with, "", old, "Cover removed", true},
+		{with, old, old, "Cover set", false}, // the same one again
+		{without, "another", "", "Cover set", true},
+		{without, "", "", "Cover removed", false},
+	} {
+		p, err := c.w.PlanVolumeCover(6, c.file)
+		if err != nil || p.Book != six || p.Old != c.old || p.New != c.file || p.Message != c.says {
+			t.Errorf("%q: %+v, %v", c.file, p, err)
+		}
+		if b := p.Before(); (b != nil) != c.before || b != nil && orEmpty(b.File) != c.old {
+			t.Errorf("%q: Undo would send %+v", c.file, b)
+		}
+	}
+	for _, w := range []*World{with, without} {
+		if _, err := w.PlanVolumeCover(7, "another"); err != nil {
+			t.Errorf("Volume 7, whose cover shows: %v", err)
+		}
+		var no *Refused
+		if _, err := w.PlanVolumeCover(8, "another"); !errors.As(err, &no) || no.Problems[0].Message != "You can set its cover once you get there." {
+			t.Errorf("Volume 8: %v", err)
+		}
+		if _, err := w.PlanVolumeCover(999, ""); !errors.Is(err, ErrNotFound) {
+			t.Errorf("no such volume: %v", err)
+		}
+	}
+	d := MadeUp()
+	d.Settings.ShowAllCovers = true
+	if _, err := Build(d, testNow).PlanVolumeCover(8, "another"); err != nil {
+		t.Errorf("with every cover shown: %v", err)
 	}
 }
 

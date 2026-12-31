@@ -85,6 +85,23 @@ describe("keeping up", () => {
     expect(asked()).toEqual(["GET", "POST"]);
   });
 
+  it("looks again when the tab is back after a while, for the dot on the gear", async () => {
+    let now = Date.now();
+    vi.spyOn(Date, "now").mockImplementation(() => now);
+    const { asked } = start(sheets.good);
+    await vi.advanceTimersByTimeAsync(1000);
+    now += 9 * minute;
+    document.dispatchEvent(new Event("visibilitychange"));
+    await vi.advanceTimersByTimeAsync(1000);
+    expect(asked()).toEqual(["GET"]);
+    now += 2 * minute;
+    document.dispatchEvent(new Event("visibilitychange"));
+    await vi.advanceTimersByTimeAsync(1000);
+    expect(asked()).toEqual(["GET", "GET"]);
+    expect(client.getQueryData(["sheet"])).toMatchObject({ state: "good" });
+    vi.mocked(Date.now).mockRestore();
+  });
+
   it("stops with the session", async () => {
     const { asked } = start(sheets.behind);
     await vi.advanceTimersByTimeAsync(1000);

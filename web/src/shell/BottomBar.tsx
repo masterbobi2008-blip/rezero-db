@@ -4,6 +4,7 @@ import { cx } from "../components/cx";
 import { Icon } from "../components/icons";
 import { LogButton } from "./LogButton";
 import { SectionMenu, useSectionMenu } from "./doors";
+import { Dot, useMark } from "./mark";
 import { door, isDoor, sectionIndex, sections } from "./sections";
 
 const look =
@@ -17,8 +18,9 @@ const look =
  * stays bright and goes on working, so the other section swaps the sheet. While one is open its
  * button is lit and the current section is plain.
  */
-export function BottomBar() {
+export default function BottomBar() {
   const here = sectionIndex(useRouterState({ select: (s) => s.location.pathname }));
+  const mark = useMark();
   const { open, toggle, close } = useSectionMenu();
   const bar = useRef<HTMLElement>(null);
   const pressed = useRef<HTMLElement | null>(null);
@@ -46,6 +48,10 @@ export function BottomBar() {
               <>
                 <Icon name={section.icon} />
                 <span>{section.label}</span>
+                {/* Settings is in here, and most pages of the installed app have no gear. */}
+                {section.key === "explore" && mark?.red === true && (
+                  <Dot red words={`Settings: ${mark.words}`} />
+                )}
               </>
             );
             return (
@@ -56,7 +62,7 @@ export function BottomBar() {
                     data-door=""
                     aria-expanded={open === section.key}
                     data-lit={lit ? "" : undefined}
-                    className={cx(look, "cursor-pointer")}
+                    className={cx(look, "relative cursor-pointer")}
                     onClick={(e) => {
                       pressed.current = e.currentTarget;
                       setAbove(bar.current?.offsetHeight ?? 0);

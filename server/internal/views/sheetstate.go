@@ -34,6 +34,7 @@ type SheetNow struct {
 	LastPull     time.Time
 	Pulled       *SheetRun // the last Pull that went well, and the last that failed
 	PullFailed   *SheetRun
+	Account      string // the address a sheet is shared with; empty without Google's key
 }
 
 // sheetPatience is how long a save may wait before the room says that something
@@ -111,7 +112,7 @@ func upperFirst(s string) string { return strings.ToUpper(s[:1]) + s[1:] }
 // SheetView puts the sheet's state into words; the line at the top speaks of the backups
 // too (phase 73).
 func SheetView(s SheetNow, b BackupsNow, now time.Time) api.SheetView {
-	out := api.SheetView{PushAfterSave: s.Auto, Behind: s.Behind}
+	out := api.SheetView{PushAfterSave: s.Auto, Behind: s.Behind, ShareWith: some(s.Account)}
 	if !s.Linked {
 		out.State = api.SheetViewStateNone
 		out.Title = "No sheet linked yet"

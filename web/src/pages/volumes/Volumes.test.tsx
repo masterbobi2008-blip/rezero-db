@@ -398,6 +398,97 @@ describe("moving and adding", () => {
   });
 });
 
+describe("a volume's cover", () => {
+  const more = async (user: ReturnType<typeof userEvent.setup>, name = "Volume 6") => {
+    await user.click(await screen.findByRole("button", { name: `More for ${name}` }));
+    await user.click(await screen.findByRole("button", { name: "Change cover" }));
+  };
+  const picture = { shown: true, image: "/api/v1/media/files/f1" };
+  const link = "https://pictures.test/a.jpg";
+
+  it("comes off, with Undo that puts the old one back", async () => {
+    const sent = serve({
+      "GET /api/v1/views/volumes/6": { status: 200, body: { ...volume6, cover: picture } },
+      "PUT /api/v1/volumes/6/cover": saved("Cover removed", { coverBefore: { file: "f1" } }),
+    });
+    const { user } = open("/volumes/6");
+    await more(user);
+    await user.click(screen.getByRole("button", { name: "Remove cover" }));
+    await screen.findByText("Cover removed");
+    await user.click(screen.getByRole("button", { name: "Undo" }));
+    await waitFor(() => {
+      expect(sent.filter((s) => s.method === "PUT").map((s) => s.body)).toMatchObject([
+        { file: null },
+        { file: "f1" },
+      ]);
+    });
+  });
+
+  it.each([
+    ["the laptop", false],
+    ["the phone", true],
+  ])("is set from a link, on %s, with what is wrong beside the field", async (_, small) => {
+    if (small) phone();
+    const words = "That link doesn't open a JPEG, PNG or WebP picture.";
+    const replies: Replies = {
+      "POST /api/v1/media/links": { status: 422, body: { detail: words } },
+      "PUT /api/v1/volumes/6/cover": saved("Cover set", { coverBefore: { file: null } }),
+    };
+    const sent = serve(replies);
+    const { user } = open("/volumes/6");
+    await more(user);
+    expect(screen.queryByRole("button", { name: "Remove cover" })).toBeNull(); // it has none
+    await user.click(screen.getByRole("button", { name: "From a link" }));
+    const form = within(await screen.findByRole("dialog", { name: "Cover from a link" }));
+    await user.type(form.getByRole("textbox", { name: "Link to a picture" }), link);
+    await user.click(form.getByRole("button", { name: "Set cover" }));
+    await form.findByText(words);
+    expect(sent.some((s) => s.method === "PUT")).toBe(false);
+    vi.unstubAllGlobals();
+    if (small) phone();
+    const again = serve({
+      ...replies,
+      "POST /api/v1/media/links": { status: 200, body: { file: "f9" } },
+    });
+    await user.click(form.getByRole("button", { name: "Set cover" }));
+    await screen.findByText("Cover set");
+    expect(again.find((s) => s.method === "PUT")?.body).toMatchObject({ file: "f9" });
+    await waitFor(() => {
+      expect(screen.queryByRole("dialog")).toBeNull();
+    });
+  });
+
+  it("says why a picture from the device is refused, and changes nothing", async () => {
+    const sent = serve({
+      "POST /api/v1/media/uploads": { status: 422, body: { detail: "That picture is too big." } },
+    });
+    const { user } = open("/volumes/6");
+    await more(user);
+    await user.click(screen.getByRole("button", { name: "Set cover" }));
+    expect(screen.queryByRole("dialog")).toBeNull();
+    await user.upload(
+      screen.getByTestId("cover-picker"),
+      new File(["x"], "cover.png", { type: "image/png" }),
+    );
+    await screen.findByText("That picture is too big.");
+    expect(sent.some((s) => s.method === "PUT")).toBe(false);
+  });
+
+  it("is there for the next volume, and for none whose cover is hidden", async () => {
+    serve({
+      "GET /api/v1/views/volumes/8": {
+        status: 200,
+        body: { ...volume8, cover: { shown: false, placeholder: "Vol. 8" } },
+      },
+    });
+    const { router, user } = open("/volumes/7");
+    await more(user, "Volume 7");
+    await router.navigate({ to: "/volumes/$number", params: { number: "8" } });
+    await heading("Volume 8");
+    expect(screen.queryByRole("button", { name: "More for Volume 8" })).toBeNull();
+  });
+});
+
 describe("a volume's own values", () => {
   it("saves only what changed, with what the form opened with", async () => {
     const sent = serve({ "PATCH /api/v1/volumes/6": saved("Volume 6 saved") });

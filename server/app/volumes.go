@@ -3,6 +3,7 @@ package app
 import (
 	"context"
 	"errors"
+	"strings"
 
 	"github.com/masterbobi2008-blip/rezero-db/server/internal/api"
 	"github.com/masterbobi2008-blip/rezero-db/server/internal/oplog"
@@ -43,8 +44,9 @@ func (server) GetVolumeView(ctx context.Context, req api.GetVolumeViewRequestObj
 // volumeDone is what a retry gets again: the words and the undo. The page
 // itself is always read fresh.
 type volumeDone struct {
-	Message string         `json:"message"`
-	Undo    *api.StoryUndo `json:"undo,omitempty"`
+	Message     string               `json:"message"`
+	Undo        *api.StoryUndo       `json:"undo,omitempty"`
+	CoverBefore *api.VolumeCoverFile `json:"coverBefore,omitempty"`
 }
 
 // volumeRefusal is a 409 or a 422 with its problem; nil when the save is done.
@@ -125,7 +127,7 @@ func volumeSave(ctx context.Context, number, opID string, request any, lock, do 
 		return api.VolumeSaved{}, nil, err
 	}
 	v, err := w.Volume(int(n))
-	return api.VolumeSaved{Message: done.Message, Undo: done.Undo, Volume: v}, nil, err
+	return api.VolumeSaved{Message: done.Message, Undo: done.Undo, CoverBefore: done.CoverBefore, Volume: v}, nil, err
 }
 
 func lockTheQueue(ctx context.Context, s *saves.Save, _ int) error { return saves.LockQueue(ctx, s) }
@@ -183,6 +185,40 @@ func (server) SetVolumeQueued(ctx context.Context, req api.SetVolumeQueuedReques
 		return api.SetVolumeQueued422ApplicationProblemPlusJSONResponse{ProblemApplicationProblemPlusJSONResponse: refused.fields()}, nil
 	}
 	return api.SetVolumeQueued200JSONResponse(out), nil
+}
+
+// SetVolumeCover sets, changes or removes a volume's cover (phase 76). Undo is
+// the same request with the cover there was before.
+func (server) SetVolumeCover(ctx context.Context, req api.SetVolumeCoverRequestObject) (api.SetVolumeCoverResponseObject, error) {
+	b := req.Body
+	file := ""
+	if b.File != nil {
+		if p := missingFile(ctx, *b.File); p != nil {
+			return api.SetVolumeCover422ApplicationProblemPlusJSONResponse{
+				ProblemApplicationProblemPlusJSONResponse: api.ProblemApplicationProblemPlusJSONResponse(*p),
+			}, nil
+		}
+		file = strings.ToLower(*b.File)
+	}
+	var p views.CoverPlan
+	out, refused, err := volumeSave(ctx, req.Number, b.OpId, []any{"cover", file}, saves.LockVolume,
+		func(ctx context.Context, s *saves.Save, _ int) error {
+			return saves.SetVolumeCover(ctx, s, p.Book, p.Old, p.New)
+		},
+		func(w *views.World, n int) (volumeDone, error) {
+			var err error
+			p, err = w.PlanVolumeCover(n, file)
+			return volumeDone{Message: p.Message, CoverBefore: p.Before()}, err
+		})
+	switch {
+	case err != nil:
+		return nil, err
+	case refused != nil && refused.status == 409:
+		return api.SetVolumeCover409ApplicationProblemPlusJSONResponse{VolumeConflictApplicationProblemPlusJSONResponse: refused.conflict()}, nil
+	case refused != nil:
+		return api.SetVolumeCover422ApplicationProblemPlusJSONResponse{ProblemApplicationProblemPlusJSONResponse: refused.fields()}, nil
+	}
+	return api.SetVolumeCover200JSONResponse(out), nil
 }
 
 // movesStory is the save both a story's move and its undo make.

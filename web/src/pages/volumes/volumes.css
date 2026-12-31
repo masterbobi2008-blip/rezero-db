@@ -987,6 +987,26 @@ a.vl-item:focus-visible,
   color: var(--text);
 }
 
+.vl-title-row {
+  display: flex;
+  align-items: center;
+  gap: 0.25rem;
+}
+
+.vl-title-row .vl-more {
+  margin-right: 0;
+}
+
+/* The title stays in the middle: its ⋮ hangs beside it. */
+.vl-invite .vl-title-row {
+  position: relative;
+}
+
+.vl-invite .vl-title-row .vl-more {
+  position: absolute;
+  left: calc(100% + 0.25rem);
+}
+
 .vl-none {
   padding: 1rem 0 0.25rem;
   color: var(--text-2);

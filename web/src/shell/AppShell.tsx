@@ -7,17 +7,18 @@ import { Icon } from "../components/icons";
 import { SnackbarRegion } from "../components/Snackbar";
 import { startOutbox } from "../outbox/queue";
 import { startMoves } from "../pages/queue/moves";
-import { BottomBar } from "./BottomBar";
 import { LogButton } from "./LogButton";
 import { OfflineBanner } from "./OfflineBanner";
 import { useInstalledApp } from "./installed";
 import { SectionNav } from "./SectionNav";
 import { focusMain, SkipLink } from "./SkipLink";
-import { useNews } from "./prefs";
+import { Dot, useMark } from "./mark";
 import { useMediaQuery } from "./useMediaQuery";
 
 // The phone menu and its pop-up load only on a phone in a browser tab.
 const MenuButton = lazy(() => import("./MenuButton"));
+// The bottom bar only in the installed app: it comes along with the page's own code (phase 76).
+const BottomBar = lazy(() => import("./BottomBar"));
 
 /** The phone's width: the same line as the type sizes and the snackbar use. */
 const phoneQuery = "(max-width: 700px)";
@@ -75,7 +76,7 @@ export function AppShell({ children, wide }: { children: ReactNode; wide: boolea
   const narrow = useMediaQuery(phoneQuery);
   const installed = useInstalledApp();
   const mode = shellMode(signedIn, narrow, installed);
-  const news = useNews();
+  const mark = useMark();
   // A page that draws its own width and band (Log reading, phase 24; the Daily Log, phase 27)
   // says so in its route.
   const layout = useMatches({
@@ -144,18 +145,11 @@ export function AppShell({ children, wide }: { children: ReactNode; wide: boolea
               <Link
                 to="/settings"
                 aria-label="Settings"
-                aria-describedby={news ? "shell-news" : undefined}
+                aria-describedby={mark && "shell-mark"}
                 className="shell-gear relative flex size-11 items-center justify-center rounded-xl text-text-2 outline-none hover:text-text focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus data-[status=active]:text-text"
               >
                 <Icon name="settings" />
-                {news && (
-                  <span
-                    id="shell-news"
-                    className="absolute top-2 right-2 size-2.5 rounded-full bg-action-edge"
-                  >
-                    <span className="sr-only">Something new</span>
-                  </span>
-                )}
+                {mark && <Dot id="shell-mark" {...mark} />}
               </Link>
             )}
           </div>
@@ -181,7 +175,11 @@ export function AppShell({ children, wide }: { children: ReactNode; wide: boolea
       >
         {children}
       </main>
-      {mode === "bottom" && bars && !saveBar && <BottomBar />}
+      {mode === "bottom" && bars && !saveBar && (
+        <Suspense fallback={null}>
+          <BottomBar />
+        </Suspense>
+      )}
       {(mode === "menu" || (mode === "top" && !hideWideLog)) && !logPage && !saveBar && (
         <LogButton placement="floating" />
       )}
