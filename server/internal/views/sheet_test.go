@@ -131,7 +131,7 @@ func TestTheEighteenKeysOfTheMeta(t *testing.T) {
 		"pagesPerMainlineDay": "41.66666666666666666667", // 125 ÷ days 1, 3 and 6
 		"stories":             4.0, "toConfirm": 1.0, "sidePages": 19.0,
 		"sidePagesLeft": 60.0,                           // A's 30 and B's 30; C has no length
-		"worthReading":  1.0, "worthReadingPages": 40.0, // A, with all its pages
+		"worthReading":  1.0, "worthReadingPages": 30.0, // A, less the pages read
 		"totalPages":  169.0,                    // every session
 		"pagesPerDay": "16.9",                   // ÷ day 10
 		"sideShare":   "0.11242603550295857988", // 19 ÷ 169
@@ -227,6 +227,42 @@ func TestTheRowsOfAPush(t *testing.T) {
 		`[null,"Story C","Side content",null,"c","Upcoming",null,0,null,true,false,null],`+
 		`[null,"A typed book","Something else",null,null,"Reading",50,20,30,true,true,null],`+
 		`[null,"Story D","Side content",null,"d","Completed",9,9,0,false,false,null]]`)
+}
+
+// TestPagesPerDayIsntRounded: the sheet's own formulas round it (06b).
+func TestPagesPerDayIsntRounded(t *testing.T) {
+	m := Build(smallJourney(), testNow).Sheet(testNow).Meta // day 11
+	if got := m.PagesPerDay.String(); !strings.HasPrefix(got, "15.3636363636") {
+		t.Errorf("169 pages ÷ 11 days: %s", got)
+	}
+}
+
+// TestTheIndexGoesAToZ: names and each name's stories, whatever their order in
+// Side content; only a character's other names are given (06b, app_Index).
+func TestTheIndexGoesAToZ(t *testing.T) {
+	d := smallJourney()
+	d.Entities = []Entity{
+		{ID: "p", Kind: "character", Name: "Bram", Aliases: []string{"The Ferryman"}, Visibility: "met"},
+		{ID: "l", Kind: "location", Name: "Pier", Aliases: []string{"The Landing"}, Visibility: "met"},
+	}
+	slices.Reverse(d.Stories)
+	d.Links = map[string][]Link{}
+	for _, s := range d.Stories {
+		d.Links[s.Work] = []Link{{Entity: "p", Kind: "character", Role: "main"}, {Entity: "l", Kind: "location"}}
+	}
+	index := Build(d, testNow).Sheet(testNow).Index
+	if len(index) != 2 || !slices.Equal(index[0].Aliases, []string{"The Ferryman"}) || len(index[1].Aliases) != 0 {
+		t.Fatalf("%+v", index)
+	}
+	for _, n := range index {
+		var titles []string
+		for _, s := range n.Stories {
+			titles = append(titles, s.Name)
+		}
+		if !slices.Equal(titles, []string{"Story A", "Story B", "Story C", "Story D"}) {
+			t.Errorf("%s: %v", n.Kind, titles)
+		}
+	}
 }
 
 // TestARunsReportHoldsNoName: tabs, counts, and rows by the sheet's own words.

@@ -103,7 +103,7 @@ func (w *World) sheetMeta(now time.Time) api.SheetMeta {
 	}
 	m.DaysPerVolume = whenKnown(per(days, m.VolumesFinished))
 	m.PagesPerMainlineDay = whenKnown(per(m.MainlinePages, len(mainDays)))
-	m.PagesPerDay = oneDecimal(per(m.TotalPages, m.Today))
+	m.PagesPerDay = whenKnown(per(m.TotalPages, m.Today))
 	m.SideShare = whenKnown(per(m.SidePages, m.TotalPages))
 	for _, s := range w.d.Stories {
 		if !s.Confirmed {
@@ -117,7 +117,9 @@ func (w *World) sheetMeta(now time.Time) api.SheetMeta {
 		}
 		if r, ok := w.currentScore(s.Work); ok && r.WorthIt == scoring.WorthItYes {
 			m.WorthReading++
-			m.WorthReadingPages += w.d.Works[s.Work].Pages
+			if left := w.pagesNotRead(s.Work); left != nil {
+				m.WorthReadingPages += *left
+			}
 		}
 	}
 	return m
@@ -383,8 +385,10 @@ func (w *World) sheetQueue() []api.SheetQueueItem {
 
 // --- app_Index --------------------------------------------------------------------------
 
+// sheetIndex is every listed name with its stories, both A to Z. Like gen 1, it
+// gives other names for characters only (06b).
 func (w *World) sheetIndex() []api.SheetName {
-	in := map[string][]api.SheetNameStory{} // name → its stories, in Side content's order
+	in := map[string][]api.SheetNameStory{} // name → its stories
 	for _, s := range w.d.Stories {
 		at := api.SheetNameStory{Id: s.Work, Name: w.d.Works[s.Work].Title}
 		if s.Camp != "" {
@@ -411,10 +415,13 @@ func (w *World) sheetIndex() []api.SheetName {
 		names := slices.Clone(w.gate.ListedEntities(k.kind))
 		slices.SortFunc(names, func(a, b reveal.Entity) int { return byTitle(a.Name, a.ID, b.Name, b.ID) })
 		for _, e := range names {
-			out = append(out, api.SheetName{
-				Kind: k.word, Name: e.Name, Aliases: append([]string{}, w.gate.Aliases(e.ID)...),
-				Stories: append([]api.SheetNameStory{}, in[e.ID]...),
-			})
+			aliases := []string{}
+			if k.kind == reveal.Character {
+				aliases = append(aliases, w.gate.Aliases(e.ID)...)
+			}
+			stories := append([]api.SheetNameStory{}, in[e.ID]...)
+			slices.SortFunc(stories, func(a, b api.SheetNameStory) int { return byTitle(a.Name, a.Id, b.Name, b.Id) })
+			out = append(out, api.SheetName{Kind: k.word, Name: e.Name, Aliases: aliases, Stories: stories})
 		}
 	}
 	return out

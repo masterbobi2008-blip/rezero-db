@@ -29,8 +29,10 @@ func TestAPushHoldsTheGoldenNumbers(t *testing.T) {
 			t.Errorf("%s: %d, want %d", c.what, c.got, c.want)
 		}
 	}
-	if m.PagesPerDay.String() != "12.9" {
-		t.Errorf("pages per day %s, want 12.9", m.PagesPerDay)
+	// The cell holds 2,032 ÷ 158 unrounded, as gen 1's does; shown, it is doc 10's 12.9.
+	exact := rounding.Div(rounding.MustParse("2032"), rounding.MustParse("158"))
+	if got := rounding.MustParse(m.PagesPerDay.String()); !got.Equal(exact) || rounding.Fixed(got, 1) != "12.9" {
+		t.Errorf("pages per day %s, want %s, shown as 12.9", got, exact)
 	}
 	if m.JourneyStart != "1 Jul 2026" || m.PushedAt != "5 Dec 2026, 14:00" {
 		t.Errorf("%q, %q", m.JourneyStart, m.PushedAt)

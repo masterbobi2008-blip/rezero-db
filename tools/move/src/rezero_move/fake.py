@@ -174,21 +174,21 @@ def make_world() -> tuple[World, list[str]]:
     # Ratings: two rubric versions rated for the first eight stories, and a draft.
     world["RubricVersion"] = [
         {"Id": 1, "Code": "v2", "Name": "Made-up index v2", "Status": "Archived", "ScoreDecimals": 1,
-         "CalculatorKey": "v2", "Definition": "Made-up v2 text.\n\nA second paragraph.",
+         "CalculatorKey": "v2", "DefinitionMarkdown": "Made-up v2 text.\n\nA second paragraph.",
          "IntroducedOn": None},
         {"Id": 2, "Code": "v3", "Name": "Made-up index v3", "Status": "Current", "ScoreDecimals": 2,
-         "CalculatorKey": "v3", "Definition": "Made-up v3 text.", "IntroducedOn": datetime(2026, 11, 28)},
+         "CalculatorKey": "v3", "DefinitionMarkdown": "Made-up v3 text.", "IntroducedOn": datetime(2026, 11, 28)},
         {"Id": 3, "Code": "v4", "Name": "Made-up draft", "Status": "Draft", "ScoreDecimals": 1,
-         "CalculatorKey": "sum", "Definition": None, "IntroducedOn": None},
+         "CalculatorKey": "sum", "DefinitionMarkdown": None, "IntroducedOn": None},
     ]  # fmt: skip
     components = [
-        (1, "psychology", "Psychology", 0, 4.5, "Additive"),
-        (1, "lore", "Lore", 0, 4.5, "Additive"),
-        (1, "delivery", "Delivery", -3, 1, "Additive"),
-        (2, "character", "Character", 0, 5, "Yield"),
-        (2, "world", "World", 0, 5, "Yield"),
-        (2, "reach", "Reach", 0, 5, "Yield"),
-        (2, "craft", "Craft", -3, 1, "Modifier"),
+        (1, "Psychology", "Psychology", 0, 4.5, "Additive"),
+        (1, "Lore", "Lore", 0, 4.5, "Additive"),
+        (1, "Delivery", "Delivery", -3, 1, "Additive"),
+        (2, "Character", "Character", 0, 5, "Yield"),
+        (2, "World", "World", 0, 5, "Yield"),
+        (2, "Reach", "Reach", 0, 5, "Yield"),
+        (2, "Craft", "Craft", -3, 1, "Modifier"),
         (3, "extra", "Extra", 0, 5, "Additive"),
     ]
     world["RubricComponent"] = [
@@ -296,7 +296,7 @@ def make_world() -> tuple[World, list[str]]:
     world["ChapterEntry"] = entries
 
     world["AppSettings"] = [
-        {"StartDate": datetime(2026, 7, 1), "PlanningPace": 12.5, "StatsFromDay": 1,
+        {"StartDate": datetime(2026, 7, 1), "PlanningPaceOverride": 12.5, "StatsFromDay": 1,
          "ListDensity": "Compact", "DateFormat": "d MMM yyyy", "ShowAllCovers": False,
          "EnglishVolumesReleased": 30, "CurrentRubricVersionId": 2,
          "FilesFolder": "C:\\ReZeroDb", "BackupFolder": "C:\\ReZeroDb\\backups"}

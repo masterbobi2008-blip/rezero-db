@@ -160,6 +160,10 @@ def _one_spelling(case: Case, _: Facts) -> bool:
     )
 
 
+def _small_letters(case: Case, _: Facts) -> bool:
+    return isinstance(case.old, str) and case.new == case.old.lower()
+
+
 def _made_by_the_move(case: Case, _: Facts) -> bool:
     return case.old is None and case.new is not None
 
@@ -196,6 +200,7 @@ CASES: dict[str, Callable[[Case, Facts], bool]] = {
     "seeds-first-page": _seeds_first_page,
     "merged-book": _merged_book,
     "one-spelling": _one_spelling,
+    "small-letters": _small_letters,
     "made-by-the-move": _made_by_the_move,
     "first-file-name": _first_file_name,
     "file-without-name": _file_without_name,

@@ -75,9 +75,9 @@ A # · B Bridge (the heading) · C Item · D Kind (`Volume`, `Side content`, for
 M to P and R are empty for an item that isn't counted.
 
 ### app_Index
-One row per name and story: first all `Character` rows, then `Camp`, then `Location`; names A to Z inside a kind. A met name in no story has one row with only A to C. Stories without a camp have no row.
+One row per name and story: first all `Character` rows, then `Camp`, then `Location`; names A to Z inside a kind, a name's stories A to Z by title. A met name in no story has one row with only A to C. Stories without a camp have no row.
 
-A Kind · B Name · C Aliases · D Story Id · E Story · F Role (`Main` / `Supporting`, characters only)
+A Kind · B Name · C Aliases (characters only; empty for a camp or a place) · D Story Id · E Story · F Role (`Main` / `Supporting`, characters only)
 
 ### app_Meta
 Header `Key`, `Value`. **The keys are read by name; every letter counts.** Rows 2 to 19 in this order. Each definition was checked against the other tabs.
@@ -98,9 +98,9 @@ Header `Key`, `Value`. **The keys are read by name; every letter counts.** Rows 
 | Side pages read | from the log |
 | Side pages still to read | **pages left** of Upcoming and Reading stories |
 | Still to read, worth it | how many Upcoming and Reading stories have Worth it = Yes |
-| Pages in those | the **whole pages** of those stories (not pages left) |
+| Pages in those | the **pages left** of those stories (put right on 31 Dec 2026 by the real sheet) |
 | Total pages read | |
-| Pages per day | total pages read ÷ journey day today, **1 decimal** |
+| Pages per day | total pages read ÷ journey day today, unrounded (put right on 31 Dec 2026 by the real sheet) |
 | Side content share | side pages read ÷ total pages read, as a fraction (0.29…) |
 
 ### app_Chapters

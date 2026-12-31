@@ -53,7 +53,10 @@ _READ = {
     "Location": "!Id Name Aliases FirstVolumeId|FirstVolume Shown FromMasterList",
     "SideStoryCharacter": "SideStoryId CharacterId Role Position",
     "SideStoryLocation": "SideStoryId LocationId Position",
-    "RubricVersion": "!Id Code Name Status ScoreDecimals CalculatorKey Definition IntroducedOn",
+    "RubricVersion": (
+        "!Id Code Name Status ScoreDecimals CalculatorKey Definition|DefinitionMarkdown "
+        "IntroducedOn"
+    ),
     "RubricComponent": (
         "!Id RubricVersionId Code Name MinValue|Min MaxValue|Max Role Definition SortOrder"
     ),
@@ -66,8 +69,8 @@ _READ = {
     "ChapterMap": "!Id VolumeId SideStoryId IsOn ResearchKey ResearchName CreatedAt",
     "ChapterEntry": "ChapterMapId Position Kind Number Label Title StartPage",
     "AppSettings": (
-        "StartDate PlanningPace StatsFromDay ListDensity DateFormat ShowAllCovers "
-        "EnglishVolumesReleased CurrentRubricVersionId"
+        "StartDate PlanningPace|PlanningPaceOverride StatsFromDay ListDensity DateFormat "
+        "ShowAllCovers EnglishVolumesReleased CurrentRubricVersionId"
     ),
     "SyncRun": "!Id Direction StartedAt FinishedAt Status RowsRead RowsWritten",
     "StoryFile": "!Id SideStoryId FileName|OriginalName !StoredName",

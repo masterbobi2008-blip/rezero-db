@@ -458,8 +458,19 @@ def test_two_settings_rows_stop(tmp_path: Path, world: fake.World) -> None:
     stops(tmp_path, world, "settings.rows", "AppSettings")
 
 
+def test_gen_1s_first_names_for_its_columns_still_work(tmp_path: Path, world: fake.World) -> None:
+    """The real file says DefinitionMarkdown and PlanningPaceOverride (31 Dec 2026)."""
+    for row in world["RubricVersion"]:
+        row["Definition"] = row.pop("DefinitionMarkdown")
+    world["AppSettings"][0]["PlanningPace"] = world["AppSettings"][0].pop("PlanningPaceOverride")
+    plan, _, given = translate_folder(write(tmp_path, world))
+    v3 = next(u for u in fills(plan, "core.rubric_version") if u.key == given.versions["v3"].id)
+    assert v3.values["definition"] == "Made-up v3 text."
+    assert fills(plan, "core.settings")[0].values["planning_pace"] == Decimal("12.5")
+
+
 def test_a_pace_with_two_decimals_stops(tmp_path: Path, world: fake.World) -> None:
-    world["AppSettings"][0]["PlanningPace"] = 12.25
+    world["AppSettings"][0]["PlanningPaceOverride"] = 12.25
     stops(tmp_path, world, "value.range", "AppSettings", "PlanningPace")
 
 

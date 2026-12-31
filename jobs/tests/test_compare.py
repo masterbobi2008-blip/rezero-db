@@ -364,7 +364,19 @@ def _an_escaped_line(gen2: Gen2) -> None:
     one["Definition"] = one["Definition"].replace("\n", "_x000D_\n")
 
 
+def _a_parts_code(gen2: Gen2) -> None:
+    """Small letters are on purpose, any other spelling isn't."""
+    one = _row(gen2, "RubricComponent", 0)
+    one["Code"] = one["Code"].upper()
+
+
+def _the_rubrics_text(gen2: Gen2) -> None:
+    _row(gen2, "RubricVersion", 1)["Definition"] = None
+
+
 DATA: list[tuple[Callable[[Gen2], None], list[str], int]] = [
+    (_a_parts_code, ["RubricComponent · Code: 1 place, row 2"], 0),
+    (_the_rubrics_text, ["RubricVersion · Definition: 1 place, row 3"], 0),
     (_value, ["RatingValue · Value: 1 place, row 9"], 0),
     (_columns_swapped, ["RubricComponent · MinValue: 7", "RubricComponent · MaxValue: 7"], 0),
     (_held_session_lost, ["ReadingSession · only in gen 1: 1 row, row 42"], 0),

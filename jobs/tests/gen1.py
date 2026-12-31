@@ -221,7 +221,7 @@ def old_data(data: dict[str, Any]) -> Tables:
     }
     t["RubricVersion"] = [
         {"Id": i, "Code": code, "Name": f"Made-up {code}", "Status": status, "ScoreDecimals": i,
-         "CalculatorKey": code, "Definition": "Made-up text.\n\nMore of it.",
+         "CalculatorKey": code, "DefinitionMarkdown": "Made-up text.\n\nMore of it.",
          "IntroducedOn": dt.datetime(2026, 11, 28) if code == "v3" else None}
         for i, (code, status) in enumerate((("v2", "Archived"), ("v3", "Current")), 1)
     ]  # fmt: skip
@@ -231,7 +231,7 @@ def old_data(data: dict[str, Any]) -> Tables:
         for place, name in enumerate(parts[code]):
             component[code, name] = len(component) + 1
             t["RubricComponent"].append(
-                {"Id": len(component), "RubricVersionId": version, "Code": name.lower(),
+                {"Id": len(component), "RubricVersionId": version, "Code": name,
                  "Name": name, "Min": -3, "Max": 5, "Role": "Additive", "Definition": None,
                  "SortOrder": place}
             )  # fmt: skip
@@ -298,9 +298,10 @@ def old_data(data: dict[str, Any]) -> Tables:
             for place, part in enumerate(book["parts"])
         ]  # fmt: skip
     t["AppSettings"] = [
-        {"Id": 1, "StartDate": dt.datetime(2026, 7, 1), "PlanningPace": 12.5, "StatsFromDay": 1,
-         "ListDensity": "Compact", "DateFormat": "d MMM yyyy", "ShowAllCovers": False,
-         "EnglishVolumesReleased": 30, "CurrentRubricVersionId": 2, "FilesFolder": "C:\\Made-up",
+        {"Id": 1, "StartDate": dt.datetime(2026, 7, 1), "PlanningPaceOverride": 12.5,
+         "StatsFromDay": 1, "ListDensity": "Compact", "DateFormat": "d MMM yyyy",
+         "ShowAllCovers": False, "EnglishVolumesReleased": 30, "CurrentRubricVersionId": 2,
+         "FilesFolder": "C:\\Made-up",
          "SecondBackupFolder": None}
     ]  # fmt: skip
     t["SyncRun"] = [
@@ -365,6 +366,10 @@ def gen2_of(folder: Path) -> Gen2:
     for _, item in new["QueueItem"]:
         if item["What"] == "other":
             item["Item"] = "Made-up Notebook"
+    for _, one in new["RubricComponent"]:
+        one["Code"] = str(one["Code"]).lower()
+    for _, one in new["RatingValue"]:
+        one["RubricComponentId"] = str(one["RubricComponentId"]).lower()
     for _, one in new["ChapterMap"]:
         one["CreatedAt"] = one["CreatedAt"] or dt.datetime(2026, 12, 14, 9, 1)
     for _, one in new["SyncRun"]:

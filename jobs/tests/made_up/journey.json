@@ -327,8 +327,8 @@
    "name": "Bexa Merrow",
    "stories": [
     {
-     "id": "story-1",
-     "name": "The Lantern Keeper's Errand",
+     "id": "story-13",
+     "name": "An Evening of Riddles",
      "role": "Main"
     },
     {
@@ -337,8 +337,8 @@
      "role": "Supporting"
     },
     {
-     "id": "story-13",
-     "name": "An Evening of Riddles",
+     "id": "story-1",
+     "name": "The Lantern Keeper's Errand",
      "role": "Main"
     }
    ]
@@ -349,14 +349,14 @@
    "name": "Corwin Tallis",
    "stories": [
     {
-     "id": "story-2",
-     "name": "Rain over Brindle Hollow",
-     "role": "Main"
-    },
-    {
      "id": "story-9",
      "name": "A Map with No Roads",
      "role": "Supporting"
+    },
+    {
+     "id": "story-2",
+     "name": "Rain over Brindle Hollow",
+     "role": "Main"
     },
     {
      "id": "story-14",
@@ -373,6 +373,11 @@
    "name": "Dalia Quenby",
    "stories": [
     {
+     "id": "story-15",
+     "name": "Footsteps in the Archive",
+     "role": "Main"
+    },
+    {
      "id": "story-3",
      "name": "The Borrowed Umbrella",
      "role": "Main"
@@ -381,11 +386,6 @@
      "id": "story-10",
      "name": "The Last Tea of Summer",
      "role": "Supporting"
-    },
-    {
-     "id": "story-15",
-     "name": "Footsteps in the Archive",
-     "role": "Main"
     }
    ]
   },
@@ -436,8 +436,8 @@
    "name": "Garrow Dunmore",
    "stories": [
     {
-     "id": "story-1",
-     "name": "The Lantern Keeper's Errand",
+     "id": "story-13",
+     "name": "An Evening of Riddles",
      "role": "Supporting"
     },
     {
@@ -446,8 +446,8 @@
      "role": "Main"
     },
     {
-     "id": "story-13",
-     "name": "An Evening of Riddles",
+     "id": "story-1",
+     "name": "The Lantern Keeper's Errand",
      "role": "Supporting"
     }
    ]
@@ -480,6 +480,11 @@
    "name": "Ilan Corvale",
    "stories": [
     {
+     "id": "story-15",
+     "name": "Footsteps in the Archive",
+     "role": "Supporting"
+    },
+    {
      "id": "story-3",
      "name": "The Borrowed Umbrella",
      "role": "Supporting"
@@ -488,11 +493,6 @@
      "id": "story-8",
      "name": "The Ferryman's Wager",
      "role": "Main"
-    },
-    {
-     "id": "story-15",
-     "name": "Footsteps in the Archive",
-     "role": "Supporting"
     }
    ]
   },
@@ -504,14 +504,14 @@
    "name": "Jessamy Pike",
    "stories": [
     {
-     "id": "story-4",
-     "name": "Letters from Oakhurst Ferry",
-     "role": "Supporting"
-    },
-    {
      "id": "story-9",
      "name": "A Map with No Roads",
      "role": "Main"
+    },
+    {
+     "id": "story-4",
+     "name": "Letters from Oakhurst Ferry",
+     "role": "Supporting"
     }
    ]
   },
@@ -538,14 +538,14 @@
    "name": "Lusa Fenwick",
    "stories": [
     {
-     "id": "story-6",
-     "name": "The Clockmaker's Holiday",
-     "role": "Supporting"
-    },
-    {
      "id": "story-11",
      "name": "Paper Boats",
      "role": "Main"
+    },
+    {
+     "id": "story-6",
+     "name": "The Clockmaker's Holiday",
+     "role": "Supporting"
     }
    ]
   },
@@ -714,7 +714,7 @@
   "lastFinishedVolume": 6,
   "lastLoggedDay": 109,
   "mainlinePages": 1681,
-  "pagesPerDay": "13.2",
+  "pagesPerDay": "13.1707317073170731707317073171",
   "pagesPerMainlineDay": "22.1184210526315789473684210526",
   "pushedAt": "11 Dec 2026, 12:00",
   "sidePages": 479,

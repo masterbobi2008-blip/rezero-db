@@ -26,6 +26,8 @@ The comparison of gen 1 and gen 2 (`python -m rezero_jobs compare`, phase 74.1) 
 | --- | --- | --- |
 | Volume · FirstTextPage | seeds-first-page | Gen 1 had none typed; gen 2 keeps the one every new database starts with. |
 | SourceBook · only in gen 1 | merged-book | A main volume's book is the volume itself in gen 2 (T3). Its name isn't kept; its date and cover are held to the volume's. |
+| RubricComponent · Code | small-letters | Gen 2 writes the short code of a rubric's part in small letters. Its name is held to gen 1's as it is. |
+| RatingValue · RubricComponentId | small-letters | The same. |
 | ReadingSession · Item | one-spelling | A typed title is one work, however it was typed; the first spelling is kept. |
 | QueueItem · Item | one-spelling | The same. |
 | ChapterMap · CreatedAt | made-by-the-move | Gen 1 had no date for this map; gen 2's is the day of the move. |
