@@ -20,8 +20,13 @@ const (
 	GrownSessions = 130
 	GrownPictures = 50
 
-	grownVolumes = 7 // read, or being read: a cover and a spine each
+	grownVolumes = 7 // read, or next: a cover and a spine each
+	grownRead    = 6 // read to the end
 	grownCovers  = GrownPictures - 2*grownVolumes
+
+	// grownPages is what a volume with no page count gets for a while: more than
+	// any book has, so Shrink knows it again.
+	grownPages = 9000
 )
 
 // Pictures says what the made-up picture files hold. Every cover is the same
@@ -37,8 +42,8 @@ var ErrBigEnough = errors.New("this database holds a big journey already: nothin
 
 // Grow lays the bigger journey over a small one: the made-up one in the tests, and
 // on a preview whatever little production held when it was copied. It adds rows of its
-// own and covers where there are none, and changes nothing else, so Shrink leaves
-// what was there.
+// own, and covers and page counts where there are none, and changes nothing else, so
+// Shrink leaves what was there.
 func Grow(ctx context.Context, db store.DBTX, p Pictures) error {
 	return asSessionUser(ctx, db, func() error {
 		var stories, sessions int
@@ -50,7 +55,7 @@ func Grow(ctx context.Context, db store.DBTX, p Pictures) error {
 			return ErrBigEnough
 		}
 		moreStories, moreSessions := max(GrownStories-stories, 0), max(GrownSessions-sessions, 0)
-		picture, work := grownID("001"), grownID("002")
+		picture, work, volume := grownID("001"), grownID("002"), grownID("003")
 		steps := []struct {
 			sql  string
 			args []any
@@ -82,6 +87,16 @@ func Grow(ctx context.Context, db store.DBTX, p Pictures) error {
 				       ($1::date + n)::timestamptz + interval '18 hours'
 				  FROM generate_series(0, $5::integer - 1) n`,
 				[]any{store.PgDate(JourneyStart), work, grownCovers, Marker, moreSessions}},
+			// The first volumes are read, or the page of Volumes would show next to nothing.
+			{`UPDATE core.work w SET pages = $1 FROM core.main_volume v
+				 WHERE v.work_id = w.id AND v.number <= $2 AND w.pages IS NULL`, []any{grownPages, grownRead}},
+			{`INSERT INTO core.reading_session (id, session_date, work_id, page_from, page_to, note, logged_at)
+				SELECT ($1::text || lpad(v.number::text, 12, '0'))::uuid, $2::date + v.number, w.id, w.first_text_page, w.pages, $3::text,
+				       ($2::date + v.number)::timestamptz + interval '12 hours'
+				  FROM core.main_volume v JOIN core.work w ON w.id = v.work_id
+				 WHERE v.number <= $4 AND NOT EXISTS (SELECT 1 FROM core.reading_session s
+				       WHERE s.work_id = w.id AND s.deleted_at IS NULL AND s.page_to >= w.pages)`,
+				[]any{volume, store.PgDate(JourneyStart), Marker, grownRead}},
 			{`INSERT INTO core.rating (work_id, rubric_version_id, rated_on)
 				SELECT s.work_id, v.id, $1::date FROM core.side_story s, core.rubric_version v
 				 WHERE starts_with(s.work_id::text, $2) AND s.status = 'completed' AND v.code IN ('v2', 'v3')`,
@@ -104,8 +119,12 @@ func Grow(ctx context.Context, db store.DBTX, p Pictures) error {
 // transaction, or run it again if it stopped half-way.
 func Shrink(ctx context.Context, db store.DBTX) error {
 	return asSessionUser(ctx, db, func() error {
-		picture, work := grownID("001"), grownID("002")
+		picture, work, volume := grownID("001"), grownID("002"), grownID("003")
+		if _, err := db.Exec(ctx, `UPDATE core.work SET pages = NULL WHERE kind = 'main_volume' AND pages = $1`, grownPages); err != nil {
+			return fmt.Errorf("shrink the made-up journey, the volumes' pages: %w", plain(err))
+		}
 		for i, s := range []struct{ sql, prefix string }{
+			{`DELETE FROM core.reading_session WHERE starts_with(id::text, $1)`, volume},
 			{`DELETE FROM core.work WHERE starts_with(id::text, $1)`, work}, // its story, sessions and ratings go with it
 			{`DELETE FROM core.volume_spine WHERE starts_with(file_id::text, $1)`, picture},
 			{`UPDATE core.publication SET cover_file_id = NULL WHERE starts_with(cover_file_id::text, $1)`, picture},
