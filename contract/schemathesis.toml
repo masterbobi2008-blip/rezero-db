@@ -25,6 +25,12 @@ enabled = true
 [checks.positive_data_acceptance]
 expected-statuses = ["2xx", "404", "409", "413", "5xx"]
 
+# Bad input that has to be refused. The list is Schemathesis's own and 413: a
+# body that breaks the contract and is over 64 KB as well is refused for its
+# size before it is read (every route, phase 8). A 2xx still fails the run.
+[checks.negative_data_rejection]
+expected-statuses = ["400", "401", "403", "404", "405", "406", "409", "413", "415", "422", "428", "429", "5xx"]
+
 # And 422 where a rule sits inside a value: the demonstration form's date
 # may not be after today and its score is 0 to 10 with three decimals at
 # most; the planning pace is 0.1 to 999.9 with one decimal at most. These are

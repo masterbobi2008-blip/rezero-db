@@ -86,6 +86,10 @@ def old_tabs(data: dict[str, Any], pushed: str = "11 Dec 2026, 11:20") -> Tabs:
     story_rows = {folded(row[0]): i for i, row in enumerate(rows_of["Sidecontent"]) if row}
     at = find(rows_of)
     at.ids.update({one["id"]: story_rows[folded(one["name"])] for one in data["stories"]})
+    for line in rows_of["Journey Timeline"]:  # gen 1 left a block that isn't reached empty
+        for column, filled in ((1, "1-2"), (11, 7)):
+            if len(line) > column and line[column] == filled:
+                line[column] = None
     for block in own_tabs(data, at).blocks:
         grid = rows_of[block.tab]
         for r in range(block.height):
