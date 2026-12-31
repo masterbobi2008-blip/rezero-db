@@ -94,7 +94,11 @@ var ErrNotConfigured = errors.New("no database configured")
 
 // Open makes a connection pool for a connection string. Small on purpose:
 // each serverless function instance serves one request at a time.
-func Open(ctx context.Context, url string) (*pgxpool.Pool, error) {
+func Open(ctx context.Context, url string) (*pgxpool.Pool, error) { return OpenWith(ctx, url, nil) }
+
+// OpenWith is Open, with a last look at the settings: the test that counts the
+// trips to the database listens on the connection this way.
+func OpenWith(ctx context.Context, url string, last func(*pgxpool.Config)) (*pgxpool.Pool, error) {
 	cfg, err := pgxpool.ParseConfig(url)
 	if err != nil {
 		// Never wrap the parse error: it may quote the connection string.
@@ -111,6 +115,9 @@ func Open(ctx context.Context, url string) (*pgxpool.Pool, error) {
 	// Neon's pooled address runs PgBouncer in transaction mode: send each
 	// query without a named prepared statement.
 	cfg.ConnConfig.DefaultQueryExecMode = pgx.QueryExecModeExec
+	if last != nil {
+		last(cfg)
+	}
 	pool, err := pgxpool.NewWithConfig(ctx, cfg)
 	if err != nil {
 		return nil, fmt.Errorf("open the database pool: %w", err)

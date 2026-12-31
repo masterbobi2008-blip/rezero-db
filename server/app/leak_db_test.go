@@ -14,6 +14,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgtype"
+	"github.com/jackc/pgx/v5/pgxpool"
 
 	"github.com/masterbobi2008-blip/rezero-db/server/internal/auth"
 	"github.com/masterbobi2008-blip/rezero-db/server/internal/database"
@@ -41,6 +42,9 @@ func inMadeUpJourney(t *testing.T, fn func(ctx context.Context, tx pgx.Tx, x ids
 	inJourney(t, true, fn)
 }
 
+// onConnect, when set, listens on the test's connection (trips_db_test.go).
+var onConnect func(*pgxpool.Config)
+
 // inJourney is inMadeUpJourney, with or without the made-up account and its
 // session (the sign-in tests make their own).
 func inJourney(t *testing.T, withSession bool, fn func(ctx context.Context, tx pgx.Tx, x ids)) {
@@ -54,7 +58,7 @@ func inJourney(t *testing.T, withSession bool, fn func(ctx context.Context, tx p
 	}
 	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Minute)
 	defer cancel()
-	pool, err := database.Open(ctx, url)
+	pool, err := database.OpenWith(ctx, url, onConnect)
 	if err != nil {
 		t.Fatal(err)
 	}
