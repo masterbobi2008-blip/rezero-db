@@ -201,7 +201,7 @@ def test_what_is_refused_leaves_the_database_empty(target: str, zipped: bytes) -
         _untouched(target)
 
     with psycopg.connect(target, autocommit=True) as conn:
-        conn.execute("INSERT INTO ops.log (level, event) VALUES ('error', 'made.up')")
+        conn.execute("INSERT INTO ops.log (level, event, version) VALUES ('error', 'made.up', '0')")
         try:
             with pytest.raises(BackupError, match=r"^restore\.not_empty$") as told:
                 restore(target, Backup(zipped))
