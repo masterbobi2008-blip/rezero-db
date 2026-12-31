@@ -4,6 +4,7 @@
     uv run --locked --project jobs python -m rezero_jobs push           write it
     uv run --locked --project jobs python -m rezero_jobs link --check   App Ids by name: what fits
     uv run --locked --project jobs python -m rezero_jobs link           write them into Sidecontent
+        push, link and compare take --production for the live app (live.py)
     uv run --locked --project jobs python -m rezero_jobs serve          pushes when the app asks
     uv run --locked --project jobs python -m rezero_jobs backup fetch   copy the backups here
     uv run --locked --project jobs python -m rezero_jobs backup restore FILE [--check]
@@ -13,12 +14,14 @@
 
 Settings come from the environment only: JOBS_API_KEY, GOOGLE_KEY_FILE (the path of
 the service account's key file, outside the repository) and JOBS_API_URL (the Go
-API; the laptop's own by default). ``backup fetch`` (docs/runbook.md, "Backups") has its
-own: BACKUP_FETCH_KEY, BACKUP_FOLDER and BACKUP_API_URL. ``backup restore`` ("Put a backup
-back") writes only to RESTORE_DATABASE_URL, an empty database (restore.py). ``compare``
-("The comparison") asks the Go API like a push, reads BACKUP_DATABASE_URL and writes only
-its own file; it never talks to Google. Prints tab and column names, row and volume
-numbers, counts, codes and IDs only.
+API; the laptop's own by default). With ``--production`` they are LIVE_API_URL,
+LIVE_JOBS_API_KEY and LIVE_BACKUP_DATABASE_URL instead (docs/switch.md). ``backup fetch``
+(docs/runbook.md, "Backups") has its own: BACKUP_FETCH_KEY, BACKUP_FOLDER and
+BACKUP_API_URL. ``backup restore`` ("Put a backup back") writes only to
+RESTORE_DATABASE_URL, an empty database (restore.py). ``compare`` ("The comparison") asks
+the Go API like a push, reads BACKUP_DATABASE_URL and writes only its own file; it never
+talks to Google. Prints tab and column names, row and volume numbers, counts, codes and
+IDs only.
 """
 
 from __future__ import annotations
@@ -32,6 +35,7 @@ from wsgiref.simple_server import WSGIRequestHandler, WSGIServer, make_server
 
 from rezero_jobs.api import Api, ApiError
 from rezero_jobs.google import GoogleError, Sheets, signed_in
+from rezero_jobs.live import LiveError, Where, where
 from rezero_jobs.own import Links
 from rezero_jobs.push import Outcome, check, check_link, link, push
 
@@ -129,19 +133,19 @@ def _restore(file: str, dry: bool, production: bool) -> int:
     return 0
 
 
-def _compare(chosen: argparse.Namespace) -> int:
+def _compare(chosen: argparse.Namespace, place: Where) -> int:
     from rezero_jobs.compare.run import Asked, run, say
 
-    env = os.environ
     asked = Asked(
         Path(chosen.sheet), Path(chosen.gen1), Path(chosen.out), chosen.zip or "", chosen.xlsx or ""
     )
 
     def ask_go() -> dict[str, object]:
-        go = Api(env.get("JOBS_API_URL", "http://127.0.0.1:8080"), env.get("JOBS_API_KEY", ""))
-        return go.data()
+        data = Api(place.api, place.key).data()
+        place.checked(data)
+        return data
 
-    return run(asked, ask_go, env.get("BACKUP_DATABASE_URL", ""), say)
+    return run(asked, ask_go, place.database, say)
 
 
 def main(arguments: list[str] | None = None) -> int:
@@ -166,9 +170,9 @@ def main(arguments: list[str] | None = None) -> int:
     comparing.add_argument("--zip", help="which backup, when the folder has several")
     comparing.add_argument("--xlsx", help="which Excel download, when it has several")
     comparing.add_argument("--out", default="data/compare", help="where the values go")
+    for one in (pushing, linking, comparing):
+        one.add_argument("--production", action="store_true", help="the live app")
     chosen = parser.parse_args(arguments)
-    if chosen.command == "compare":
-        return _compare(chosen)
     if chosen.command == "serve":
         return _serve()
     if chosen.command == "backup" and chosen.what == "restore":
@@ -177,13 +181,19 @@ def main(arguments: list[str] | None = None) -> int:
         return _fetch(chosen.folder or os.environ.get("BACKUP_FOLDER", ""))
     env = dict(os.environ)
     try:
-        go = Api(env.get("JOBS_API_URL", "http://127.0.0.1:8080"), env.get("JOBS_API_KEY", ""))
+        place = where(env, chosen.command, chosen.production, input)
+        if chosen.command == "compare":
+            return _compare(chosen, place)
+        go = Api(place.api, place.key)
         session = signed_in(env)
-    except (ApiError, GoogleError) as exc:
+        place.checked(go.data())  # before the sheet is taken, so a wrong app keeps no trace
+    except (ApiError, GoogleError, LiveError) as exc:
         return _tell(Outcome(code=str(exc)), dry=True)
     works = {"push": (push, check), "link": (link, check_link)}
     work = works[chosen.command][chosen.check]
-    return _tell(work(go, lambda spreadsheet: Sheets(session, spreadsheet)), chosen.check)
+    return _tell(
+        work(go, lambda spreadsheet: Sheets(session, spreadsheet), live=place.live), chosen.check
+    )
 
 
 if __name__ == "__main__":

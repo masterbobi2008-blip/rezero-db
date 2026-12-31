@@ -35,8 +35,9 @@ from rezero_jobs.tabs import COLUMNS, ROWS, app_tabs
 from rezero_jobs.writes import DateColumn, RuleError, Write, checked, requests_of
 
 TEST_COPY = "(gen 2 test)"
-"""Until phase 78 the app writes only to a spreadsheet whose title ends like this
-(F11): gen 1's service account can write to the real sheet too."""
+"""The lock (F11, phase 78): a spreadsheet whose title doesn't end like this is the real one,
+and only the live app opens it. The laptop, ``dev`` and every preview refuse it: a copy of the
+live database there has the real sheet's link, and the same service account can write to it."""
 
 
 class Sheet(Protocol):
@@ -82,15 +83,25 @@ def is_test_copy(title: str) -> bool:
     return title.rstrip().endswith(TEST_COPY)
 
 
+def may_open(title: str, live: bool) -> bool:
+    """The one place that says which sheet may be opened."""
+    return live or is_test_copy(title)
+
+
+def _is_live(data: Mapping[str, Any], live: bool) -> bool:
+    """Both must say so: the one who runs this, and the app whose data it is."""
+    return live and data.get("live") is True
+
+
 def _filled(rows: Rows) -> int:
     return sum(one is not None for row in rows for one in row)
 
 
-def look(sheet: Sheet) -> tuple[Layout, Anchors]:
-    """The layout, then the keys and headers of his tabs. Stops at a sheet that isn't
-    the test copy before anything of it is read."""
+def look(sheet: Sheet, live: bool = False) -> tuple[Layout, Anchors]:
+    """The layout, then the keys and headers of his tabs. Stops at a sheet that this app
+    may not open before anything of it is read."""
     layout = sheet.layout()
-    if not is_test_copy(layout.title):
+    if not may_open(layout.title, live):
         raise SheetError("sheet.not_the_test_copy")
     wanted = ranges(layout)
     if layout.tabs[LOG].rows < LOG_FIRST + LOG_ROWS or layout.tabs[SIDE].columns < 24:
@@ -181,13 +192,16 @@ def _ids(layout: Layout) -> dict[str, int]:
     return {name: tab.sheet_id for name, tab in layout.tabs.items()}
 
 
-def push(go: Go, opens: Opens, take: Callable[[], str] | None = None) -> Outcome:
-    """One push. ``take`` gets it the sheet: one asked for just takes it."""
+def push(
+    go: Go, opens: Opens, take: Callable[[], str] | None = None, *, live: bool = False
+) -> Outcome:
+    """One push. ``take`` gets it the sheet: one asked for just takes it. ``live`` is the
+    live app's own run; only that one may open the real sheet."""
 
     def work() -> Outcome:
         data = go.data()  # after the claim, so nothing saved before it is missed
         sheet = opens(_linked(data))
-        layout, at = look(sheet)
+        layout, at = look(sheet, _is_live(data, live))
         planned = plan(data, layout, at)
         sheet.write(requests_of(planned.writes, _ids(layout)))
         return Outcome(tabs=planned.tabs, missing=planned.missing)
@@ -207,6 +221,7 @@ def push_after_saves(
     opens: Opens,
     change: int,
     *,
+    live: bool = False,
     sleep: Callable[[float], None] = time.sleep,
     clock: Callable[[], float] = time.monotonic,
 ) -> Outcome:
@@ -215,16 +230,16 @@ def push_after_saves(
     began = clock()
     while True:
         sleep(QUIET)
-        done = push(go, opens, partial(go.claim, "save", change))
+        done = push(go, opens, partial(go.claim, "save", change), live=live)
         if done.code or not done.behind or done.change is None or clock() - began > _FOLLOWS:
             return done
         change = done.change
 
 
-def _linking(go: Go, opens: Opens, write: bool) -> Outcome:
+def _linking(go: Go, opens: Opens, write: bool, live: bool) -> Outcome:
     data = go.data()
     sheet = opens(_linked(data))
-    layout, at = look(sheet)
+    layout, at = look(sheet, _is_live(data, live))
     found = links(data["stories"], at)
     changes = checked(found.blocks, at, linking=True)
     if write and changes:
@@ -233,16 +248,18 @@ def _linking(go: Go, opens: Opens, write: bool) -> Outcome:
     return Outcome(tabs=[TabCount(SIDE, len(changes), len(changes))], missing=missing, links=found)
 
 
-def link(go: Go, opens: Opens) -> Outcome:
+def link(go: Go, opens: Opens, *, live: bool = False) -> Outcome:
     """Writes each story's App Id beside its name (Sidecontent, column X). A command of
     its own, never part of a push."""
-    return _claimed(go, "link", lambda: go.claim("now"), lambda: _linking(go, opens, write=True))
+    return _claimed(
+        go, "link", lambda: go.claim("now"), lambda: _linking(go, opens, write=True, live=live)
+    )
 
 
-def check_link(go: Go, opens: Opens) -> Outcome:
+def check_link(go: Go, opens: Opens, *, live: bool = False) -> Outcome:
     """What linking by name would do. Writes nothing and leaves no trace."""
     try:
-        return _linking(go, opens, write=False)
+        return _linking(go, opens, write=False, live=live)
     except Exception as exc:  # noqa: BLE001 - only its code is told
         return Outcome(code=code_of(exc))
 
@@ -259,11 +276,11 @@ def _handed(value: Any) -> Any:
     return str(value)
 
 
-def side(sheet: Sheet) -> list[list[Any]]:
+def side(sheet: Sheet, live: bool = False) -> list[list[Any]]:
     """The Sidecontent tab as it stands, A to X, for Pull. Nothing is judged here but
     that it is the right sheet and that App Id stands where it should."""
     layout = sheet.layout()
-    if not is_test_copy(layout.title):
+    if not may_open(layout.title, live):
         raise SheetError("sheet.not_the_test_copy")
     there = layout.tabs.get(SIDE)
     if there is None:
@@ -291,13 +308,13 @@ def _same(want: Cell, there: Any) -> bool:
     return want is not None and str(want) == there
 
 
-def check(go: Go, opens: Opens) -> Outcome:
+def check(go: Go, opens: Opens, *, live: bool = False) -> Outcome:
     """What a push would change, counted cell by cell. Writes nothing, claims
     nothing and leaves no trace."""
     try:
         data = go.data()
         sheet = opens(_linked(data))
-        planned = plan(data, *look(sheet))
+        planned = plan(data, *look(sheet, _is_live(data, live)))
         blocks = [write for write in planned.writes if isinstance(write, Block)]
         tabs = list(dict.fromkeys(block.tab for block in blocks))
         there = dict(

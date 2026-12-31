@@ -59,7 +59,7 @@ func sheetWhy(code, at string) string {
 	case strings.HasPrefix(code, "google."):
 		return "Google didn’t answer " + at + "."
 	case code == SheetNotTheTestCopy:
-		return "The app writes only into a sheet whose name ends with (gen 2 test), and this one’s doesn’t."
+		return "Only the live app writes into a sheet whose name doesn’t end with (gen 2 test), and this isn’t the live app."
 	case strings.HasPrefix(code, "sheet.header_"):
 		words := strings.Fields(strings.ReplaceAll(strings.TrimPrefix(code, "sheet.header_"), "_", " "))
 		for i, w := range words {
@@ -76,7 +76,7 @@ func sheetWhy(code, at string) string {
 
 const (
 	// SheetTestCopy is the lock of F11, kept here a second time (jobs/ has the
-	// first): until phase 78 only a spreadsheet whose name ends like this is linked.
+	// first): only the live app links a spreadsheet whose name doesn't end like this.
 	SheetTestCopy = "(gen 2 test)"
 	// SheetNotTheTestCopy is the code of a sheet without that ending.
 	SheetNotTheTestCopy = "sheet.not_the_test_copy"
@@ -90,7 +90,7 @@ func SheetLinkRefused(code string) string {
 	case "google.refused", "google.not_found":
 		return "The app can’t open this sheet. Share it with the app first, as Editor."
 	case SheetNotTheTestCopy:
-		return "This sheet’s name doesn’t end with (gen 2 test). For now the app writes only into such a copy."
+		return "This sheet’s name doesn’t end with (gen 2 test). Only the live app writes into another one."
 	}
 	return "Google didn’t answer. Try again in a minute."
 }

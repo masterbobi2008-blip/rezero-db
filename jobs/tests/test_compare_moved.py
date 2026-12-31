@@ -34,6 +34,7 @@ class Moved:
             "JOBS_API_URL": given["API"],
             "JOBS_API_KEY": key,
             "BACKUP_DATABASE_URL": given["READER_URL"],
+            "MOVE_PRODUCTION_HOST": "made-up-live.example.com",
         }
 
     def compare(self) -> int:

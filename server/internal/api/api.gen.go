@@ -5995,6 +5995,9 @@ type SheetData struct {
 	Chapters []SheetBook `json:"chapters"`
 	Index    []SheetName `json:"index"`
 
+	// Live Whether this is the live app (phase 78). Only its data goes into a sheet that isn't a test copy.
+	Live bool `json:"live"`
+
 	// Meta app_Meta's eighteen values.
 	Meta     SheetMeta        `json:"meta"`
 	Queue    []SheetQueueItem `json:"queue"`
