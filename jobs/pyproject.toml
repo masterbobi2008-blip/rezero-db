@@ -1,6 +1,6 @@
 [project]
 name = "rezero-jobs"
-version = "0.74.0"
+version = "0.74.1"
 description = "The Google Sheet (phase 69) and the backups (phase 73)."
 requires-python = ">=3.15"
 # Exact versions only (jobs/CLAUDE.md); uv.lock holds the rest.
