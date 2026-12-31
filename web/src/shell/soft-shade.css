@@ -1,0 +1,82 @@
+/* The soft shade behind writing that stands on a painting (phase 78, Part 3): one dark (in light:
+   pale) ground without an edge. It is whole under the writing and a little past it, and then fades
+   away on all four sides. A box with a glow around it showed its rounded corners, because the glow
+   was already weaker where it began. Tokens only.
+
+   `.soft-shade` is the writing's own block. `.soft-shade-tabs` is a title right under the tabs of
+   its section: the two share one shade, or the ground would be twice as dark where two meet.
+   The page clips what reaches past its sides (`.lg-page`). */
+
+.soft-shade,
+.section-tabs ul {
+  --shade-x: 4rem;
+  --shade-end: 9rem; /* to the right there is room for a longer fade */
+  --shade-y: 3rem;
+  position: relative;
+}
+
+.soft-shade::before,
+.section-tabs ul::before {
+  content: "";
+  position: absolute;
+  inset: calc(var(--shade-y) * -1) calc(var(--shade-end) * -1) calc(var(--shade-y) * -1)
+    calc(var(--shade-x) * -1);
+  background: var(--band-shade);
+  /* An even S from nothing to whole, so neither end of the fade shows as a line. */
+  mask-image:
+    linear-gradient(
+      to right,
+      transparent,
+      rgb(0 0 0 / 16%) calc(var(--shade-x) * 0.25),
+      rgb(0 0 0 / 50%) calc(var(--shade-x) * 0.5),
+      rgb(0 0 0 / 84%) calc(var(--shade-x) * 0.75),
+      black var(--shade-x),
+      black calc(100% - var(--shade-end)),
+      rgb(0 0 0 / 84%) calc(100% - var(--shade-end) * 0.75),
+      rgb(0 0 0 / 50%) calc(100% - var(--shade-end) * 0.5),
+      rgb(0 0 0 / 16%) calc(100% - var(--shade-end) * 0.25),
+      transparent
+    ),
+    linear-gradient(
+      to bottom,
+      transparent,
+      rgb(0 0 0 / 16%) calc(var(--shade-y) * 0.25),
+      rgb(0 0 0 / 50%) calc(var(--shade-y) * 0.5),
+      rgb(0 0 0 / 84%) calc(var(--shade-y) * 0.75),
+      black var(--shade-y),
+      black calc(100% - var(--shade-y)),
+      rgb(0 0 0 / 84%) calc(100% - var(--shade-y) * 0.75),
+      rgb(0 0 0 / 50%) calc(100% - var(--shade-y) * 0.5),
+      rgb(0 0 0 / 16%) calc(100% - var(--shade-y) * 0.25),
+      transparent
+    );
+  mask-composite: intersect;
+  pointer-events: none;
+}
+
+.soft-shade > * {
+  position: relative;
+}
+
+/* The shade of the title reaches up over the tabs, and as far to the right as the wider of the two.
+   A browser that can't place it so keeps one shade for each. */
+@supports (anchor-name: --a) and (top: anchor(--a top)) {
+  .section-tabs ul {
+    anchor-name: --tabs;
+  }
+
+  .section-tabs:has(~ .soft-shade-tabs, ~ * .soft-shade-tabs) ul::before {
+    content: none;
+  }
+
+  .soft-shade-tabs {
+    position: static;
+    anchor-name: --title;
+  }
+
+  .soft-shade-tabs::before {
+    inset: calc(anchor(--tabs top) - var(--shade-y))
+      calc(min(anchor(--tabs right), anchor(--title right)) - var(--shade-end))
+      calc(anchor(--title bottom) - var(--shade-y)) calc(anchor(--title left) - var(--shade-x));
+  }
+}

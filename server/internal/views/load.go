@@ -91,6 +91,7 @@ type Volume struct {
 // Book is a publication.
 type Book struct {
 	ID, Name, SourceType string
+	Number               int // its place among its kind (EX volume 1); 0 when none
 	CameWith             int
 	HasCover             bool
 	CoverFile            string // its ID; empty when none
@@ -374,7 +375,7 @@ func (d *Data) loadStoryWorld(ctx context.Context, q *store.Queries) error {
 		return err
 	}
 	for _, b := range books {
-		d.Books[b.ID] = Book{ID: b.ID, Name: b.Name, SourceType: b.SourceTypeID, CameWith: num16(b.CameWithVolume), HasCover: b.HasCover, CoverFile: text(b.CoverFileID), Edition: text(b.Edition)}
+		d.Books[b.ID] = Book{ID: b.ID, Name: b.Name, SourceType: b.SourceTypeID, Number: num32(b.Number), CameWith: num16(b.CameWithVolume), HasCover: b.HasCover, CoverFile: text(b.CoverFileID), Edition: text(b.Edition)}
 	}
 	return nil
 }

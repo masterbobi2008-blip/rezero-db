@@ -25,10 +25,13 @@ export async function homeIsDrawn(page: Page): Promise<void> {
 }
 
 /**
- * Opens the menu of Reading or Explore (phase 52.1): under its button in the wide top bar, or the
+ * Opens the menu of Reading, Side content or Explore (phases 52.1 and 78): under its button in the wide top bar, or the
  * sheet, from the installed app's bottom bar or the browser tab's Menu. Its list of pages.
  */
-export async function openSection(page: Page, name: "Reading" | "Explore"): Promise<Locator> {
+export async function openSection(
+  page: Page,
+  name: "Reading" | "Side content" | "Explore",
+): Promise<Locator> {
   const own = page.getByRole("button", { name: new RegExp(`^${name}\\b`) });
   const menu = page.getByRole("button", { name: "Menu", exact: true });
   await expect(own.or(menu).first()).toBeVisible();
@@ -45,17 +48,8 @@ export async function openSection(page: Page, name: "Reading" | "Explore"): Prom
 
 /** Goes to Side content inside the visit: by the top bar, the bottom bar or the browser tab's Menu. */
 export async function openSideContent(page: Page): Promise<void> {
-  const menu = page.getByRole("button", { name: "Menu", exact: true });
-  const own = page
-    .getByRole("navigation", { name: "Main" })
-    .getByRole("link", { name: "Side content" });
-  await expect(own.or(menu).first()).toBeVisible();
-  if (await menu.isVisible()) {
-    await menu.click();
-    await page.getByRole("menuitem", { name: "Side content" }).click();
-  } else {
-    await own.click();
-  }
+  const list = await openSection(page, "Side content");
+  await list.getByRole("link", { name: "Stories" }).click();
   await expect(page).toHaveURL(/\/side-content/);
 }
 

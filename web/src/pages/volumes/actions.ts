@@ -59,7 +59,7 @@ async function send(
   if (result.kind === "meanwhile") {
     // The list shows what the other device did before the words are read.
     await everyView();
-    if (options.quiet !== true) snackbar.error(result.words);
+    if (options.quiet !== true) snackbar.note(result.words);
     return result;
   }
   if (options.quiet !== true) snackbar.error(Object.values(result.problems)[0] ?? failed);

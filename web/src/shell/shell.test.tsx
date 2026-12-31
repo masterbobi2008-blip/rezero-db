@@ -80,8 +80,9 @@ describe("the app shell on a laptop", () => {
     const nav = screen.getByRole("navigation", { name: "Main" });
     const items = within(nav).getAllByRole("listitem");
     expect(items.map((l) => l.textContent)).toEqual(["Home", "Reading", "Side content", "Explore"]);
-    // Reading and Explore open a menu (phase 52.1): buttons, the other two are links.
-    expect(within(nav).getAllByRole("link")).toHaveLength(2);
+    // Reading, Side content and Explore open a menu (phases 52.1 and 78): buttons; Home is a link.
+    expect(within(nav).getAllByRole("link")).toHaveLength(1);
+    expect(within(nav).getAllByRole("button")).toHaveLength(3);
     for (const button of within(nav).getAllByRole("button")) {
       expect(button.getAttribute("aria-expanded")).toBe("false");
     }
@@ -128,7 +129,9 @@ describe("the app shell on a laptop", () => {
     const router = open("/settings");
     const user = userEvent.setup();
     const nav = await screen.findByRole("navigation", { name: "Main" });
-    await user.click(within(nav).getByRole("link", { name: "Side content" }));
+    await user.click(within(nav).getByRole("button", { name: /^Side content/ }));
+    const list = await screen.findByRole("list", { name: "Side content" });
+    await user.click(within(list).getByRole("link", { name: "Stories" }));
     await waitFor(() => {
       expect(router.state.location.pathname).toBe("/side-content");
     });
@@ -195,15 +198,17 @@ describe("the app shell on a phone in a browser tab", () => {
     expect(items).toEqual([
       "Home",
       "Reading, current section, opens a list",
-      "Side content",
+      "Side content, opens a list",
       "Explore, opens a list",
     ]);
-    // Enter opened it on the first item (Home): two arrows down is Side content.
+    // Enter opened it on the first item (Home): two arrows down is Side content, whose list opens.
     await user.keyboard("{ArrowDown}{ArrowDown}{Enter}");
+    const list = await screen.findByRole("list", { name: "Side content" });
+    expect(screen.queryByRole("menu")).toBeNull();
+    await user.click(within(list).getByRole("link", { name: "Stories" }));
     await waitFor(() => {
       expect(router.state.location.pathname).toBe("/side-content");
     });
-    expect(screen.queryByRole("menu")).toBeNull();
   });
 
   it("closes the menu with Escape and gives the focus back to its button", async () => {
@@ -241,7 +246,7 @@ describe("the installed app's bottom bar (the preview switch)", () => {
         .getAllByRole("listitem")
         .map((l) => l.textContent),
     ).toEqual(["Home", "Readingcurrent section", "Log", "Side content", "Explore"]);
-    expect(within(bar).getAllByRole("button")).toHaveLength(2);
+    expect(within(bar).getAllByRole("button")).toHaveLength(3);
     expect(screen.queryByRole("button", { name: "Menu" })).toBeNull();
     // The Log button is in the bar (once), not floating as well.
     expect(screen.getAllByRole("link", { name: "Log" })).toHaveLength(1);

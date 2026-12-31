@@ -10,7 +10,8 @@ import { routeTree } from "../routeTree.gen";
 import { fakeServer } from "../test-server";
 import { door, isBuilt, type Door, type SectionPage } from "./sections";
 
-// The menus and tabs of Reading and Explore (phase 52.1, docs/design/section-pages-picks.md).
+// The menus and tabs of Reading, Side content and Explore (phases 52.1 and 78,
+// docs/design/section-pages-picks.md).
 
 configure({ asyncUtilTimeout: 15_000 });
 vi.setConfig({ testTimeout: 30_000 });
@@ -57,7 +58,7 @@ const main = () => screen.findByRole("navigation", { name: "Main" });
 const button = (nav: HTMLElement, name: RegExp) => within(nav).getByRole("button", { name });
 
 describe("the one list of a section's pages", () => {
-  it("holds both sections' pages in Bobi's order, and an address only for a built page", () => {
+  it("holds the sections' pages in Bobi's order, and an address only for a built page", () => {
     expect(pagesOf("reading").map((p) => p.label)).toEqual([
       "Daily Log",
       "Volumes",
@@ -65,6 +66,7 @@ describe("the one list of a section's pages", () => {
       "Journey",
       "Stats",
     ]);
+    expect(pagesOf("side-content").map((p) => p.label)).toEqual(["Stories", "Rankings"]);
     expect(pagesOf("explore").map((p) => p.label)).toEqual([
       "Characters",
       "Locations",
@@ -78,7 +80,11 @@ describe("the one list of a section's pages", () => {
       history: createMemoryHistory({ initialEntries: ["/"] }),
     });
     const addresses = new Set(Object.keys(router.routesById));
-    for (const page of [...pagesOf("reading"), ...pagesOf("explore")].filter(isBuilt)) {
+    for (const page of [
+      ...pagesOf("reading"),
+      ...pagesOf("side-content"),
+      ...pagesOf("explore"),
+    ].filter(isBuilt)) {
       expect(addresses.has(page.to), page.to).toBe(true);
     }
   });
@@ -159,6 +165,19 @@ describe("the sheet on a phone", () => {
     expect(button(bar, /^Reading/).dataset.lit).toBe("");
   });
 
+  it("opens Side content's two pages from the bar", async () => {
+    localStorage.setItem("rezero.installed-preview", "1");
+    const { router, user } = open("/stats", [phone]);
+    const bar = await screen.findByRole("navigation", { name: "Sections" });
+    await user.click(button(bar, /^Side content/));
+    const list = await screen.findByRole("list", { name: "Side content" });
+    await user.click(within(list).getByRole("link", { name: "Rankings" }));
+    await waitFor(() => {
+      expect(router.state.location.pathname).toBe("/rankings");
+    });
+    expect(button(bar, /^Side content/).dataset.lit).toBe("");
+  });
+
   it("opens from the Menu button of a browser tab too", async () => {
     const { router, user } = open("/settings", [phone]);
     await user.click(await screen.findByRole("button", { name: "Menu" }));
@@ -202,6 +221,20 @@ describe("the tabs", () => {
     await waitFor(() => {
       expect(router.state.location.pathname).toBe("/journey");
     });
+  });
+
+  it("stand on Side content and Rankings too, and not on a story's own page", async () => {
+    for (const page of pagesOf("side-content").filter(isBuilt)) {
+      open(page.to);
+      const tabs = await screen.findByRole("navigation", { name: "Side content" });
+      const links = within(tabs).getAllByRole("link");
+      expect(links.map((l) => l.textContent)).toEqual(["Stories", "Rankings"]);
+      expect(links.filter((l) => l.getAttribute("aria-current") === "page")).toHaveLength(1);
+      cleanup();
+    }
+    open("/side-content/00000000-0000-4000-8000-000000000001");
+    await main();
+    expect(screen.queryByRole("navigation", { name: "Side content" })).toBeNull();
   });
 
   it("are not on a volume's own page", async () => {

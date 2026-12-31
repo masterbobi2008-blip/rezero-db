@@ -160,7 +160,7 @@ export function Changes({
   ) : (
     <>
       {size === "phone" ? (
-        <p className="vs-key">{words.key}</p>
+        <p className="soft-shade vs-key">{words.key}</p>
       ) : (
         <div aria-hidden="true" className="vs-columns">
           <span />
@@ -205,7 +205,7 @@ export function Changes({
     <div ref={root}>
       <h2 className="sr-only">How the scores changed</h2>
       {cards ? (
-        view.rated !== "" && <p className="vs-rated">{view.rated}</p>
+        view.rated !== "" && <p className="soft-shade vs-rated">{view.rated}</p>
       ) : (
         <Three view={view} way={way} onPick={pick} />
       )}

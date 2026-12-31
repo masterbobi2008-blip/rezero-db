@@ -146,23 +146,6 @@ html:has(.st-page) .shell-top {
   text-align: center;
 }
 
-.st-title > * {
-  position: relative;
-}
-
-/* A soft shade behind the title area, so it reads over any scene. */
-.st-title::before {
-  content: "";
-  position: absolute;
-  z-index: -1;
-  inset: 0 0 2rem;
-  margin-inline: max(0px, calc(50% - 22rem));
-  border-radius: 3rem;
-  background: var(--band-shade);
-  box-shadow: 0 0 2.75rem 2rem var(--band-shade);
-  pointer-events: none;
-}
-
 .st-title h1 {
   font-size: 2.125rem;
   line-height: 1.15;
@@ -1326,11 +1309,6 @@ a.st-file-main:hover .st-file-name {
   .st-title {
     min-height: 16rem;
     margin-top: 0.75rem;
-  }
-
-  .st-title::before {
-    border-radius: 2rem;
-    box-shadow: 0 0 1.875rem 1.125rem var(--band-shade);
   }
 
   .st-title h1 {

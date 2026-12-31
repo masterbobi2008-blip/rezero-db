@@ -37,22 +37,8 @@
 }
 
 .rq-title-block {
-  position: relative;
-  isolation: isolate;
   width: fit-content;
   max-width: 100%;
-}
-
-/* The shade behind the title, so it reads over any scene. */
-.rq-title-block::before {
-  content: "";
-  position: absolute;
-  z-index: -1;
-  inset: -0.875rem -1.625rem;
-  border-radius: 30px;
-  background: var(--band-shade);
-  filter: blur(22px);
-  opacity: 0.9;
 }
 
 .rq-title-row {
@@ -1151,10 +1137,6 @@
   /* Room for the move mode's foot under the last item. */
   .rq-moving .rq-wrap {
     padding-bottom: 22rem;
-  }
-
-  .rq-title-block::before {
-    inset: -0.75rem -0.625rem -0.875rem;
   }
 
   .rq-title-block h1 {

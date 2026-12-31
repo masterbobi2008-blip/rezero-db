@@ -802,6 +802,10 @@ Left over for phase 1.1: Vercel's function region (Frankfurt, next to Neon).
 - Builds: the Capacitor wrapper, your signing key (backed up twice), a sideloaded APK, the outbox sending on resume.
 - You check: install it on the S26 and log pages offline.
 
+**Ideas after 1.0** (from your walk through the app, 31 Dec 2026; no phase yet)
+- **A small cover in the Reading Queue,** at the right of each upcoming item.
+- **Real spines for the EX volumes.** Until then Home's shelf draws one, with `EX 1` on it.
+
 ---
 
 ## Not planned (backlog; any of it can be reopened)

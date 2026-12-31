@@ -11,6 +11,7 @@ import type { SceneKey } from "../../scenes/scenes";
 import { useInstalledApp } from "../../shell/installed";
 import { OfflineBanner } from "../../shell/OfflineBanner";
 import { useEffectiveMotion } from "../../shell/prefs";
+import { SectionTabs } from "../../shell/SectionTabs";
 import { useMediaQuery } from "../../shell/useMediaQuery";
 import { Band } from "../log/Band";
 import "../log/log.css";
@@ -188,7 +189,7 @@ export function RankingsPage({
     </Button>
   );
   const banner = offline && (
-    <OfflineBanner force className="relative mt-4">
+    <OfflineBanner force className="sl-banner">
       You’re offline. This is the copy saved on this device.
     </OfflineBanner>
   );
@@ -206,10 +207,11 @@ export function RankingsPage({
     >
       <Band scene={scene} />
       <div className="lg-wrap sl-wrap">
+        <SectionTabs section="side-content" />
         {!phone && banner}
         <div className="rk-stage">
           <header className="rk-head">
-            <div className="sl-head-text">
+            <div className="soft-shade">
               <h1 className="font-serif text-title font-medium">Rankings</h1>
               {status === "loading" && <Skeleton className="sl-sub-skeleton rk-sub-skeleton" />}
               {subtitle !== "" && <p className="sl-subtitle rk-subtitle">{subtitle}</p>}

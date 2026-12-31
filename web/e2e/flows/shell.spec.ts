@@ -1,6 +1,6 @@
 // The app shell (phase 19, D10; NAV-10, A11Y-2): the skip link, the landmarks, where the focus goes
 // after a page change, and that a Tab never lands under a sticky bar or the Log button.
-import { homeIsDrawn, openSection } from "../support/flows.ts";
+import { homeIsDrawn, openSection, openSideContent } from "../support/flows.ts";
 import { pretendInstalled } from "../support/pages.ts";
 import { walkFocus } from "../support/reflow.ts";
 import { expect, isPhoneLayout, test } from "../support/test.ts";
@@ -49,15 +49,7 @@ test.describe("with the page changes at full motion", () => {
   }) => {
     await page.goto("/");
     await homeIsDrawn(page);
-    if (isPhoneLayout(page)) {
-      await page.getByRole("button", { name: "Menu" }).click();
-      await page.getByRole("menuitem", { name: "Side content" }).click();
-    } else {
-      await page
-        .getByRole("navigation", { name: "Main" })
-        .getByRole("link", { name: "Side content" })
-        .click();
-    }
+    await openSideContent(page);
     await expect(page).toHaveURL(/\/side-content$/);
     await expect(page.locator("main#main")).toBeFocused();
     await expect(page).toHaveTitle(/^Side content · /);

@@ -13,7 +13,6 @@
 }
 
 .dl-head {
-  position: relative;
   display: flex;
   align-items: flex-end;
   justify-content: space-between;
@@ -21,26 +20,14 @@
   margin-bottom: 2.75rem;
 }
 
-.dl-head > * {
+/* What stands beside the title lies over its shade. */
+.dl-head > :not(.soft-shade) {
   position: relative;
 }
 
-/* The shade behind the title, so it reads over any scene (Side content's). */
 .dl-head-text {
-  isolation: isolate;
   width: fit-content;
   max-width: 100%;
-}
-
-.dl-head-text::before {
-  z-index: -1;
-  content: "";
-  position: absolute;
-  inset: -0.25rem -0.75rem;
-  border-radius: 1rem;
-  background: var(--band-shade);
-  box-shadow: 0 0 3rem 1.5rem var(--band-shade);
-  pointer-events: none;
 }
 
 .dl-subtitle {

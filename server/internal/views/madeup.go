@@ -75,7 +75,7 @@ func MadeUp() *Data {
 	}
 	for i, b := range g.Books {
 		id := fmt.Sprintf("book-%d", i)
-		d.Books[id] = Book{ID: id, Name: b.Name, SourceType: "type-" + b.Source, CameWith: b.CameWith}
+		d.Books[id] = Book{ID: id, Name: b.Name, SourceType: "type-" + b.Source, Number: b.Number, CameWith: b.CameWith}
 	}
 	camps := []string{"camp-a", "camp-b", "camp-c", "camp-d", "camp-e"}
 	for i, c := range camps {

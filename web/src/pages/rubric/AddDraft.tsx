@@ -101,7 +101,7 @@ export function AddDraft(props: AddDraftProps) {
             You’re offline. You can add a Draft when you’re back. What you type stays here.
           </OfflineBanner>
         )}
-        <div className="sl-head-text rb-title">
+        <div className="soft-shade rb-title">
           <h1>Add Draft</h1>
         </div>
         {status === "loading" && (

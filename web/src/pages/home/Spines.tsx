@@ -36,16 +36,19 @@ function lookFor(volume: number) {
 
 /**
  * One spine: the real one's picture when the server sent its address, else (or when it can't be
- * loaded) the invented one, with the volume's number up top and its mark below.
+ * loaded) the invented one, with the volume's number up top and its mark below. A side story
+ * (volume 0) has the words the server sent, "EX 1", or only its mark.
  */
 export function Spine({
   volume,
   now = false,
   image,
+  text,
 }: {
   volume: number;
   now?: boolean;
   image?: string;
+  text?: string;
 }) {
   const { look, mark, n } = lookFor(volume);
   const style = {
@@ -55,9 +58,13 @@ export function Spine({
     "--sh": look.h,
   } as CSSProperties;
   const drawn = (
-    <span className={now ? "hm-spine hm-spine--now" : "hm-spine"} style={style}>
+    <span
+      className={now ? "hm-spine hm-spine--now" : "hm-spine"}
+      data-text={text === undefined ? undefined : ""}
+      style={style}
+    >
       <span className="hm-spine-no" aria-hidden="true">
-        {formatWhole(volume)}
+        {volume === 0 ? text : formatWhole(volume)}
       </span>
       <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
         {mark}

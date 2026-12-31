@@ -78,18 +78,6 @@ html:has(.ch-page) {
   scroll-margin-top: var(--sl-top);
 }
 
-/* A soft shade behind the title block, so it reads over any scene. */
-.ch-head::before {
-  content: "";
-  position: absolute;
-  z-index: -1;
-  inset: -0.25rem -0.75rem;
-  border-radius: 1rem;
-  background: var(--band-shade);
-  box-shadow: 0 0 3rem 1.5rem var(--band-shade);
-  pointer-events: none;
-}
-
 .ch-head h1 {
   font-family: var(--font-serif);
   font-size: 2.125rem;

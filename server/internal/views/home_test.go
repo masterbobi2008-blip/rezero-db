@@ -53,8 +53,9 @@ func TestHomeWeekLineByDay(t *testing.T) {
 		if h.Week.Line != "No pages logged yet" {
 			t.Errorf("%q", h.Week.Line)
 		}
-		if h.Shelf.Reading != nil || len(h.Shelf.Recent) != 0 || h.Shelf.Recent == nil {
-			t.Errorf("shelf %+v: want an empty list, not null, and no volume being read", h.Shelf)
+		// The story set to Reading by hand stands there (phase 78), and no volume.
+		if r := h.Shelf.Reading; r == nil || r.Number != 0 || len(h.Shelf.Recent) != 0 || h.Shelf.Recent == nil {
+			t.Errorf("shelf %+v: want an empty list, not null, and only the story being read", h.Shelf)
 		}
 	})
 	t.Run("a last day in an earlier year shows its year", func(t *testing.T) {
@@ -73,8 +74,8 @@ func TestHomeShelf(t *testing.T) {
 	if h.Shelf.Line != "6 volumes finished · 9 side stories completed" {
 		t.Errorf("shelf line %q", h.Shelf.Line)
 	}
-	if len(h.Shelf.Recent) != 5 || h.Shelf.Recent[0].Number != 2 || h.Shelf.Recent[4].Number != 6 {
-		t.Fatalf("the last five finished volumes, oldest first: %+v", h.Shelf.Recent)
+	if len(h.Shelf.Recent) != 6 || h.Shelf.Recent[0].Number != 1 || h.Shelf.Recent[5].Number != 6 {
+		t.Fatalf("the finished volumes, oldest first: %+v", h.Shelf.Recent)
 	}
 	for _, s := range h.Shelf.Recent {
 		if !strings.HasPrefix(s.Label, "Volume "+whole(s.Number)+", finished in ") || !strings.HasSuffix(s.Label, "day") && !strings.HasSuffix(s.Label, "days") {
@@ -83,6 +84,64 @@ func TestHomeShelf(t *testing.T) {
 	}
 	if len(h.Shelf.Volumes) != 6 {
 		t.Errorf("volumes stays the full list: %d", len(h.Shelf.Volumes))
+	}
+}
+
+// TestHomeShelfHoldsTenAtMost: with more finished, the newest ten.
+func TestHomeShelfHoldsTenAtMost(t *testing.T) {
+	d := MadeUp()
+	for i := range d.Volumes {
+		if v := &d.Volumes[i]; v.Number <= 12 {
+			v.Pages = 200
+			d.Sessions = append(d.Sessions, dl("2026-12-10", "z"+whole(v.Number), v.Work, v.FirstTextPage, 200))
+		}
+	}
+	recent := Build(d, testNow).Home().Shelf.Recent
+	if len(recent) != 10 || recent[0].Number != 3 || recent[9].Number != 12 {
+		t.Errorf("%d spines: %+v", len(recent), recent)
+	}
+}
+
+// TestHomeAStoryBeingRead: a side story stands on the shelf too (phase 78), and an
+// EX volume says which one it is, also when its book came without a number.
+func TestHomeAStoryBeingRead(t *testing.T) {
+	for _, c := range []struct {
+		name string
+		book Book
+		own  string // the story's own source type
+		want string
+	}{
+		{"no EX volume", Book{Name: "Made-up Stories 3", SourceType: "type-Tanpenshuu", Number: 3}, "type-Tanpenshuu", ""},
+		{"with a number", Book{Name: "A made-up book", SourceType: "type-EX volume", Number: 2}, "", "EX 2"},
+		{"the number in its name", Book{Name: "Made-up EX Volume 1", SourceType: "type-EX volume"}, "", "EX 1"},
+		{"without a book", Book{}, "type-EX volume", "EX"},
+	} {
+		t.Run(c.name, func(t *testing.T) {
+			d := MadeUp()
+			c.book.ID = "the-book"
+			d.Books["the-book"] = c.book
+			work := d.Works["story-10"]
+			work.Book = "the-book"
+			d.Works["story-10"] = work
+			for i := range d.Stories {
+				if s := &d.Stories[i]; s.Work == "story-10" {
+					s.Status, s.SourceType = "reading", c.own
+				} else if s.Status == "reading" {
+					s.Status = "upcoming"
+				}
+			}
+			r := Build(d, testNow).Home().Shelf.Reading
+			if r == nil {
+				t.Fatal("no story on the shelf")
+			}
+			got := ""
+			if r.Text != nil {
+				got = *r.Text
+			}
+			if got != c.want || r.Number != 0 || r.Image != nil || r.Label != work.Title+", reading now" {
+				t.Errorf("%+v says %q, want %q", *r, got, c.want)
+			}
+		})
 	}
 }
 

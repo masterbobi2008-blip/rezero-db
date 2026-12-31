@@ -4,7 +4,8 @@ import { expect, test } from "../support/test.ts";
 
 test("Side content leads there, an arc re-ranks it, and Back undoes the arc", async ({ page }) => {
   await page.goto("/side-content");
-  await page.getByRole("link", { name: "See rankings" }).click();
+  const tabs = page.getByRole("navigation", { name: "Side content", exact: true });
+  await tabs.getByRole("link", { name: "Rankings" }).click();
   await expect(page).toHaveURL(/\/rankings$/);
   const podium = page.getByRole("list", { name: "The podium" });
   await expect(podium).toBeVisible();

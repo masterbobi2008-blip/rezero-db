@@ -298,17 +298,18 @@ describe("the phone", () => {
 });
 
 describe("the way there and back", () => {
-  it("is a quiet link on Side content, not there on the first day or when it failed", async () => {
+  it("is a tab of Side content, there when the list failed too", async () => {
     const user = userEvent.setup();
     const router = open("/side-content");
-    await user.click(await screen.findByRole("link", { name: "See rankings" }));
+    const tabs = await screen.findByRole("navigation", { name: "Side content" });
+    await user.click(within(tabs).getByRole("link", { name: "Rankings" }));
     await listed();
     expect(router.state.location.pathname).toBe("/rankings");
     // Rankings belongs to Side content.
     const nav = screen.getByRole("navigation", { name: "Main" });
-    expect(
-      within(nav).getByRole("link", { name: "Side content" }).getAttribute("aria-current"),
-    ).toBeTruthy();
+    expect(within(nav).getByRole("button", { name: /^Side content/ }).textContent).toContain(
+      "current section",
+    );
     cleanup();
     fakeServer({
       "GET /api/v1/session": { status: 200, body: { name: "Reader", devices: [] } },
@@ -317,7 +318,8 @@ describe("the way there and back", () => {
     await dropAllViews();
     open("/side-content");
     await screen.findByRole("alert");
-    expect(screen.queryByRole("link", { name: "See rankings" })).toBeNull();
+    const there = screen.getByRole("navigation", { name: "Side content" });
+    expect(within(there).getByRole("link", { name: "Rankings" })).toBeTruthy();
   });
 
   it("comes back from a story to its place, with the focus on its link", async () => {

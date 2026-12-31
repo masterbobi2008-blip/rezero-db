@@ -1,4 +1,4 @@
-import { Link, useNavigate } from "@tanstack/react-router";
+import { useNavigate } from "@tanstack/react-router";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Button } from "../../components/Button";
 import { cx } from "../../components/cx";
@@ -16,6 +16,7 @@ import type { SceneKey } from "../../scenes/scenes";
 import { useInstalledApp } from "../../shell/installed";
 import { OfflineBanner } from "../../shell/OfflineBanner";
 import { useEffectiveMotion } from "../../shell/prefs";
+import { SectionTabs } from "../../shell/SectionTabs";
 import { useMediaQuery } from "../../shell/useMediaQuery";
 import { Band } from "../log/Band";
 import "../log/log.css";
@@ -499,7 +500,7 @@ export function SideContentPage({
   return (
     <div
       className={cx(
-        "lg-page sl-page",
+        "lg-page sl-page sl-list",
         installed && "sl-installed",
         viewKey === "compact" && "sl-compact",
         !entered && motion !== "off" && "sl-entering",
@@ -507,13 +508,14 @@ export function SideContentPage({
     >
       <Band scene={scene} />
       <div className="lg-wrap sl-wrap">
+        <SectionTabs section="side-content" />
         {!phone && offline && (
-          <OfflineBanner force className="relative mt-4">
+          <OfflineBanner force className="sl-banner">
             {offlineWords}
           </OfflineBanner>
         )}
-        <header className="sl-head" data-offline={offline ? "" : undefined}>
-          <div className="sl-head-text">
+        <header className="sl-head">
+          <div className="soft-shade soft-shade-tabs">
             <h1 className="font-serif text-title font-medium">Side content</h1>
             {status === "loading" && <Skeleton className="sl-sub-skeleton" />}
             {firstDay && <p className="sl-subtitle">No stories yet</p>}
@@ -535,12 +537,6 @@ export function SideContentPage({
                 {formatAsOf(asOf)}
               </p>
             )}
-            {status !== "failed" && !firstDay && (
-              <Link to="/rankings" className="sl-rankings">
-                <Icon name="rankings" size={18} />
-                See rankings
-              </Link>
-            )}
           </div>
           {status !== "failed" && !firstDay && (
             <div className="sl-head-tools">
@@ -550,7 +546,7 @@ export function SideContentPage({
           )}
         </header>
         {phone && offline && (
-          <OfflineBanner force className="relative mt-4">
+          <OfflineBanner force className="sl-banner">
             {offlineWords}
           </OfflineBanner>
         )}

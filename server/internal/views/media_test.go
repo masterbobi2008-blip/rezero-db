@@ -186,7 +186,7 @@ func TestSpinesFollowTheCoverRule(t *testing.T) {
 		}
 		for _, s := range onShelf {
 			want := "/api/v1/media/files/file-of-spine-" + strconv.Itoa(s.Number) + "/thumb"
-			if s.Number == 2 {
+			if s.Number == 2 || s.Number == 0 { // none stored; a side story, whose spine is always drawn
 				want = ""
 			}
 			if got := orEmpty(s.Image); got != want {

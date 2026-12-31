@@ -11,7 +11,7 @@ import { door, isDoor, menuSections, sectionIndex, sections, type Door } from ".
  * The menu in a browser tab on a phone (D10 G4): a button that opens React Aria's
  * menu of the four sections. Arrow keys move, Enter opens a page, Escape closes
  * it and the focus goes back to the button. An item goes through the router, so a
- * page change is a transition and never a reload. Reading and Explore open the sheet of their
+ * page change is a transition and never a reload. Reading, Side content and Explore open the sheet of their
  * pages at the foot of the screen (phase 52.1). (Loaded only on a phone: the
  * menu and its pop-up are about 40 KB that a laptop never needs.)
  */

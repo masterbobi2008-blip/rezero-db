@@ -76,7 +76,7 @@ export function GuidePage(props: GuidePageProps) {
             You’re offline. This is the copy saved on this device.
           </OfflineBanner>
         )}
-        <header className="sl-head-text gd-title">
+        <header className="soft-shade soft-shade-tabs gd-title">
           <h1>How it’s calculated</h1>
           {ready && asOf !== undefined && (
             <p className="sl-asof">

@@ -6,11 +6,11 @@
 /* --- The page and the title ------------------------------------------------------------ */
 
 .rk-page .lg-band {
-  height: 520px;
+  height: 566px;
 }
 
 .rk-page.rk-short .lg-band {
-  height: 330px;
+  height: 376px;
 }
 
 .rk-page :where(ol) {
@@ -26,9 +26,23 @@
 .rk-head {
   position: absolute;
   z-index: 3;
-  top: 2.5rem;
+  top: 0;
   left: 0;
   max-width: 15.625rem;
+}
+
+/* The title stands by itself over the podium, so its shade can't find the tabs (as on the other
+   pages): it reaches up by the tabs' own height instead, and theirs goes. */
+.section-tabs:has(+ .rk-stage .soft-shade) {
+  z-index: 4; /* over the title's block, which lies over the podium */
+}
+
+.section-tabs:has(+ .rk-stage .soft-shade) ul::before {
+  content: none;
+}
+
+.section-tabs + .rk-stage .soft-shade::before {
+  top: calc((14px + 46px + 26px + var(--shade-y)) * -1);
 }
 
 .rk-short .rk-head {
@@ -63,7 +77,7 @@
   display: flex;
   align-items: stretch;
   justify-content: center;
-  padding-top: 2.5rem;
+  padding-top: 0.5rem;
   border-bottom: 1px solid var(--line);
   /* The steps rise from behind the podium's foot; above and beside it nothing is cut. */
   clip-path: inset(-6rem -2rem 0);
@@ -536,11 +550,11 @@
 
 @media (max-width: 1180px) {
   .rk-podium {
-    padding-top: 7rem;
+    padding-top: 4.5rem;
   }
 
   .rk-page:not(.rk-short) .lg-band {
-    height: 540px;
+    height: 586px;
   }
 
   .rk-head {
@@ -551,10 +565,6 @@
 /* --- A tablet ---------------------------------------------------------------------------- */
 
 @media (max-width: 1000px) {
-  .rk-head {
-    top: 1.75rem;
-  }
-
   .rk-podium {
     --rk-cover-1: 7rem;
     --rk-cover: 5.5rem;
@@ -611,11 +621,11 @@
 @media (max-width: 700px) {
   .rk-page:not(.rk-short) .lg-band,
   .rk-page.sl-installed:not(.rk-short) .lg-band {
-    height: 380px;
+    height: 432px;
   }
 
   .rk-page.rk-short .lg-band {
-    height: 300px;
+    height: 352px;
   }
 
   .rk-head,
@@ -627,11 +637,7 @@
     align-items: flex-start;
     justify-content: space-between;
     gap: 0.75rem;
-    padding: 1.625rem 0 0;
-  }
-
-  .sl-installed .rk-head {
-    padding-top: 3.25rem;
+    padding: 0;
   }
 
   .rk-head > button {

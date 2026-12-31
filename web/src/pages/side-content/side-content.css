@@ -30,6 +30,11 @@ html:has(.sl-page) .shell-top {
   height: 460px;
 }
 
+/* The tabs above the title take their own room, so the scene shows as much as before. */
+.sl-list .lg-band {
+  height: 482px;
+}
+
 .sl-page .lg-band::after {
   height: 58%;
   background: linear-gradient(to bottom, transparent, var(--ground) 96%);
@@ -48,30 +53,16 @@ html:has(.sl-page) .shell-top {
   align-items: flex-end;
   justify-content: space-between;
   gap: 1rem 1.5rem;
-  padding-top: 4rem;
 }
 
-.sl-head[data-offline] {
-  padding-top: 2.5rem;
-}
-
-.sl-head-text {
+.sl-banner {
   position: relative;
+  margin-top: 1rem;
 }
 
-/* A soft shade behind the title block, so it reads over any scene. */
-.sl-head-text::before {
-  content: "";
-  position: absolute;
-  inset: -0.25rem -0.75rem;
-  border-radius: 1rem;
-  background: var(--band-shade);
-  box-shadow: 0 0 3rem 1.5rem var(--band-shade);
-  pointer-events: none;
-}
-
-.sl-head-text > * {
-  position: relative;
+/* On a wide screen it stands between the tabs and the title. */
+.section-tabs + .sl-banner {
+  margin: 0 0 1.5rem;
 }
 
 .sl-subtitle {
@@ -89,23 +80,6 @@ html:has(.sl-page) .shell-top {
   font-size: 1rem;
   font-weight: 500;
   color: var(--text-2);
-}
-
-/* The quiet way to Rankings (phase 41): a line of the title block, never a button. */
-.sl-rankings {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.5rem;
-  width: fit-content;
-  min-height: 2.75rem;
-  font-size: 1rem;
-  font-weight: 500;
-  color: var(--text-2);
-}
-
-.sl-rankings:hover {
-  text-decoration: underline;
-  text-underline-offset: 3px;
 }
 
 .sl-ember {
@@ -1077,8 +1051,16 @@ section > .sl-group-head {
     height: 360px;
   }
 
+  .sl-list .lg-band {
+    height: 412px;
+  }
+
   .sl-page.sl-installed .lg-band {
     height: calc(320px + env(safe-area-inset-top, 0px));
+  }
+
+  .sl-list.sl-installed .lg-band {
+    height: calc(372px + env(safe-area-inset-top, 0px));
   }
 
   .sl-wrap,
@@ -1090,14 +1072,8 @@ section > .sl-group-head {
     padding-bottom: calc(9.375rem + env(safe-area-inset-bottom, 0px));
   }
 
-  .sl-head,
-  .sl-head[data-offline] {
+  .sl-head {
     align-items: flex-start;
-    padding-top: 1.625rem;
-  }
-
-  .sl-installed .sl-head {
-    padding-top: 3.5rem;
   }
 
   .sl-subtitle {

@@ -60,7 +60,7 @@ export function PullPage({ scene }: { scene: SceneKey }) {
   return (
     <SettingsFrame scene={scene} className="pf-page">
       <WayBack name="Google Sheet" onPress={back} />
-      <div className="sl-head-text se-title">
+      <div className="soft-shade se-title">
         <h1 ref={heading} tabIndex={-1}>
           Pull from the sheet
         </h1>

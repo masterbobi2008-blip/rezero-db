@@ -6373,10 +6373,10 @@ type Shelf struct {
 	// NextVolume The volume after the reading position (drawn dashed).
 	NextVolume *int `json:"nextVolume,omitempty"`
 
-	// Reading The volume being read, which stands on the shelf outlined (phase 29).
+	// Reading The volume (phase 29) or side story (phase 78) being read, which stands on the shelf outlined.
 	Reading *ShelfSpine `json:"reading,omitempty"`
 
-	// Recent The spines Home draws: the last five finished volumes, oldest first (phase 29).
+	// Recent The spines Home draws: the newest finished volumes, ten at most, oldest first (phases 29 and 78). The page shows as many of the newest as it has room for.
 	Recent []ShelfSpine `json:"recent"`
 
 	// Volumes One per finished volume.
@@ -6389,8 +6389,13 @@ type ShelfSpine struct {
 	Image *string `json:"image,omitempty"`
 
 	// Label For a screen reader: "Volume 3, finished in 12 days", or "Volume 7, reading now".
-	Label  string `json:"label"`
-	Number int    `json:"number"`
+	Label string `json:"label"`
+
+	// Number The volume's number; 0 for a side story.
+	Number int `json:"number"`
+
+	// Text What stands on a side story's spine: "EX 1" for an EX volume (phase 78); not sent for any other.
+	Text *string `json:"text,omitempty"`
 }
 
 // ShelfVolume defines model for ShelfVolume.

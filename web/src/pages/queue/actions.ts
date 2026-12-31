@@ -23,7 +23,10 @@ type Saved = Schemas["QueueSaved"];
 
 /** What a save gave the page. `words` says why not; a form shows them itself. */
 export type Outcome =
-  { kind: "saved"; data: Saved } | { kind: "refused"; words: string } | { kind: "failed" };
+  | { kind: "saved"; data: Saved }
+  /** `tell` is how its words are said where no form does: a note, or an error. */
+  | { kind: "refused"; words: string; tell: (words: string) => unknown }
+  | { kind: "failed" };
 
 /** Says a save to a screen reader: the snackbar's words are read by themselves, this is the rest. */
 type Say = (words: string) => void;
@@ -71,8 +74,11 @@ async function send(
     result.kind === "meanwhile" ? result.words : (Object.values(result.problems)[0] ?? failed);
   // The list shows what the other device did before the words are read.
   if (result.kind === "meanwhile") await client.invalidateQueries({ queryKey });
-  if (options.quiet !== true) snackbar.error(words);
-  return { kind: "refused", words };
+  // The queue is as he wanted it already, or another device was first: a note, not an error.
+  const already = result.kind === "meanwhile";
+  const tell = (w: string) => (already ? snackbar.note(w) : snackbar.error(w));
+  if (options.quiet !== true) tell(words);
+  return { kind: "refused", words, tell };
 }
 
 /** Undoes a save, or several moves of one item in a row (`last` is the last of them). */

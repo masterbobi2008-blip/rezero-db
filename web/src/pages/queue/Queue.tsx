@@ -207,7 +207,7 @@ export function QueuePage(props: QueuePageProps) {
 
   const add = async (after: string, what: What) => {
     const outcome = await addItem(client, after === "" ? null : after, what, say, true);
-    if (outcome.kind === "refused" && what.typed === undefined) snackbar.error(outcome.words);
+    if (outcome.kind === "refused" && what.typed === undefined) outcome.tell(outcome.words);
     if (outcome.kind === "saved") {
       setAdding(undefined);
       const id = outcome.data.item ?? "";
@@ -522,7 +522,7 @@ export function QueuePage(props: QueuePageProps) {
       <div className="lg-wrap sl-wrap rq-wrap">
         <SectionTabs section="reading" />
         {!phone && banner}
-        <header className="rq-title-block">
+        <header className="soft-shade soft-shade-tabs rq-title-block">
           <div className="rq-title-row">
             <h1 id="rq-title" tabIndex={-1}>
               {ready && view !== undefined ? view.title : "Reading Queue"}

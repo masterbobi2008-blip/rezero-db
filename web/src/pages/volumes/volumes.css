@@ -1428,10 +1428,6 @@ a.vl-item:focus-visible,
   .vl-form-pair {
     grid-template-columns: 1fr;
   }
-
-  .vl-head-text::before {
-    inset-inline: -0.25rem;
-  }
 }
 
 /* --- Motion ---------------------------------------------------------------------------------------------- */

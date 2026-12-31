@@ -250,7 +250,7 @@ function Ready({
   return (
     <>
       <header className="nm-top">
-        <div className="sl-head-text nm-big">
+        <div className="soft-shade soft-shade-tabs nm-big">
           <h1>
             <span className="sr-only">{view.title}</span>
             <span aria-hidden="true" className="nm-number">

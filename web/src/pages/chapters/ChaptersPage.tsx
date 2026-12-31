@@ -431,7 +431,7 @@ export function ChaptersPage(props: ChaptersPageProps) {
             <div className="ch-way" {...rise(0)}>
               {goBack(true)}
             </div>
-            <div ref={setTop} className="ch-head" {...rise(1)}>
+            <div ref={setTop} className="soft-shade ch-head" {...rise(1)}>
               <h1>{editor.title}</h1>
               <p className="ch-count">{checked.check.count}</p>
               {asOf !== undefined && offline && (
