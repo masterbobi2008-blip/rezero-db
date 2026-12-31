@@ -506,15 +506,31 @@ jobs:
         env:
           TEST_BACKUP_OWNER_URL: postgres://postgres@localhost:5432/backups?sslmode=disable
           TEST_BACKUP_READER_URL: postgres://rezero_backup@localhost:5432/backups?sslmode=disable
+          TEST_RESTORE_URL: postgres://postgres@localhost:5432/restored?sslmode=disable
         run: |
-          psql "$TEST_DATABASE_URL" -c 'CREATE DATABASE backups'
+          psql "$TEST_DATABASE_URL" -c 'CREATE DATABASE backups' -c 'CREATE DATABASE restored'
           (cd .. && go run ./server/cmd/migrate -env TEST_BACKUP_OWNER_URL up)
           (cd .. && go run ./server/cmd/fakedata -env TEST_BACKUP_OWNER_URL fill)
+          (cd .. && go run ./server/cmd/migrate -env TEST_RESTORE_URL up)
           uv sync --locked
           uv run ruff check .
           uv run ruff format --check .
           uv run mypy
           uv run pytest -q
+      - name: The app on the restored database (phase 74)
+        # The tests before this put a backup of the made-up data into a second,
+        # empty database. There the leak tests and the views' checks run again,
+        # and every answer and every App data check is the same as on the first.
+        working-directory: server
+        env:
+          MADE_UP_DATA: there
+          TEST_DATABASE_URL: postgres://postgres@localhost:5432/restored?sslmode=disable
+          TEST_RESTORED_FROM_URL: postgres://postgres@localhost:5432/backups?sslmode=disable
+        run: |
+          go test ./app ./internal/views ./internal/golden -p 1 -count 1 -v -run \
+            '^(TestNothingHiddenLeaksFromTheDatabase|TestARestoredDatabaseAnswersTheSame|TestViewsFromTheDatabase|TestEveryGoldenCheckIsGreen)$' \
+            | tee "$RUNNER_TEMP/restored.txt"
+          test "$(grep -c '^--- PASS' "$RUNNER_TEMP/restored.txt")" -eq 4
       - name: The jobs service's known vulnerabilities
         working-directory: jobs
         run: |

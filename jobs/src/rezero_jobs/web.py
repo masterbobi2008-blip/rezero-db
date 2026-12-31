@@ -6,6 +6,7 @@ here; a page only for "Download everything".
     POST /api/v1/jobs/look   opens a spreadsheet and says its name
     POST /api/v1/jobs/read   the Sidecontent tab as it stands, for Pull (phase 72)
     POST /api/v1/jobs/backup one backup, its claim comes along (phase 73)
+    POST /api/v1/jobs/check  reads a stored backup and says whether it is whole (phase 74)
     GET  /api/jobs           Vercel Cron, once a day: the backup, then the push
 
     GET  /api/v1/jobs/export/excel, /json   the visitor's own session decides
@@ -27,7 +28,7 @@ from collections.abc import Callable, Iterable, Iterator, Mapping
 from functools import partial
 from typing import Any
 
-from rezero_jobs import backup, stand_in
+from rezero_jobs import backup, stand_in, unpack
 from rezero_jobs.api import Api, ApiError, Asker
 from rezero_jobs.blob import Blob, BlobError
 from rezero_jobs.google import GoogleError, Sheets, has_key, signed_in
@@ -167,6 +168,20 @@ class Service:
         """ "Back up now": the Go API has begun it."""
         return self._back_up(self._go(host), asked, "manual")
 
+    def check(self, asked: Mapping[str, Any], host: str) -> None:
+        """ "Check this backup": the Go API names it, and is told what was found."""
+        go = self._go(host)
+        result: dict[str, Any] = {"id": asked["id"]}
+        try:
+            unpack.check(self.store(), str(asked["name"]), str(asked["sha256"]))
+        except backup.BackupError as exc:
+            result["code"] = str(exc)
+            if exc.count is not None:
+                result["count"] = exc.count
+        except Exception as exc:  # noqa: BLE001 - only its code is told
+            result["code"] = backup.code_of(exc)
+        go.checked_backup(result)
+
     def _asker(self, host: str, headers: Mapping[str, str]) -> Asker:
         bypass = self._env.get("VERCEL_AUTOMATION_BYPASS_SECRET", "")
         return Asker(api_address(self._env, host), headers, bypass)
@@ -294,7 +309,7 @@ def application(service: Service) -> Callable[..., Iterable[bytes]]:
             return answer("200 OK", _started(lambda: service.nightly(host)))
         if method == "GET" and path.startswith(PREFIX + "/"):
             return download()
-        posts = ("/push", "/look", "/read", "/backup")
+        posts = ("/push", "/look", "/read", "/backup", "/check")
         if method != "POST" or path not in {PREFIX + one for one in posts}:
             return answer("404 Not Found", [b"{}"])
         if not service.keyed(str(environ.get("HTTP_X_JOBS_KEY", ""))):
@@ -308,6 +323,8 @@ def application(service: Service) -> Callable[..., Iterable[bytes]]:
             return answer("200 OK", [json.dumps(service.read(asked)).encode()])
         if path.endswith("/backup"):
             return answer("200 OK", _started(lambda: service.backup(asked, host)))
+        if path.endswith("/check"):
+            return answer("200 OK", _started(lambda: service.check(asked, host)))
         return answer("200 OK", _started(lambda: service.push(asked, host)))
 
     return app

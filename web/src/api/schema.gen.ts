@@ -1498,6 +1498,46 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/backups/{id}/check": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Check this backup
+         * @description Phase 74. The jobs service reads the stored backup: every row, count and checksum, and whether every file it names is still in the store. The answer doesn't wait for it, so the page asks again until its row isn't "checking" any more. A check already running isn't started twice.
+         */
+        post: operations["checkBackup"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/backups/checked": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Say how a check ended (asked by the jobs service)
+         * @description Phase 74. A code and a count of what is wrong, or neither when all is right. 409 when no check of this backup is running.
+         */
+        post: operations["backupChecked"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/backups/stored": {
         parameters: {
             query?: never;
@@ -2440,6 +2480,22 @@ export interface components {
             id: string;
             when: string;
             size: string;
+            check?: components["schemas"]["BackupCheck"];
+        };
+        /** @description What the last check of a backup said (phase 74); missing until there was one. */
+        BackupCheck: {
+            /**
+             * @description One runs; all right; something is wrong with the backup; the check itself didn't work.
+             * @enum {string}
+             */
+            state: "checking" | "good" | "bad" | "unfinished";
+            text: string;
+        };
+        /** @description How a check ended. Without a code all is right. */
+        BackupChecked: {
+            id: string;
+            code?: string;
+            count?: number;
         };
         /** @description A backup that may begin. */
         BackupClaim: {
@@ -8382,6 +8438,58 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["BackupEnded"];
                 };
+            };
+            401: components["responses"]["SignedOut"];
+            409: components["responses"]["BackupRefused"];
+            422: components["responses"]["Problem"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    checkBackup: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description A backup's ID. A malformed one gets the same "not found". */
+                id: components["parameters"]["BackupInPath"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The backups as they are now. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BackupsView"];
+                };
+            };
+            401: components["responses"]["SignedOut"];
+            403: components["responses"]["CrossSite"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    backupChecked: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BackupChecked"];
+            };
+        };
+        responses: {
+            /** @description Written down. */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             401: components["responses"]["SignedOut"];
             409: components["responses"]["BackupRefused"];

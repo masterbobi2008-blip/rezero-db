@@ -29,7 +29,7 @@
 openapi: 3.1.0
 info:
   title: Re:Zero DB API
-  version: "0.73"
+  version: "0.74"
   description: >-
     Bobi's reading journey and side-story ratings. Every answer is filtered
     to his reading position.
@@ -1998,6 +1998,48 @@ paths:
         "401": { $ref: "#/components/responses/SignedOut" }
         default: { $ref: "#/components/responses/Problem" }
 
+  /backups/{id}/check:
+    post:
+      operationId: checkBackup
+      summary: Check this backup
+      description: >-
+        Phase 74. The jobs service reads the stored backup: every row, count and
+        checksum, and whether every file it names is still in the store. The answer
+        doesn't wait for it, so the page asks again until its row isn't "checking"
+        any more. A check already running isn't started twice.
+      parameters:
+        - { $ref: "#/components/parameters/BackupInPath" }
+      responses:
+        "200":
+          description: The backups as they are now.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/BackupsView" }
+        "401": { $ref: "#/components/responses/SignedOut" }
+        "403": { $ref: "#/components/responses/CrossSite" }
+        default: { $ref: "#/components/responses/Problem" }
+
+  /backups/checked:
+    post:
+      operationId: backupChecked
+      summary: Say how a check ended (asked by the jobs service)
+      description: >-
+        Phase 74. A code and a count of what is wrong, or neither when all is right.
+        409 when no check of this backup is running.
+      security: [{ jobsKey: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/BackupChecked" }
+      responses:
+        "204":
+          description: Written down.
+        "409": { $ref: "#/components/responses/BackupRefused" }
+        "422": { $ref: "#/components/responses/Problem" }
+        "401": { $ref: "#/components/responses/SignedOut" }
+        default: { $ref: "#/components/responses/Problem" }
+
   # Only the laptop's command (jobs/, "backup fetch") asks these, with a key of its own.
   /backups/stored:
     get:
@@ -3364,6 +3406,27 @@ components:
         id: { type: string }
         when: { type: string }
         size: { type: string }
+        check: { $ref: "#/components/schemas/BackupCheck" }
+
+    BackupCheck:
+      description: What the last check of a backup said (phase 74); missing until there was one.
+      type: object
+      required: [state, text]
+      properties:
+        state:
+          type: string
+          enum: [checking, good, bad, unfinished]
+          description: One runs; all right; something is wrong with the backup; the check itself didn't work.
+        text: { type: string }
+
+    BackupChecked:
+      description: How a check ended. Without a code all is right.
+      type: object
+      required: [id]
+      properties:
+        id: { type: string, maxLength: 64 }
+        code: { type: string, pattern: "^[a-z0-9_.]{1,60}$" }
+        count: { type: integer, minimum: 0, maximum: 1000000 }
 
     BackupClaim:
       description: A backup that may begin.

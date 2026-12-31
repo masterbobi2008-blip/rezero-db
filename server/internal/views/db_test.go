@@ -52,8 +52,10 @@ func inAPITx(t *testing.T, fn func(ctx context.Context, tx pgx.Tx)) {
 // journey: the queries and the views agree, and no canary leaks.
 func TestViewsFromTheDatabase(t *testing.T) {
 	inAPITx(t, func(ctx context.Context, tx pgx.Tx) {
-		if _, err := fakedata.Fill(ctx, tx, fakedata.Generate()); err != nil {
-			t.Fatal(err)
+		if os.Getenv("MADE_UP_DATA") != "there" { // it is in a restored database (phase 74)
+			if _, err := fakedata.Fill(ctx, tx, fakedata.Generate()); err != nil {
+				t.Fatal(err)
+			}
 		}
 		d, err := LoadFrom(ctx, store.New(tx))
 		if err != nil {

@@ -5,8 +5,8 @@
 //	DATABASE_URL=<the preview's own branch> CRON_SECRET=<this preview's> go run ./server/cmd/backupproof https://….vercel.app
 //
 // The preview has no store of its own: a stand-in takes the backup and keeps nothing
-// (jobs/src/rezero_jobs/stand_in.py). It then presses "Back up now" and downloads
-// everything as Excel and JSON. It prints counts, sizes and times only, never anything
+// (jobs/src/rezero_jobs/stand_in.py). It then presses "Back up now", checks that backup
+// (phase 74) and downloads everything as Excel and JSON. It prints counts, sizes and times only, never anything
 // out of a backup or a file.
 package main
 
@@ -172,7 +172,49 @@ func (p *proof) all(ctx context.Context) (err error) {
 	}); err != nil {
 		return err
 	}
+	if err := p.check(ctx); err != nil {
+		return err
+	}
 	return p.download(ctx)
+}
+
+// checkTries is how often a check may find the stand-in empty: it keeps a backup only on
+// the machine that made it, and Vercel may answer the next request from another.
+const checkTries = 3
+
+// check presses "Check this backup" on the newest one and waits for what it says.
+func (p *proof) check(ctx context.Context) error {
+	var id string
+	if err := p.DB.QueryRow(ctx, `SELECT id FROM ops.backup WHERE status = 'succeeded' AND gone_at IS NULL
+		ORDER BY started_at DESC, id DESC LIMIT 1`).Scan(&id); err != nil {
+		return err
+	}
+	for range checkTries {
+		began := time.Now()
+		if _, _, err := p.Curl(ctx, "POST", "/api/v1/backups/"+id+"/check", "", 1); err != nil {
+			return err
+		}
+		code := ""
+		for ended := false; !ended; time.Sleep(time.Second) {
+			if time.Since(began) > within {
+				return fmt.Errorf("no end of the check within %v", within)
+			}
+			if err := p.DB.QueryRow(ctx, `SELECT checking_since IS NULL, COALESCE(check_code, '') FROM ops.backup WHERE id = $1`, id).Scan(&ended, &code); err != nil {
+				return err
+			}
+		}
+		switch code {
+		case "":
+			fmt.Printf("Check this backup: all right, after %.1f s\n", time.Since(began).Seconds())
+			return nil
+		case "check.gone":
+			fmt.Println("Check this backup: the stand-in had it on another machine")
+		default:
+			return fmt.Errorf("the check found %s", code)
+		}
+	}
+	fmt.Println("NOT PROVEN here: no check met the machine that keeps the backup (jobs/tests has the check's own tests)")
+	return nil
 }
 
 // download fetches both files of "Download everything" and looks at what they are.

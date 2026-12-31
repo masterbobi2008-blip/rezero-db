@@ -48,6 +48,7 @@ var jobsRoutes = map[string]bool{
 	"POST " + BaseURL + "/sheet/push/finish": true,
 	"POST " + BaseURL + "/backups/claim":     true,
 	"POST " + BaseURL + "/backups/finish":    true,
+	"POST " + BaseURL + "/backups/checked":   true,
 }
 
 // JobsKeyHeader carries the jobs service's key.

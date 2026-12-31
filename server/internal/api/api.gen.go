@@ -17,6 +17,30 @@ import (
 	"github.com/oapi-codegen/runtime"
 )
 
+// Defines values for BackupCheckState.
+const (
+	BackupCheckStateBad        BackupCheckState = "bad"
+	BackupCheckStateChecking   BackupCheckState = "checking"
+	BackupCheckStateGood       BackupCheckState = "good"
+	BackupCheckStateUnfinished BackupCheckState = "unfinished"
+)
+
+// Valid indicates whether the value is a known member of the BackupCheckState enum.
+func (e BackupCheckState) Valid() bool {
+	switch e {
+	case BackupCheckStateBad:
+		return true
+	case BackupCheckStateChecking:
+		return true
+	case BackupCheckStateGood:
+		return true
+	case BackupCheckStateUnfinished:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for BackupsViewState.
 const (
 	BackupsViewStateEmpty   BackupsViewState = "empty"
@@ -1813,6 +1837,23 @@ type ArcRef struct {
 	Number int    `json:"number"`
 }
 
+// BackupCheck What the last check of a backup said (phase 74); missing until there was one.
+type BackupCheck struct {
+	// State One runs; all right; something is wrong with the backup; the check itself didn't work.
+	State BackupCheckState `json:"state"`
+	Text  string           `json:"text"`
+}
+
+// BackupCheckState One runs; all right; something is wrong with the backup; the check itself didn't work.
+type BackupCheckState string
+
+// BackupChecked How a check ended. Without a code all is right.
+type BackupChecked struct {
+	Code  *string `json:"code,omitempty"`
+	Count *int    `json:"count,omitempty"`
+	Id    string  `json:"id"`
+}
+
 // BackupClaim A backup that may begin.
 type BackupClaim struct {
 	// App The app's version
@@ -1848,9 +1889,11 @@ type BackupResult struct {
 
 // BackupRow One backup the store holds.
 type BackupRow struct {
-	Id   string `json:"id"`
-	Size string `json:"size"`
-	When string `json:"when"`
+	// Check What the last check of a backup said (phase 74); missing until there was one.
+	Check *BackupCheck `json:"check,omitempty"`
+	Id    string       `json:"id"`
+	Size  string       `json:"size"`
+	When  string       `json:"when"`
 }
 
 // BackupsView How the backups are doing, in words (phase 73).
@@ -8017,6 +8060,9 @@ type GetQueueViewParams struct {
 	Seen *string `form:"seen,omitempty" json:"seen,omitempty"`
 }
 
+// BackupCheckedJSONRequestBody defines body for BackupChecked for application/json ContentType.
+type BackupCheckedJSONRequestBody = BackupChecked
+
 // FinishBackupJSONRequestBody defines body for FinishBackup for application/json ContentType.
 type FinishBackupJSONRequestBody = BackupResult
 
@@ -8193,6 +8239,9 @@ type ServerInterface interface {
 	// MakeBackup Back up now
 	// (POST /backups)
 	MakeBackup(w http.ResponseWriter, r *http.Request)
+	// BackupChecked Say how a check ended (asked by the jobs service)
+	// (POST /backups/checked)
+	BackupChecked(w http.ResponseWriter, r *http.Request)
 	// ClaimBackup Begin the night's backup (asked by the jobs service)
 	// (POST /backups/claim)
 	ClaimBackup(w http.ResponseWriter, r *http.Request)
@@ -8208,6 +8257,9 @@ type ServerInterface interface {
 	// BackupArrived Say that a backup is on the laptop (asked by the laptop's command)
 	// (POST /backups/stored/{id}/arrived)
 	BackupArrived(w http.ResponseWriter, r *http.Request, id BackupInPath)
+	// CheckBackup Check this backup
+	// (POST /backups/{id}/check)
+	CheckBackup(w http.ResponseWriter, r *http.Request, id BackupInPath)
 	// ReportCrash Record a crash in the web app (phase 11)
 	// (POST /crash-reports)
 	ReportCrash(w http.ResponseWriter, r *http.Request)
@@ -8593,6 +8645,20 @@ func (siw *ServerInterfaceWrapper) MakeBackup(w http.ResponseWriter, r *http.Req
 	handler.ServeHTTP(w, r)
 }
 
+// BackupChecked operation middleware
+func (siw *ServerInterfaceWrapper) BackupChecked(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.BackupChecked(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
 // ClaimBackup operation middleware
 func (siw *ServerInterfaceWrapper) ClaimBackup(w http.ResponseWriter, r *http.Request) {
 
@@ -8678,6 +8744,32 @@ func (siw *ServerInterfaceWrapper) BackupArrived(w http.ResponseWriter, r *http.
 
 	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		siw.Handler.BackupArrived(w, r, id)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// CheckBackup operation middleware
+func (siw *ServerInterfaceWrapper) CheckBackup(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "id" -------------
+	var id BackupInPath
+
+	err = runtime.BindStyledParameterWithOptions("simple", "id", r.PathValue("id"), &id, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "id", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.CheckBackup(w, r, id)
 	}))
 
 	for _, middleware := range siw.HandlerMiddlewares {
@@ -11083,6 +11175,8 @@ func HandlerWithOptions(si ServerInterface, options StdHTTPServerOptions) http.H
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/backups", wrapper.MakeBackup)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/backups/claim", wrapper.ClaimBackup)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/backups/finish", wrapper.FinishBackup)
+	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/backups/{id}/check", wrapper.CheckBackup)
+	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/backups/checked", wrapper.BackupChecked)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/backups/stored", wrapper.GetStoredBackups)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/backups/stored/{id}", wrapper.GetStoredBackup)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/backups/stored/{id}/arrived", wrapper.BackupArrived)
@@ -11325,6 +11419,87 @@ type MakeBackupdefaultApplicationProblemPlusJSONResponse struct {
 }
 
 func (response MakeBackupdefaultApplicationProblemPlusJSONResponse) VisitMakeBackupResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(response.StatusCode)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type BackupCheckedRequestObject struct {
+	Body *BackupCheckedJSONRequestBody
+}
+
+type BackupCheckedResponseObject interface {
+	VisitBackupCheckedResponse(w http.ResponseWriter) error
+}
+
+type BackupChecked204Response struct {
+}
+
+func (response BackupChecked204Response) VisitBackupCheckedResponse(w http.ResponseWriter) error {
+	w.WriteHeader(204)
+	return nil
+}
+
+type BackupChecked401ApplicationProblemPlusJSONResponse struct {
+	SignedOutApplicationProblemPlusJSONResponse
+}
+
+func (response BackupChecked401ApplicationProblemPlusJSONResponse) VisitBackupCheckedResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.SignedOutApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type BackupChecked409ApplicationProblemPlusJSONResponse struct {
+	BackupRefusedApplicationProblemPlusJSONResponse
+}
+
+func (response BackupChecked409ApplicationProblemPlusJSONResponse) VisitBackupCheckedResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.BackupRefusedApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(409)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type BackupChecked422ApplicationProblemPlusJSONResponse struct {
+	ProblemApplicationProblemPlusJSONResponse
+}
+
+func (response BackupChecked422ApplicationProblemPlusJSONResponse) VisitBackupCheckedResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.ProblemApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(422)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type BackupCheckeddefaultApplicationProblemPlusJSONResponse struct {
+	Body       Problem
+	StatusCode int
+}
+
+func (response BackupCheckeddefaultApplicationProblemPlusJSONResponse) VisitBackupCheckedResponse(w http.ResponseWriter) error {
 
 	var buf bytes.Buffer
 	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
@@ -11640,6 +11815,77 @@ type BackupArriveddefaultApplicationProblemPlusJSONResponse struct {
 }
 
 func (response BackupArriveddefaultApplicationProblemPlusJSONResponse) VisitBackupArrivedResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(response.StatusCode)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CheckBackupRequestObject struct {
+	Id BackupInPath `json:"id"`
+}
+
+type CheckBackupResponseObject interface {
+	VisitCheckBackupResponse(w http.ResponseWriter) error
+}
+
+type CheckBackup200JSONResponse BackupsView
+
+func (response CheckBackup200JSONResponse) VisitCheckBackupResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CheckBackup401ApplicationProblemPlusJSONResponse struct {
+	SignedOutApplicationProblemPlusJSONResponse
+}
+
+func (response CheckBackup401ApplicationProblemPlusJSONResponse) VisitCheckBackupResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.SignedOutApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CheckBackup403ApplicationProblemPlusJSONResponse struct {
+	CrossSiteApplicationProblemPlusJSONResponse
+}
+
+func (response CheckBackup403ApplicationProblemPlusJSONResponse) VisitCheckBackupResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.CrossSiteApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CheckBackupdefaultApplicationProblemPlusJSONResponse struct {
+	Body       Problem
+	StatusCode int
+}
+
+func (response CheckBackupdefaultApplicationProblemPlusJSONResponse) VisitCheckBackupResponse(w http.ResponseWriter) error {
 
 	var buf bytes.Buffer
 	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
@@ -19645,6 +19891,9 @@ type StrictServerInterface interface {
 	// MakeBackup Back up now
 	// (POST /backups)
 	MakeBackup(ctx context.Context, request MakeBackupRequestObject) (MakeBackupResponseObject, error)
+	// BackupChecked Say how a check ended (asked by the jobs service)
+	// (POST /backups/checked)
+	BackupChecked(ctx context.Context, request BackupCheckedRequestObject) (BackupCheckedResponseObject, error)
 	// ClaimBackup Begin the night's backup (asked by the jobs service)
 	// (POST /backups/claim)
 	ClaimBackup(ctx context.Context, request ClaimBackupRequestObject) (ClaimBackupResponseObject, error)
@@ -19660,6 +19909,9 @@ type StrictServerInterface interface {
 	// BackupArrived Say that a backup is on the laptop (asked by the laptop's command)
 	// (POST /backups/stored/{id}/arrived)
 	BackupArrived(ctx context.Context, request BackupArrivedRequestObject) (BackupArrivedResponseObject, error)
+	// CheckBackup Check this backup
+	// (POST /backups/{id}/check)
+	CheckBackup(ctx context.Context, request CheckBackupRequestObject) (CheckBackupResponseObject, error)
 	// ReportCrash Record a crash in the web app (phase 11)
 	// (POST /crash-reports)
 	ReportCrash(ctx context.Context, request ReportCrashRequestObject) (ReportCrashResponseObject, error)
@@ -20078,6 +20330,37 @@ func (sh *strictHandler) MakeBackup(w http.ResponseWriter, r *http.Request) {
 	}
 }
 
+// BackupChecked operation middleware
+func (sh *strictHandler) BackupChecked(w http.ResponseWriter, r *http.Request) {
+	var request BackupCheckedRequestObject
+
+	var body BackupCheckedJSONRequestBody
+	if err := runtime.BindJSONBody(r, &body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.BackupChecked(ctx, request.(BackupCheckedRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "BackupChecked")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(BackupCheckedResponseObject); ok {
+		if err := validResponse.VisitBackupCheckedResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
 // ClaimBackup operation middleware
 func (sh *strictHandler) ClaimBackup(w http.ResponseWriter, r *http.Request) {
 	var request ClaimBackupRequestObject
@@ -20202,6 +20485,32 @@ func (sh *strictHandler) BackupArrived(w http.ResponseWriter, r *http.Request, i
 		sh.options.ResponseErrorHandlerFunc(w, r, err)
 	} else if validResponse, ok := response.(BackupArrivedResponseObject); ok {
 		if err := validResponse.VisitBackupArrivedResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// CheckBackup operation middleware
+func (sh *strictHandler) CheckBackup(w http.ResponseWriter, r *http.Request, id BackupInPath) {
+	var request CheckBackupRequestObject
+
+	request.Id = id
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.CheckBackup(ctx, request.(CheckBackupRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "CheckBackup")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(CheckBackupResponseObject); ok {
+		if err := validResponse.VisitCheckBackupResponse(w); err != nil {
 			sh.options.ResponseErrorHandlerFunc(w, r, err)
 		}
 	} else if response != nil {

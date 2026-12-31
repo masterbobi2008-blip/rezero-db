@@ -2,7 +2,13 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useRef, useState } from "react";
 import { Menu, MenuItem, MenuTrigger } from "react-aria-components/Menu";
 import { Popover } from "react-aria-components/Popover";
-import { downloadExport, makeBackup, type BackupsView, type ExportFormat } from "../../api/calls";
+import {
+  checkBackup,
+  downloadExport,
+  makeBackup,
+  type BackupsView,
+  type ExportFormat,
+} from "../../api/calls";
 import { ApiProblem } from "../../api/client";
 import { backupsQuery, sheetQuery } from "../../api/page-queries";
 import { Button } from "../../components/Button";
@@ -10,10 +16,11 @@ import { cx } from "../../components/cx";
 import { ErrorState } from "../../components/ErrorState";
 import { Icon, type IconName } from "../../components/icons";
 import { Loading, Skeleton } from "../../components/Skeleton";
+import { Dots } from "../names/Menus";
 
 // The Backups room (phase 73, 11A of the picks): one sentence, the buttons, the list. Every sentence
-// comes from the server; while a backup runs the query asks again by itself. Restoring isn't done
-// here.
+// comes from the server; while a backup or a check of one (phase 74) runs the query asks again by
+// itself. Restoring isn't done here.
 
 const icons: Record<BackupsView["state"], IconName> = {
   none: "clock",
@@ -61,7 +68,7 @@ export function BackupsRoom({ offline }: { offline: boolean }) {
 function Room({ view, offline }: { view: BackupsView; offline: boolean }) {
   const client = useQueryClient();
   const [starting, setStarting] = useState(false);
-  const [failed, setFailed] = useState(false);
+  const [failed, setFailed] = useState("");
   const [all, setAll] = useState(false);
   const { state, backups } = view;
   const trouble = state === "old" || state === "failed";
@@ -77,15 +84,24 @@ function Room({ view, offline }: { view: BackupsView; offline: boolean }) {
 
   const backUp = async () => {
     if (busy || offline) return;
-    setFailed(false);
+    setFailed("");
     setStarting(true);
     try {
       client.setQueryData(backupsQuery.queryKey, await makeBackup());
       void client.invalidateQueries({ queryKey: sheetQuery.queryKey });
     } catch {
-      setFailed(true);
+      setFailed("Couldn’t start it. Check your connection and try again.");
     } finally {
       setStarting(false);
+    }
+  };
+
+  const check = async (id: string) => {
+    setFailed("");
+    try {
+      client.setQueryData(backupsQuery.queryKey, await checkBackup(id));
+    } catch {
+      setFailed("Couldn’t start the check. Check your connection and try again.");
     }
   };
 
@@ -113,10 +129,10 @@ function Room({ view, offline }: { view: BackupsView; offline: boolean }) {
           </Button>
         )}
         <Download offline={offline} />
-        {failed && (
+        {failed !== "" && (
           <p role="alert" className="se-failed">
             <Icon name="alert" size={16} />
-            Couldn’t start it. Check your connection and try again.
+            {failed}
           </p>
         )}
       </div>
@@ -125,8 +141,25 @@ function Room({ view, offline }: { view: BackupsView; offline: boolean }) {
         <ul aria-label="Your backups" className="se-backups">
           {shown.map((one) => (
             <li key={one.id}>
-              <span>{one.when}</span>
+              <div className="se-backup">
+                <span>{one.when}</span>
+                <span
+                  role="status"
+                  className={cx("se-check", one.check?.state === "bad" && "se-bad")}
+                >
+                  {one.check?.state === "bad" && <Icon name="alert" size={16} />}
+                  {one.check?.text}
+                </span>
+              </div>
               <span className="se-aside">{one.size}</span>
+              {view.canBackUp && (
+                <Dots
+                  quiet
+                  label={`Backup of ${one.when}`}
+                  items={[{ id: "check", label: "Check this backup", icon: "check", off: offline }]}
+                  onAction={() => void check(one.id)}
+                />
+              )}
             </li>
           ))}
         </ul>

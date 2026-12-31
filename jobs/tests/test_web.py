@@ -3,6 +3,7 @@
 
 from __future__ import annotations
 
+import hashlib
 import io
 import json
 from collections.abc import Callable, Iterable
@@ -10,12 +11,14 @@ from pathlib import Path
 from typing import Any
 
 import pytest
+import zips
 from conftest import Run
 from fake import KEY, SPREADSHEET, FakeGo
 
 from rezero_jobs import backup, stand_in, web
 from rezero_jobs.api import Api, ApiError, Asker
 from rezero_jobs.backup import Made
+from rezero_jobs.blob import BlobError
 from rezero_jobs.push import QUIET, Outcome, check, link, push, push_after_saves
 from rezero_jobs.stand_in import TITLE, StandIn, wanted
 
@@ -381,6 +384,41 @@ def test_back_up_now(backups: Backups) -> None:
     assert list(parts) == []
     assert status == 200
     assert backups.ended[0]["name"] == "backups/preview/20261230T230512Z-manual.zip"
+
+
+def test_a_check_is_told_to_the_go_api(backups: Backups, monkeypatch: pytest.MonkeyPatch) -> None:
+    told: list[dict[str, Any]] = []
+    monkeypatch.setattr(Api, "checked_backup", lambda _, result: told.append(dict(result)))
+    ask, path = _service(BACKING), "/api/v1/jobs/check"
+    name, data = "backups/preview/20261230T230512Z-manual.zip", zips.made()
+    asked = {"id": ONE, "name": name, "sha256": hashlib.sha256(data).hexdigest()}
+    assert ask("POST", path, asked, HTTP_X_JOBS_KEY="wrong")[0] == 401
+    broken = zips.changed(data, lambda entries, head: head["tables"][0].update(rows=9))
+
+    def answered(sent: dict[str, str]) -> dict[str, Any]:
+        status, _, answer = ask("POST", path, sent, HTTP_X_JOBS_KEY=KEY)
+        parts = iter(answer)
+        assert (status, next(parts)) == (200, b'{"started":true}\n')
+        assert list(parts) == []
+        return told.pop()
+
+    assert answered(asked) == {"id": ONE, "code": "check.gone"}
+    backups.store.put(name, data)
+    assert answered(asked) == {"id": ONE}
+    assert answered({**asked, "sha256": "0" * 64}) == {"id": ONE, "code": "check.changed"}
+    backups.store.put(name, broken)
+    sha = hashlib.sha256(broken).hexdigest()
+    assert answered({**asked, "sha256": sha}) == {
+        "id": ONE,
+        "code": "check.tables_damaged",
+        "count": 1,
+    }
+
+    def says_no(*_: Any) -> None:
+        raise BlobError("blob.http_500")
+
+    monkeypatch.setattr(backups.store, "stream", says_no)
+    assert answered(asked) == {"id": ONE, "code": "blob.http_500"}
 
 
 def test_the_laptop_gets_bytes_only_with_its_key(backups: Backups) -> None:

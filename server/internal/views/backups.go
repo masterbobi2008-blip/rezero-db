@@ -20,6 +20,14 @@ type BackupRun struct {
 	Started                   time.Time
 	Size                      int64
 	Laptop                    time.Time // zero: the laptop has no copy
+	Check                     BackupCheckRun
+}
+
+// BackupCheckRun is the last "Check this backup" of one, and the one that runs.
+type BackupCheckRun struct {
+	Since, At time.Time // zero: none runs; none has ended
+	Code      string    // "" once it has ended: all right
+	Count     int
 }
 
 // BackupsNow is what the app knows about its backups.
@@ -83,7 +91,7 @@ func BackupsView(b BackupsNow, now time.Time) api.BackupsView {
 	s := b.state(now)
 	out := api.BackupsView{CanBackUp: b.Keyed, Backups: []api.BackupRow{}, Plate: backupPlate(s, now)}
 	for _, r := range s.good {
-		out.Backups = append(out.Backups, api.BackupRow{Id: r.ID, When: fullMoment(r.Started), Size: fileSize(r.Size)})
+		out.Backups = append(out.Backups, api.BackupRow{Id: r.ID, When: fullMoment(r.Started), Size: fileSize(r.Size), Check: backupCheck(r.Check, now)})
 	}
 	if len(s.good) > 0 {
 		out.Laptop = some(laptopWords(s.good, now))
@@ -117,6 +125,56 @@ func BackupsView(b BackupsNow, now time.Time) api.BackupsView {
 		out.Text = upperFirst(clockWords(s.good[0].Started, now)) + ", " + fileSize(s.good[0].Size)
 	}
 	return out
+}
+
+// checkWords say what is wrong with a backup, for one and for several.
+var checkWords = map[string][2]string{
+	"check.gone":           {"The store doesn’t have it any more"},
+	"check.changed":        {"It isn’t the file the app stored"},
+	"check.not_a_backup":   {"It can’t be opened"},
+	"check.format":         {"It is of a kind this app doesn’t know"},
+	"check.unknown_entry":  {"Something is in it that doesn’t belong there"},
+	"check.table_missing":  {"1 table is missing", "%s tables are missing"},
+	"check.tables_damaged": {"1 table is damaged", "%s tables are damaged"},
+	"check.files_missing":  {"1 of its pictures or files is missing", "%s of its pictures and files are missing"},
+}
+
+// backupCheck is what stands beside a backup about its check (phase 74): what is wrong,
+// as a count and a code. A code that isn't one of the check's own means that the check
+// didn't get that far: it says nothing about the backup.
+func backupCheck(c BackupCheckRun, now time.Time) *api.BackupCheck {
+	if !c.Since.IsZero() {
+		if now.Sub(c.Since) < BackupLasts {
+			return &api.BackupCheck{State: api.BackupCheckStateChecking, Text: "Checking…"}
+		}
+		return &api.BackupCheck{State: api.BackupCheckStateUnfinished, Text: "The check stopped on the way"}
+	}
+	if c.At.IsZero() {
+		return nil
+	}
+	if c.Code == "" {
+		return &api.BackupCheck{State: api.BackupCheckStateGood, Text: "All right, checked " + checkDay(c.At, now)}
+	}
+	words, known := checkWords[c.Code]
+	if !known {
+		return &api.BackupCheck{State: api.BackupCheckStateUnfinished, Text: "The check didn’t work (" + c.Code + ")"}
+	}
+	text := words[0]
+	if c.Count > 1 && words[1] != "" {
+		text = strings.Replace(words[1], "%s", whole(c.Count), 1)
+	}
+	return &api.BackupCheck{State: api.BackupCheckStateBad, Text: text + " (" + c.Code + ")"}
+}
+
+func checkDay(t, now time.Time) string {
+	switch day := calendar.InSofia(t); calendar.InSofia(now).DaysSince(day) {
+	case 0:
+		return "today"
+	case 1:
+		return "yesterday"
+	default:
+		return day.Display()
+	}
 }
 
 // laptopWords says whether the laptop has the newest backup, and how old the newest

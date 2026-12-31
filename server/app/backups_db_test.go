@@ -13,6 +13,7 @@ import (
 
 	"github.com/masterbobi2008-blip/rezero-db/server/internal/api"
 	"github.com/masterbobi2008-blip/rezero-db/server/internal/database"
+	"github.com/masterbobi2008-blip/rezero-db/server/internal/views"
 )
 
 func laptopAsk[T any](t *testing.T, method, path string, want int) (out T) {
@@ -167,6 +168,96 @@ func TestABackupsLife(t *testing.T) {
 		}
 		if runs != 25 || good != 23 || died != 1 {
 			t.Errorf("%d runs written down, %d good, %d died; want 25, 23 and 1", runs, good, died)
+		}
+	})
+}
+
+// TestABackupIsChecked follows "Check this backup" through its row (phase 74): one check
+// at a time, one that found something, one that couldn't start, one that died.
+func TestABackupIsChecked(t *testing.T) {
+	inMadeUpJourney(t, func(ctx context.Context, tx pgx.Tx, _ ids) {
+		restore := database.Override(database.InTx{Tx: tx})
+		defer restore()
+		savedNow, savedAsk := now, askJobs
+		defer func() { now, askJobs = savedNow, savedAsk }()
+		clock := time.Date(2026, 11, 28, 12, 0, 0, 0, time.UTC)
+		now = func() time.Time { return clock }
+		var asked []jobsCheck
+		var unreachable error
+		askJobs = func(_ context.Context, path string, body any, _ time.Duration, startOnly bool) ([]byte, error) {
+			b, ok := body.(jobsCheck)
+			if !ok || path != "/check" || !startOnly {
+				t.Errorf("the jobs service was asked for %s", path)
+			}
+			asked = append(asked, b)
+			return nil, unreachable
+		}
+		const name = "backups/dev/20261127T230500Z-daily.zip"
+		sum := strings.Repeat("a", 64)
+		var id, failed string
+		if err := tx.QueryRow(ctx, `INSERT INTO ops.backup (kind, status, started_at, finished_at, name, size_bytes, sha256)
+			VALUES ('daily', 'succeeded', $1, $1, $2, 10, $3) RETURNING id`, at(clock.Add(-13*time.Hour)), name, sum).Scan(&id); err != nil {
+			t.Fatal(err)
+		}
+		if err := tx.QueryRow(ctx, `INSERT INTO ops.backup (kind, status, started_at, finished_at, code, error_id)
+			VALUES ('daily', 'failed', $1, $1, 'backup.database', 'E-7K2M4P') RETURNING id`, at(clock.Add(-40*time.Hour))).Scan(&failed); err != nil {
+			t.Fatal(err)
+		}
+		press := func(want string) {
+			t.Helper()
+			a := send(call{method: http.MethodPost, path: BaseURL + "/backups/" + id + "/check"})
+			var v api.BackupsView
+			if err := json.Unmarshal([]byte(a.body), &v); err != nil || a.status != http.StatusOK || len(v.Backups) != 1 || v.Backups[0].Check == nil {
+				t.Fatalf("a check answered %d: %s", a.status, a.body)
+			}
+			if got := v.Backups[0].Check.Text; got != want {
+				t.Errorf("the check says %q, want %q", got, want)
+			}
+		}
+		ended := func(more string, want int) {
+			t.Helper()
+			jobsAsk[api.Problem](t, http.MethodPost, "/backups/checked", `{"id":"`+id+`"`+more+`}`, want)
+		}
+		words := func(want string) {
+			t.Helper()
+			b, err := backupsNow(ctx)
+			if err != nil || b.Backups[0].Check == nil || b.Backups[0].Check.Text != want {
+				t.Errorf("the room says %+v (%v), want %q", b.Backups[0].Check, err, want)
+			}
+		}
+
+		if a := send(call{method: http.MethodPost, path: BaseURL + "/backups/" + failed + "/check"}); a.status != http.StatusNotFound {
+			t.Errorf("a backup that failed can be checked: %d", a.status)
+		}
+		ended("", http.StatusConflict) // none runs
+		press("Checking…")
+		press("Checking…") // pressed twice, asked once
+		if len(asked) != 1 || asked[0] != (jobsCheck{ID: id, Name: name, Sha256: sum}) {
+			t.Fatalf("asked for %+v", asked)
+		}
+		ended("", http.StatusNoContent)
+		words("All right, checked today")
+		ended(`,"code":"check.gone"`, http.StatusConflict) // it is over
+
+		press("Checking…")
+		ended(`,"code":"check.tables_damaged","count":2`, http.StatusNoContent)
+		words("2 tables are damaged (check.tables_damaged)")
+		if log := strings.Join(logRows(ctx, t, tx), "\n"); !strings.Contains(log, "backup.check_failed") || !strings.Contains(log, "check.tables_damaged") {
+			t.Error("what was found isn't in the log")
+		}
+
+		unreachable = errJobsNotSetUp
+		press("The check didn’t work (jobs.not_set_up)")
+		unreachable = nil
+
+		press("Checking…")
+		clock = clock.Add(views.BackupLasts)
+		words("The check stopped on the way")
+		press("Checking…")
+		ended("", http.StatusNoContent)
+		words("All right, checked today")
+		if len(asked) != 5 {
+			t.Errorf("asked %d times, want 5", len(asked))
 		}
 	})
 }

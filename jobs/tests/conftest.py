@@ -1,6 +1,8 @@
-"""What the tests of the push share."""
+"""What the tests share."""
 
 from __future__ import annotations
+
+import os
 
 import pytest
 from fake import KEY, FakeGo, FakeGoogle
@@ -50,3 +52,14 @@ class Run:
 @pytest.fixture
 def run() -> Run:
     return Run()
+
+
+@pytest.fixture(scope="session")
+def urls() -> tuple[str, str]:
+    """The owner's address and that of rezero_backup."""
+    owner, reader = (os.environ.get(f"TEST_BACKUP_{one}_URL", "") for one in ("OWNER", "READER"))
+    if not owner or not reader:
+        if os.environ.get("REQUIRE_DATABASE") == "1":
+            pytest.fail("TEST_BACKUP_OWNER_URL and TEST_BACKUP_READER_URL are not set")
+        pytest.skip("no test database")
+    return owner, reader

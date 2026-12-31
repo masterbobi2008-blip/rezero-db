@@ -862,6 +862,9 @@ Start the app on the laptop with its three windows ("Run it on the laptop" under
 
 `Download everything` is something else: a file to read, as Excel or JSON, with only what the app shows you. Nothing can be restored from it.
 
+### Check one
+Settings → Backups, the three dots beside a backup → `Check this backup`. The server reads the whole zip again: every row, every count and checksum, and whether each cover and file it names is still in the store. After a few seconds `All right, checked today` stands beside it, or what is wrong with a count and a code (below).
+
 ### Fetch them to the laptop
 With the app running as above, or against the live app:
 ```powershell
@@ -902,7 +905,175 @@ The room shows an error ID, which the log in Settings knows; the laptop's comman
 - **`fetch.no_key`, `fetch.no_folder`:** the line in `.env` is missing. **`fetch.folder_in_repository`:** choose a folder outside the repository.
 - **`api.key_refused`:** the laptop's key isn't the one whose hash is stored: do step 3 again. **`api.unreachable`, `fetch.unreachable`:** the app isn't running, or there is no internet.
 - **`fetch.bad_checksum`:** a file arrived damaged and wasn't kept. Run it again.
+- **After `Check this backup`:** `check.gone` (the store doesn't have it any more), `check.changed`, `check.not_a_backup`, `check.format`, `check.unknown_entry`, `check.table_missing` and `check.tables_damaged` (it isn't whole any more: don't rely on it, press `Back up now`), `check.files_missing` (the data are whole, but a cover or file it names is gone from the store; your folder's `files\` has a copy). Any other code means that the check couldn't be done: press it again later.
 - **`fetch.changed_on_the_laptop`:** a backup in the folder isn't what it was. Move that file away and run it again.
+
+## Put a backup back (from phase 74)
+A command on the laptop reads a zip from your folder and fills **an empty database** with it. All or nothing: it reads everything back, compares every table with the zip's own counts and checksums, and keeps it only when all are the same. It prints counts and codes, never a name.
+
+**It can't write over data.** It refuses:
+- a database that holds anything but what the migrations put there,
+- a backup of another last migration than the database has,
+- the live app's address, unless you add `--production` **and** type `restore to production` when asked. With `MOVE_PRODUCTION_HOST` missing from `.env` it refuses everything (it is there since the move's set-up).
+
+**What isn't in a backup** and is made anew afterwards: your account and its passphrase, the keys, and the link to your sheet. The covers and files stay in the store; a backup only names them, and your folder's `files\` holds a copy of each.
+
+### Try it on a branch (the drill)
+Nothing here touches the live app or `dev`. The branch is a copy of the live database; the backup goes into a second, empty database beside it. Run it from `C:\dev\rezero-db`, with `.env` loaded ("Load `.env` into PowerShell").
+
+1. **The branch and its empty database.** Neon Free allows 10 branches; if it says the limit is reached, see "If the branch limit is reached".
+   ```powershell
+   $project = 'cold-truth-38825327'
+   npx --yes neonctl@9.15.3 branches create --name drill --parent production --cu 0.25 --no-secrets --project-id $project > $null
+   npx --yes neonctl@9.15.3 databases create --name restored --owner-name neondb_owner --branch drill --project-id $project > $null
+   $env:RESTORE_DATABASE_URL = npx --yes neonctl@9.15.3 connection-string drill --database-name restored --role-name neondb_owner --project-id $project
+   if (-not $env:RESTORE_DATABASE_URL) { throw 'Neon gave no connection string: sign in to neonctl first.' }
+   go run ./server/cmd/migrate -env RESTORE_DATABASE_URL up
+   ```
+2. **Which backup.** This takes the newest of the live app's; for one of the laptop's put `dev` in place of `production`:
+   ```powershell
+   $zip = Get-ChildItem "$env:BACKUP_FOLDER\production\*.zip" | Sort-Object Name | Select-Object -Last 1 -ExpandProperty FullName; $zip
+   ```
+3. **Rehearse.** It does everything and takes it back:
+   ```powershell
+   uv run --locked --project jobs python -m rezero_jobs backup restore $zip --check
+   ```
+4. **Restore:**
+   ```powershell
+   uv run --locked --project jobs python -m rezero_jobs backup restore $zip
+   ```
+   Good is `… every count and every checksum is the zip's.` and `The database is restored.`
+5. **Open the app on it.** Make an account there (the passphrase can be any for a drill), then start the app in this window:
+   ```powershell
+   go run ./server/cmd/account -env RESTORE_DATABASE_URL create
+   $env:DATABASE_URL = npx --yes neonctl@9.15.3 connection-string drill --database-name restored --role-name rezero_api --pooled --project-id $project
+   go run ./server/cmd/serve
+   ```
+   In a second window `cd C:\dev\rezero-db\web; npm run dev`, then http://127.0.0.1:5173. Compare Home, Side content and Rankings with the live app. Covers show only when the media service runs too, with its own connection string to this database; they aren't part of the drill.
+6. **Clean up.** `Ctrl+C` in both windows, close the first one (its `DATABASE_URL` points at the drill), and in a new window:
+   ```powershell
+   cd C:\dev\rezero-db
+   npx --yes neonctl@9.15.3 branches delete drill --project-id cold-truth-38825327
+   ```
+
+### If the backup is from an older version
+`restore.other_migration`: the first line it prints says which migration the backup has. The database must be brought to exactly that one, with the program of that time. The commits on `main` begin with `Phase N:`; the line also says the app's version (0.75 is phase 75).
+```powershell
+git switch --detach <the commit of that phase>
+go run ./server/cmd/migrate -env RESTORE_DATABASE_URL up
+uv run --locked --project jobs python -m rezero_jobs backup restore $zip
+git switch main
+go run ./server/cmd/migrate -env RESTORE_DATABASE_URL up
+```
+Begin with a new empty database: one that is migrated further can't go back.
+
+### Put it into the live app
+Only when the live data are lost or broken. **First look at "Roll production back to a restore point":** if it broke in the last 6 hours, that is quicker and loses less. Otherwise:
+1. **Do the drill above first.** It shows that this backup is good, and the live app isn't touched by it.
+2. **Keep the broken state:** `npx --yes neonctl@9.15.3 branches create --name before-restore --parent production --no-compute --no-secrets --project-id cold-truth-38825327 > $null`
+3. **An empty database in the old one's place.** In Neon's console: **Branches → production → Roles & Databases**, delete `neondb`, then **Add database** with the same name `neondb` and the owner `neondb_owner`. The live app now shows errors until step 6.
+4. **Migrate and restore:**
+   ```powershell
+   $env:RESTORE_DATABASE_URL = npx --yes neonctl@9.15.3 connection-string production --role-name neondb_owner --project-id cold-truth-38825327
+   go run ./server/cmd/migrate -env RESTORE_DATABASE_URL up
+   uv run --locked --project jobs python -m rezero_jobs backup restore $zip --production
+   ```
+5. **Your account and the keys.** The logins kept their passwords, so Vercel's connection strings still fit. The keys' hashes are gone with the old database: make new ones, "Replace the app's own keys" below.
+   ```powershell
+   go run ./server/cmd/account -env RESTORE_DATABASE_URL create
+   ```
+6. **Publish again** (the new keys count only for a new deployment), sign in, link your sheet again in Settings, and make a new backup at once. Delete `before-restore` when all is well.
+7. Close the window: its address is the live app's.
+
+### If it refuses or fails
+Nothing was written, whatever it says.
+- **`check.…`:** the zip itself isn't whole (the list is under "Backups", "If it stops"). Take another one.
+- **`restore.no_address`:** `RESTORE_DATABASE_URL` isn't set in this window. **`restore.no_production_host`:** load `.env`.
+- **`restore.production_needs_flag`:** the address is the live app's. **`restore.not_production`:** `--production` was added, but it isn't. **`restore.not_confirmed`:** the words weren't typed.
+- **`restore.not_migrated`:** run `migrate … up` first. **`restore.other_migration`:** see above.
+- **`restore.not_empty`** (with the number of tables): the database holds something. Use a new empty one; there is no way around it.
+- **`restore.other_shape`, `restore.not_the_same`, `restore.counters`, `restore.rules_changed`:** the database and the backup don't fit although the migration is the same. Tell Claude the code and the number.
+- **`restore.database_…`:** the database said no; the end is Postgres's own number. Without a number it didn't answer: try again.
+
+## Replace a key (all of them in one place)
+A connection string or a key is replaced when it leaked, or when it is lost. Nothing here prints one. After a change in Vercel publish again: settings count only for a new deployment.
+
+| What | Where it stands | How |
+| --- | --- | --- |
+| The database's logins `rezero_api`, `rezero_media`, `rezero_backup`, `rezero_move`, `rezero_ref`, `rezero_library` | `.env` (for `dev`), Vercel (for `production`; only the first three) | "Replace a login's password" below |
+| The app's own keys `MEDIA_API_KEY`, `JOBS_API_KEY`, `BACKUP_FETCH_KEY` | `.env`; Vercel has the first two; the database has only their hashes | "Replace the app's own keys" below |
+| `CRON_SECRET` | Vercel | put another long random text there |
+| `BLOB_READ_WRITE_TOKEN` | Vercel and `.env` | Vercel → Storage → the store: make a new read-write token there and remove the old one, then `.env` as in "The files: a private Blob store" |
+| Google's key (`GOOGLE_SERVICE_ACCOUNT`, `GOOGLE_KEY_FILE`) | Vercel; a file on the laptop | Google Cloud → IAM → Service accounts → the account → Keys: add a new one, put it in both places, then delete the old one. Gen 1 uses the same account: give it the new file too |
+| Neon's own key (`NEON_API_KEY`) | GitHub | "Replace the Neon API key" |
+| Vercel's token (`VERCEL_TOKEN`) | GitHub | "Renew the production token" |
+| The spoiler guard's list and salt | GitHub and `data/guard/` | "Rebuild the hidden-name list" |
+| Your passphrase | only in your head | `go run ./server/cmd/account password` |
+
+### Replace a login's password
+For `dev`: do the set-up step again that made it, it writes the new one into `.env` itself (`rezero_api`: "Give a branch's API login a new password", then the line below; `rezero_media`: "Covers and files"; `rezero_backup`: "Backups"; `rezero_move`: "The move"; `rezero_ref`: "The reference loader"; `rezero_library`: "The story library").
+```powershell
+npx --yes neonctl@9.15.3 roles reset-password rezero_api --branch dev --project-id cold-truth-38825327 -o json > $null
+$api = npx --yes neonctl@9.15.3 connection-string dev --role-name rezero_api --pooled --project-id cold-truth-38825327
+$lines = @(Get-Content .env | Where-Object { $_ -notmatch '^DATABASE_URL=' })
+[IO.File]::WriteAllLines("$PWD\.env", [string[]]($lines + "DATABASE_URL=$api"), (New-Object Text.UTF8Encoding $false)); Remove-Variable api, lines
+```
+For the live app: the new string goes into the clipboard, and from there into Vercel (Settings → Environment Variables → the setting → Edit). The live app is down from the first line until it is published again, so do it in one go. The settings are `DATABASE_URL` (`rezero_api`), `MEDIA_DATABASE_URL` (`rezero_media`) and `BACKUP_DATABASE_URL` (`rezero_backup`):
+```powershell
+$login = 'rezero_api'
+npx --yes neonctl@9.15.3 roles reset-password $login --branch production --project-id cold-truth-38825327 -o json > $null
+npx --yes neonctl@9.15.3 connection-string production --role-name $login --pooled --project-id cold-truth-38825327 | Set-Clipboard
+```
+Paste it, then `Set-Clipboard ' '`.
+
+### Replace the app's own keys
+For `dev`: "Covers and files" step 2 and 3, "The Google Sheet" step 2 and 3, "Backups" step 2 and 3; each makes a new key, writes it into `.env` and its hash into the database.
+
+For the live app, one after the other: `MEDIA_API_KEY` with `service-key`, `JOBS_API_KEY` with `jobs-key`. This makes the key, puts it into the clipboard for Vercel and its hash into the production database:
+```powershell
+$name = 'MEDIA_API_KEY'; $part = 'service-key'
+$b = New-Object byte[] 32; [Security.Cryptography.RandomNumberGenerator]::Create().GetBytes($b); $key = -join ($b | ForEach-Object { $_.ToString('x2') })
+Set-Item "env:$name" $key; $key | Set-Clipboard
+$env:LIVE_DB = npx --yes neonctl@9.15.3 connection-string production --role-name neondb_owner --project-id cold-truth-38825327
+go run ./server/cmd/account -env LIVE_DB $part
+Remove-Item env:LIVE_DB, "env:$name"; Remove-Variable key, b
+```
+Paste it into Vercel's setting of that name, then `Set-Clipboard ' '`. The laptop's key for the live app is `BACKUP_FETCH_KEY` with `backup-key`: that one stays in `.env`, so leave the second and third line out and load `.env` first.
+
+## A new laptop, from nothing
+What you need: your GitHub, Vercel and Neon accounts, and the folder of backups (from the old laptop or from your Drive). The live app runs on without a laptop, so nothing here is urgent.
+
+1. **The programs:** Git, GitHub's `gh`, Go, Node.js 26, uv (it brings Python itself), and VS Code with Claude Code.
+   ```powershell
+   winget install Git.Git GitHub.cli GoLang.Go OpenJS.NodeJS.LTS astral-sh.uv Microsoft.VisualStudioCode
+   ```
+   Close the window and open a new one. Newer versions are fine: Go fetches the version the repository names by itself.
+2. **The code:**
+   ```powershell
+   gh auth login
+   mkdir C:\dev -Force; cd C:\dev; gh repo clone masterbobi2008-blip/rezero-db; cd rezero-db
+   git config core.hooksPath .githooks
+   git config user.name 'bobi'
+   cd web; npm ci; cd ..
+   ```
+   Set `git config user.email` to the address you use on GitHub.
+3. **`data\`:** never in Git, so copy the whole folder from the old laptop or your own copy of it (`sealed\`, `assets\`, `guard\`). Without `guard\` no commit is possible: rebuild it with "Rebuild the hidden-name list".
+4. **The tools' sign-ins:** `npx --yes neonctl@9.15.3 auth`, and `npx vercel login` if you use Vercel's commands.
+5. **`.env`, from nothing.** The first lines make the file with the owner's and the API's addresses of `dev` and the owner's of `test`, and show nothing:
+   ```powershell
+   $p = 'cold-truth-38825327'
+   $owner = npx --yes neonctl@9.15.3 connection-string dev --role-name neondb_owner --project-id $p
+   $api = npx --yes neonctl@9.15.3 connection-string dev --role-name rezero_api --pooled --project-id $p
+   $test = npx --yes neonctl@9.15.3 connection-string test --role-name neondb_owner --project-id $p
+   if (-not ($owner -and $api -and $test)) { throw 'Neon gave no connection string: sign in to neonctl first.' }
+   if (Test-Path .env) { throw 'There is a .env already: nothing was written.' }
+   [IO.File]::WriteAllLines("$PWD\.env", [string[]]("MIGRATE_DATABASE_URL=$owner", "DATABASE_URL=$api", "TEST_DATABASE_URL=$test"), (New-Object Text.UTF8Encoding $false)); Remove-Variable p, owner, api, test
+   ```
+   Then the set-up steps that write their own lines, in this order, only for what you use: "The move" step 4 (it also writes `MOVE_PRODUCTION_HOST`), "The files: a private Blob store" step 2, "Covers and files" steps 2 and 3, "The Google Sheet" steps 2 and 3, "Backups" steps 2 and 3, "The reference loader" and "The story library".
+6. **Check it:** with `.env` loaded, `go run ./server/cmd/migrate -env MIGRATE_DATABASE_URL status` lists every migration, `go test ./server/...` is green, and the app opens ("Run it on the laptop").
+7. **The backups again:** `backup fetch` once by hand, then Windows' task ("Let Windows fetch them by itself").
+
+If the old laptop was lost or stolen: end its sessions first (`account sign-out-everywhere`, or Account in the live app), then replace every key in the table above, the live app's first.
 
 ## The browser tests (phase 30)
 

@@ -6,6 +6,7 @@ import (
 	"net/http"
 	"os"
 	"regexp"
+	"slices"
 	"time"
 
 	"github.com/jackc/pgx/v5"
@@ -36,6 +37,8 @@ const (
 	typeBackupOver = "urn:rezero-db:problem:backup-over"
 
 	backupDied = "backup.died"
+
+	maxCheckCount = 1_000_000
 )
 
 var sha256Text = regexp.MustCompile(`^[0-9a-f]{64}$`)
@@ -90,6 +93,13 @@ func backupFacts(ctx context.Context) (views.BackupsNow, error) {
 		}
 		if r.Code != nil && r.ErrorID != nil {
 			run.Code, run.ErrorID = *r.Code, *r.ErrorID
+		}
+		run.Check = views.BackupCheckRun{Since: r.CheckingSince.Time, At: r.CheckedAt.Time}
+		if r.CheckCode != nil {
+			run.Check.Code = *r.CheckCode
+		}
+		if r.CheckCount != nil {
+			run.Check.Count = int(*r.CheckCount)
 		}
 		b.Runs = append(b.Runs, run)
 	}
@@ -320,6 +330,111 @@ func endCause(code string, err error) error {
 		return err
 	}
 	return oplog.Coded(code, err)
+}
+
+// --- Check this backup ------------------------------------------------------------------
+
+// jobsCheck is what the jobs service is told about a backup to check.
+type jobsCheck struct {
+	ID     string `json:"id"`
+	Name   string `json:"name"`
+	Sha256 string `json:"sha256"`
+}
+
+// CheckBackup is "Check this backup" (phase 74). Its row says "checking" before the
+// jobs service is asked, so two presses are one check.
+func (server) CheckBackup(ctx context.Context, req api.CheckBackupRequestObject) (api.CheckBackupResponseObject, error) {
+	b, err := backupFacts(ctx)
+	if err != nil {
+		return nil, err
+	}
+	if !slices.ContainsFunc(b.Runs, func(r views.BackupRun) bool { return r.ID == req.Id && r.Status == "succeeded" }) {
+		return nil, views.ErrNotFound
+	}
+	pool, err := backupsPool()
+	if err != nil {
+		return nil, err
+	}
+	short, cancel := context.WithTimeout(ctx, dbTimeout)
+	defer cancel()
+	t := now()
+	row, err := store.New(pool).BeginBackupCheck(short, store.BeginBackupCheckParams{ID: req.Id, Now: at(t), BegunBefore: at(t.Add(-views.BackupLasts))})
+	switch {
+	case errors.Is(err, pgx.ErrNoRows): // it runs already
+	case err != nil:
+		return nil, oplog.Coded("backup.begin_check", err)
+	default:
+		if _, err := askJobs(ctx, "/check", jobsCheck{ID: req.Id, Name: *row.Name, Sha256: *row.Sha256}, jobsStart, true); err != nil {
+			code := errJobsUnreachable.Error()
+			if errors.Is(err, errJobsNotSetUp) {
+				code = errJobsNotSetUp.Error()
+			}
+			if err := endCheck(ctx, api.BackupChecked{Id: req.Id, Code: &code}); err != nil && !errors.Is(err, pgx.ErrNoRows) {
+				return nil, err
+			}
+		}
+	}
+	v, err := backupsNow(ctx)
+	if err != nil {
+		return nil, err
+	}
+	return api.CheckBackup200JSONResponse(v), nil
+}
+
+// BackupChecked writes down how a check ended.
+func (server) BackupChecked(ctx context.Context, req api.BackupCheckedRequestObject) (api.BackupCheckedResponseObject, error) {
+	b := *req.Body
+	var c checker
+	if b.Id == "" {
+		c.add("id", "missing", "Send the backup's ID.")
+	}
+	if b.Code != nil && !runCode.MatchString(*b.Code) {
+		c.add("code", "bad_format", "Send a short code.")
+	}
+	if b.Count != nil && (*b.Count < 0 || *b.Count > maxCheckCount) {
+		c.add("count", "out_of_range", "A count is between 0 and 1,000,000.")
+	}
+	if len(c.errs) > 0 {
+		return api.BackupChecked422ApplicationProblemPlusJSONResponse{
+			ProblemApplicationProblemPlusJSONResponse: api.ProblemApplicationProblemPlusJSONResponse(fieldProblems(ctx, c.errs)),
+		}, nil
+	}
+	err := pgx.ErrNoRows
+	if uuidText.MatchString(b.Id) {
+		err = endCheck(ctx, b)
+	}
+	if errors.Is(err, pgx.ErrNoRows) {
+		return api.BackupChecked409ApplicationProblemPlusJSONResponse{
+			BackupRefusedApplicationProblemPlusJSONResponse: backupRefused(typeBackupOver, "No check of this backup is running."),
+		}, nil
+	}
+	if err != nil {
+		return nil, err
+	}
+	return api.BackupChecked204Response{}, nil
+}
+
+// endCheck writes it down, and a line in the log when all isn't right; pgx.ErrNoRows
+// when no check runs.
+func endCheck(ctx context.Context, b api.BackupChecked) error {
+	pool, err := backupsPool()
+	if err != nil {
+		return err
+	}
+	short, cancel := context.WithTimeout(ctx, dbTimeout)
+	defer cancel()
+	p := store.EndBackupCheckParams{ID: b.Id, Now: at(now()), Code: b.Code}
+	if b.Code != nil && b.Count != nil {
+		p.Count = int32p(*b.Count)
+	}
+	if _, err := store.New(pool).EndBackupCheck(short, p); err != nil {
+		return endCause("backup.end_check", err)
+	}
+	if b.Code != nil {
+		info := infoFrom(ctx)
+		oplog.Record(ctx, oplog.Line{Level: oplog.Error, Event: "backup.check_failed", ErrorID: oplog.NewErrorID(), Method: info.method, Route: info.route, Cause: *b.Code})
+	}
+	return nil
 }
 
 // --- The laptop's command -------------------------------------------------------------
