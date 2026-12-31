@@ -9,7 +9,14 @@ import type { SceneKey } from "../../scenes/scenes";
 import { useSceneOnRoot } from "../../scenes/useSceneOnRoot";
 import { useDocumentTitle } from "../../shell/title";
 import { NotFound } from "../NotFound";
-import { addVolumeToQueue, moveStory, saveVolume } from "./actions";
+import {
+  addVolumeToQueue,
+  moveStory,
+  removeCover,
+  saveVolume,
+  setCover,
+  setCoverLink,
+} from "./actions";
 import { VolumePage, type VolumePageProps } from "./Volume";
 
 /**
@@ -96,6 +103,11 @@ function Shown({
           state: { chapters: {} },
         })
       }
+      cover={{
+        onSet: (file) => setCover(client, shown, file),
+        onLink: (url) => setCoverLink(client, shown, url),
+        onRemove: () => removeCover(client, shown),
+      }}
       onSave={(start, values) => saveVolume(client, shown, start, values)}
       onMove={async (story, from, to) =>
         (await moveStory(client, shown, story, from, to)).kind === "saved"

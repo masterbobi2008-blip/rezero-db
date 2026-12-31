@@ -270,7 +270,7 @@ async function volumesAreDrawn(page: Page): Promise<void> {
 }
 
 async function openMenu(page: Page): Promise<void> {
-  await page.locator(".vl-more").first().click();
+  await page.locator(".vl-time .vl-more").first().click();
   await expect(page.getByRole("button", { name: "Move", exact: true })).toBeVisible();
 }
 
@@ -1506,6 +1506,18 @@ const volumes: readonly PageState[] = [
     before: (page) => answerVolume(page, volume6),
     drawn: volumesAreDrawn,
     open: openMenu,
+  },
+  {
+    name: "A volume, changing its cover",
+    path: "/volumes/6",
+    before: (page) =>
+      answerVolume(page, { ...volume6, cover: { shown: true, image: "/icons/icon-192.png" } }),
+    drawn: volumesAreDrawn,
+    open: async (page) => {
+      await page.getByRole("button", { name: "More for Volume 6" }).click();
+      await page.getByRole("button", { name: "Change cover" }).click();
+      await expect(page.getByRole("button", { name: "Remove cover" })).toBeVisible();
+    },
   },
   {
     name: "A volume, moving a story",

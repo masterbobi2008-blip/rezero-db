@@ -256,7 +256,9 @@ func everyCall(x ids) []call {
 		)
 	}
 
-	// Spines (phase 39.1): the refusals and the no-ops, for the same reason.
+	// Spines and the volumes' covers (phases 39.1 and 76): the refusals and the
+	// no-ops, for the same reason.
+	coverOp := func(n string) string { return "0192f3a8-5b1c-7c3e-9a4d-2f6e8b1d760" + n }
 	add(
 		api("GetSpinesView", http.MethodGet, "/views/spines", ""),
 		missing(api("SetVolumeSpine", http.MethodPut, "/volumes/1/spine", `{"file":"`+nothing+`"}`)),
@@ -268,6 +270,14 @@ func everyCall(x ids) []call {
 		missing(api("RestoreVolumeSpine", http.MethodPost, "/volumes/not-a-number/spine/restore", "")),
 		missing(api("RemoveVolumeSpine", http.MethodDelete, "/volumes/999/spine", "")),
 		missing(api("RemoveVolumeSpine", http.MethodDelete, "/volumes/not-a-number/spine", "")),
+		missing(api("SetVolumeCover", http.MethodPut, "/volumes/1/cover", `{"opId":"`+coverOp("0")+`","file":"`+nothing+`"}`)),
+		missing(api("SetVolumeCover", http.MethodPut, "/volumes/999/cover", `{"opId":"`+coverOp("0")+`","file":null}`)),
+		missing(api("SetVolumeCover", http.MethodPut, "/volumes/not-a-number/cover", `{"opId":"`+coverOp("0")+`","file":null}`)),
+		api("SetVolumeCover", http.MethodPut, "/volumes/1/cover", `{"opId":"`+coverOp("1")+`","file":null}`),
+		api("SetVolumeCover", http.MethodPut, "/volumes/1/cover", `{"opId":"`+coverOp("1")+`","file":"`+nothing+`"}`),
+		api("SetVolumeCover", http.MethodPut, "/volumes/1/cover", `{"opId":"x","file":null}`),
+		api("SetVolumeCover", http.MethodPut, "/volumes/1/cover", `{"opId":"`+coverOp("2")+`","file":""}`),
+		api("SetVolumeCover", http.MethodPut, "/volumes/20/cover", `{"opId":"`+coverOp("3")+`","file":null}`),
 	)
 
 	// The Google Sheet's push (phase 69): what it writes, asked with the jobs

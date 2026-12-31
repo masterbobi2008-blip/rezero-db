@@ -6,6 +6,8 @@ import (
 	"io"
 	"net/http"
 	"net/http/httptest"
+	"os"
+	"path/filepath"
 	"strings"
 	"testing"
 	"time"
@@ -112,6 +114,48 @@ func TestTheStandInIsNeverForProduction(t *testing.T) {
 	t.Setenv("VERCEL_ENV", "production")
 	if sheetKeyed() {
 		t.Error("production took the stand-in for a key")
+	}
+}
+
+// TestTheAddressToShareWith: only the address leaves the key, from Vercel's
+// setting or the laptop's file; anything that isn't one leaves it empty.
+func TestTheAddressToShareWith(t *testing.T) {
+	t.Setenv("VERCEL_ENV", "")
+	t.Setenv("JOBS_SHEET", "")
+	t.Setenv("GOOGLE_KEY_FILE", "")
+	const key = `{"type":"service_account","client_email":"sheet@made-up.example.com"}`
+	for given, want := range map[string]string{
+		key:                                "sheet@made-up.example.com",
+		"":                                 "",
+		"not a key":                        "",
+		`{"type":"service_account"}`:       "",
+		`{"client_email":"two words@a.b"}`: "",
+	} {
+		t.Setenv("GOOGLE_SERVICE_ACCOUNT", given)
+		if got := sheetAccount(); got != want {
+			t.Errorf("%s: %q", given, got)
+		}
+	}
+	t.Setenv("GOOGLE_SERVICE_ACCOUNT", "")
+	file := filepath.Join(t.TempDir(), "key.json")
+	if err := os.WriteFile(file, []byte(key), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	t.Setenv("GOOGLE_KEY_FILE", file)
+	if got := sheetAccount(); got != "sheet@made-up.example.com" {
+		t.Errorf("from the laptop's file: %q", got)
+	}
+	t.Setenv("GOOGLE_KEY_FILE", file+"-not-there")
+	if got := sheetAccount(); got != "" {
+		t.Errorf("without the file: %q", got)
+	}
+	t.Setenv("JOBS_SHEET", "stand-in")
+	if got := sheetAccount(); got != "made-up@example.com" {
+		t.Errorf("a preview: %q", got)
+	}
+	t.Setenv("VERCEL_ENV", "production")
+	if got := sheetAccount(); got != "" {
+		t.Errorf("production took the stand-in's: %q", got)
 	}
 }
 

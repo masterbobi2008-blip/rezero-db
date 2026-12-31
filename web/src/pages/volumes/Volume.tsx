@@ -23,6 +23,7 @@ import { Change } from "../story/parts";
 import type { Outcome, VolumeValues } from "./actions";
 import { AfterVolume, type AfterProps } from "./After";
 import { VolumeChapters } from "./Chapters";
+import { CoverMenu, type CoverChanges } from "./CoverMenu";
 import { EditVolume } from "./EditVolume";
 import { offlineWords } from "./Overview";
 import { Dot, Fold, Progress, rise, VolumeCover } from "./parts";
@@ -53,6 +54,7 @@ export interface VolumePageProps {
   editNow?: boolean;
   onSave: (start: VolumeValues, values: VolumeValues) => Promise<Outcome>;
   onMove: AfterProps["onMove"];
+  cover: CoverChanges;
 }
 
 export function VolumePage(props: VolumePageProps) {
@@ -225,6 +227,24 @@ function AsOf({ asOf }: { asOf: string | undefined }) {
   );
 }
 
+/** The title with its ⋮; without one while the cover rule hides the cover. */
+function Title({ view, offline, phone, cover }: ReadyProps) {
+  return (
+    <div className="vl-title-row">
+      <h1 className="vl-title">{view.title}</h1>
+      {view.cover.placeholder === undefined && (
+        <CoverMenu
+          name={view.name}
+          has={view.cover.image !== undefined}
+          offline={offline}
+          phone={phone}
+          cover={cover}
+        />
+      )}
+    </div>
+  );
+}
+
 /** A volume read or being read (picks 9A): the fact sheet, then its chapters and what came after. */
 function Begun(props: ReadyProps) {
   const { view, offline, asOf, phone, motion, setTop, onLog, onMove, onSave } = props;
@@ -259,7 +279,7 @@ function Begun(props: ReadyProps) {
       <div ref={setTop} className="vl-top" data-rise="" style={rise(0)}>
         <VolumeCover volume={view.number} state={view.state} cover={view.cover} />
         <div className="vl-top-words">
-          <h1 className="vl-title">{view.title}</h1>
+          <Title {...props} />
           {(reading || phone) && (
             <p className="vl-state">
               <Dot state={view.state} />
@@ -344,18 +364,8 @@ function Begun(props: ReadyProps) {
 }
 
 /** The next volume (picks 11C), and one not reached: one line, one button, one small field. */
-function Invitation({
-  view,
-  offline,
-  asOf,
-  phone,
-  motion,
-  setTop,
-  onLog,
-  onQueue,
-  onSave,
-  onMove,
-}: ReadyProps) {
+function Invitation(props: ReadyProps) {
+  const { view, offline, asOf, phone, motion, setTop, onLog, onQueue, onSave, onMove } = props;
   const next = view.state === "next";
   const [asking, setAsking] = useState(false);
   const { queue } = view;
@@ -382,7 +392,7 @@ function Invitation({
   return (
     <>
       <div ref={setTop} className="vl-invite" data-rise="" style={rise(0)}>
-        <h1 className="vl-title">{view.title}</h1>
+        <Title {...props} />
         {line !== "" && <p className="vl-invite-line">{line}</p>}
         {next && add}
         {next && view.canLog && <LogButton primary offline={offline} onLog={onLog} />}

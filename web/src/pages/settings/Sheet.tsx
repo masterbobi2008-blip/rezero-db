@@ -157,6 +157,7 @@ function Room({ view, offline, phone }: { view: SheetView; offline: boolean; pho
       {linking && (
         <LinkWindow
           name={view.name}
+          shareWith={view.shareWith}
           phone={phone}
           offline={offline}
           onClose={() => {
@@ -207,8 +208,34 @@ function AfterSave({
   );
 }
 
+/** The address the sheet is shared with, and a button that copies it (phase 76). */
+function ShareWith({ address }: { address: string }) {
+  const [said, setSaid] = useState("");
+  const copy = async () => {
+    try {
+      await navigator.clipboard.writeText(address);
+      setSaid("Copied");
+    } catch {
+      setSaid("Couldn’t copy it. Select the address and copy it yourself.");
+    }
+  };
+  return (
+    <div className="se-share">
+      <p id="se-share">Share the sheet with this address, as Editor:</p>
+      <div>
+        <code>{address}</code>
+        <Button variant="secondary" aria-describedby="se-share" onPress={() => void copy()}>
+          Copy
+        </Button>
+      </div>
+      <p role="status">{said}</p>
+    </div>
+  );
+}
+
 function LinkWindow({
   name,
+  shareWith,
   phone,
   offline,
   onClose,
@@ -216,6 +243,7 @@ function LinkWindow({
 }: {
   /** The sheet linked now. */
   name?: string;
+  shareWith?: string;
   phone: boolean;
   offline: boolean;
   onClose: () => void;
@@ -245,12 +273,15 @@ function LinkWindow({
         offline={offline}
         onSubmit={() => void save()}
       >
+        {shareWith !== undefined && <ShareWith address={shareWith} />}
         <TextField
           label="Link to the sheet"
           hint={
-            name === undefined
-              ? "Share the sheet with the app first, as Editor."
-              : `Now linked: ${name}`
+            name !== undefined
+              ? `Now linked: ${name}`
+              : shareWith === undefined
+                ? "Share the sheet with the app first, as Editor."
+                : undefined
           }
           placeholder="Paste it from the address bar"
           value={link}

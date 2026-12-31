@@ -445,6 +445,14 @@ export async function queueVolume(
   return savedOrWhy(await api.PUT("/volumes/{number}/queue", { ...volumeAt(number), body }));
 }
 
+/** Sets a volume's cover (a checked file's ID), or takes it off with null. */
+export async function setVolumeCover(
+  number: number,
+  body: Schemas["VolumeCoverChange"],
+): Promise<VolumeResult> {
+  return savedOrWhy(await api.PUT("/volumes/{number}/cover", { ...volumeAt(number), body }));
+}
+
 /** Moves a story from after one volume to after another (or none). */
 export async function placeStory(
   number: number,

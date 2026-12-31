@@ -950,6 +950,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/volumes/{number}/cover": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Set, change or remove a volume's cover
+         * @description Phase 76. `file` is a picture the media service has checked, or null for no cover. It is the cover of the volume's book, so every story of that book shows it too. Only for a volume whose cover may be shown (the cover rule, 03); a later one is refused in words. The answer says what Undo sends. Safe to repeat with the same opId.
+         */
+        put: operations["setVolumeCover"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/previews/queue-pace": {
         parameters: {
             query?: never;
@@ -2428,6 +2448,8 @@ export interface components {
             errorId?: string;
             /** @description The linked spreadsheet's name; missing while none is. */
             name?: string;
+            /** @description The address a sheet must be shared with, as Editor (phase 76); missing without Google's key. */
+            shareWith?: string;
             lastPull?: string;
             pushAfterSave: boolean;
             /** @description A save isn't in the sheet yet. */
@@ -4443,7 +4465,18 @@ export interface components {
             message: string;
             /** @description What to send back to undo a story's move; not sent when there is nothing to undo. */
             undo?: components["schemas"]["StoryUndo"];
+            /** @description The cover there was before; what Undo sends. Only after a change of the cover. */
+            coverBefore?: components["schemas"]["VolumeCoverFile"];
             volume: components["schemas"]["VolumeView"];
+        };
+        VolumeCoverFile: {
+            /** @description The picture's ID; null for no cover. */
+            file: string | null;
+        };
+        VolumeCoverChange: {
+            opId: components["schemas"]["OpId"];
+            /** @description The checked picture's ID; null for no cover. */
+            file: string | null;
         };
         /** @description Some of a volume's own values. One left out is not changed. */
         VolumeFields: {
@@ -7690,6 +7723,38 @@ export interface operations {
             };
             401: components["responses"]["SignedOut"];
             403: components["responses"]["CrossSite"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    setVolumeCover: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The volume's number. A malformed one gets the same "not found". */
+                number: components["parameters"]["VolumeInPath"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["VolumeCoverChange"];
+            };
+        };
+        responses: {
+            /** @description Done (or nothing to change); the volume's page as it is now. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VolumeSaved"];
+                };
+            };
+            401: components["responses"]["SignedOut"];
+            403: components["responses"]["CrossSite"];
+            409: components["responses"]["VolumeConflict"];
+            422: components["responses"]["Problem"];
             default: components["responses"]["Problem"];
         };
     };

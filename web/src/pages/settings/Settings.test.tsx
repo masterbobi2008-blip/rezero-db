@@ -458,7 +458,15 @@ describe("The Google Sheet", () => {
     await user.click(screen.getByRole("button", { name: "Link your sheet" }));
     const asked = await screen.findByRole("dialog", { name: "Link your sheet" });
     const field = within(asked).getByLabelText<HTMLInputElement>("Link to the sheet");
-    within(asked).getByText("Share the sheet with the app first, as Editor.");
+    within(asked).getByText("Share the sheet with this address, as Editor:");
+    within(asked).getByText("made-up@example.com");
+    const copy = within(asked).getByRole("button", { name: "Copy" });
+    await user.click(copy);
+    await within(asked).findByText("Copied");
+    expect(await navigator.clipboard.readText()).toBe("made-up@example.com");
+    vi.spyOn(navigator.clipboard, "writeText").mockRejectedValueOnce(new Error("no"));
+    await user.click(copy);
+    await within(asked).findByText(/^Couldn’t copy it\./);
     const save = within(asked).getByRole("button", { name: "Link sheet" });
     await user.click(save);
     await within(asked).findByText("Paste the sheet’s address first.");

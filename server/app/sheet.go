@@ -292,7 +292,7 @@ func sheetFacts(ctx context.Context) (views.SheetNow, error) {
 	s := views.SheetNow{
 		Linked: link.SpreadsheetID != nil, Auto: link.PushAfterSave, Keyed: sheetKeyed(),
 		Behind: link.ChangeNo > link.PushedNo, BehindSince: link.BehindSince.Time,
-		ClaimedUntil: link.ClaimedUntil.Time, LastPull: link.LastPullAt.Time,
+		ClaimedUntil: link.ClaimedUntil.Time, LastPull: link.LastPullAt.Time, Account: sheetAccount(),
 	}
 	if link.Title != nil {
 		s.Name = *link.Title

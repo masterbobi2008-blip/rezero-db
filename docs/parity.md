@@ -12,6 +12,8 @@ Nothing on this list waits for a later phase.
 
 ## Missing
 
+**All three were built in phase 76 (31 Dec 2026).** The table says how it was before; in the lists below, `missing` 1 to 3 are there now.
+
 | # | What gen 1 does | Gen 2 today | How much it matters |
 | --- | --- | --- | --- |
 | 1 | **Set a volume's own cover** (Volumes, "Edit"). | A volume shows the cover that was moved from gen 1. There is no button to add or change one: `Edit` on a volume has edition, pages, first text page and notes, and the API has a cover route for stories only. The roadmap says under phase 49 that it came with phase 45; it didn't. | **Needed.** The covers of the volumes ahead can't be added when he gets there. Spines can (Settings, "Covers and spines"). |

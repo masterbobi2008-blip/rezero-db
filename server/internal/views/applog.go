@@ -89,6 +89,7 @@ var logPlaces = []struct{ prefix, name string }{
 	{"/volumes/{number}/chapters", "Chapters"},
 	{"/side-stories/{id}/chapters", "Chapters"},
 	{"/volumes/{number}/spine", "The picture of a volume"},
+	{"/volumes/{number}/cover", "The picture of a volume"},
 	{"/views/volumes", "Volumes"},
 	{"/volumes", "Volumes"},
 	{"/side-stories/{id}/cover", "The cover of a story"},

@@ -47,11 +47,15 @@ export async function setCover(story: string, file: File): Promise<void> {
   await linkCover(story, await upload("cover", file));
 }
 
-/** Has the server fetch a cover from a link; it checks the bytes as it does an upload's. */
-export async function setCoverFromLink(story: string, url: string): Promise<void> {
+/** Has the server fetch a picture from a link; it checks the bytes as it does an upload's. */
+export async function fetchCover(url: string): Promise<string> {
   const { data, error, response } = await api.POST("/media/links", { body: { url } });
   if (data === undefined) throw failed(response, error);
-  await linkCover(story, data.file);
+  return data.file;
+}
+
+export async function setCoverFromLink(story: string, url: string): Promise<void> {
+  await linkCover(story, await fetchCover(url));
 }
 
 async function linkCover(story: string, id: string): Promise<void> {

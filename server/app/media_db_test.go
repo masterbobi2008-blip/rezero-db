@@ -110,3 +110,78 @@ func TestCoversAndFilesOnTheDatabase(t *testing.T) {
 		change(t, http.MethodDelete, "/side-stories/"+story+"/cover", "", 204)
 	})
 }
+
+// TestAVolumesCoverOnTheDatabase: set, changed, removed and undone, each on the
+// page at once, in the change log, and served only while it is the cover (phase 76).
+func TestAVolumesCoverOnTheDatabase(t *testing.T) {
+	inMadeUpJourney(t, func(ctx context.Context, tx pgx.Tx, _ ids) {
+		restore := database.Override(database.InTx{Tx: tx})
+		defer restore()
+		if _, err := tx.Exec(ctx, `RESET ROLE`); err != nil {
+			t.Fatal(err)
+		}
+		newFile := func(purpose, key string) string {
+			return column(ctx, t, tx, `INSERT INTO media.file (storage_key, purpose, original_name, content_type, size_bytes, sha256)
+				VALUES ($1, $2, 'made-up', 'image/png', 1, repeat('b', 64)) RETURNING id::text`, key, purpose)[0]
+		}
+		one, two, paper := newFile("cover", "test/one"), newFile("cover", "test/two"), newFile("attachment", "test/paper-2")
+		sum := sha256.Sum256([]byte(testMediaKey))
+		if err := store.New(tx).PutServiceKey(ctx, store.PutServiceKeyParams{Part: "media", KeySha256: hex.EncodeToString(sum[:])}); err != nil {
+			t.Fatal(err)
+		}
+		if _, err := tx.Exec(ctx, `SET LOCAL ROLE `+database.APILogin); err != nil {
+			t.Fatal(err)
+		}
+		changes := func() int { return len(column(ctx, t, tx, `SELECT id::text FROM core.change_log`)) }
+		put := func(n string, op int, file *string, want int) api.VolumeSaved {
+			t.Helper()
+			v, _ := ask[api.VolumeSaved](t, http.MethodPut, "/volumes/"+n+"/cover", api.VolumeCoverChange{OpId: opID(op), File: file}, want)
+			return v
+		}
+		// on says which of the two files is on Volume 6's page, and served.
+		on := func(v api.VolumeView, file string) {
+			t.Helper()
+			shown := ""
+			if v.Cover.Image != nil {
+				shown = *v.Cover.Image
+			}
+			for _, f := range []string{one, two} {
+				want := 404
+				if f == file {
+					want = 204
+				}
+				if strings.Contains(shown, f) != (f == file) || askAccess(f, testMediaKey) != want {
+					t.Errorf("the page shows %q; want file %q", shown, file)
+				}
+			}
+		}
+
+		start := put("6", 1, nil, 200) // whatever the made-up journey has, off
+		on(start.Volume, "")
+		if again := put("6", 2, nil, 200); again.CoverBefore != nil {
+			t.Error("removing nothing offers an Undo")
+		}
+		count := changes()
+		set := put("6", 3, &one, 200)
+		on(set.Volume, one)
+		if set.Message != "Cover set" || set.CoverBefore == nil || set.CoverBefore.File != nil || changes() != count+1 {
+			t.Errorf("set: %+v, %d changes", set, changes()-count)
+		}
+		if again := put("6", 3, &one, 200); again.CoverBefore == nil || changes() != count+1 {
+			t.Error("a repeated save wrote again, or lost its Undo")
+		}
+		changed := put("6", 4, &two, 200)
+		on(changed.Volume, two)
+		if changed.Message != "Cover changed" || changed.CoverBefore == nil || changed.CoverBefore.File == nil || *changed.CoverBefore.File != one {
+			t.Errorf("changed: %+v", changed)
+		}
+		on(put("6", 5, changed.CoverBefore.File, 200).Volume, one) // Undo
+		removed := put("6", 6, nil, 200)
+		on(removed.Volume, "")
+		if removed.Message != "Cover removed" {
+			t.Errorf("removed: %q", removed.Message)
+		}
+		put("6", 7, &paper, 404)
+		put("12", 8, &one, 422) // not reached: refused, and nothing said about it
+	})
+}

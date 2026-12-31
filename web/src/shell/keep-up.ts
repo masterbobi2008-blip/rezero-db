@@ -5,15 +5,20 @@ import { isOnline, onReturn } from "../outbox/connection";
 
 // The Google Sheet catches up while the app is open (phase 71). The server starts a push after every
 // save by itself; this only asks again when one didn't work: shortly after opening, and a minute
-// after a save. With nothing to do it stays quiet, so the database can go to sleep.
+// after a save. With nothing to do it stays quiet, so the database can go to sleep. What it learns is
+// also the red dot on the gear (mark.ts), so a tab that comes back after a while looks again.
 
 const minute = 60_000;
+const aWhile = 10 * minute;
 
 export function startKeepUp(client: QueryClient): () => void {
   let timer: ReturnType<typeof setTimeout> | undefined;
   let missed = false;
+  let looked = 0;
   let stopped = false;
   const running = () => !stopped; // asked again after every wait
+  // Kept while the app is open: the dot on the gear reads it on every page.
+  client.setQueryDefaults(sheetQuery.queryKey, { gcTime: Infinity });
 
   const keep = (view: SheetView) => {
     client.setQueryData(sheetQuery.queryKey, view);
@@ -29,6 +34,7 @@ export function startKeepUp(client: QueryClient): () => void {
       return;
     }
     missed = false;
+    looked = Date.now();
     try {
       let view = keep(await fetchSheet());
       if (!running()) return;
@@ -48,7 +54,7 @@ export function startKeepUp(client: QueryClient): () => void {
     later();
   });
   const returned = onReturn(() => {
-    if (missed) void look();
+    if (missed || Date.now() - looked > aWhile) void look();
   });
   void look();
   return () => {

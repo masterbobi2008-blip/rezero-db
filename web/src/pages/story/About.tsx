@@ -7,9 +7,9 @@ import { Button } from "../../components/Button";
 import { cx } from "../../components/cx";
 import { Icon } from "../../components/icons";
 import { IconButton } from "../../components/IconButton";
-import { TextField } from "../../components/TextField";
 import { usePicture } from "../../components/usePicture";
 import { Sheet } from "../log/Sheet";
+import { LinkForm, pictures } from "./CoverLink";
 import type { Cover, LibraryNotes, Person, Story, StoryFile } from "./model";
 import { Change } from "./parts";
 
@@ -36,7 +36,6 @@ export interface Media {
   onRemoveFile: (id: string) => void;
 }
 
-const pictures = ["image/jpeg", "image/png", "image/webp"];
 // What the picker offers. The server decides what is allowed, by the file's bytes.
 const documents = [...pictures, ".pdf", ".epub", ".doc", ".docx"];
 
@@ -76,54 +75,6 @@ function Pick({
   );
 }
 
-/** The one field behind "From a link". The server says what is wrong with a link. */
-function LinkForm({ media, onDone }: { media: Media; onDone: () => void }) {
-  const [url, setUrl] = useState("");
-  const [error, setError] = useState<string>();
-  const [asking, setAsking] = useState(false);
-  const send = async () => {
-    if (asking) return;
-    if (url.trim() === "") {
-      setError("Paste a link to a picture.");
-      return;
-    }
-    setAsking(true);
-    setError(undefined);
-    const wrong = await media.onCoverLink(url.trim());
-    setAsking(false);
-    if (wrong === undefined) onDone();
-    else setError(wrong);
-  };
-  return (
-    <form
-      className="st-link-form"
-      onSubmit={(event) => {
-        event.preventDefault();
-        void send();
-      }}
-    >
-      <TextField
-        label="Link to a picture"
-        hint="A JPEG, PNG or WebP, up to 10 MB."
-        type="url"
-        inputMode="url"
-        autoComplete="off"
-        autoCapitalize="none"
-        spellCheck={false}
-        value={url}
-        onChange={(next) => {
-          setUrl(next);
-          setError(undefined);
-        }}
-        error={error}
-      />
-      <Button type="submit" variant="primary" isPending={asking}>
-        Set cover
-      </Button>
-    </form>
-  );
-}
-
 function FromLink({ phone, media }: { phone: boolean; media: Media }) {
   const [open, setOpen] = useState(false);
   const unavailable = media.offline || media.busy !== undefined;
@@ -141,7 +92,7 @@ function FromLink({ phone, media }: { phone: boolean; media: Media }) {
   );
   const form = (
     <LinkForm
-      media={media}
+      onCoverLink={media.onCoverLink}
       onDone={() => {
         setOpen(false);
       }}

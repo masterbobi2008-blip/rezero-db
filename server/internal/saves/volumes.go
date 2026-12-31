@@ -175,6 +175,27 @@ func ChangeVolume(ctx context.Context, s *Save, number int, old, next VolumeFact
 	return s.Log(ctx, "core.publication", *row.PublicationID, book)
 }
 
+// SetVolumeCover gives a volume's book its cover; an empty next is none (phase
+// 76). A picture that isn't there, or is for something else, is ErrNotFound.
+// The stored bytes of the old one are kept, so an Undo finds them.
+func SetVolumeCover(ctx context.Context, s *Save, book, old, next string) error {
+	if old == next {
+		return nil
+	}
+	if book == "" {
+		return ErrNotFound // every volume has its book (the seeds)
+	}
+	if next != "" {
+		if err := checkFile(ctx, s, next, purposeCover); err != nil {
+			return err
+		}
+	}
+	if _, err := s.q.SetPublicationCover(ctx, store.SetPublicationCoverParams{ID: book, FileID: filled(next)}); err != nil {
+		return oplog.Coded("volume.cover", err)
+	}
+	return s.Log(ctx, "core.publication", book, []Field{{Name: "cover_file_id", Old: filled(old), New: filled(next)}})
+}
+
 func filled(text string) *string {
 	if text == "" {
 		return nil
