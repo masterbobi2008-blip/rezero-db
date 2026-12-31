@@ -3,7 +3,7 @@
 Covers and attached files (phase 38; D6 DB3, D8 A4): upload tokens, checks on a file's bytes, WebP thumbnails, and sending a file after the Go API says it may be shown. The root `CLAUDE.md` and `docs/GEN2-DECISIONS.md` still apply, above all the spoiler rules.
 
 ## Never break these
-- **The service decides no rule.** Sign-in and the cover rule are Go's: every read asks `GET /api/v1/media-access/{id}` first (`api.py`), and nothing is read from the store before the answer. A refused file and an unknown one answer the same.
+- **The service decides no rule.** Sign-in and the cover rule are Go's: every read asks `GET /api/v1/media-access/{id}` first (`api.py`), and nothing is read from the store before the answer. **One exception (phase 78):** a small copy whose address carries a good pass (`until`, `pass`), which Go's view made when it decided that this session may see the picture now (`views.SignPictures`; 10 to 20 minutes, no good without that session's cookie). A bad or old pass decides nothing: Go is asked as ever. A refused file and an unknown one answer the same.
 - **Never open or look at a real picture or file.** Tests make their own.
 - **A type comes from the bytes** (`checks.sniff`), never the name. The name only says what the upload token may carry.
 - **Only one thing is ever deleted:** an upload that just failed its check or repeats a file already kept, under its own `up/<random>` name. `dev` and production share the store, so never delete anything else.

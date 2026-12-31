@@ -37,7 +37,10 @@ RETURNING id;
 -- name: FindSession :one
 -- The session behind a cookie's token, if it is still valid: under a year
 -- old, and used in the last 90 days. No row means "signed out".
-SELECT id, account_id, device, signed_in_at, last_used_at
+-- The media service's stored key comes along (empty when it isn't set up):
+-- the pictures' addresses in the answer are signed with it (phase 78, Part 3).
+SELECT id, account_id, device, signed_in_at, last_used_at,
+       COALESCE((SELECT key_sha256 FROM auth.service_key WHERE part = 'media'), '')::text AS picture_key
   FROM auth.session
  WHERE token_hash = @token_hash
    AND signed_in_at + interval '1 year' > sqlc.arg(now)::timestamptz

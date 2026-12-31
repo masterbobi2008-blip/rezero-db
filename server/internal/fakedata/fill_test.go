@@ -110,7 +110,7 @@ func TestFillReadAndReset(t *testing.T) {
 			func() error { _, err := q.ListEntityAliases(ctx); return err },
 			func() error { _, err := q.ListWorkEntities(ctx); return err },
 			func() error { _, err := q.ListWorkAttachments(ctx); return err },
-			func() error { _, err := q.ListFileDetails(ctx, []string{}); return err },
+			func() error { _, err := q.ListAttachedFiles(ctx); return err },
 			func() error { _, err := q.ListRubricVersions(ctx); return err },
 			func() error { _, err := q.ListRubricComponents(ctx); return err },
 			func() error { _, err := q.ListRubricItems(ctx); return err },

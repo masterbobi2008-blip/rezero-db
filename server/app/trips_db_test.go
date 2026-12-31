@@ -64,6 +64,11 @@ func (t *trips) listen(cfg *pgxpool.Config) {
 	}
 }
 
+// mostTrips is what a page may cost: who is asking, the snapshot's beginning, every
+// question together, and its end (30 before phase 78, Part 3). A page that needs more
+// asks something apart: add it to store's viewQueries instead.
+const mostTrips = 4
+
 // TestTripsToTheDatabase: no request asks its questions one after the other.
 func TestTripsToTheDatabase(t *testing.T) {
 	counted := &trips{}
@@ -91,6 +96,9 @@ func TestTripsToTheDatabase(t *testing.T) {
 			t.Logf("%-5s %-34s %d, %2d trips, %4d ms, %d bytes", c.method, c.path, a.status, n, time.Since(began).Milliseconds(), len(a.body))
 			if a.status != http.StatusOK {
 				t.Fatalf("%s answered %d (%s)", c.path, a.status, a.log)
+			}
+			if n > mostTrips {
+				t.Errorf("%s made %d trips to the database, at most %d", c.path, n, mostTrips)
 			}
 		}
 	})

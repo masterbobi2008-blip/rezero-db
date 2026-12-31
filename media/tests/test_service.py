@@ -93,11 +93,13 @@ class Gate:
     def __init__(self) -> None:
         self.session = True
         self.hidden: set[str] = set()
+        self.asked: list[str] = []
 
     def signed_in(self, cookie: str) -> bool:
         return self.session
 
     def may_show(self, cookie: str, file_id: str) -> int:
+        self.asked.append(file_id)
         if not self.session:
             return 401
         return 404 if file_id in self.hidden else 204
@@ -110,10 +112,15 @@ class World:
         self.service = Service(self.store, self.records, self.gate, KEY, lambda: self.time)
 
     def call(
-        self, method: str, path: str, body: object = None, headers: dict[str, str] | None = None
+        self,
+        method: str,
+        path: str,
+        body: object = None,
+        headers: dict[str, str] | None = None,
+        query: str = "",
     ) -> Response:
         raw = b"" if body is None else json.dumps(body).encode()
-        return self.service.handle(Request(method, path, HOME | (headers or {}), raw))
+        return self.service.handle(Request(method, path, HOME | (headers or {}), raw, query))
 
     def start(self, name: str, size: int, purpose: str = "attachment") -> Response:
         return self.call("POST", "/uploads", {"purpose": purpose, "name": name, "size": size})

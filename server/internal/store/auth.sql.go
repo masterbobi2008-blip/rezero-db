@@ -115,7 +115,8 @@ func (q *Queries) EndSession(ctx context.Context, id string) (int64, error) {
 }
 
 const findSession = `-- name: FindSession :one
-SELECT id, account_id, device, signed_in_at, last_used_at
+SELECT id, account_id, device, signed_in_at, last_used_at,
+       COALESCE((SELECT key_sha256 FROM auth.service_key WHERE part = 'media'), '')::text AS picture_key
   FROM auth.session
  WHERE token_hash = $1
    AND signed_in_at + interval '1 year' > $2::timestamptz
@@ -133,10 +134,13 @@ type FindSessionRow struct {
 	Device     string
 	SignedInAt pgtype.Timestamptz
 	LastUsedAt pgtype.Timestamptz
+	PictureKey string
 }
 
 // The session behind a cookie's token, if it is still valid: under a year
 // old, and used in the last 90 days. No row means "signed out".
+// The media service's stored key comes along (empty when it isn't set up):
+// the pictures' addresses in the answer are signed with it (phase 78, Part 3).
 func (q *Queries) FindSession(ctx context.Context, arg FindSessionParams) (FindSessionRow, error) {
 	row := q.db.QueryRow(ctx, findSession, arg.TokenHash, arg.Now)
 	var i FindSessionRow
@@ -146,6 +150,7 @@ func (q *Queries) FindSession(ctx context.Context, arg FindSessionParams) (FindS
 		&i.Device,
 		&i.SignedInAt,
 		&i.LastUsedAt,
+		&i.PictureKey,
 	)
 	return i, err
 }

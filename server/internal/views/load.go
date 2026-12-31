@@ -2,8 +2,8 @@
 // answer per page, every number worked out by the rules engine and every
 // name, cover and chapter title decided by the reveal package.
 //
-// A request loads everything once (Load), in one read-only snapshot of the
-// database, and works it out for today (Build). Nothing is stored or cached
+// A request loads everything once (Load), in one trip and one read-only snapshot
+// of the database, and works it out for today (Build). Nothing is stored or cached
 // (D7). The library is small (about 363 entries at the end), so reading it
 // whole is cheaper than many small queries on a sleeping Neon branch.
 //
@@ -259,8 +259,23 @@ func Load(ctx context.Context, pool database.DB) (*Data, error) {
 	return d, tx.Commit(ctx)
 }
 
-// LoadFrom reads every row through q (a test passes its own transaction).
+// LoadFrom reads every row through q (a test passes its own transaction). Its
+// queries are asked together, in one trip: a new one goes into store's
+// viewQueries too, at its place in the order.
 func LoadFrom(ctx context.Context, q *store.Queries) (*Data, error) {
+	q, done := q.ForViews(ctx, store.TrashDays)
+	d, err := loadAll(ctx, q)
+	if err != nil {
+		_ = done() // the error is the same one, and err says where it was read
+		return nil, err
+	}
+	if err := done(); err != nil {
+		return nil, oplog.Coded("views.read", err)
+	}
+	return d, nil
+}
+
+func loadAll(ctx context.Context, q *store.Queries) (*Data, error) {
 	d := &Data{
 		Periods: map[string]Period{}, SourceTypes: map[string]string{}, Books: map[string]Book{},
 		Works: map[string]Work{}, Links: map[string][]Link{}, Files: map[string][]File{},
@@ -425,11 +440,7 @@ func (d *Data) loadNames(ctx context.Context, q *store.Queries) error {
 	if err != nil || len(attached) == 0 {
 		return err
 	}
-	ids := make([]string, len(attached))
-	for i, a := range attached {
-		ids[i] = a.FileID
-	}
-	files, err := q.ListFileDetails(ctx, ids)
+	files, err := q.ListAttachedFiles(ctx)
 	if err != nil {
 		return err
 	}

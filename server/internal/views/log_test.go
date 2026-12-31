@@ -6,7 +6,10 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/shopspring/decimal"
+
 	"github.com/masterbobi2008-blip/rezero-db/server/internal/api"
+	"github.com/masterbobi2008-blip/rezero-db/server/internal/rules/rounding"
 )
 
 // The log's rules (phase 25, 03 "Reading sessions"; the words are the picks').
@@ -466,5 +469,37 @@ func TestNoLogAnswerHoldsAHiddenValue(t *testing.T) {
 	}
 	if logs < 40 {
 		t.Errorf("only %d log answers were checked", logs)
+	}
+}
+
+// TestTheThreadIsOneStepPerPage: the page places the light itself while it waits for
+// the answer (web/src/pages/log/place.ts), from where the slider begins and how wide
+// it is. That is right only while every page is an equal step of it.
+func TestTheThreadIsOneStepPerPage(t *testing.T) {
+	near := decimal.RequireFromString("0.002") // the coordinates are rounded to three decimals
+	for _, last := range []int{40, 258, 611} {
+		for _, first := range []int{1, 9} {
+			it := logItem{first: first, last: last}
+			for _, from := range []int{first, last / 2} {
+				at := func(to int) api.LogThread {
+					return buildThread(threadInput{it: it, fromN: from, toN: to, fromOK: true, complete: true})
+				}
+				open := at(from)
+				step := rounding.Div(open.SliderWidth.Value(), decimal.NewFromInt(int64(open.Max-open.Min)))
+				begin := open.SliderStart.Value().Sub(step)
+				for to := from; to <= last; to++ {
+					th := at(to)
+					stretch := step.Mul(decimal.NewFromInt(int64(to - open.Min + 1)))
+					for what, d := range map[string]decimal.Decimal{
+						"light": th.Light.Value().Sub(begin.Add(stretch)), "stretch's start": th.StretchStart.Value().Sub(begin),
+						"stretch": th.StretchScale.Value().Mul(hundred).Sub(stretch),
+					} {
+						if d.Abs().GreaterThan(near) {
+							t.Fatalf("pages %d to %d, from %d to %d: the %s is %s off", first, last, from, to, what, d)
+						}
+					}
+				}
+			}
+		}
 	}
 }

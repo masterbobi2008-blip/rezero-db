@@ -117,7 +117,7 @@ func queueSave(ctx context.Context, opID string, request any,
 		if err != nil {
 			return queueDone{}, err
 		}
-		w := views.Build(data, now())
+		w := built(ctx, data)
 		before = w.QueueDays()
 		return do(ctx, s, w)
 	})

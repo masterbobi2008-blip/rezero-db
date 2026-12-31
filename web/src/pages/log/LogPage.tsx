@@ -27,6 +27,7 @@ import { narrowList } from "./list";
 import "./log.css";
 import type { ListGroup, LogDay, LogForm, SessionPreview } from "./model";
 import { offlinePreview, unknownPage } from "./offline";
+import { placed } from "./place";
 import { SaveBar } from "./SaveBar";
 import { SetCompleted } from "./SetCompleted";
 import { ThisSession } from "./ThisSession";
@@ -38,7 +39,7 @@ import { WaitingNote } from "./WaitingNote";
 // raised "This session" panel on the right shows the result in words and holds Save. The
 // page works nothing out: every line, message, target and percentage is the server's
 // answer to the form as it stands (`POST /previews/log`), asked again, a moment after the
-// last key, whenever the form changes.
+// last key, whenever the form changes. Only the thread's light doesn't wait for it (`place.ts`).
 
 /** How long after the last change the page asks the server again. */
 const settleMs = 150;
@@ -370,7 +371,11 @@ export function LogPage({
               />
               {preview.thread !== undefined ? (
                 <Thread
-                  thread={preview.thread}
+                  thread={placed(
+                    preview.thread,
+                    form,
+                    untouched ? start.work : (answer.data?.work ?? start.work),
+                  )}
                   phone={phone}
                   onPage={(page) => {
                     change({ to: String(page) });

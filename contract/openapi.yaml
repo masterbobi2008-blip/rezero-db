@@ -2262,11 +2262,26 @@ paths:
       operationId: getMediaThumbnail
       tags: [media]
       summary: A picture's small WebP copy, if it may be shown
+      description: >-
+        The views send this address whole, with until and pass (phase 78): the
+        API's own word that this session may see the picture now, good for ten
+        to twenty minutes, so nothing has to be asked again. Without a good pass
+        the service asks the API, as for every other file.
       parameters:
         - name: id
           in: path
           required: true
           description: The file's ID. A malformed ID gets the same "not found".
+          schema: { type: string }
+        - name: until
+          in: query
+          required: false
+          description: Until when the pass is good, in seconds since 1970.
+          schema: { type: string }
+        - name: pass
+          in: query
+          required: false
+          description: The pass, made for this picture, this session and that moment.
           schema: { type: string }
       responses:
         "200":

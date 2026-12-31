@@ -29,6 +29,17 @@ import (
 // seconds, the health check 20).
 const dbTimeout = 20 * time.Second
 
+// built works the data out for now. The pictures' addresses in its answers are
+// good for the session that asked (views.SignPictures); a service has none.
+func built(ctx context.Context, d *views.Data) *views.World {
+	at := now()
+	w := views.Build(d, at)
+	if req := requestFrom(ctx); req.session != nil {
+		w.SignPictures(req.session.PictureKey, req.token, at)
+	}
+	return w
+}
+
 // world loads everything and works it out for now.
 func world(ctx context.Context) (*views.World, error) {
 	pool, err := database.Pool()
@@ -41,7 +52,7 @@ func world(ctx context.Context) (*views.World, error) {
 	if err != nil {
 		return nil, err
 	}
-	return views.Build(d, now()), nil
+	return built(ctx, d), nil
 }
 
 // GetHomeView is Home (phase 9).

@@ -1742,7 +1742,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** A picture's small WebP copy, if it may be shown */
+        /**
+         * A picture's small WebP copy, if it may be shown
+         * @description The views send this address whole, with until and pass (phase 78): the API's own word that this session may see the picture now, good for ten to twenty minutes, so nothing has to be asked again. Without a good pass the service asks the API, as for every other file.
+         */
         get: operations["getMediaThumbnail"];
         put?: never;
         post?: never;
@@ -8790,7 +8793,12 @@ export interface operations {
     };
     getMediaThumbnail: {
         parameters: {
-            query?: never;
+            query?: {
+                /** @description Until when the pass is good, in seconds since 1970. */
+                until?: string;
+                /** @description The pass, made for this picture, this session and that moment. */
+                pass?: string;
+            };
             header?: never;
             path: {
                 /** @description The file's ID. A malformed ID gets the same "not found". */

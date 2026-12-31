@@ -70,7 +70,13 @@ def _request(environ: Mapping[str, Any]) -> Request:
     length = str(environ.get("CONTENT_LENGTH") or "0")
     size = int(length) if length.isdigit() else 0
     body = environ["wsgi.input"].read(size) if 0 < size <= _MAX_BODY else b""
-    return Request(str(environ.get("REQUEST_METHOD", "")), path.removeprefix(PREFIX), headers, body)
+    return Request(
+        str(environ.get("REQUEST_METHOD", "")),
+        path.removeprefix(PREFIX),
+        headers,
+        body,
+        str(environ.get("QUERY_STRING", "")),
+    )
 
 
 def _failed(code: str) -> Response:

@@ -112,6 +112,7 @@ func OpenWith(ctx context.Context, url string, last func(*pgxpool.Config)) (*pgx
 	if cfg.ConnConfig.ConnectTimeout == 0 {
 		cfg.ConnConfig.ConnectTimeout = 5 * time.Second
 	}
+	cfg.ConnConfig.DialFunc = inSmallPackets(cfg.ConnConfig.DialFunc)
 	// Neon's pooled address runs PgBouncer in transaction mode: send each
 	// query without a named prepared statement.
 	cfg.ConnConfig.DefaultQueryExecMode = pgx.QueryExecModeExec

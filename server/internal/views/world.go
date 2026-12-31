@@ -30,7 +30,8 @@ type World struct {
 	entries  []QueueEntry // parallel to items
 	plan     queue.Plan
 	gate     *reveal.Gate
-	current  *Rubric // the Current rubric version; nil before any
+	current  *Rubric        // the Current rubric version; nil before any
+	pictures *pictureSigner // nil: the pictures' addresses carry no pass
 
 	volByWork   map[string]Volume
 	storyByWork map[string]Story

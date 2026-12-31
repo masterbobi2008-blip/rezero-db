@@ -57,7 +57,7 @@ func worldWithout(ctx context.Context, id string) (*views.World, views.Session, 
 			return nil, views.Session{}, views.ErrNotFound
 		}
 	}
-	return views.Build(d, now()), s, nil
+	return built(ctx, d), s, nil
 }
 
 // GetLogView is Log reading, opened.

@@ -30,7 +30,7 @@ export function notePictureAnswer(src: string, answer: { responseStatus: number 
 }
 
 function refused(src: string): boolean {
-  const status = answers.get(src) ?? 0;
+  const status = answers.get(new URL(src, location.href).pathname) ?? 0;
   return status >= 400 && status < 500;
 }
 

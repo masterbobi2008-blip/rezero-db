@@ -48,6 +48,9 @@ type Session struct {
 	Device    string
 	SignedIn  time.Time
 	LastUsed  time.Time
+	// PictureKey signs the addresses of the pictures in this session's answers
+	// (views.SignPictures); empty when the media service isn't set up.
+	PictureKey string
 }
 
 // newToken makes a session token: 32 random bytes as text for the cookie,
@@ -101,7 +104,7 @@ func Authenticate(ctx context.Context, db store.DBTX, token string, now time.Tim
 	if err != nil {
 		return Session{}, oplog.Coded("auth.find_session", err)
 	}
-	s := Session{ID: row.ID, AccountID: row.AccountID, Device: row.Device, SignedIn: row.SignedInAt.Time, LastUsed: row.LastUsedAt.Time}
+	s := Session{ID: row.ID, AccountID: row.AccountID, Device: row.Device, SignedIn: row.SignedInAt.Time, LastUsed: row.LastUsedAt.Time, PictureKey: row.PictureKey}
 	if now.Sub(s.LastUsed) >= time.Hour {
 		if err := q.TouchSession(ctx, store.TouchSessionParams{ID: s.ID, Now: at(now)}); err != nil {
 			return Session{}, oplog.Coded("auth.touch_session", err)
