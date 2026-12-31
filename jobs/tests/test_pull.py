@@ -43,6 +43,11 @@ def test_it_reads_the_test_copy_only(run: Run) -> None:
     assert run.google.calls == ["layout"]
 
 
+def test_the_live_app_reads_the_real_sheet(run: Run) -> None:
+    run.google.title = "Side stories"
+    assert side(run._open(SPREADSHEET), live=True)
+
+
 def _without_tab(run: Run) -> None:
     del run.google.tabs[SIDE]
 

@@ -620,7 +620,7 @@ func PullWhy(code string, now time.Time) string {
 	case "google.refused", "google.not_found":
 		return "The app can’t open your sheet any more. Share it with the app again, as Editor."
 	case SheetNotTheTestCopy:
-		return "For now the app opens only a sheet whose name ends with (gen 2 test), and this one’s doesn’t."
+		return "Only the live app opens a sheet whose name doesn’t end with (gen 2 test), and this isn’t the live app."
 	case sheetHeadingMoved:
 		return "A heading was moved or renamed in Sidecontent, so nothing was read."
 	case sheetNoParts:

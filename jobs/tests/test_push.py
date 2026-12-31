@@ -19,7 +19,7 @@ from rezero_jobs.anchors import OWN_TABS, Anchors
 from rezero_jobs.api import Api, ApiError
 from rezero_jobs.cells import Block, Day
 from rezero_jobs.google import GoogleError, Sheets, signed_in
-from rezero_jobs.push import is_test_copy, push
+from rezero_jobs.push import check, check_link, is_test_copy, link, push
 from rezero_jobs.tabs import APP_TABS, app_tabs
 from rezero_jobs.writes import DateColumn, RuleError, checked
 
@@ -84,6 +84,36 @@ def test_only_the_test_copy_is_written(run: Run, title: str) -> None:
     assert run.google.calls == ["layout"]
     assert run.check().code == "sheet.not_the_test_copy"
     assert not is_test_copy(title)
+
+
+REAL = "Side stories"
+
+
+@pytest.mark.parametrize(
+    ("runs_live", "says_live", "opens"),
+    [(False, False, False), (False, True, False), (True, False, False), (True, True, True)],
+)
+def test_the_real_sheet_needs_the_live_app_and_its_own_data(
+    run: Run, runs_live: bool, says_live: bool, opens: bool
+) -> None:
+    """The laptop, ``dev`` and a preview refuse it, also when they hold a copy of the live
+    database with its link; and a run for the live app refuses another app's data."""
+    run.google.title = REAL
+    run.go.data["live"] = says_live
+    refused = None if opens else "sheet.not_the_test_copy"
+    api = run._api()
+    for work in (push, check, link, check_link):
+        run.google.calls.clear()
+        run.google.linking = work is link
+        assert work(api, run._open, live=runs_live).code == refused
+        if not opens:
+            assert run.google.calls == ["layout"]
+        assert ("write" in run.google.calls) is (opens and work in (push, link))
+
+
+def test_the_live_app_may_still_write_the_test_copy(run: Run) -> None:
+    run.go.data["live"] = True
+    assert run.push(live=True).code is None
 
 
 def test_a_missing_or_a_small_tab_stops_it_before_a_cell(run: Run) -> None:
@@ -240,7 +270,7 @@ def test_the_made_up_google_catches_a_broken_rule(run: Run) -> None:
 
 def test_nothing_private_is_told(run: Run, monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setenv("JOBS_API_KEY", KEY)
-    monkeypatch.setenv("JOBS_API_URL", "https://made-up.vercel.app")
+    monkeypatch.setenv("JOBS_API_URL", "http://127.0.0.1:8080")
     monkeypatch.setattr(__main__, "signed_in", lambda _: run.google.session)
     monkeypatch.setattr(__main__, "Api", lambda url, key: Api(url, key, session=run.go.session))
     said = io.StringIO()

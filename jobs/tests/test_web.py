@@ -117,9 +117,9 @@ class Asked:
             self.hosts.append(url)
             return Api(url, key, bypass, session=self.go.session)
 
-        def after(go: Api, opens: Any, change: int) -> Outcome:
+        def after(go: Api, opens: Any, change: int, *, live: bool) -> Outcome:
             self.starts.append(change)
-            return push(go, opens, lambda: go.claim("save", change))
+            return push(go, opens, lambda: go.claim("save", change), live=live)
 
         monkeypatch.setattr(web, "Api", api)
         monkeypatch.setattr(web, "push_after_saves", after)
@@ -240,6 +240,14 @@ def test_looking_at_a_sheet(asked: Asked, monkeypatch: pytest.MonkeyPatch) -> No
 
     monkeypatch.setattr(stand_in, "StandIn", Real)
     assert look(SPREADSHEET) == {"code": "sheet.not_the_test_copy"}  # and its name isn't told
+    live = {"VERCEL_ENV": "production", "JOBS_API_KEY": KEY}
+    for env, may in (({"VERCEL": "1", **live}, True), (live, False), (PREVIEW, False)):
+        assert web.Service(env)._live is may  # the laptop never is, whatever is set there
+    monkeypatch.setattr(web, "opens_from", lambda *_: lambda _: Real())
+    assert web.Service({"VERCEL": "1", **live}).look({"spreadsheet": SPREADSHEET}) == {
+        "title": "My real sheet"
+    }
+    monkeypatch.undo()
     keyless = Asked(monkeypatch, {"JOBS_API_KEY": KEY})
     _, answer = keyless(
         "POST", "/api/v1/jobs/look", {"spreadsheet": SPREADSHEET}, HTTP_X_JOBS_KEY=KEY

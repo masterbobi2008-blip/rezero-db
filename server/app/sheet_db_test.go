@@ -61,8 +61,14 @@ func TestOnePushAtATime(t *testing.T) {
 			t.Errorf("no sheet is linked: %v, %d stories", d.Spreadsheet, len(d.Stories))
 		}
 		exec(`UPDATE sheet.link SET spreadsheet_id = $1, title = 'Made-up (gen 2 test)', linked_at = $2, change_no = 3, changed_at = $2, behind_since = $2`, madeUpSheet, leakNow)
-		if d := jobsAsk[api.SheetData](t, http.MethodGet, "/sheet/data", "", http.StatusOK); d.Spreadsheet == nil || *d.Spreadsheet != madeUpSheet {
-			t.Error("the data don't name the linked sheet")
+		savedLive := onProduction
+		onProduction = func() bool { return true }
+		if d := jobsAsk[api.SheetData](t, http.MethodGet, "/sheet/data", "", http.StatusOK); !d.Live {
+			t.Error("the live app doesn't say that it is")
+		}
+		onProduction = savedLive
+		if d := jobsAsk[api.SheetData](t, http.MethodGet, "/sheet/data", "", http.StatusOK); d.Live || d.Spreadsheet == nil || *d.Spreadsheet != madeUpSheet {
+			t.Error("the data don't name the linked sheet, or say they are the live app's")
 		}
 
 		first := claim(http.StatusOK)
@@ -130,12 +136,13 @@ func TestABurstOfSavesIsOnePush(t *testing.T) {
 		var started []jobsPush
 		sheetKeyed = func() bool { return true }
 		var answer error
+		title := "Made-up (gen 2 test)"
 		askJobs = func(_ context.Context, path string, body any, _ time.Duration, startOnly bool) ([]byte, error) {
 			if p, ok := body.(jobsPush); ok && path == "/push" && startOnly {
 				started = append(started, p)
 				return nil, answer
 			}
-			return []byte(`{"title":"Made-up (gen 2 test)"}`), nil
+			return []byte(`{"title":"` + title + `"}`), nil
 		}
 		// The database's own clock dates a change, so the claims go by it too.
 		var began time.Time
@@ -180,6 +187,20 @@ func TestABurstOfSavesIsOnePush(t *testing.T) {
 		if v := sheet(http.MethodPut, "/sheet/link", link); v.State != api.SheetViewStateLinked || v.Behind || *v.Name != "Made-up (gen 2 test)" || len(started) != 0 {
 			t.Fatalf("just linked: %+v, started %v", v, started)
 		}
+
+		// The real sheet is linked by the live app only (phase 78).
+		title = "My real sheet"
+		if words := session(http.MethodPut, "/sheet/link", link, http.StatusUnprocessableEntity); !strings.Contains(words, "Only the live app") || strings.Contains(words, title) {
+			t.Errorf("another app links the real sheet: %s", words)
+		}
+		savedLive := onProduction
+		onProduction = func() bool { return true }
+		if v := sheet(http.MethodPut, "/sheet/link", link); v.State != api.SheetViewStateLinked || *v.Name != title {
+			t.Errorf("the live app doesn't link the real sheet: %+v", v)
+		}
+		onProduction = savedLive
+		title = "Made-up (gen 2 test)"
+		sheet(http.MethodPut, "/sheet/link", link)
 
 		// What the sheet doesn't show doesn't count.
 		setting("showAllCovers", "true")

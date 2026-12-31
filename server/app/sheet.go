@@ -70,7 +70,7 @@ func (server) GetSheetData(ctx context.Context, _ api.GetSheetDataRequestObject)
 	}
 	w := views.Build(data, now())
 	out := w.Sheet(now())
-	out.Spreadsheet, out.ToLink = link.SpreadsheetID, w.StillStories(toLink)
+	out.Spreadsheet, out.ToLink, out.Live = link.SpreadsheetID, w.StillStories(toLink), onProduction()
 	return api.GetSheetData200JSONResponse(out), nil
 }
 
@@ -366,7 +366,7 @@ func (server) LinkSheet(ctx context.Context, req api.LinkSheetRequestObject) (ap
 	if err := json.Unmarshal(answer, &seen); err != nil {
 		return refuse(views.SheetLinkRefused(""))
 	}
-	if seen.Code == "" && !strings.HasSuffix(strings.TrimRight(seen.Title, " "), views.SheetTestCopy) {
+	if seen.Code == "" && !onProduction() && !strings.HasSuffix(strings.TrimRight(seen.Title, " "), views.SheetTestCopy) {
 		seen.Code = views.SheetNotTheTestCopy
 	}
 	if seen.Code != "" {

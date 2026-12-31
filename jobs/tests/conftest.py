@@ -31,11 +31,11 @@ class Run:
     def _api(self) -> Api:
         return Api("https://made-up.vercel.app", KEY, session=self.go.session)
 
-    def push(self) -> Outcome:
-        return push(self._api(), self._open)
+    def push(self, live: bool = False) -> Outcome:
+        return push(self._api(), self._open, live=live)
 
-    def check(self) -> Outcome:
-        return check(self._api(), self._open)
+    def check(self, live: bool = False) -> Outcome:
+        return check(self._api(), self._open, live=live)
 
     def link(self) -> Outcome:
         """Only while this runs may an App Id be written."""

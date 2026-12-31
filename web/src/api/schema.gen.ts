@@ -2232,6 +2232,8 @@ export interface components {
         };
         /** @description What the push writes, each list in its tab's order (docs/spec/06b-sheet-layout.md). */
         SheetData: {
+            /** @description Whether this is the live app (phase 78). Only its data goes into a sheet that isn't a test copy. */
+            live: boolean;
             /** @description The linked spreadsheet's ID; missing when none is linked. */
             spreadsheet?: string;
             meta: components["schemas"]["SheetMeta"];

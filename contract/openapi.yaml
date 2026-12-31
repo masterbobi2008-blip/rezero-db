@@ -3102,8 +3102,13 @@ components:
       description: >-
         What the push writes, each list in its tab's order (docs/spec/06b-sheet-layout.md).
       type: object
-      required: [meta, stories, ratings, sessions, volumes, queue, index, chapters, timeline, toLink]
+      required: [live, meta, stories, ratings, sessions, volumes, queue, index, chapters, timeline, toLink]
       properties:
+        live:
+          description: >-
+            Whether this is the live app (phase 78). Only its data goes into a sheet
+            that isn't a test copy.
+          type: boolean
         spreadsheet: { type: string, description: "The linked spreadsheet's ID; missing when none is linked." }
         meta: { $ref: "#/components/schemas/SheetMeta" }
         stories: { type: array, items: { $ref: "#/components/schemas/SheetStory" } }

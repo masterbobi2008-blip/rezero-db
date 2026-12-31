@@ -37,7 +37,7 @@ from rezero_jobs.push import (
     Outcome,
     Sheet,
     code_of,
-    is_test_copy,
+    may_open,
     push,
     push_after_saves,
     side,
@@ -97,6 +97,8 @@ class Service:
 
     def __init__(self, env: Mapping[str, str]) -> None:
         self._env = env
+        # The laptop's copy is never the live app, whatever its settings say.
+        self._live = bool(env.get("VERCEL")) and env.get("VERCEL_ENV") == "production"
 
     def _go(self, host: str) -> Api:
         env = self._env
@@ -116,19 +118,18 @@ class Service:
         go, opens = self._go(host), opens_from(self._env)
         claim, change = asked.get("claim"), asked.get("change")
         if isinstance(claim, str) and claim:
-            done = push(go, opens, lambda: claim)
+            done = push(go, opens, lambda: claim, live=self._live)
         elif isinstance(change, int):
-            return push_after_saves(go, opens, change)
+            return push_after_saves(go, opens, change, live=self._live)
         else:
             return Outcome(code="jobs.bad_request")
         return self._rest(go, opens, done)
 
-    @staticmethod
-    def _rest(go: Api, opens: Opens, done: Outcome) -> Outcome:
+    def _rest(self, go: Api, opens: Opens, done: Outcome) -> Outcome:
         """What was saved while it wrote follows."""
         if done.code or not done.behind or done.change is None:
             return done
-        return push_after_saves(go, opens, done.change)
+        return push_after_saves(go, opens, done.change, live=self._live)
 
     def nightly(self, host: str) -> None:
         """The backup first, then the push. What goes wrong in one never stops the other."""
@@ -222,7 +223,7 @@ class Service:
         if not has_key(dict(self._env)) and not stand_in.wanted(self._env):
             return Outcome(code="google.no_key")
         go, opens = self._go(host), opens_from(self._env)
-        return self._rest(go, opens, push(go, opens, lambda: go.claim("daily")))
+        return self._rest(go, opens, push(go, opens, lambda: go.claim("daily"), live=self._live))
 
     def look(self, asked: Mapping[str, Any]) -> dict[str, str]:
         """The name of a spreadsheet, if it may be linked."""
@@ -233,7 +234,9 @@ class Service:
             title = opens_from(self._env, _LOOK_SECONDS)(spreadsheet).layout().title
         except GoogleError as exc:
             return {"code": str(exc)}
-        return {"title": title} if is_test_copy(title) else {"code": "sheet.not_the_test_copy"}
+        if may_open(title, self._live):
+            return {"title": title}
+        return {"code": "sheet.not_the_test_copy"}
 
     def read(self, asked: Mapping[str, Any]) -> dict[str, Any]:
         """The Sidecontent tab, or why it can't be read."""
@@ -241,7 +244,7 @@ class Service:
         if not isinstance(spreadsheet, str) or not _SPREADSHEET.fullmatch(spreadsheet):
             return {"code": "jobs.bad_request"}
         try:
-            return {"rows": side(opens_from(self._env, _LOOK_SECONDS)(spreadsheet))}
+            return {"rows": side(opens_from(self._env, _LOOK_SECONDS)(spreadsheet), self._live)}
         except Exception as exc:  # noqa: BLE001 - only its code is told
             return {"code": code_of(exc)}
 

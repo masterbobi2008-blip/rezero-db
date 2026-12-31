@@ -39,6 +39,7 @@ from rezero_jobs.compare.same import (
 )
 from rezero_jobs.compare.sheet import Sheet, day_of, meta, read_sheet, sheet_tables, whole
 from rezero_jobs.compare.tables import SHAPES, data_tables
+from rezero_jobs.live import LiveError
 
 COVERED = "(a name gen 1's sheet doesn't show)"
 HIDDEN = "a name gen 1's sheet doesn't show"
@@ -404,7 +405,7 @@ def run(
             path = write_side_by_side(asked.out, report.side_by_side, now or dt.datetime.now())
             say(f"Both values side by side, for you alone: {path}")
         say(last)
-    except (CompareError, ApiError) as exc:
+    except (CompareError, ApiError, LiveError) as exc:
         say(f"Stopped: {exc}")
         return 1
     except Exception as exc:  # noqa: BLE001 - its text can quote a value
