@@ -25,6 +25,9 @@ func jobsAsk[T any](t *testing.T, method, path, body string, want int) (out T) {
 	if a.status != want {
 		t.Fatalf("%s %s answered %d, want %d: %s", method, path, a.status, want, a.body)
 	}
+	if want == http.StatusNoContent {
+		return out
+	}
 	if err := json.Unmarshal([]byte(a.body), &out); err != nil {
 		t.Fatal(err)
 	}

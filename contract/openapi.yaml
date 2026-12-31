@@ -3424,7 +3424,7 @@ components:
       type: object
       required: [id]
       properties:
-        id: { type: string, maxLength: 64 }
+        id: { type: string, minLength: 1, maxLength: 64 }
         code: { type: string, pattern: "^[a-z0-9_.]{1,60}$" }
         count: { type: integer, minimum: 0, maximum: 1000000 }
 
