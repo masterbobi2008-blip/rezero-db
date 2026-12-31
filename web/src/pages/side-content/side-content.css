@@ -31,7 +31,7 @@ html:has(.sl-page) .shell-top {
 }
 
 /* The tabs above the title take their own room, so the scene shows as much as before. */
-.sl-list .lg-band {
+.sl-stories .lg-band {
   height: 482px;
 }
 
@@ -1051,7 +1051,7 @@ section > .sl-group-head {
     height: 360px;
   }
 
-  .sl-list .lg-band {
+  .sl-stories .lg-band {
     height: 412px;
   }
 
@@ -1059,7 +1059,7 @@ section > .sl-group-head {
     height: calc(320px + env(safe-area-inset-top, 0px));
   }
 
-  .sl-list.sl-installed .lg-band {
+  .sl-stories.sl-installed .lg-band {
     height: calc(372px + env(safe-area-inset-top, 0px));
   }
 
