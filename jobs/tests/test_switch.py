@@ -196,12 +196,19 @@ class Evening:
         assert answer.status_code == 200, (path, answer.status_code)
         return answer.json()
 
-    def data(self) -> dict[str, Any]:
-        """What the push is given."""
-        asked = requests.get(
+    def asked(self) -> requests.Response:
+        return requests.get(
             f"{LIVE}/api/v1/sheet/data", headers={"x-jobs-key": JOBS_KEY}, timeout=60
         )
-        assert asked.status_code == 200, asked.status_code
+
+    def log(self) -> list[str]:
+        """The app's last lines: codes only, as everywhere."""
+        return (self.folder / "serve.log").read_text().splitlines()[-5:]
+
+    def data(self) -> dict[str, Any]:
+        """What the push is given."""
+        asked = self.asked()
+        assert asked.status_code == 200, (asked.status_code, self.log())
         value: dict[str, Any] = asked.json()
         return value
 
@@ -402,7 +409,7 @@ def test_the_sheet(evening: Evening) -> None:
 
 def test_a_save_reaches_the_sheet_by_itself(evening: Evening) -> None:
     ((story, version),) = evening.sql(
-        "SELECT work_id::text, version FROM core.side_story WHERE status = 'read'"
+        "SELECT work_id::text, version FROM core.side_story WHERE status = 'completed'"
         " ORDER BY work_id LIMIT 1"
     )
     evening.google.calls.clear()
@@ -410,6 +417,8 @@ def test_a_save_reaches_the_sheet_by_itself(evening: Evening) -> None:
     evening.ask("PATCH", f"/side-stories/{story}", note)
     _until(lambda: "write" in evening.google.calls, "the push after a save")
     _until(lambda: evening.ask("GET", "/sheet")["state"] == "good", "the push's end")
+    code, said = evening.laptop("push", "--check", "--production", words="push to production")
+    assert (code, _changes(said)) == (0, 0), said
 
 
 def test_the_first_backup_and_the_drill(evening: Evening) -> None:
@@ -435,6 +444,11 @@ def test_going_back(evening: Evening) -> None:
     evening.alone()
     evening.sql("DROP DATABASE evening WITH (FORCE)", "postgres")
     evening.sql("CREATE DATABASE evening TEMPLATE before_switch", "postgres")
+    # A connection that was cut costs one answer each, then the app is itself again.
+    refused = 0
+    while evening.asked().status_code != 200:
+        refused += 1
+        assert refused <= 2, evening.log()  # it keeps two connections
     data = evening.data()
     assert data["live"] is True
     assert data["stories"] == []
