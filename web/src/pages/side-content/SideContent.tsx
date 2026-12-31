@@ -500,7 +500,7 @@ export function SideContentPage({
   return (
     <div
       className={cx(
-        "lg-page sl-page sl-list",
+        "lg-page sl-page sl-stories",
         installed && "sl-installed",
         viewKey === "compact" && "sl-compact",
         !entered && motion !== "off" && "sl-entering",

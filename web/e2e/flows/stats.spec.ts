@@ -129,7 +129,7 @@ test("after Home and a story the chart stands exactly where it stands on its own
   await homeIsDrawn(page);
   await openSideContent(page);
   await page.getByRole("button", { name: "Covers" }).click();
-  await page.getByRole("main").getByRole("listitem").getByRole("link").first().click();
+  await page.locator(".sl-covers").getByRole("link").first().click();
   await expect(page.locator(".st-title h1")).toBeVisible();
   await (await openSection(page, "Reading")).getByRole("link", { name: "Stats" }).click();
   await expect(page).toHaveURL(/\/stats$/);
