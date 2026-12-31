@@ -185,6 +185,23 @@ def _days_read(world: World) -> None:
     world.data["timeline"]["arcs"][0]["blocks"][0]["days"] = "1-5, 7-11, 14"
 
 
+def _days_of_an_empty_block(world: World) -> None:
+    line = world.tabs["Journey Timeline"][_unreached(world)]
+    line += [None] * (2 - len(line))
+    line[1] = "3-4"
+
+
+def _days_of_no_block(world: World) -> None:
+    """Gen 1 has days beside a block that gen 2 doesn't even know."""
+    _days_of_an_empty_block(world)
+    del world.data["timeline"]["arcs"][-1]["blocks"][-2:]
+
+
+def _unreached(world: World) -> int:
+    rows = world.tabs["Journey Timeline"]
+    return next(i for i, row in enumerate(rows) if row and row[0] == "Volume 9")
+
+
 def _volume_note(world: World) -> None:
     world.data["volumes"][1]["notes"] = "Other words"
 
@@ -232,6 +249,8 @@ SHEET: list[tuple[Plant, list[str]]] = [
     (_begun_chapters_lost, ["app_Chapters · only in gen 1: 5 rows"]),
     (_length, ["Journey Timeline · Value: 1 place, row 6"]),
     (_days_read, ["Journey Timeline · Days read (arc): 1 place, row 3"]),
+    (_days_of_an_empty_block, ["Journey Timeline · Days read (arc): 1 place"]),
+    (_days_of_no_block, ["Journey Timeline · only in gen 1: 1 row"]),
     (_volume_note, ["app_Volumes · Notes: 1 place, row 3", "Mainline Volumes · Notes: 1 place"]),
     (_row_of_his, ["Sidecontent · only in gen 1: 1 row", "Sidecontent · only in gen 2: 1 row"]),
     (_a_text_for_a_number, ["app_Volumes · Pages: 1 place, row 2"]),
