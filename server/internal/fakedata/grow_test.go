@@ -43,3 +43,35 @@ func TestGrowAndShrink(t *testing.T) {
 		}
 	})
 }
+
+// TestGrowReadsTheVolumes: on a copy of a library with no volume read (and no page
+// counts), the bigger journey reads the first six, and leaves none of it behind.
+func TestGrowReadsTheVolumes(t *testing.T) {
+	inAPITx(t, func(ctx context.Context, tx pgx.Tx) {
+		state := func() (read, counted int) {
+			t.Helper()
+			if err := tx.QueryRow(ctx, `SELECT count(*) FILTER (WHERE EXISTS (SELECT 1 FROM core.reading_session s
+					WHERE s.work_id = w.id AND s.page_to >= w.pages)), count(w.pages)
+				FROM core.work w WHERE w.kind = 'main_volume'`).Scan(&read, &counted); err != nil {
+				t.Fatal(err)
+			}
+			return read, counted
+		}
+		if _, err := tx.Exec(ctx, `UPDATE core.work SET pages = NULL WHERE kind = 'main_volume'`); err != nil {
+			t.Fatal(err)
+		}
+		same := strings.Repeat("a", 64)
+		if err := Grow(ctx, tx, Pictures{CoverSHA256: same, SpineSHA256: same}); err != nil {
+			t.Fatal(err)
+		}
+		if read, counted := state(); read != grownRead || counted != grownRead {
+			t.Errorf("%d volumes read and %d with pages, want %d of each", read, counted, grownRead)
+		}
+		if err := Shrink(ctx, tx); err != nil {
+			t.Fatal(err)
+		}
+		if read, counted := state(); read != 0 || counted != 0 {
+			t.Errorf("%d volumes read and %d with pages are left behind", read, counted)
+		}
+	})
+}
