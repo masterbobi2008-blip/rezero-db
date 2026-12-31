@@ -82,8 +82,10 @@ func inJourney(t *testing.T, withSession bool, fn func(ctx context.Context, tx p
 			t.Fatalf("%s: %v", stmt, err)
 		}
 	}
-	if _, err := fakedata.Fill(ctx, tx, fakedata.Generate()); err != nil {
-		t.Fatal(err)
+	if os.Getenv("MADE_UP_DATA") != "there" { // it is in a restored database (phase 74)
+		if _, err := fakedata.Fill(ctx, tx, fakedata.Generate()); err != nil {
+			t.Fatal(err)
+		}
 	}
 	savedNow := now
 	now = func() time.Time { return leakNow }

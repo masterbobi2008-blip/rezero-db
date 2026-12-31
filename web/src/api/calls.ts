@@ -162,6 +162,11 @@ export async function makeBackup(): Promise<BackupsView> {
   return backupsOr(await api.POST("/backups"));
 }
 
+/** Check this backup (phase 74); it answers at once, and the backup's row says how it goes. */
+export async function checkBackup(id: string): Promise<BackupsView> {
+  return backupsOr(await api.POST("/backups/{id}/check", { params: { path: { id } } }));
+}
+
 export type ExportFormat = "excel" | "json";
 
 /** Everything the app shows him, as one file (the jobs service makes it). */

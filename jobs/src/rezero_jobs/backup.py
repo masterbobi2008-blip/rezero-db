@@ -110,7 +110,11 @@ _CHUNK = 1000
 
 
 class BackupError(Exception):
-    """A short code only."""
+    """A short code only, and how many where that says something."""
+
+    def __init__(self, code: str, count: int | None = None) -> None:
+        super().__init__(code)
+        self.count = count
 
 
 class Store(Protocol):
@@ -239,7 +243,14 @@ def rows_of(conn: psycopg.Connection[Any], table: Table) -> Iterator[bytes]:
             yield line.encode() + b"\n"
 
 
-def _counters(conn: psycopg.Connection[Any]) -> dict[str, dict[str, Any]]:
+def last_migration(conn: psycopg.Connection[Any]) -> int:
+    row = conn.execute(
+        "SELECT max(version_id) FROM public.goose_db_version WHERE is_applied"
+    ).fetchone()
+    return int(row[0]) if row and row[0] is not None else 0
+
+
+def counters(conn: psycopg.Connection[Any]) -> dict[str, dict[str, Any]]:
     """Where each counter stands, so a restored database goes on from there."""
     names = conn.execute(
         "SELECT schemaname::text, sequencename::text FROM pg_sequences"
@@ -299,6 +310,20 @@ class _Zip:
         return self.out.getvalue()
 
 
+def settle(conn: psycopg.Connection[Any]) -> None:
+    """How this transaction writes its values as text: always the same way, so a restored
+    table can be held to the backup's checksum."""
+    for setting, value in (
+        ("TimeZone", "UTC"),
+        ("DateStyle", "ISO, YMD"),
+        ("IntervalStyle", "iso_8601"),
+        ("extra_float_digits", "1"),
+        ("bytea_output", "hex"),
+        ("statement_timeout", f"{_STATEMENT_SECONDS}s"),
+    ):
+        conn.execute("SELECT set_config(%s, %s, true)", (setting, value))
+
+
 def make(url: str, about: About) -> Made:
     """Reads everything and makes the zip. Nothing is written anywhere."""
     try:
@@ -307,15 +332,7 @@ def make(url: str, about: About) -> Made:
         ) as conn:
             conn.isolation_level = psycopg.IsolationLevel.REPEATABLE_READ
             conn.read_only = True
-            for setting, value in (
-                ("TimeZone", "UTC"),
-                ("DateStyle", "ISO, YMD"),
-                ("IntervalStyle", "iso_8601"),
-                ("extra_float_digits", "1"),
-                ("bytea_output", "hex"),
-                ("statement_timeout", f"{_STATEMENT_SECONDS}s"),
-            ):
-                conn.execute("SELECT set_config(%s, %s, true)", (setting, value))
+            settle(conn)
             return _read(conn, about)
     except psycopg.Error:
         raise BackupError("backup.database") from None  # its text can quote a value
@@ -323,9 +340,6 @@ def make(url: str, about: About) -> Made:
 
 def _read(conn: psycopg.Connection[Any], about: About) -> Made:
     tables = known_tables(conn)
-    migration = conn.execute(
-        "SELECT max(version_id) FROM public.goose_db_version WHERE is_applied"
-    ).fetchone()
     files = _files(conn)
     out = _Zip(about.started)
     out.text("DO-NOT-OPEN.txt", WARNING)
@@ -341,9 +355,9 @@ def _read(conn: psycopg.Connection[Any], about: About) -> Made:
         "environment": about.environment,
         "startedAt": about.started.astimezone(UTC).isoformat(),
         "app": about.app,
-        "migration": int(migration[0]) if migration and migration[0] is not None else 0,
+        "migration": last_migration(conn),
         "tables": listed,
-        "counters": _counters(conn),
+        "counters": counters(conn),
         "files": files,
         "leftOut": LEFT_OUT,
     }

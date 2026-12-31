@@ -2204,6 +2204,10 @@ const settings: readonly PageState[] = [
     open: async (page) => {
       await page.getByRole("button", { name: "Show all 6" }).click();
       await expect(page.getByRole("button", { name: "Show fewer" })).toBeVisible();
+      // Scanned from the top, where the floating Log button is over none of the rows' dots.
+      await page.evaluate(() => {
+        window.scrollTo(0, 0);
+      });
     },
   },
   {
@@ -2214,6 +2218,22 @@ const settings: readonly PageState[] = [
     open: async (page) => {
       await page.getByRole("button", { name: "Download everything" }).click();
       await expect(page.getByRole("menuitem", { name: "Excel" })).toBeVisible();
+    },
+  },
+  {
+    name: "Settings, Backups, after a check",
+    path: "/settings/backups",
+    before: backupsAre(settingsMade.backups.checked),
+    drawn: sheetSays("All right, checked today"),
+  },
+  {
+    name: "Settings, Backups, the menu of one",
+    path: "/settings/backups",
+    before: backupsAre(settingsMade.backups.checked),
+    drawn: sheetSays("Your data is backed up"),
+    open: async (page) => {
+      await page.getByRole("button", { name: "Backup of 29 Dec 2026, 01:06" }).click();
+      await expect(page.getByRole("menuitem", { name: "Check this backup" })).toBeVisible();
     },
   },
   {

@@ -508,6 +508,42 @@ button.se-open .se-aside {
   font-variant-numeric: lining-nums;
 }
 
+/* What a check said stands beside the date, and under it where there is no room. */
+.se-backup {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 14px;
+  min-width: 0;
+  padding-block: 6px;
+}
+
+.se-check {
+  min-width: 0;
+  color: var(--text-2);
+  overflow-wrap: anywhere;
+}
+
+.se-check.se-bad {
+  color: var(--danger-ink);
+}
+
+.se-check > svg {
+  display: inline;
+  margin-right: 6px;
+  vertical-align: -2px;
+}
+
+.se-backups .se-aside {
+  flex: none;
+}
+
+.se-backups > li > button {
+  flex: none;
+  width: 44px;
+  margin-right: -10px;
+  padding-inline: 0;
+}
+
 .se-backups > li:first-child,
 .se-rows > .se-all {
   border-top: 0;

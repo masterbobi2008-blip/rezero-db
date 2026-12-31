@@ -80,8 +80,8 @@ def store_wanted(env: Mapping[str, str]) -> bool:
 
 
 class StandInStore:
-    """Keeps backups in the temp folder. Of the app's other files it says that they are
-    there: a preview's rows name files in the real store, which it may not ask."""
+    """Keeps backups in the temp folder. A preview's rows name files in the real store,
+    which it may not ask, so nothing is said about those (``lasting``)."""
 
     lasting = False
 

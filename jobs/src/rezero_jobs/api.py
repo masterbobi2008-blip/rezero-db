@@ -114,6 +114,10 @@ class Api(Asker):
         value: dict[str, Any] = self._ask("POST", "/backups/finish", result)
         return value
 
+    def checked_backup(self, result: Mapping[str, Any]) -> None:
+        """How a check ended: without a code all is right."""
+        self._ask("POST", "/backups/checked", result)
+
     def data(self) -> dict[str, Any]:
         """Everything a push writes, every name already through the reveal rules."""
         value: dict[str, Any] = self._ask("GET", "/sheet/data")

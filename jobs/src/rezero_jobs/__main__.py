@@ -6,12 +6,15 @@
     uv run --locked --project jobs python -m rezero_jobs link           write them into Sidecontent
     uv run --locked --project jobs python -m rezero_jobs serve          pushes when the app asks
     uv run --locked --project jobs python -m rezero_jobs backup fetch   copy the backups here
+    uv run --locked --project jobs python -m rezero_jobs backup restore FILE [--check]
+                                                                        put one back
 
 Settings come from the environment only: JOBS_API_KEY, GOOGLE_KEY_FILE (the path of
 the service account's key file, outside the repository) and JOBS_API_URL (the Go
 API; the laptop's own by default). ``backup fetch`` (docs/runbook.md, "Backups") has its
-own: BACKUP_FETCH_KEY, BACKUP_FOLDER and BACKUP_API_URL. Prints tab names, row and volume
-numbers, counts, codes and IDs only.
+own: BACKUP_FETCH_KEY, BACKUP_FOLDER and BACKUP_API_URL. ``backup restore`` ("Put a backup
+back") writes only to RESTORE_DATABASE_URL, an empty database (restore.py). Prints tab
+names, row and volume numbers, counts, codes and IDs only.
 """
 
 from __future__ import annotations
@@ -19,6 +22,7 @@ from __future__ import annotations
 import argparse
 import os
 import sys
+from pathlib import Path
 from socketserver import ThreadingMixIn
 from wsgiref.simple_server import WSGIRequestHandler, WSGIServer, make_server
 
@@ -97,6 +101,30 @@ def _fetch(folder: str) -> int:
     return 0
 
 
+def _restore(file: str, dry: bool, production: bool) -> int:
+    from rezero_jobs.backup import BackupError
+    from rezero_jobs.restore import restore, target_from
+    from rezero_jobs.unpack import Backup
+
+    try:
+        url = target_from(os.environ, production)
+        backup = Backup(Path(file))
+        head = backup.head
+        _say(
+            f"A {head.kind} backup of {head.environment} from {head.started:%Y-%m-%d, %H:%M} UTC, "
+            f"app {head.app}, migration {head.migration}"
+        )
+        done = restore(url, backup, dry=dry)
+    except BackupError as exc:
+        many = f" ({exc.count})" if exc.count is not None else ""
+        _say(f"Stopped: {exc}{many}")
+        _say("Nothing was written.")
+        return 1
+    _say(f"{done.tables} tables, {done.rows:,} rows: every count and every checksum is the zip's.")
+    _say("Nothing was written (--check)." if dry else "The database is restored.")
+    return 0
+
+
 def main(arguments: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(prog="rezero_jobs")
     commands = parser.add_subparsers(dest="command", required=True)
@@ -106,13 +134,18 @@ def main(arguments: list[str] | None = None) -> int:
     linking.add_argument("--check", action="store_true", help="only say what fits")
     commands.add_parser("serve", help="the jobs service on the laptop, for Settings' room")
     backups = commands.add_parser("backup", help="the laptop's copies of the backups")
-    fetching = backups.add_subparsers(dest="what", required=True).add_parser(
-        "fetch", help="take the backups the folder doesn't have"
-    )
+    kinds = backups.add_subparsers(dest="what", required=True)
+    fetching = kinds.add_parser("fetch", help="take the backups the folder doesn't have")
     fetching.add_argument("--folder", help="where to (else BACKUP_FOLDER)")
+    restoring = kinds.add_parser("restore", help="put a backup into an empty, migrated database")
+    restoring.add_argument("file", help="the zip")
+    restoring.add_argument("--check", action="store_true", help="do it all and take it back")
+    restoring.add_argument("--production", action="store_true", help="the live database")
     chosen = parser.parse_args(arguments)
     if chosen.command == "serve":
         return _serve()
+    if chosen.command == "backup" and chosen.what == "restore":
+        return _restore(chosen.file, chosen.check, chosen.production)
     if chosen.command == "backup":
         return _fetch(chosen.folder or os.environ.get("BACKUP_FOLDER", ""))
     env = dict(os.environ)

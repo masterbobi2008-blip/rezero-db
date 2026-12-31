@@ -5,7 +5,6 @@ from __future__ import annotations
 import hashlib
 import io
 import json
-import os
 import re
 import zipfile
 from collections.abc import Iterator
@@ -164,17 +163,6 @@ def test_the_tables_are_the_databases_own() -> None:
 # --- Against a database: CI's own, with the made-up data ------------------------------------
 
 db = pytest.mark.db
-
-
-@pytest.fixture(scope="session")
-def urls() -> tuple[str, str]:
-    """The owner's address and that of rezero_backup."""
-    owner, reader = (os.environ.get(f"TEST_BACKUP_{one}_URL", "") for one in ("OWNER", "READER"))
-    if not owner or not reader:
-        if os.environ.get("REQUIRE_DATABASE") == "1":
-            pytest.fail("TEST_BACKUP_OWNER_URL and TEST_BACKUP_READER_URL are not set")
-        pytest.skip("no test database")
-    return owner, reader
 
 
 ABOUT = About("daily", "dev", datetime(2026, 12, 30, 23, 5, 12, tzinfo=UTC), "0.73")

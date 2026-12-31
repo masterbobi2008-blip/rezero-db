@@ -598,6 +598,31 @@ describe("Backups", () => {
     expect(within(list()).getAllByRole("listitem")).toHaveLength(4);
   });
 
+  it("checks one, and says beside it what was found", async () => {
+    const [first, second] = backups.checked.backups;
+    const { replies, sent, user } = open(room, {
+      "GET /api/v1/backups": now(backups.good),
+      "POST /api/v1/backups/b1/check": now({ ...backups.good, backups: [first] }),
+    });
+    const press = async () => {
+      await user.click(await screen.findByRole("button", { name: "Backup of 30 Dec 2026, 01:06" }));
+      await user.click(await screen.findByRole("menuitem", { name: "Check this backup" }));
+    };
+    replies["GET /api/v1/backups"] = now({ ...backups.good, backups: [first] });
+    await press();
+    await within(list()).findByText("Checking…");
+    // It asks by itself until the check has ended.
+    replies["GET /api/v1/backups"] = now({
+      ...backups.good,
+      backups: [{ ...first, check: second?.check }],
+    });
+    await within(list()).findByText("All right, checked today", undefined, { timeout: 4000 });
+    expect(sent.filter((s) => s.path.endsWith("/b1/check"))).toHaveLength(1);
+    replies["POST /api/v1/backups/b1/check"] = { status: 500, body: { title: "x", status: 500 } };
+    await press();
+    await screen.findByText("Couldn’t start the check. Check your connection and try again.");
+  });
+
   it("says when one didn't work, and tries again", async () => {
     const { sent, user } = open(room, {
       "GET /api/v1/backups": now(backups.failed),

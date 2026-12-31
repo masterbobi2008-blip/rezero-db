@@ -65,7 +65,7 @@ var askJobs = func(ctx context.Context, path string, body any, limit time.Durati
 	host, _ := ctx.Value(hostKey{}).(string)
 	base, ok := jobsAddress(host)
 	keyed := sheetKeyed
-	if path == "/backup" {
+	if path == "/backup" || path == "/check" {
 		keyed = backupKeyed // needs no key of Google's
 	}
 	if !ok || !keyed() {

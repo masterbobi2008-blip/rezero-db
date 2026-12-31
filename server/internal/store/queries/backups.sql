@@ -2,7 +2,8 @@
 
 -- name: ListBackups :many
 -- What Settings shows: the ones the store holds, one that runs, and the last that failed.
-SELECT id, kind, status, started_at, name, size_bytes, code, error_id, laptop_at
+SELECT id, kind, status, started_at, name, size_bytes, code, error_id, laptop_at,
+       checking_since, checked_at, check_code, check_count
   FROM ops.backup b
  WHERE status = 'running' OR (status = 'succeeded' AND gone_at IS NULL)
     OR id = (SELECT f.id FROM ops.backup f WHERE f.status = 'failed' ORDER BY f.started_at DESC, f.id DESC LIMIT 1)
@@ -52,4 +53,18 @@ SELECT id, name, size_bytes, sha256, laptop_at
 -- name: BackupArrived :one
 UPDATE ops.backup SET laptop_at = COALESCE(laptop_at, sqlc.arg(now)::timestamptz)
  WHERE id = sqlc.arg(id) AND status = 'succeeded'
+RETURNING id;
+
+-- name: BeginBackupCheck :one
+-- No row: there is no such backup, or a check of it runs already.
+UPDATE ops.backup SET checking_since = sqlc.arg(now)::timestamptz
+ WHERE id = sqlc.arg(id) AND status = 'succeeded' AND gone_at IS NULL
+   AND (checking_since IS NULL OR checking_since <= sqlc.arg(begun_before)::timestamptz)
+RETURNING name, sha256;
+
+-- name: EndBackupCheck :one
+UPDATE ops.backup
+   SET checking_since = NULL, checked_at = sqlc.arg(now)::timestamptz,
+       check_code = sqlc.arg(code), check_count = sqlc.arg(count)
+ WHERE id = sqlc.arg(id) AND checking_since IS NOT NULL
 RETURNING id;

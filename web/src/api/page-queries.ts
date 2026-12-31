@@ -119,14 +119,18 @@ export const sheetQuery = queryOptions({
   refetchInterval: ({ state: { data } }) =>
     data?.state === "pushing" ? 1500 : data?.state === "waiting" && data.again ? 5000 : false,
 });
-// The backups (phase 73): while one runs they are asked again every moment, else never by itself.
+// The backups (phase 73): while one runs, or a check of one (phase 74), they are asked again every
+// moment, else never by themselves.
 const backupsKey = ["backups"] as const;
 export const backupsQuery = queryOptions({
   queryKey: backupsKey,
   queryFn: () => kept(backupsKey, fetchBackups),
   networkMode: "always",
   staleTime: 0,
-  refetchInterval: ({ state: { data } }) => (data?.state === "running" ? 2000 : false),
+  refetchInterval: ({ state: { data } }) =>
+    data?.state === "running" || data?.backups.some((one) => one.check?.state === "checking")
+      ? 2000
+      : false,
 });
 /** What Pull offers (phase 72): read once per visit, never kept, and never read again by itself. */
 export const pullQuery = queryOptions({

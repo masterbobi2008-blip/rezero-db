@@ -147,7 +147,11 @@ export const sheets = {
   },
 } satisfies Record<string, Schemas["SheetView"]>;
 
-const backup = (n: number, when: string, size = "1.2 MB") => ({ id: `b${String(n)}`, when, size });
+const backup = (n: number, when: string, size = "1.2 MB"): Schemas["BackupRow"] => ({
+  id: `b${String(n)}`,
+  when,
+  size,
+});
 const kept = [
   backup(1, "30 Dec 2026, 01:06"),
   backup(2, "29 Dec 2026, 01:06"),
@@ -155,6 +159,13 @@ const kept = [
   backup(4, "28 Dec 2026, 01:07"),
   backup(5, "27 Dec 2026, 01:06"),
   backup(6, "26 Dec 2026, 01:06", "1.1 MB"),
+];
+
+const checks: Schemas["BackupCheck"][] = [
+  { state: "checking", text: "Checking…" },
+  { state: "good", text: "All right, checked today" },
+  { state: "bad", text: "2 tables are damaged (check.tables_damaged)" },
+  { state: "unfinished", text: "The check didn’t work (blob.http_500)" },
 ];
 
 /** The backups in every state their room has (phase 73). */
@@ -183,6 +194,16 @@ export const backups = {
     canBackUp: true,
     backups: kept,
     plate: { when: "Today at 01:06", text: "1.2 MB, 6 backups kept" },
+  },
+  /** After "Check this backup", with every answer it has (phase 74). */
+  checked: {
+    state: "good",
+    title: "Your data is backed up",
+    text: "Today at 01:06, 1.2 MB",
+    laptop: "On your laptop since 30 Dec 2026, 20:14",
+    canBackUp: true,
+    backups: kept.slice(0, 4).map((one, i) => ({ ...one, check: checks[i] })),
+    plate: { when: "Today at 01:06", text: "1.2 MB, 4 backups kept" },
   },
   old: {
     state: "old",

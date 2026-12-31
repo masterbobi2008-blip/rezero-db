@@ -308,11 +308,15 @@ func everyCall(x ids) []call {
 		jobs(api("FinishBackup", http.MethodPost, "/backups/finish", `{"claim":"not-a-claim`+made)),
 		jobs(api("FinishBackup", http.MethodPost, "/backups/finish", `{"claim":"`+nothing+`","code":"A story"}`)),
 		jobs(api("FinishBackup", http.MethodPost, "/backups/finish", `{"claim":7}`)),
+		jobs(api("BackupChecked", http.MethodPost, "/backups/checked", `{"id":"`+nothing+`"}`)),
+		jobs(api("BackupChecked", http.MethodPost, "/backups/checked", `{"id":"not-an-id","code":"check.gone","count":1}`)),
+		jobs(api("BackupChecked", http.MethodPost, "/backups/checked", `{"id":"`+nothing+`","code":"A story"}`)),
 		laptop(api("GetStoredBackups", http.MethodGet, "/backups/stored", "")),
 		api("GetExport", http.MethodGet, "/export", ""),
 	)
 	for _, id := range notThere {
 		add(
+			missing(api("CheckBackup", http.MethodPost, "/backups/"+id+"/check", "")),
 			missing(laptop(api("GetStoredBackup", http.MethodGet, "/backups/stored/"+id, ""))),
 			missing(laptop(api("BackupArrived", http.MethodPost, "/backups/stored/"+id+"/arrived", ""))),
 		)

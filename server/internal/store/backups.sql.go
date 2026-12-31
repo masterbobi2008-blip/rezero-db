@@ -133,9 +133,63 @@ func (q *Queries) BeginBackup(ctx context.Context, arg BeginBackupParams) (strin
 	return id, err
 }
 
+const beginBackupCheck = `-- name: BeginBackupCheck :one
+UPDATE ops.backup SET checking_since = $1::timestamptz
+ WHERE id = $2 AND status = 'succeeded' AND gone_at IS NULL
+   AND (checking_since IS NULL OR checking_since <= $3::timestamptz)
+RETURNING name, sha256
+`
+
+type BeginBackupCheckParams struct {
+	Now         pgtype.Timestamptz
+	ID          string
+	BegunBefore pgtype.Timestamptz
+}
+
+type BeginBackupCheckRow struct {
+	Name   *string
+	Sha256 *string
+}
+
+// No row: there is no such backup, or a check of it runs already.
+func (q *Queries) BeginBackupCheck(ctx context.Context, arg BeginBackupCheckParams) (BeginBackupCheckRow, error) {
+	row := q.db.QueryRow(ctx, beginBackupCheck, arg.Now, arg.ID, arg.BegunBefore)
+	var i BeginBackupCheckRow
+	err := row.Scan(&i.Name, &i.Sha256)
+	return i, err
+}
+
+const endBackupCheck = `-- name: EndBackupCheck :one
+UPDATE ops.backup
+   SET checking_since = NULL, checked_at = $1::timestamptz,
+       check_code = $2, check_count = $3
+ WHERE id = $4 AND checking_since IS NOT NULL
+RETURNING id
+`
+
+type EndBackupCheckParams struct {
+	Now   pgtype.Timestamptz
+	Code  *string
+	Count *int32
+	ID    string
+}
+
+func (q *Queries) EndBackupCheck(ctx context.Context, arg EndBackupCheckParams) (string, error) {
+	row := q.db.QueryRow(ctx, endBackupCheck,
+		arg.Now,
+		arg.Code,
+		arg.Count,
+		arg.ID,
+	)
+	var id string
+	err := row.Scan(&id)
+	return id, err
+}
+
 const listBackups = `-- name: ListBackups :many
 
-SELECT id, kind, status, started_at, name, size_bytes, code, error_id, laptop_at
+SELECT id, kind, status, started_at, name, size_bytes, code, error_id, laptop_at,
+       checking_since, checked_at, check_code, check_count
   FROM ops.backup b
  WHERE status = 'running' OR (status = 'succeeded' AND gone_at IS NULL)
     OR id = (SELECT f.id FROM ops.backup f WHERE f.status = 'failed' ORDER BY f.started_at DESC, f.id DESC LIMIT 1)
@@ -143,15 +197,19 @@ SELECT id, kind, status, started_at, name, size_bytes, code, error_id, laptop_at
 `
 
 type ListBackupsRow struct {
-	ID        string
-	Kind      string
-	Status    string
-	StartedAt pgtype.Timestamptz
-	Name      *string
-	SizeBytes *int64
-	Code      *string
-	ErrorID   *string
-	LaptopAt  pgtype.Timestamptz
+	ID            string
+	Kind          string
+	Status        string
+	StartedAt     pgtype.Timestamptz
+	Name          *string
+	SizeBytes     *int64
+	Code          *string
+	ErrorID       *string
+	LaptopAt      pgtype.Timestamptz
+	CheckingSince pgtype.Timestamptz
+	CheckedAt     pgtype.Timestamptz
+	CheckCode     *string
+	CheckCount    *int32
 }
 
 // Backups (phase 73, D9 W3): one row each, never anything out of a table.
@@ -175,6 +233,10 @@ func (q *Queries) ListBackups(ctx context.Context) ([]ListBackupsRow, error) {
 			&i.Code,
 			&i.ErrorID,
 			&i.LaptopAt,
+			&i.CheckingSince,
+			&i.CheckedAt,
+			&i.CheckCode,
+			&i.CheckCount,
 		); err != nil {
 			return nil, err
 		}

@@ -2,6 +2,8 @@ package views
 
 import (
 	"fmt"
+	"os"
+	"regexp"
 	"slices"
 	"strings"
 	"testing"
@@ -88,6 +90,60 @@ func TestTheBackupsInWords(t *testing.T) {
 			t.Errorf("%s:\n got %s | %s | %s | %s | %s\nwant %s | %s | %s | %s | %s", c.name,
 				v.State, words, deref(v.Laptop), plate, line, c.state, c.words, c.laptop, c.plate, c.lines)
 		}
+	}
+}
+
+// TestAChecksWords: what stands beside a backup in every state of its check (phase 74).
+func TestAChecksWords(t *testing.T) {
+	said := func(d time.Duration, code string, count int) BackupCheckRun {
+		return BackupCheckRun{At: backupsAt.Add(-d), Code: code, Count: count}
+	}
+	again := said(24*time.Hour, "", 0)
+	again.Since = backupsAt.Add(-9 * time.Minute)
+	for _, c := range []struct {
+		in   BackupCheckRun
+		want string
+	}{
+		{BackupCheckRun{}, ""},
+		{BackupCheckRun{Since: backupsAt.Add(-time.Second)}, "checking: Checking…"},
+		{again, "checking: Checking…"},
+		{BackupCheckRun{Since: backupsAt.Add(-10 * time.Minute)}, "unfinished: The check stopped on the way"},
+		{said(time.Hour, "", 0), "good: All right, checked today"},
+		{said(24*time.Hour, "", 0), "good: All right, checked yesterday"},
+		{said(72*time.Hour, "", 0), "good: All right, checked 14 Dec 2026"},
+		{said(time.Hour, "check.gone", 0), "bad: The store doesn’t have it any more (check.gone)"},
+		{said(time.Hour, "check.tables_damaged", 1), "bad: 1 table is damaged (check.tables_damaged)"},
+		{said(time.Hour, "check.tables_damaged", 3), "bad: 3 tables are damaged (check.tables_damaged)"},
+		{said(time.Hour, "check.files_missing", 1200), "bad: 1,200 of its pictures and files are missing (check.files_missing)"},
+		{said(time.Hour, "blob.http_500", 0), "unfinished: The check didn’t work (blob.http_500)"},
+	} {
+		run := madeAgo(time.Hour, 1200000)
+		run.Check = c.in
+		got := ""
+		if v := BackupsView(BackupsNow{Keyed: true, Runs: []BackupRun{run}}, backupsAt).Backups[0].Check; v != nil {
+			got = string(v.State) + ": " + v.Text
+		}
+		if got != c.want {
+			t.Errorf("got %q, want %q", got, c.want)
+		}
+	}
+}
+
+// TestEveryCodeOfTheCheckHasWords: the codes are the Python side's (jobs/).
+func TestEveryCodeOfTheCheckHasWords(t *testing.T) {
+	text, err := os.ReadFile("../../../jobs/src/rezero_jobs/unpack.py")
+	if err != nil {
+		t.Fatal(err)
+	}
+	used := map[string]bool{}
+	for _, m := range regexp.MustCompile(`"(check\.[a-z_]+)"`).FindAllStringSubmatch(string(text), -1) {
+		used[m[1]] = true
+		if _, ok := checkWords[m[1]]; !ok {
+			t.Errorf("%s has no words", m[1])
+		}
+	}
+	if len(used) != len(checkWords) {
+		t.Errorf("%d codes are used, %d have words", len(used), len(checkWords))
 	}
 }
 
