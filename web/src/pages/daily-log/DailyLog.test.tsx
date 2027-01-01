@@ -604,7 +604,7 @@ describe("the other states", () => {
     cleanup();
     serve(new FakeLog(), () => "offline");
     await page();
-    expect(await screen.findByText(/^As of \d+ \w+ 2026, \d\d:\d\d$/)).toBeTruthy();
+    expect(await screen.findByText(/^As of \d+ \w+ \d{4}, \d\d:\d\d$/)).toBeTruthy();
     expect(screen.getByText(/You’re offline/)).toBeTruthy();
     await userEvent.click(screen.getByRole("button", { name: /Volume 5.*p\. 107–120/ }));
     const dialog = await screen.findByRole("dialog", { name: "Volume 5" });
