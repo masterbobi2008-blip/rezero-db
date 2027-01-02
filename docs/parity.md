@@ -8,7 +8,7 @@ Made on 31 Dec 2026 for phase 75 (`ROADMAP.md`), from `docs/spec/03`, `04`, `06`
 - `dropped`: left out on purpose; the file with the decision is named.
 - **`missing`**: gen 1 has it, gen 2 doesn't, and no decision says so.
 
-Nothing on this list waits for a later phase.
+Nothing on this list waits for a later phase. **Phases 75 to 78 are done: Bobi switched on 1 and 2 Jan 2027** (`docs/switch.md`).
 
 ## Missing
 

@@ -279,7 +279,7 @@ def test_the_import_goes_on_past_a_bad_moment(
     world.service = Service(net.blob(), world.records, world.gate, "k" * 40)
     net.closed = len(PAUSES) + 1  # all the first picture's tries
     assert spines.run(folder, lambda: (world.service, linked), waits.append) == 0
-    assert set(linked.files) == {1, 2, 3}
+    assert set(linked.files) == {"Volume 1", "Volume 2", "Volume 3"}
     assert len(net.shop.files) == 3
     assert waits == [spines.ROUNDS[0]]
     assert "Volume 1: the file store couldn't be reached." in capsys.readouterr().out
@@ -293,7 +293,7 @@ def test_a_picture_whose_answer_was_lost_in_every_try_is_stored_once(
     # Its size check gets through; then the store takes the file and every answer is lost.
     net.shop.faults = ["", "stored, then lost", *["drop"] * (len(PAUSES) + 1)]
     assert spines.run(folder, lambda: (world.service, linked), lambda _: None) == 0
-    assert set(linked.files) == {1, 2, 3}
+    assert set(linked.files) == {"Volume 1", "Volume 2", "Volume 3"}
     assert len(net.shop.files) == 3
 
 
@@ -307,5 +307,7 @@ def test_an_import_that_stopped_carries_on(
     assert "Not in yet: 3. Run it again" in capsys.readouterr().out
     net.closed = 0
     assert spines.run(folder, lambda: (world.service, linked), lambda _: None) == 0
-    assert set(linked.files) == {1, 2, 3}
-    assert document(world.call("GET", f"/files/{linked.files[1]}/status")) == {"missing": False}
+    assert set(linked.files) == {"Volume 1", "Volume 2", "Volume 3"}
+    assert document(world.call("GET", f"/files/{linked.files['Volume 1']}/status")) == {
+        "missing": False
+    }

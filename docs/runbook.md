@@ -275,6 +275,7 @@ A session ends after 90 days unused, or 1 year after sign-in.
   | `rezero_api` | the Go API | read and write `core`, `ops`, `sheet`, `auth`; read a file's details (not its storage key); never change a table's shape |
   | `rezero_media` | the media service (from its phase) | read and write `media` only |
   | `rezero_backup` | the backup (phase 73) | read `core`, `media`, `ops` and `sheet`, and change nothing |
+  | `rezero_spines` | the import of real spines into the live app (version 1.0) | add files, and say which one is whose spine; delete nothing |
   The logins start with a random password nobody knows. Neon gives each branch's `rezero_api` its own password: CI does it for every preview, so a preview's connection string never opens production.
 - **Secrets and settings:** GitHub secret `NEON_API_KEY` and variable `NEON_PROJECT_ID` (CI); Vercel `DATABASE_URL`, Production only, stored as a Secret (`rezero_api` on production, from phase 7); the laptop's `.env` holds `DATABASE_URL` (`rezero_api` on dev), `MIGRATE_DATABASE_URL` (the owner on dev) and `TEST_DATABASE_URL` (the owner on test: the tests sign in as each login inside their own transactions). Previews get their `DATABASE_URL` (`rezero_api`) from CI, per deployment.
 
@@ -504,7 +505,7 @@ Three windows, each started in `C:\dev\rezero-db` with `.env` loaded: `go run ./
 - **"The file store is full":** 900 MB of 1 GB is used. Nothing is ever deleted by itself.
 
 ## Real spines (phase 39.1)
-A spine is a picture of a volume's back, for the shelf on Home. One at a time: **Settings → Spines**, choose the volume, **Upload spine**. A whole folder at once:
+A spine is a picture of a volume's back, for the shelf on Home and on Volumes. This puts them into `dev`, the app on the laptop; the live app is below ("The live app"). One at a time: **Settings → Spines**, choose the volume, **Upload spine**. A whole folder at once:
 
 1. **The table** (once per database; production gets it with the merge). Load `.env` first ("Load `.env` into PowerShell"):
    ```powershell
@@ -515,20 +516,54 @@ A spine is a picture of a volume's back, for the shelf on Home. One at a time: *
    ```powershell
    New-Item -ItemType Directory -Force data\assets\spines
    ```
-3. **Check them** (reads the files only, needs no key), then **import them:**
+   **The EX volumes** have a folder of their own, `data\assets\spines-ex`, and are named `ex1.jpg`, `ex2.png` (also `EX Volume 1.jpg`). An EX volume's spine stands on Home's shelf while you read it. They come only from this folder, not from Settings.
+3. **Check them** (reads the files only, needs no key), then **import them** (both folders at once):
    ```powershell
    uv run --locked --project media python -m rezero_media.spines --check
    uv run --locked --project media python -m rezero_media.spines
    ```
 
-It prints a line per volume (`added`, `replaced`, `same`, or why a picture was refused) and changes nothing in the folder. Run it again whenever there are new pictures. It uses `MEDIA_DATABASE_URL`, `MEDIA_API_KEY`, `BLOB_READ_WRITE_TOKEN` and `DATABASE_URL` from `.env`.
+It prints a line per volume (`added`, `replaced`, `same`, or why a picture was refused) and changes nothing in the folder. Run it again whenever there are new pictures. It uses `MEDIA_DATABASE_URL`, `MEDIA_API_KEY`, `BLOB_READ_WRITE_TOKEN`, `DATABASE_URL` and `MOVE_PRODUCTION_HOST` from `.env`.
 
 - **`the file store couldn't be reached`:** the connection to the file store hung. The script goes on with the others and tries again at the end; if some are still left, run it again and it carries on with those.
 - **`spines.two_databases`:** `DATABASE_URL` and `MEDIA_DATABASE_URL` open different databases. Both must be `dev`'s.
 - **`spines.UndefinedTable`:** step 1 hasn't been done on this database.
-- **`spines.number_twice_or_zero`:** two pictures have the same number (`1.jpg` and `01.png`).
+- **`spines.number_twice_or_zero`:** two pictures have the same number (`1.jpg` and `01.png`, or `ex1.jpg` and `ex01.png`).
 
-A volume you haven't reached never shows its spine: Settings says only that one is stored.
+A volume you haven't reached never shows its spine: Settings says only that one is stored. An EX volume's spine shows exactly when its cover may.
+
+### The live app
+The same pictures, into the live app. It signs in as `rezero_spines` (migration `00024`), a login that only this command uses: it can add a picture and say whose spine it is, and can't delete anything or read a story. **The logins of the live app itself (`rezero_api`, `rezero_media`, `rezero_backup`) are never touched: a new password there would stop the app.** Run it once the version with migration 24 is live (1.0 or later), from `C:\dev\rezero-db` with `.env` loaded.
+
+1. **Open the door,** for this window only. It shows nothing:
+   ```powershell
+   npx --yes neonctl@9.15.3 roles reset-password rezero_spines --branch production --project-id cold-truth-38825327 -o json > $null
+   $env:SPINES_DATABASE_URL = npx --yes neonctl@9.15.3 connection-string production --role-name rezero_spines --project-id cold-truth-38825327
+   ```
+2. **Look first.** It asks for the words `spines to production`, reads the live database and writes nothing:
+   ```powershell
+   uv run --locked --project media python -m rezero_media.spines --check --production
+   ```
+   Good: a line per picture, and at the end `Only looked: … would be added. Nothing was written.`
+3. **Bring them in,** with the same words:
+   ```powershell
+   uv run --locked --project media python -m rezero_media.spines --production
+   ```
+   Good: `Done: … added.` If it says `Not in yet`, run it again. A second run says `same` for all of them.
+4. **Close the door,** whatever it said:
+   ```powershell
+   npx --yes neonctl@9.15.3 roles reset-password rezero_spines --branch production --project-id cold-truth-38825327 -o json > $null
+   Remove-Item env:SPINES_DATABASE_URL
+   ```
+
+If it stops, nothing more is written after that line, and running it again carries on:
+- **`spines.not_confirmed`:** the words weren't typed exactly.
+- **`spines.no_database`:** step 1 hasn't been done in this window.
+- **`spines.no_production_host`:** `.env` isn't loaded in this window.
+- **`spines.not_production`:** `SPINES_DATABASE_URL` isn't the live database's. Do step 1 again.
+- **`spines.production_needs_flag`:** without `--production`, and `DATABASE_URL` is the live database's. Load `.env` again.
+- **`spines.UndefinedTable`, `spines.InsufficientPrivilege`:** the live app doesn't have migration 24 yet.
+- **`spines.OperationalError`:** no connection, or the password of step 1 was replaced since. Do step 1 again.
 
 ## The reference loader (phase 23)
 
@@ -570,7 +605,7 @@ The loader adds the master lists' and research files' missing names and chapter 
    ```powershell
    go run ./server/cmd/reference leakcheck
    ```
-   `PASS: 0 hidden phrases found on their own`. A hit says the route, the field it sat in, the kind of name and the phrase's size in words and letters (never the name). A phrase that appears only inside a longer name you are shown, or in a note you typed yourself, is listed as "excused" and doesn't fail. The titles and books of your stories, and the words Chapter, Prologue, Interlude and Epilogue, count as shown. A hit can be an ordinary word that is also a name: tell Claude the route, field, kind and size.
+   `PASS: 0 hidden phrases found on their own`. A hit says the route, the field it sat in, the kind of name and the phrase's size in words and letters (never the name). A phrase that appears only inside a longer name you are shown, or in a note you typed yourself, is listed as "excused" and doesn't fail. So is a prepared book in the chapter editor that is called only "Re:Zero EX Volume" and a number: one word more and it is a hit. The titles and books of your stories, and the words Chapter, Prologue, Interlude and Epilogue, count as shown. A hit can be an ordinary word that is also a name: tell Claude the route, field, kind and size.
 6. **The guard's list:** "Rebuild the hidden-name list" above (`guard-names`, then the build with `--names`).
 
 ### If it refuses or fails
@@ -1071,7 +1106,7 @@ A connection string or a key is replaced when it leaked, or when it is lost. Not
 
 | What | Where it stands | How |
 | --- | --- | --- |
-| The database's logins `rezero_api`, `rezero_media`, `rezero_backup`, `rezero_move`, `rezero_ref`, `rezero_library` | `.env` (for `dev`), Vercel (for `production`; only the first three) | "Replace a login's password" below |
+| The database's logins `rezero_api`, `rezero_media`, `rezero_backup`, `rezero_move`, `rezero_ref`, `rezero_library`, `rezero_spines` | `.env` (for `dev`; not the last), Vercel (for `production`; only the first three) | "Replace a login's password" below |
 | The app's own keys `MEDIA_API_KEY`, `JOBS_API_KEY`, `BACKUP_FETCH_KEY` | `.env`; Vercel has the first two; the database has only their hashes | "Replace the app's own keys" below |
 | `CRON_SECRET` | Vercel | put another long random text there |
 | `BLOB_READ_WRITE_TOKEN` | Vercel and `.env` | Vercel → Storage → the store: make a new read-write token there and remove the old one, then `.env` as in "The files: a private Blob store" |

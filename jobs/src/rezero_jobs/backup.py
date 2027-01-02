@@ -43,6 +43,7 @@ TABLES = (
     "core.chapter_part",
     "core.entity",
     "core.entity_alias",
+    "core.ex_spine",
     "core.library_chapter",
     "core.library_pdf",
     "core.library_story",

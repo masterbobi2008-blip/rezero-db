@@ -6385,7 +6385,7 @@ type Shelf struct {
 
 // ShelfSpine A spine Home draws (phase 29).
 type ShelfSpine struct {
-	// Image The real spine's picture (phase 39.1); not sent when there is none or it may not be shown, and the invented spine stands there.
+	// Image The real spine's picture, a volume's (phase 39.1) or an EX volume's (version 1.0); not sent when there is none or it may not be shown, and the invented spine stands there.
 	Image *string `json:"image,omitempty"`
 
 	// Label For a screen reader: "Volume 3, finished in 12 days", or "Volume 7, reading now".

@@ -283,6 +283,43 @@ func TestTheLibraryLoginOnlyAdds(t *testing.T) {
 	})
 }
 
+// TestTheSpinesLoginOnlySetsSpines: rezero_spines (migration 00024) brings spine
+// pictures to the live app: it adds files, says whose spine each is and logs it.
+// It can't delete, change a file, or see a story, a name, a session or the
+// sign-in.
+func TestTheSpinesLoginOnlySetsSpines(t *testing.T) {
+	pool := testPool(t)
+	inTx(t, pool, func(tx pgx.Tx) {
+		file := aFile(t, tx)
+		asLogin(t, tx, "rezero_spines")
+		allowed(t, tx, `SELECT number FROM core.main_volume WHERE deleted_at IS NULL`)
+		allowed(t, tx, `SELECT storage_key, sha256 FROM media.file`)
+		allowed(t, tx, `INSERT INTO media.file (storage_key, purpose, original_name, content_type, size_bytes, sha256)
+			VALUES ('made-up/spine', 'spine', 'spine.png', 'image/png', 1, repeat('c', 64)) ON CONFLICT (storage_key) DO NOTHING`)
+		for _, c := range [][2]string{{"volume_spine", "volume_number"}, {"ex_spine", "number"}} {
+			allowed(t, tx, `INSERT INTO core.`+c[0]+` (`+c[1]+`, file_id) VALUES (1, '`+file+`')`)
+			allowed(t, tx, `UPDATE core.`+c[0]+` SET file_id = '`+file+`', deleted_at = NULL`)
+			allowed(t, tx, `SELECT id FROM core.`+c[0]+` FOR UPDATE`)
+			denied(t, tx, `UPDATE core.`+c[0]+` SET `+c[1]+` = 2`)
+			denied(t, tx, `DELETE FROM core.`+c[0])
+			denied(t, tx, `TRUNCATE core.`+c[0])
+		}
+		allowed(t, tx, `INSERT INTO core.change_log (save_id, table_name, row_id, action, actor)
+			VALUES (uuidv7(), 'core.ex_spine', uuidv4(), 'insert', 'bobi')`)
+
+		denied(t, tx, `UPDATE media.file SET original_name = 'renamed.png'`)
+		denied(t, tx, `DELETE FROM media.file`)
+		denied(t, tx, `SELECT work_id FROM core.main_volume`)
+		denied(t, tx, `UPDATE core.main_volume SET deleted_at = now()`)
+		denied(t, tx, `SELECT new_value FROM core.change_log`)
+		for _, table := range []string{"core.work", "core.side_story", "core.publication", "core.entity", "core.chapter_part",
+			"core.reading_session", "core.library_story", "core.settings", "sheet.link", "ops.job_run", "auth.account", "auth.session"} {
+			denied(t, tx, `SELECT * FROM `+table)
+		}
+		denied(t, tx, `CREATE TABLE core.made_up (id int)`)
+	})
+}
+
 // TestTheBackupLoginOnlyReads: rezero_backup (migration 00023, phase 73) reads every
 // table of core, media, ops and sheet, a later one too, and the counters. It changes
 // nothing anywhere, and nothing of auth is open to it: no key's hash and no session can

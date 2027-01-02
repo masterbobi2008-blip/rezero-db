@@ -103,23 +103,27 @@ func TestHomeShelfHoldsTenAtMost(t *testing.T) {
 }
 
 // TestHomeAStoryBeingRead: a side story stands on the shelf too (phase 78), and an
-// EX volume says which one it is, also when its book came without a number.
+// EX volume says which one it is, also when its book came without a number, and
+// has its real spine when there is a picture for that number.
 func TestHomeAStoryBeingRead(t *testing.T) {
 	for _, c := range []struct {
 		name string
 		book Book
 		own  string // the story's own source type
 		want string
+		file string // the picture that stands there
 	}{
-		{"no EX volume", Book{Name: "Made-up Stories 3", SourceType: "type-Tanpenshuu", Number: 3}, "type-Tanpenshuu", ""},
-		{"with a number", Book{Name: "A made-up book", SourceType: "type-EX volume", Number: 2}, "", "EX 2"},
-		{"the number in its name", Book{Name: "Made-up EX Volume 1", SourceType: "type-EX volume"}, "", "EX 1"},
-		{"without a book", Book{}, "type-EX volume", "EX"},
+		{"no EX volume", Book{Name: "Made-up Stories 3", SourceType: "type-Tanpenshuu", Number: 2}, "type-Tanpenshuu", "", ""},
+		{"with a number", Book{Name: "A made-up book", SourceType: "type-EX volume", Number: 2}, "", "EX 2", "ex-two"},
+		{"the number in its name", Book{Name: "Made-up EX Volume 1", SourceType: "type-EX volume"}, "", "EX 1", "ex-one"},
+		{"a number without a picture", Book{Name: "EX 03", SourceType: "type-EX volume"}, "", "EX 3", ""},
+		{"without a book", Book{}, "type-EX volume", "EX", ""},
 	} {
 		t.Run(c.name, func(t *testing.T) {
 			d := MadeUp()
 			c.book.ID = "the-book"
 			d.Books["the-book"] = c.book
+			d.EXSpines = map[int]string{1: "ex-one", 2: "ex-two"}
 			work := d.Works["story-10"]
 			work.Book = "the-book"
 			d.Works["story-10"] = work
@@ -138,7 +142,11 @@ func TestHomeAStoryBeingRead(t *testing.T) {
 			if r.Text != nil {
 				got = *r.Text
 			}
-			if got != c.want || r.Number != 0 || r.Image != nil || r.Label != work.Title+", reading now" {
+			image := ""
+			if c.file != "" {
+				image = "/api/v1/media/files/" + c.file + "/thumb"
+			}
+			if got != c.want || r.Number != 0 || orEmpty(r.Image) != image || r.Label != work.Title+", reading now" {
 				t.Errorf("%+v says %q, want %q", *r, got, c.want)
 			}
 		})

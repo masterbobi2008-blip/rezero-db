@@ -214,6 +214,31 @@ func TestCovers(t *testing.T) {
 	}
 }
 
+// TestAStorysSpineFollowsItsBooksCover: an EX volume's spine shows when the
+// cover of its book may, whether or not the book has a cover.
+func TestAStorysSpineFollowsItsBooksCover(t *testing.T) {
+	w := testWorld()
+	all := w
+	all.ShowAllCovers = true
+	for work, want := range map[string]bool{
+		"story-reading": true, "story-placed-early": true, "story-unplaced": true, "story-own": true,
+		"story-later": false, "story-bypassed": false,
+	} {
+		if got := New(w).StorySpineShows(work); got != want {
+			t.Errorf("%s: %v, want %v", work, got, want)
+		}
+		if got := New(w).StoryCover(work).Show; got != want {
+			t.Errorf("%s: its cover says %v, the spine %v", work, got, want)
+		}
+		if !New(all).StorySpineShows(work) {
+			t.Errorf("%s: hidden with every cover shown", work)
+		}
+	}
+	if New(all).StorySpineShows("no such story") {
+		t.Error("a story that isn't there has a spine")
+	}
+}
+
 func TestShowAllCoversTouchesOnlyCovers(t *testing.T) {
 	w := testWorld()
 	w.ShowAllCovers = true

@@ -35,6 +35,7 @@ type Data struct {
 	SourceTypes map[string]string // ID → name
 	SourceOrder []string          // their IDs, in the list's order
 	Volumes     []Volume          // by number
+	EXSpines    map[int]string    // an EX volume's number → its spine picture's ID
 	Books       map[string]Book   // by ID
 	Works       map[string]Work   // every work but main volumes, by ID
 	Stories     []Story           // in banner order
@@ -278,7 +279,7 @@ func LoadFrom(ctx context.Context, q *store.Queries) (*Data, error) {
 
 func loadAll(ctx context.Context, q *store.Queries) (*Data, error) {
 	d := &Data{
-		Periods: map[string]Period{}, SourceTypes: map[string]string{}, Books: map[string]Book{},
+		Periods: map[string]Period{}, SourceTypes: map[string]string{}, EXSpines: map[int]string{}, Books: map[string]Book{},
 		Works: map[string]Work{}, Links: map[string][]Link{}, Files: map[string][]File{},
 		Maps: map[string]Map{}, Ratings: map[string][]Rating{},
 	}
@@ -358,6 +359,13 @@ func (d *Data) loadStoryWorld(ctx context.Context, q *store.Queries) error {
 	spineOf := map[int16]string{}
 	for _, s := range spines {
 		spineOf[s.VolumeNumber] = s.FileID
+	}
+	exSpines, err := q.ListExSpines(ctx)
+	if err != nil {
+		return err
+	}
+	for _, s := range exSpines {
+		d.EXSpines[int(s.Number)] = s.FileID
 	}
 	vols, err := q.ListVolumes(ctx)
 	if err != nil {

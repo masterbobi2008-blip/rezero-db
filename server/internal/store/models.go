@@ -120,6 +120,17 @@ type CoreEntityAlias struct {
 	ChangeSeq int64
 }
 
+type CoreExSpine struct {
+	ID        string
+	Number    int16
+	FileID    string
+	CreatedAt pgtype.Timestamptz
+	UpdatedAt pgtype.Timestamptz
+	Version   int32
+	DeletedAt pgtype.Timestamptz
+	ChangeSeq int64
+}
+
 type CoreLibraryChapter struct {
 	Story     int32
 	Position  int32

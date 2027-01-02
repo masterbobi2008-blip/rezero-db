@@ -17,7 +17,7 @@ func viewQueries(trashDays int32) *pgx.Batch {
 	b := &pgx.Batch{}
 	for _, sql := range []string{
 		getSettings,
-		listArcs, listStoryPeriods, listSourceTypes, listSpines, listVolumes, listPublications,
+		listArcs, listStoryPeriods, listSourceTypes, listSpines, listExSpines, listVolumes, listPublications,
 		listWorks, listSideStories,
 		listEntities, listEntityAliases, listWorkEntities, listWorkAttachments, listAttachedFiles,
 		listSessions,

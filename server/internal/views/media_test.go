@@ -196,6 +196,55 @@ func TestSpinesFollowTheCoverRule(t *testing.T) {
 	}
 }
 
+// TestAnEXSpineFollowsItsCover: position Volume 6. The spine of an EX volume may
+// be sent exactly when its book's cover may: not for a book waiting after a later
+// volume, unless "Show all covers" is on, and never for a book without a story or
+// one that is no EX volume.
+func TestAnEXSpineFollowsItsCover(t *testing.T) {
+	for _, c := range []struct {
+		name          string
+		status        string
+		placement     int
+		source        string
+		unused        bool
+		shown, forAll bool
+	}{
+		{"being read", "reading", 9, "type-EX volume", false, true, true},
+		{"after a finished volume", "upcoming", 6, "type-EX volume", false, true, true},
+		{"after a later volume", "upcoming", 9, "type-EX volume", false, false, true},
+		{"no EX volume", "reading", 6, "type-Tanpenshuu", false, false, false},
+		{"a book without a story", "reading", 6, "type-EX volume", true, false, false},
+	} {
+		for _, all := range []bool{false, true} {
+			d := MadeUp()
+			d.Settings.ShowAllCovers = all
+			d.EXSpines = map[int]string{4: "ex-four"}
+			d.Books["the-book"] = Book{ID: "the-book", Name: "Made-up EX 4", SourceType: c.source, HasCover: true, CoverFile: "its-cover"}
+			for i := range d.Stories {
+				if s := &d.Stories[i]; s.Work == "story-10" {
+					s.Status, s.Placement, s.SourceType = c.status, c.placement, c.source
+				}
+			}
+			if !c.unused {
+				work := d.Works["story-10"]
+				work.Book = "the-book"
+				d.Works["story-10"] = work
+			}
+			w := Build(d, testNow)
+			want := c.shown || all && c.forAll
+			if got := w.FileVisible("ex-four"); got != want {
+				t.Errorf("%s, all %v: visible %v, want %v", c.name, all, got, want)
+			}
+			if c.source == "type-EX volume" && !c.unused && w.FileVisible("its-cover") != want {
+				t.Errorf("%s, all %v: the spine and the cover don't agree", c.name, all)
+			}
+			if w.FileVisible("") {
+				t.Error("no file is visible")
+			}
+		}
+	}
+}
+
 func orEmpty(s *string) string {
 	if s == nil {
 		return ""
