@@ -117,9 +117,7 @@ func (p *proof) all(ctx context.Context) (err error) {
 			_, e := p.DB.Exec(end, `DELETE FROM core.work WHERE id = $1`, madeUp+strconv.Itoa(i)) // its story goes with it
 			err = errors.Join(err, e)
 		}
-		_, e := p.DB.Exec(end, `UPDATE sheet.link SET spreadsheet_id = NULL, title = NULL, linked_at = NULL, pushed_no = change_no,
-			behind_since = NULL, claim = NULL, claimed_no = NULL, claimed_until = NULL`)
-		err = errors.Join(err, e)
+		err = errors.Join(err, p.Unlink(end))
 	}()
 
 	if err := p.stories(ctx); err != nil {
