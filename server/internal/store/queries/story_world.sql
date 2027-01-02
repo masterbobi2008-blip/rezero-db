@@ -33,6 +33,13 @@ SELECT volume_number, file_id
  WHERE deleted_at IS NULL
  ORDER BY volume_number;
 
+-- name: ListExSpines :many
+-- The EX volumes' spines, by their own number (00024).
+SELECT number, file_id
+  FROM core.ex_spine
+ WHERE deleted_at IS NULL
+ ORDER BY number;
+
 -- name: ListPublications :many
 -- has_cover is all the cover rule needs; the file itself is the media
 -- service's to deliver.

@@ -5178,7 +5178,7 @@ export interface components {
             text?: string;
             /** @description For a screen reader: "Volume 3, finished in 12 days", or "Volume 7, reading now". */
             label: string;
-            /** @description The real spine's picture (phase 39.1); not sent when there is none or it may not be shown, and the invented spine stands there. */
+            /** @description The real spine's picture, a volume's (phase 39.1) or an EX volume's (version 1.0); not sent when there is none or it may not be shown, and the invented spine stands there. */
             image?: string;
         };
         WeekDay: {

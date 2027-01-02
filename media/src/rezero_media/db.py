@@ -139,12 +139,14 @@ class Files:
         )
 
     def add(self, new: New) -> str:
-        """Writes a file's row; a second write of the same upload gives the first's ID."""
+        """Writes a file's row; a second write of the same upload gives the first's ID.
+
+        It never changes a row, so a login that may only add (``rezero_spines``) can use it.
+        """
         found = self._one(
             "INSERT INTO media.file (storage_key, purpose, original_name, content_type, "
             "size_bytes, sha256, width, height) VALUES (%s, %s, %s, %s, %s, %s, %s, %s) "
-            "ON CONFLICT (storage_key) DO UPDATE SET storage_key = excluded.storage_key "
-            "RETURNING id::text",
+            "ON CONFLICT (storage_key) DO NOTHING RETURNING id::text",
             (
                 new.storage_key,
                 new.purpose,
@@ -156,5 +158,8 @@ class Files:
                 new.height,
             ),
         )
-        assert found is not None  # noqa: S101 - RETURNING always gives the row
-        return str(found[0])
+        if found is not None:
+            return str(found[0])
+        first = self.by_key(new.storage_key)
+        assert first is not None  # noqa: S101 - the row that was in the way, and none is removed
+        return first.id

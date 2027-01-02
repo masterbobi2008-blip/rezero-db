@@ -137,6 +137,14 @@ func (p *Preview) SignIn(ctx context.Context, device string) (func() error, erro
 	return func() error { return auth.End(context.WithoutCancel(ctx), p.DB, session) }, nil
 }
 
+// Unlink takes the sheet's link out of the preview's own copy of the database. Since the
+// switch the copy brings the live app's link along.
+func (p *Preview) Unlink(ctx context.Context) error {
+	_, err := p.DB.Exec(ctx, `UPDATE sheet.link SET spreadsheet_id = NULL, title = NULL, linked_at = NULL, pushed_no = change_no,
+		behind_since = NULL, claim = NULL, claimed_no = NULL, claimed_until = NULL`)
+	return err
+}
+
 var answered = regexp.MustCompile(`(?m)^(\d{3}) (\d+\.\d+)\r?$`)
 
 // Curl sends requests the way health.sh does: `vercel curl` gets them past the

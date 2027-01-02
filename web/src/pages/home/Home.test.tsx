@@ -284,6 +284,12 @@ describe("The shelf and Up next", () => {
     expect(spine.querySelector(".hm-spine--now")?.textContent).toBe("EX 1");
     expect(spine.querySelector("img")).toBeNull();
     cleanup();
+    // An EX volume with a picture stands there with its real spine.
+    const image = "/api/v1/media/files/made-up/thumb";
+    await home(homeView({ shelf: { ...base.shelf, reading: { ...reading, image } } }));
+    const real = screen.getByRole("img", { name: "The Made-up Harbour, reading now" });
+    expect(real.querySelector("img.hm-spine-real.hm-spine--now")?.getAttribute("src")).toBe(image);
+    cleanup();
     // Any other story has only its mark: no number that isn't there.
     await home(homeView({ shelf: { ...base.shelf, reading: { number: 0, label: "Made up" } } }));
     expect(document.querySelector(".hm-spine--now")?.textContent).toBe("");

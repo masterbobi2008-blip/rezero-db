@@ -1,5 +1,7 @@
 # The evening of the switch
 
+**Done on 1 and 2 Jan 2027, and it worked.** What went differently is at the end ("How it went"); the steps below have it in them for another time.
+
 From gen 1 to gen 2, in order, in your own window. Do the steps one after the other and go on only when you see what "Good" says. If you see anything else, **stop there, paste the output to Claude** (it names no story and no key) and do what "If you stop here" says. Until step 8 nothing you use every day has changed.
 
 | Step | What changes | Way back |
@@ -70,6 +72,8 @@ git switch main; git pull
 ```
 Good: the version is 0.76 or later. In the live app, Settings → Google Sheet says `No sheet linked yet`, and the window behind `Link your sheet` shows the address the sheet is shared with. Settings → Backups doesn't say `Backups aren't set up yet`.
 
+**Google's key may need a second publish.** If that window shows no address, the live app doesn't have the key yet: GitHub → Actions → the newest run on `main` → the job `Publish to production` → `Re-run job`, and look again.
+
 **If you stop here:** nothing to do. The live app makes a backup every night from now on, and has no sheet.
 
 ## 2. The restore test (phase 77)
@@ -79,6 +83,8 @@ It shows that a backup of your real data can be put back. Do "Try it on a branch
 Good: `… every count and every checksum is the zip's.`, `The database is restored.`, and Home, Side content and Rankings show what the app on the laptop shows. The branch `drill` is deleted.
 
 - `restore.other_migration`: that backup is older than the newest tables. Start the app on the laptop ("Run it on the laptop"), Settings → Backups → `Back up now`, fetch it (`$env:BACKUP_API_URL = 'http://127.0.0.1:8080'` first, only in that window), and take the new one.
+
+**Before you go on, look once more at the live app:** Settings → Google Sheet → `Link your sheet` must show the email address the sheet is shared with. Without it step 8 can't work (step 1, "Google's key may need a second publish").
 
 **If you stop here:** delete the branch `drill`. Without this test, don't switch.
 
@@ -137,7 +143,7 @@ uv run --project tools/move move run --production
 ```
 Good: `PASS` again.
 
-- `guard.foreign_rows`: the live database holds something you made in gen 2. There is no way past this on the live app, on purpose. Stop and paste the counts to Claude.
+- `guard.foreign_rows`: the live database holds something you made in gen 2. There is no way past this on the live app, on purpose. Often it is old test sessions, and one in the Trash counts too. Stop and paste the counts to Claude.
 - `FAIL` or any code: nothing was written.
 
 **If you stop here:** the live app shows a copy of today. Go on with gen 1 (switch its push on). The move may run again another day as long as step 6 wasn't done and nothing was saved in gen 2.
@@ -213,7 +219,8 @@ Gen 1 is closed and its push is off (step 3).
    uv run --locked --project jobs python -m rezero_jobs backup fetch
    ```
    Good: at least one new backup and no `Stopped:`. In the app: `On your laptop since …`.
-3. Let Windows do that every day: "Let Windows fetch them by itself" in `docs/runbook.md`, four lines.
+3. **The real spines.** Gen 1 has none, so the move doesn't bring them: "Real spines", "The live app" in `docs/runbook.md`.
+4. Let Windows do that every day: "Let Windows fetch them by itself" in `docs/runbook.md`, four lines.
 
 **Gen 1 stays closed** from now on: only to look something up, and with its push off. **Tell Claude that the switch worked:** then comes version 1.0. Your story library comes into the live app with phase 78.1; until then its PDFs and lists are missing there.
 
@@ -248,6 +255,15 @@ The commands with `--production` print `Stopped:` and a code, and have then done
 - **`live.bad_address`, `live.bad_database`:** that line in `.env` is damaged. Do the first part of step 1 again.
 - **`api.key_refused`:** the hash of step 1 isn't that of the key in `.env`. **`api.unreachable`:** no internet, or the live app is being published.
 - **`guard.…`:** the move ("If it refuses or fails" under "The move"). **`lock.…`:** the lists, the same under "The reference loader". **`compare.…`:** "The comparison".
+
+## How it went (1 and 2 Jan 2027)
+
+The restore test passed (36 tables, 4,140 rows), the move passed, the comparison ended with `Everything matches`, the real sheet was linked and pushed, three new days were logged and reached it, the first live backup came to the laptop, and the Windows task returned 0. Four things went differently:
+
+1. **The move stopped at `guard.foreign_rows`.** The live database still held 4 old test sessions. It went on once they were deleted.
+2. **Google's key didn't reach the live app** until the publish job had run a second time. Since then steps 1 and 2 say to look for the email address behind `Link your sheet`.
+3. **The search for hidden names (step 6) failed,** with two false alarms. Nothing hidden was shown: one was his own focus note in the search behind `Add a story` on a volume's page, the other two prepared books called only by the series' name, `EX Volume` and a number. Both are excused since version 1.0, as narrowly as they can be; tests prove that a hidden name in the same places is still found.
+4. **The real spines weren't on the live app.** They had only ever been put into `dev`, and the import couldn't do more. Since version 1.0 it can (step 9).
 
 ## How this page was checked
 

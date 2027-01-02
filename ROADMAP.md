@@ -540,18 +540,22 @@ Left over for phase 1.1: Vercel's function region (Frankfurt, next to Neon).
 - Builds: a checklist of every gen-1 page and feature against gen 2, with screenshots side by side on the laptop and the real S26; a list of fixes.
 - You check: you walk the whole list on both devices.
 - *Note (30 Dec 2026):* `docs/parity.md` (every page and feature of gen 1 and where it is in gen 2) and the comparison of phase 74.1 come first; what is left is only what a person can judge.
+- *Note (31 Dec 2026):* **done.** What Bobi found while walking through the app is in `docs/phase-notes/run-76-78.md`, Part 3. No code, so no version.
 
 **Phase 76 · Parity fixes** · Major · 7/10
 - Builds: the fixes from phase 75 (split into 76.1, 76.2… as needed).
 - You check: every item on the list is ticked.
+- *Note (31 Dec 2026):* **done:** the three missing things, and everything the switch needed. Version 0.76.
 
 **Phase 77 · Restore drill** (laptop) · Critical · 9/10
 - Builds: a real backup restored into a fresh branch; the app opened on it.
 - You check: all your data is there, and the golden checks pass on it.
+- *Note (1 Jan 2027):* **done:** a real backup put back into a branch, 36 tables and 4,140 rows, every count and checksum right. No code, so no version.
 
 **Phase 78 · The switch** (laptop) · Foundational · 10/10
 - Builds: a fresh gen-1 backup → the move → every check → gen 2's IDs into Sidecontent column X → gen 2 pushes to the real sheet → the comparison of phase 74.1 → gen 1 frozen (look-up only) → version 1.0.
 - You check: the real sheet updates from gen 2; gen 1 no longer pushes; Home matches gen 1's last day.
+- *Note (2 Jan 2027):* **done** on 1 and 2 Jan 2027; what went differently is in `docs/switch.md`, "How it went". Version 1.0 also brings the leak check's two false alarms to an end, the real spines to the live app, and the EX volumes' spines to Home's shelf.
 
 **Phase 78.1 · The library on the live app** (laptop) · Major · 7/10
 - Builds: phase 39.2's import, run on production after the switch (the switch loads everything afresh from gen 1, so the library has to go in again). Then the page-count corrections you approved (the list from phase 38.3): each changes the story's pages, its logged sessions, the totals and the golden numbers together.
@@ -804,7 +808,7 @@ Left over for phase 1.1: Vercel's function region (Frankfurt, next to Neon).
 
 **Ideas after 1.0** (from your walk through the app, 31 Dec 2026; no phase yet)
 - **A small cover in the Reading Queue,** at the right of each upcoming item.
-- **Real spines for the EX volumes.** Until then Home's shelf draws one, with `EX 1` on it.
+- **Real spines for the EX volumes.** *Built with version 1.0 (2 Jan 2027); one without a picture is still drawn, with `EX 1` on it.*
 
 ---
 

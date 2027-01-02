@@ -389,6 +389,20 @@ func (g *Gate) VolumeCover(n int) Cover {
 // cover rule's own.
 func (g *Gate) SpineShows(n int) bool { return g.w.ShowAllCovers || g.Reached(n) }
 
+// StorySpineShows is the rule for the spine of a story's own book (an EX
+// volume, 2 Jan 2027): the rule of that book's cover, or of the story's when it
+// has no book.
+func (g *Gate) StorySpineShows(work string) bool {
+	s, ok := g.stories[work]
+	if !ok {
+		return false
+	}
+	if b, hasBook := g.books[s.Book]; hasBook {
+		return g.w.ShowAllCovers || g.bookShows(b)
+	}
+	return g.w.ShowAllCovers || g.storyShows(s)
+}
+
 // BookCover is a book's own cover: a main volume's book follows the volume
 // (3a); any other book follows its stories (03).
 func (g *Gate) BookCover(id string) Cover {

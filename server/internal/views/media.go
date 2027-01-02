@@ -140,6 +140,9 @@ func (w *World) FileVisible(id string) bool {
 		if c.Show && w.coverFile(c, s.CoverFile) == id {
 			return true
 		}
+		if w.exSpineFile(s.Work) == id {
+			return true
+		}
 	}
 	return false
 }
@@ -152,6 +155,25 @@ func (w *World) spineImage(n int) *string {
 		return nil
 	}
 	return w.thumb(v.SpineFile)
+}
+
+// exSpineFile is the spine picture of a side story that is an EX volume, under
+// the rule of its cover; empty when there is none or it may not be shown.
+func (w *World) exSpineFile(work string) string {
+	n, ex := w.exNumber(work)
+	if !ex || n == 0 || !w.gate.StorySpineShows(work) {
+		return ""
+	}
+	return w.d.EXSpines[n]
+}
+
+// exSpineImage is that picture's address; nil when there is none to show.
+func (w *World) exSpineImage(work string) *string {
+	file := w.exSpineFile(work)
+	if file == "" {
+		return nil
+	}
+	return w.thumb(file)
 }
 
 // Spines is Settings' list: every volume by number, whether a spine is

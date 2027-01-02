@@ -142,6 +142,12 @@ func (p *proof) all(ctx context.Context) (err error) {
 		WHERE kind = 'daily' AND status = 'succeeded' AND started_at > now() - interval '20 hours'`); err != nil {
 		return err
 	}
+	// With a linked sheet the same route pushes after the backup, and the push writes its
+	// own run down: one more row, at a moment of its own. cmd/sheetproof, which comes
+	// next, proves the push; here only the backup counts.
+	if err := p.Unlink(ctx); err != nil {
+		return err
+	}
 	nightly := func() error {
 		_, _, err := p.Curl(ctx, "GET", "/api/jobs", "", 1, "Authorization: Bearer "+secret)
 		return err

@@ -46,6 +46,39 @@ func (q *Queries) ListArcs(ctx context.Context) ([]ListArcsRow, error) {
 	return items, nil
 }
 
+const listExSpines = `-- name: ListExSpines :many
+SELECT number, file_id
+  FROM core.ex_spine
+ WHERE deleted_at IS NULL
+ ORDER BY number
+`
+
+type ListExSpinesRow struct {
+	Number int16
+	FileID string
+}
+
+// The EX volumes' spines, by their own number (00024).
+func (q *Queries) ListExSpines(ctx context.Context) ([]ListExSpinesRow, error) {
+	rows, err := q.db.Query(ctx, listExSpines)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []ListExSpinesRow{}
+	for rows.Next() {
+		var i ListExSpinesRow
+		if err := rows.Scan(&i.Number, &i.FileID); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const listPublications = `-- name: ListPublications :many
 SELECT id, name, source_type_id, number, came_with_volume, release_date, edition,
        (cover_file_id IS NOT NULL)::boolean AS has_cover, cover_file_id

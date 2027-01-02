@@ -3,7 +3,6 @@ package views
 import (
 	"regexp"
 	"strconv"
-	"strings"
 
 	"github.com/masterbobi2008-blip/rezero-db/server/internal/api"
 	"github.com/masterbobi2008-blip/rezero-db/server/internal/rules/calendar"
@@ -42,12 +41,13 @@ func (w *World) Home() api.HomeView {
 		item := w.homeItem(w.latestLogged(reading))
 		v.Current = &item
 		// What is being read stands on the shelf, outlined: a volume, or (since
-		// phase 78) a side story, whose spine is always the invented one.
+		// phase 78) a side story, whose spine is the invented one unless it is an
+		// EX volume with a picture.
 		switch {
 		case item.Kind == api.WorkKindVolume && item.Volume != nil:
 			v.Shelf.Reading = &api.ShelfSpine{Number: *item.Volume, Label: item.Title + ", reading now", Image: w.spineImage(*item.Volume)}
 		case item.Kind == api.WorkKindStory:
-			v.Shelf.Reading = &api.ShelfSpine{Label: item.Title + ", reading now", Text: some(w.spineText(item.Work))}
+			v.Shelf.Reading = &api.ShelfSpine{Label: item.Title + ", reading now", Text: some(w.spineText(item.Work)), Image: w.exSpineImage(item.Work)}
 		}
 	}
 	if next := w.upNext(reading); next != "" {
@@ -192,24 +192,38 @@ const exVolume = "EX volume"
 // exInName finds an EX volume's number in a name: "EX Volume 1", "EX 1".
 var exInName = regexp.MustCompile(`(?i)\bEX\b[^0-9]*([0-9]{1,2})\b`)
 
-// spineText is what stands on a side story's spine: "EX 1" for an EX volume,
-// nothing for any other. The books that came from gen 1 have no number of their
-// own, so it is read from the book's name, or else the story's.
-func (w *World) spineText(work string) string {
+// exNumber says whether a side story is an EX volume, and which one; 0 when no
+// number is known. The books that came from gen 1 have no number of their own,
+// so it is read from the book's name, or else the story's.
+func (w *World) exNumber(work string) (n int, ex bool) {
 	own := w.d.Works[work]
 	book := w.d.Books[own.Book]
 	if w.d.SourceTypes[book.SourceType] != exVolume && w.d.SourceTypes[w.storyByWork[work].SourceType] != exVolume {
-		return ""
+		return 0, false
 	}
 	if book.Number > 0 {
-		return "EX " + strconv.Itoa(book.Number)
+		return book.Number, true
 	}
 	for _, name := range []string{book.Name, own.Title} {
 		if m := exInName.FindStringSubmatch(name); m != nil {
-			return "EX " + strings.TrimLeft(m[1], "0")
+			n, _ := strconv.Atoi(m[1]) // one or two digits
+			return n, true
 		}
 	}
-	return "EX"
+	return 0, true
+}
+
+// spineText is what stands on a side story's drawn spine: "EX 1" for an EX
+// volume, nothing for any other.
+func (w *World) spineText(work string) string {
+	switch n, ex := w.exNumber(work); {
+	case !ex:
+		return ""
+	case n == 0:
+		return "EX"
+	default:
+		return "EX " + strconv.Itoa(n)
+	}
 }
 
 func storiesCompleted(n int) string {
