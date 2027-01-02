@@ -238,25 +238,96 @@ func TestAHitInAnOwnNoteIsExcusedButStillListed(t *testing.T) {
 	}
 }
 
-// TestLeakSearchExcusesOnlyHisNoteInTheSearchLine: the side content search
-// line holds the focus note and names, so only the note's part is his own.
+// TestLeakSearchExcusesOnlyHisNoteInTheSearchLine: a story's search line holds
+// the focus note and names, so only the note's part is his own. The line is in
+// two answers; a field of the same name anywhere else is no such line.
 func TestLeakSearchExcusesOnlyHisNoteInTheSearchLine(t *testing.T) {
 	noted, other := cn("Later Person"), cn("Other Stranger")
 	sets := views.NameSets{
 		Hidden:   []views.GuardName{hiddenName(noted, "entity"), hiddenName(other, "entity")},
 		OwnNotes: []string{"a note about " + strings.ToLower(noted)},
 	}
-	line, err := json.Marshal(map[string]any{"stories": []map[string]string{{
-		"searchText": "a made-up title\na note about " + strings.ToLower(noted) + "\n" + strings.ToLower(other),
-	}}})
+	line := "a made-up title\na note about " + strings.ToLower(noted) + "\n" + strings.ToLower(other)
+	for _, c := range []struct {
+		route, list, field string
+		failures           int
+	}{
+		{"GET /views/side-content", "stories", "searchText", 1},
+		{"GET /views/volumes/{number}", "addable", "search", 1},
+		{"GET /views/volumes/{number}", "addable", "title", 2},
+		{"GET /views/volumes/{number}", "stories", "search", 2},
+		{"GET /views/home", "addable", "search", 2},
+	} {
+		answer, err := json.Marshal(map[string]any{c.list: []map[string]string{{c.field: line}}})
+		if err != nil {
+			t.Fatal(err)
+		}
+		rep, err := Search(sets, []views.ViewAnswer{{Route: c.route, JSON: answer}}, 6)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if len(rep.Hits) != 2 || rep.Failures() != c.failures {
+			t.Errorf("%s, %s[].%s: %d hits, %d failures, want 2 and %d", c.route, c.list, c.field, len(rep.Hits), rep.Failures(), c.failures)
+		}
+	}
+}
+
+// TestLeakSearchFindsAHiddenNameBesideTheNote: the same name twice, once in his
+// note and once as a name of its own, is found in both search lines.
+func TestLeakSearchFindsAHiddenNameBesideTheNote(t *testing.T) {
+	name := strings.ToLower(cn("Later Person"))
+	sets := views.NameSets{
+		Hidden:   []views.GuardName{hiddenName(name, "entity")},
+		OwnNotes: []string{"a note about " + name},
+	}
+	line, err := json.Marshal(map[string]any{"addable": []map[string]string{{"search": "a title\na note about " + name + "\n" + name}}})
 	if err != nil {
 		t.Fatal(err)
 	}
-	rep, err := Search(sets, []views.ViewAnswer{{Route: "GET /views/side-content", JSON: line}}, 6)
-	if err != nil {
-		t.Fatal(err)
+	rep, err := Search(sets, []views.ViewAnswer{{Route: "GET /views/volumes/{number}", JSON: line}}, 6)
+	if err != nil || rep.Failures() != 1 {
+		t.Fatalf("%v %+v", err, rep)
 	}
-	if len(rep.Hits) != 2 || rep.Failures() != 1 {
-		t.Fatalf("%d hits, %d failures: want the note's excused and the other found", len(rep.Hits), rep.Failures())
+}
+
+// TestLeakSearchExcusesOnlyABareEXVolume: a prepared book called only by the
+// series' name, "EX Volume" and a number says nothing. Anything more in the
+// name, another kind of name, another field or another route is found.
+func TestLeakSearchExcusesOnlyABareEXVolume(t *testing.T) {
+	const chapters = "GET /views/stories/{id}/chapters"
+	hidden := cn("Later Title")
+	for _, c := range []struct {
+		name, route, field, prefix, book string
+		phrase, class                    string
+		found                            bool
+	}{
+		{"its name", chapters, "name", "", "Re:Zero EX Volume 41", "Re:Zero EX Volume 41", "map", false},
+		{"the research file's too", chapters, "name", "", "Re:Zero EX Volume 41", "Re:Zero EX Volume 41", "research", false},
+		{"what is said", chapters, "said", "Parts from ", "Re:Zero EX Volume 41", "Re:Zero EX Volume 41", "map", false},
+		{"a hidden name as the book", chapters, "name", "", hidden, hidden, "map", true},
+		{"a hidden name, said", chapters, "said", "Parts from ", hidden, hidden, "map", true},
+		{"a title after the number", chapters, "name", "", "Re:Zero EX Volume 41: " + hidden, "Re:Zero EX Volume 41: " + hidden, "map", true},
+		{"a title after the number, said", chapters, "said", "Parts from ", "Re:Zero EX Volume 41: " + hidden, "Re:Zero EX Volume 41: " + hidden, "map", true},
+		{"only the title is known", chapters, "name", "", "Re:Zero EX Volume 41: " + hidden, hidden, "research", true},
+		{"only the bare name is known", chapters, "name", "", "Re:Zero EX Volume 41: " + hidden, "Re:Zero EX Volume 41", "map", true},
+		{"a word before it", chapters, "name", "", "Later Re:Zero EX Volume 41", "Re:Zero EX Volume 41", "map", true},
+		{"another number", chapters, "name", "", "Re:Zero EX Volume 411", "Re:Zero EX Volume 411", "map", true},
+		{"a person called so", chapters, "name", "", "Re:Zero EX Volume 41", "Re:Zero EX Volume 41", "entity", true},
+		{"another field", chapters, "words", "", "Re:Zero EX Volume 41", "Re:Zero EX Volume 41", "map", true},
+		{"another route", "GET /views/home", "name", "", "Re:Zero EX Volume 41", "Re:Zero EX Volume 41", "map", true},
+	} {
+		t.Run(c.name, func(t *testing.T) {
+			answer, err := json.Marshal(map[string]any{"story": map[string]any{"books": []map[string]string{{c.field: c.prefix + c.book}}}})
+			if err != nil {
+				t.Fatal(err)
+			}
+			rep, err := Search(views.NameSets{Hidden: []views.GuardName{hiddenName(c.phrase, c.class)}}, []views.ViewAnswer{{Route: c.route, JSON: answer}}, 6)
+			if err != nil {
+				t.Fatal(err)
+			}
+			if len(rep.Hits) != 1 || (rep.Failures() == 1) != c.found {
+				t.Errorf("found %v, want %v: %+v", rep.Failures() == 1, c.found, rep.Hits)
+			}
+		})
 	}
 }

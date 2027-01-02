@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"regexp"
 	"sort"
 	"strings"
 	"time"
@@ -20,7 +21,8 @@ import (
 // of name ("entity", "alias", "title"…) and the phrase's size, never the text.
 // Excuse is empty for a real hit. "shown name" means the text was only part of
 // a longer name Bobi is shown, and "own text" that it sat in a note he wrote
-// himself: neither tells him anything new, so neither fails the check.
+// himself: neither tells him anything new, so neither fails the check. "series
+// name and number" is a prepared book called only that (preparedEXBook).
 type LeakHit struct {
 	Route   string
 	Field   string
@@ -100,7 +102,7 @@ func (r LeakReport) Lines() []string {
 	}
 	excused := len(r.Hits) - r.Failures()
 	if r.Failures() == 0 {
-		out = append(out, fmt.Sprintf("PASS: 0 hidden phrases found on their own (%d excused: inside a shown name, or in his own notes).", excused))
+		out = append(out, fmt.Sprintf("PASS: 0 hidden phrases found on their own (%d excused: inside a shown name, in his own notes, or only the series name and a number).", excused))
 	} else {
 		out = append(out, fmt.Sprintf("FAIL: %d hits on their own (and %d excused, which don't count). A hit can be an ordinary word that is also a name: look at the route and field, not the word.", r.Failures(), excused))
 	}
@@ -190,7 +192,10 @@ func Search(sets views.NameSets, answers []views.ViewAnswer, position int) (Leak
 					masked = mask(padded, shownList)
 				}
 				why := excuse(v.field, masked, needle)
-				if why == "" && strings.HasSuffix(v.field, ".searchText") {
+				if why == "" && preparedEXBook(a.Route, v, h.class, h.phrase) {
+					why = "series name and number"
+				}
+				if why == "" && searchLine(a.Route, v.field) {
 					if rest == "" {
 						rest = mask(mask(padded, notes), shownList)
 					}
@@ -210,6 +215,36 @@ func Search(sets views.NameSets, answers []views.ViewAnswer, position int) (Leak
 	return rep, nil
 }
 
+// searchLine says whether a field is a story's search line (views.storySearch):
+// his focus note and the names he may see, in one text. Only the note is his own
+// words, so only what stands in it is excused. The side content's is searchText,
+// the one behind a volume's "add a story" is called search.
+func searchLine(route, field string) bool {
+	return strings.HasSuffix(field, ".searchText") ||
+		route == "GET /views/volumes/{number}" && field == "addable[].search"
+}
+
+// bareEX is a name that is only the series' own, "EX Volume" and a number.
+var bareEX = regexp.MustCompile(`^re zero ex volume [0-9]{1,2}$`)
+
+// preparedEXBook excuses the name of a prepared book in the chapter editor when
+// the whole name is the series' own, "EX Volume" and a number, which tells
+// nothing (Bobi, 2 Jan 2027). Such a book is in his list without a story, so
+// nothing else counts its name as shown. The field has to hold exactly that
+// name, and the phrase has to be all of it: one word more, and it is found.
+func preparedEXBook(route string, v answerValue, class, phrase string) bool {
+	if route != "GET /views/stories/{id}/chapters" || class != "map" && class != "research" || !bareEX.MatchString(phrase) {
+		return false
+	}
+	switch v.field {
+	case "story.books[].name":
+		return v.text == phrase
+	case "story.books[].said":
+		return v.text == "parts from "+phrase
+	}
+	return false
+}
+
 // mask replaces each of the texts, as whole words, so what is inside it
 // doesn't count.
 func mask(padded string, texts []string) string {
@@ -221,8 +256,8 @@ func mask(padded string, texts []string) string {
 
 // ownText are the answer fields that hold what Bobi typed himself; the app
 // shows him his own words back, and they are no row reveal could hide. The
-// side content's search line is not one of these fields: it holds names too,
-// so only the notes inside it are excused.
+// stories' search line is not one of these fields: it holds names too, so only
+// the notes inside it are excused (searchLine).
 var ownText = map[string]bool{"focusNote": true, "ratingNote": true, "notes": true, "noteUnscored": true, "noteRated": true}
 
 // excuse says why a hit tells Bobi nothing new, or "" if it does.
